@@ -1,13 +1,14 @@
 {
   "code": "scr.prostate",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Риск заболеваний предстательной железы (мужчины 45+)",
     "uz": "Prostata bezi kasalliklari xavfi (erkaklar 45+)"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст 45+ и правила — допущение Прототипа (BRIEFING, раздел 5); в выписках прил. 6 приказа № 175 такого скрининга нет."
+    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст 45+ и правила — допущение Прототипа (BRIEFING, раздел 5); в выписках прил. 6 приказа № 175 такого скрининга нет.",
+    "result_note": "Правила — из Прототипа. Не перенесено: «ПСА с 50 лет, если последний старше 2 лет» — нужна дата прошлого результата (факты вне форм)."
   },
   "applies": {
     "sex": "m",
@@ -155,6 +156,98 @@
           "referral": "uro"
         }
       ]
+    },
+    {
+      "level": "warn",
+      "when": {
+        "count": [
+          {
+            "field": "p1",
+            "eq": "yes"
+          },
+          {
+            "field": "p2",
+            "eq": "yes"
+          },
+          {
+            "field": "p3",
+            "eq": "yes"
+          },
+          {
+            "field": "p4",
+            "eq": "yes"
+          }
+        ],
+        "gte": 2
+      },
+      "text": {
+        "ru": "Симптомы нижних мочевых путей — ПСА, уролог",
+        "uz": "Pastki siydik yoʻllari belgilari — PSA, urolog"
+      },
+      "suggest": [
+        {
+          "lab": "lc_psa"
+        },
+        {
+          "referral": "uro"
+        }
+      ]
+    },
+    {
+      "level": "warn",
+      "when": {
+        "field": "p6",
+        "eq": "yes"
+      },
+      "text": {
+        "ru": "Скрининг: нужен ПСА (семейный анамнез)",
+        "uz": "Skrining: PSA kerak (oilaviy anamnez)"
+      },
+      "suggest": [
+        {
+          "lab": "lc_psa"
+        }
+      ]
+    },
+    {
+      "level": "ok",
+      "when": {
+        "count": [
+          {
+            "field": "p1",
+            "eq": "yes"
+          },
+          {
+            "field": "p2",
+            "eq": "yes"
+          },
+          {
+            "field": "p3",
+            "eq": "yes"
+          },
+          {
+            "field": "p4",
+            "eq": "yes"
+          },
+          {
+            "field": "p5",
+            "eq": "yes"
+          },
+          {
+            "field": "p6",
+            "eq": "yes"
+          },
+          {
+            "field": "p7",
+            "eq": "yes"
+          }
+        ],
+        "lt": 2
+      },
+      "text": {
+        "ru": "Признаков нет",
+        "uz": "Belgilar yoʻq"
+      }
     }
   ]
 }

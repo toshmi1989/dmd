@@ -1,6 +1,6 @@
 {
   "code": "scr.onc",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Раннее выявление онкогематологических заболеваний",
     "uz": "Onkogematologik kasalliklarni erta aniqlash"
@@ -9,7 +9,8 @@
     "state": "waiting_text",
     "act": "Приказ МЗ № 175 от 20.06.2025",
     "ref": "прил. 6, п. 29",
-    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст — по приказу: дети 3–18 лет, только нечётные возраста (нечётность в applies не выражается — см. dict.screening.programs, поле ages); в Прототипе анкета задана взрослым. Порог приказа — 8 и более «да»; порог Прототипа (3) не перенесён; подсчёт ответов формат не выражает."
+    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст — по приказу: дети 3–18 лет, только нечётные возраста (нечётность в applies не выражается — см. dict.screening.programs, поле ages); в Прототипе анкета задана взрослым. Порог приказа — 8 и более «да»; порог Прототипа (3) не перенесён; подсчёт ответов формат не выражает.",
+    "result_note": "Порог 8 ответов «да» — приказ МЗ № 175, прил. 6, п. 29 (в Прототипе порог 3; по решению заказчика взят приказ). Уровень «есть признаки» — из Прототипа. Число признаков в текст не подставляется: формат пока не умеет."
   },
   "applies": {
     "age_min": 3,
@@ -234,6 +235,237 @@
       "asks": [
         "role.family_doctor"
       ]
+    }
+  ],
+  "result": [
+    {
+      "level": "bad",
+      "when": {
+        "count": [
+          {
+            "field": "o1",
+            "eq": "yes"
+          },
+          {
+            "field": "o2",
+            "eq": "yes"
+          },
+          {
+            "field": "o3",
+            "eq": "yes"
+          },
+          {
+            "field": "o4",
+            "eq": "yes"
+          },
+          {
+            "field": "o5",
+            "eq": "yes"
+          },
+          {
+            "field": "o6",
+            "eq": "yes"
+          },
+          {
+            "field": "o7",
+            "eq": "yes"
+          },
+          {
+            "field": "o8",
+            "eq": "yes"
+          },
+          {
+            "field": "o9",
+            "eq": "yes"
+          },
+          {
+            "field": "o10",
+            "eq": "yes"
+          },
+          {
+            "field": "e1",
+            "eq": "yes"
+          },
+          {
+            "field": "e2",
+            "eq": "yes"
+          },
+          {
+            "field": "e3",
+            "eq": "yes"
+          },
+          {
+            "field": "e4",
+            "eq": "yes"
+          },
+          {
+            "field": "e5",
+            "eq": "yes"
+          }
+        ],
+        "gte": 8
+      },
+      "text": {
+        "ru": "Высокий риск: 8 и более признаков — селективный скрининг",
+        "uz": "Yuqori xavf: 8 va undan ortiq belgi — selektiv skrining"
+      },
+      "suggest": [
+        {
+          "lab": "oak"
+        },
+        {
+          "referral": "onc"
+        }
+      ]
+    },
+    {
+      "level": "warn",
+      "when": {
+        "count": [
+          {
+            "field": "o1",
+            "eq": "yes"
+          },
+          {
+            "field": "o2",
+            "eq": "yes"
+          },
+          {
+            "field": "o3",
+            "eq": "yes"
+          },
+          {
+            "field": "o4",
+            "eq": "yes"
+          },
+          {
+            "field": "o5",
+            "eq": "yes"
+          },
+          {
+            "field": "o6",
+            "eq": "yes"
+          },
+          {
+            "field": "o7",
+            "eq": "yes"
+          },
+          {
+            "field": "o8",
+            "eq": "yes"
+          },
+          {
+            "field": "o9",
+            "eq": "yes"
+          },
+          {
+            "field": "o10",
+            "eq": "yes"
+          },
+          {
+            "field": "e1",
+            "eq": "yes"
+          },
+          {
+            "field": "e2",
+            "eq": "yes"
+          },
+          {
+            "field": "e3",
+            "eq": "yes"
+          },
+          {
+            "field": "e4",
+            "eq": "yes"
+          },
+          {
+            "field": "e5",
+            "eq": "yes"
+          }
+        ],
+        "gte": 1
+      },
+      "text": {
+        "ru": "Есть признаки — оценка врача",
+        "uz": "Belgilar bor — shifokor bahosi"
+      },
+      "suggest": [
+        {
+          "lab": "oak"
+        }
+      ]
+    },
+    {
+      "level": "ok",
+      "when": {
+        "count": [
+          {
+            "field": "o1",
+            "eq": "yes"
+          },
+          {
+            "field": "o2",
+            "eq": "yes"
+          },
+          {
+            "field": "o3",
+            "eq": "yes"
+          },
+          {
+            "field": "o4",
+            "eq": "yes"
+          },
+          {
+            "field": "o5",
+            "eq": "yes"
+          },
+          {
+            "field": "o6",
+            "eq": "yes"
+          },
+          {
+            "field": "o7",
+            "eq": "yes"
+          },
+          {
+            "field": "o8",
+            "eq": "yes"
+          },
+          {
+            "field": "o9",
+            "eq": "yes"
+          },
+          {
+            "field": "o10",
+            "eq": "yes"
+          },
+          {
+            "field": "e1",
+            "eq": "yes"
+          },
+          {
+            "field": "e2",
+            "eq": "yes"
+          },
+          {
+            "field": "e3",
+            "eq": "yes"
+          },
+          {
+            "field": "e4",
+            "eq": "yes"
+          },
+          {
+            "field": "e5",
+            "eq": "yes"
+          }
+        ],
+        "eq": 0
+      },
+      "text": {
+        "ru": "Признаков нет",
+        "uz": "Belgilar yoʻq"
+      }
     }
   ]
 }

@@ -386,6 +386,8 @@ def _order_titles(db: Session) -> dict[tuple[str, str], dict]:
         out.update({(it["group"], it["code"]): it["title"] for it in registry.published(db, "dict.orders")["items"]})
     if registry.exists(db, "dict.specialists"):
         out.update({("referral", it["code"]): it["title"] for it in registry.published(db, "dict.specialists")["items"]})
+    if registry.exists(db, "dict.icd10"):      # подсказка диагноза — тоже предложение с причиной (ТЗ, Б.2, строка 25)
+        out.update({("dx", it["code"]): it["title"] for it in registry.published(db, "dict.icd10")["items"]})
     return out
 
 
@@ -404,12 +406,12 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
     Предложение всегда сопровождается причиной. Исследование программы скрининга не предлагается, если срок программы ещё не прошёл.
     """
     pat, vals, titles = patients.info(db, v.patient_id), values(db, v), _order_titles(db)
-    kinds = {code: kind for kind, code in titles}
+    kinds = {code: kind for kind, code in titles if kind != "dx"}
     found: dict[tuple[str, str], dict] = {}
 
     def add(item: dict, reason: dict) -> None:
         raw_kind, code = next(iter(item.items()))
-        kind = "referral" if raw_kind == "referral" else kinds.get(code, raw_kind)
+        kind = raw_kind if raw_kind in ("referral", "dx") else kinds.get(code, raw_kind)
         if (kind, code) in titles:                       # предлагается только то, что есть в справочниках
             found.setdefault((kind, code), {"kind": kind, "code": code, "title": titles[(kind, code)], "reasons": []})["reasons"].append(reason)
 
@@ -439,7 +441,17 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
                 if months and last and last >= now - timedelta(days=months * 30.44):
                     continue                              # срок программы не прошёл
                 add({kind: oc}, {"kind": "screening", "source": prog["code"], "text": prog["title"], "basis": prog.get("basis"), "sex": pat["sex"], "age": pat["age"]})
-    return list(found.values())
+    chosen = {d.code for d in dx_list(db, v.id)}
+    out = []
+    for s in found.values():
+        if s["kind"] == "dx":
+            if s["code"] in chosen:
+                continue                                  # уже поставлен
+            sex = _sex_rule(db, s["code"])
+            if sex and sex != pat["sex"]:
+                continue                                  # диагноз не по полу не подсказывается
+        out.append(s)
+    return out
 
 
 def orders(db: Session, visit_id: str) -> list[VisitOrder]:
@@ -453,7 +465,7 @@ def set_orders(db: Session, actor: events.Actor, v: Visit, items: list[dict]) ->
     wanted = []
     for it in items:
         key = (it["kind"], it["code"])
-        if key not in titles:
+        if key not in titles or key[0] == "dx":
             raise DomainError("visits.order_unknown", "Такого исследования или специалиста нет в справочнике.", order=it["code"])
         if key not in wanted:
             wanted.append(key)

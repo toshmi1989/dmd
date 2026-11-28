@@ -81,7 +81,7 @@ def walk(c, p, expect_screening):
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code=found[0]["code"])
     sugg = doctor.get(f"/api/visits/{v['id']}/suggestions")
     assert all(s["reasons"] and s["title"] for s in sugg)                       # предложение всегда с причиной
-    doctor.put(f"/api/visits/{v['id']}/orders", items=[{"kind": s["kind"], "code": s["code"]} for s in sugg])
+    doctor.put(f"/api/visits/{v['id']}/orders", items=[{"kind": s["kind"], "code": s["code"]} for s in sugg if s["kind"] != "dx"])
     done = doctor.post(f"/api/visits/{v['id']}/sign")
     assert done["stage"] == "done" and done["signature"]["trial"] is True
     return {s["code"]: [r["kind"] for r in s["reasons"]] for s in sugg}
@@ -136,3 +136,23 @@ def test_red_flag_goes_the_emergency_path_on_real_content(clinic):  # noqa: F811
     assert card["danger"][0]["field"] == "rf_chest" and card["visit"]["urgent"]
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
     assert doctor.post(f"/api/visits/{v['id']}/sign")["stage"] == "done"
+
+
+def test_questionnaire_results_count_signs():
+    """Результаты опросников с подсчётом «не менее N из»: порог онкогематологии — по приказу (8), остальное — из Прототипа."""
+    load = lambda c: json.loads((REAL / "forms" / f"scr.{c}.json").read_text(encoding="utf-8"))
+    onc = load("onc")
+    qs = [f["code"] for f in onc["fields"] if f["type"] == "yesno"]
+    kid = {"sex": "m", "age": 5}
+    level = lambda form, ans, pat=kid: [r["level"] for r in engine.run(form, ans, pat)["results"]]
+    assert level(onc, {q: "no" for q in qs}) == ["ok"]
+    assert level(onc, {**{q: "no" for q in qs}, **{q: "yes" for q in qs[:7]}}) == ["warn"]        # в Прототипе это было бы «высокий риск» (порог 3)
+    assert level(onc, {**{q: "no" for q in qs}, **{q: "yes" for q in qs[:8]}}) == ["bad"]
+    hel = load("helminth")
+    hq = [f["code"] for f in hel["fields"] if f["type"] == "yesno"]
+    assert level(hel, {**{q: "no" for q in hq}, **{q: "yes" for q in hq[:2]}}) == ["ok"] and level(hel, {**{q: "no" for q in hq}, **{q: "yes" for q in hq[:3]}}) == ["warn"]
+    prs, man = load("prostate"), {"sex": "m", "age": 50}
+    base = {f"p{i}": "no" for i in range(1, 8)}
+    assert level(prs, base, man) == ["ok"] and level(prs, {**base, "p1": "yes", "p2": "yes"}, man) == ["warn"]
+    assert level(prs, {**base, "p6": "yes"}, man) == ["warn"] and level(prs, {**base, "p1": "yes", "p2": "yes", "p7": "yes"}, man) == ["bad"]
+    assert engine.run(prs, {**base, "p5": "yes"}, man)["suggest"] == [{"lab": "lc_psa"}, {"referral": "uro"}]

@@ -1,0 +1,28 @@
+{
+ "code": "rule.t.dx",
+ "version": 1,
+ "title": {
+  "ru": "Подсказка: гипертензия",
+  "uz": "x"
+ },
+ "when": {
+  "field": "form.nurse.vitals.sys",
+  "gte": 140
+ },
+ "then": [
+  {
+   "suggest": [
+    {
+     "dx": "I10"
+    },
+    {
+     "dx": "N40"
+    }
+   ]
+  }
+ ],
+ "explain": {
+  "ru": "САД ≥ 140",
+  "uz": "x"
+ }
+}

@@ -90,11 +90,14 @@ def test_booking_nurse_doctor_signature(clinic):
     assert err["code"] == "visits.not_ready" and err["details"]["missing"] == ["visit.dx"]
     # Зависимое поле: «изменения» требуют описания.
     assert doctor.put(f"/api/visits/{v['id']}/forms/form.doctor.objective", 400, answers={"heart": "chg"}, finish=True)["details"]["fields"] == ["heart_note"]
+    # Подсказка диагноза — по правилу, с причиной; диагноз не по полу не подсказывается.
+    hint = [s for s in doctor.get(f"/api/visits/{v['id']}/suggestions") if s["kind"] == "dx"]
+    assert [(h["code"], h["reasons"][0]["source"]) for h in hint] == [("I10", "rule.t.dx")]
     doctor_pass(clinic, v["id"])
 
     # План: предложения с причиной — по правилу (ИМТ и наследственность) и по полу и возрасту (женщина 58 лет — маммография).
     sugg = {s["code"]: s for s in doctor.get(f"/api/visits/{v['id']}/suggestions")}
-    assert set(sugg) == {"glu", "hba1c", "mammo"}                     # «unknown_test» из правила нет в справочнике — не предлагается
+    assert set(sugg) == {"glu", "hba1c", "mammo"}                     # «unknown_test» из правила нет в справочнике — не предлагается; I10 уже поставлен; N40 — не по полу
     assert sugg["glu"]["reasons"][0]["kind"] == "rule" and sugg["mammo"]["reasons"][0] == {
         "kind": "screening", "source": "breast_mammo", "text": {"ru": "Скрининг рака молочной железы", "uz": "Скрининг рака молочной железы"},
         "basis": {"act": "Приказ МЗ № 175", "ref": "прил. 6, п. 33", "state": "by_act"}, "sex": "f", "age": 58}
