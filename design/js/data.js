@@ -63,7 +63,9 @@
     { group: 'lab', k: 'lip', name: 'Lipid profili', why: 'prognosis' },
     { group: 'lab', k: 'creat', name: 'Kreatinin va KFS' },
     { group: 'fd', k: 'ecg', name: 'EKG (12 ulanishda)', why: 'exam' },
-    { group: 'fd', k: 'usabd', name: "Qorin bo'shlig'i UTT" }
+    { group: 'fd', k: 'usabd', name: "Qorin bo'shlig'i UTT" },
+    // Jins va yosh bo‘yicha skrining — SSV 175-son buyrug‘i, 6-ilova, 33-band: ayollar 45–65 yosh — mammografiya (TZ 6.4b dagi iqtibos).
+    { group: 'fd', k: 'mammo', name: 'Mammografiya', why: 'screening' }
   ];
   D.prepUsabd = "Och qoringa: 6–8 soat ovqat yemang, bir kun oldin gazli ichimlik va karamni iste'mol qilmang."; // PREP_UZ.usabd
   D.slots = [

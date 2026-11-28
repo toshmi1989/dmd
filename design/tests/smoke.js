@@ -79,7 +79,8 @@ const ok = (name, cond) => { if (cond) { pass++; console.log('PASS', name); } el
   ok('tashxis: jinsga mos emas — sababi bilan', (await txt('#dx-list')).includes('Faqat erkaklar'));
   await page.click('[data-arg="I10"]'); await page.click('#primary');
   await page.click('[data-act="accept-suggested"]');
-  ok('tashxis: tavsiya etilganlar belgilandi', await page.locator('#orders input:checked').count() === 3);
+  ok('tashxis: tavsiya etilganlar belgilandi', await page.locator('#orders input:checked').count() === 4);
+  ok('tashxis: jins va yosh bo‘yicha skrining tekshiruvi', (await txt('#orders')).includes('Skrining: ayol, 58'));
   await page.click('#primary'); await pick('ref-1'); await pick('slot-0'); await page.click('#primary');
   await page.click('#primary');
   ok('tashxis: qaytarib bo‘lmaydigan amal — tasdiq bilan', (await txt('#sign')).includes('Tasdiqlaysizmi'));

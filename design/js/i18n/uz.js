@@ -108,6 +108,7 @@ window.UZ = {
   'doc.measure.summary': 'Bosim {sys}/{dia} — yuqori; tana vazni indeksi {bmi}',
   'doc.obj.norm': "Me'yorda", 'doc.obj.changed': "O'zgarish bor", 'doc.obj.describe': '{sys}: nima aniqlandi',
   'doc.obj.sumNorm': "Yurak, o'pka, qorin — me'yorda", 'doc.obj.sumChanged': "O'zgarish: {list}",
+  'doc.scr.lead': "So'rovnomalar bemorning jinsi va yoshiga qarab chiqarildi: ayol, {age} yosh.",
   'doc.toDx': "Tashxisga o'tish",
 
   /* 4. Tashxis va reja */
@@ -118,7 +119,7 @@ window.UZ = {
   'dx.sexOnly.m': 'Faqat erkaklar uchun — bemor ayol', 'dx.chosen': 'Tanlangan tashxislar', 'dx.none': 'Hali tashxis tanlanmagan. Yuqoridagi ro\'yxatdan tanlang.',
   'order.lead': 'Tavsiya etilgan tekshiruv yonida sababi yozilgan. Har birini alohida belgilang.', 'order.accept': 'Tavsiya etilganlarni belgilash',
   'order.group.lab': 'Laboratoriya', 'order.group.fd': 'Funksional diagnostika',
-  'order.why.prognosis': 'Prognoz: tana vazni indeksi {bmi}', 'order.why.exam': "Ko'rik: qon bosimi {sys}/{dia}",
+  'order.why.screening': 'Skrining: ayol, {age} yosh', 'order.why.prognosis': 'Prognoz: tana vazni indeksi {bmi}', 'order.why.exam': "Ko'rik: qon bosimi {sys}/{dia}",
   'order.summary': '{n} ta tekshiruv: {list}', 'order.none': 'Tekshiruv belgilanmadi',
   'ref.q': "Mutaxassisga yo'llanma", 'ref.no': 'Kerak emas', 'ref.card': 'Kardiolog', 'ref.slot': 'Qabul vaqti',
   'ref.bySpecialist': "Takroriy ko'rik mutaxassis tayinlashiga ko'ra belgilanadi", 'ref.revisit': "Takroriy ko'rik",

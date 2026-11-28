@@ -39,7 +39,7 @@
           [t('nurse.anth'), esc(t('doc.anth', { h: N.height, w: N.weight, date: N.anthDate }))]]) + `<div class="row">${fromNurse()}</div>`,
         summary: () => t('doc.measure.summary', N) },
       { key: 'screening', title: t('doc.s7'), action: t('common.confirm'), auto: () => true,
-        body: () => kv([[d(DATA.angina.title), esc(t('nurse.scr.saved')) + ' ' + fromNurse()]]),
+        body: () => `<p class="muted">${t('doc.scr.lead', { age: DATA.queue[0].age })}</p>` + kv([[d(DATA.angina.title), esc(t('nurse.scr.saved')) + ' ' + fromNurse()], [t('bank.set.brs'), UI.status('warn', t('basis.state.waiting'))]]),
         summary: () => UI.typo(DATA.angina.title) + ' — ' + t('nurse.scr.saved') },
       { key: 'objective', title: t('doc.s8'), action: t('doc.s8.action'),
         body: () => `<div class="qa"><span class="strong">${t('nurse.state')}</span><span>${d(DATA.general.state[0])} ${fromNurse()}</span></div>` +

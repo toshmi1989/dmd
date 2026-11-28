@@ -21,7 +21,7 @@
   function ordersHtml() {
     return ['lab', 'fd'].map(g => `<div class="stack stack--tight"><p class="label-caps">${t('order.group.' + g)}</p>` + DATA.orders.filter(o => o.group === g).map(o =>
       `<div class="suggest"><label class="check"><input type="checkbox" data-order="${o.k}" id="ord-${o.k}" ${S.orders.includes(o.k) ? 'checked' : ''}><span class="sr">${d(o.name)}</span></label>
-        <label for="ord-${o.k}">${d(o.name)}</label>${o.why ? UI.tag('accent', t('order.why.' + o.why, N), 'bulb') : '<span></span>'}</div>`).join('') + '</div>').join('');
+        <label for="ord-${o.k}">${d(o.name)}</label>${o.why ? UI.tag('accent', t('order.why.' + o.why, Object.assign({ age: P.age }, N)), 'bulb') : '<span></span>'}</div>`).join('') + '</div>').join('');
   }
   const revisits = ['r1w', 'r2w', 'r1m'];
 
