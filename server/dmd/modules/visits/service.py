@@ -147,6 +147,10 @@ def values(db: Session, v: Visit) -> dict:
             out[f"{code}.{k}"] = val
             if k in ("height", "weight"):
                 out[k] = val
+        # Расчётные поля (ИМТ, талия/бёдра, пачка-лет) попадают в данные визита: на них ссылаются правила.
+        for k, val in forms.calc_fields(registry.version(db, code, row.form_version), row.answers).items():
+            out[f"{code}.{k}"] = val
+            out[k] = val
     return out
 
 
@@ -398,6 +402,8 @@ def _order_titles(db: Session) -> dict[tuple[str, str], dict]:
         out.update({(it["group"], it["code"]): it["title"] for it in registry.published(db, "dict.orders")["items"]})
     if registry.exists(db, "dict.specialists"):
         out.update({("referral", it["code"]): it["title"] for it in registry.published(db, "dict.specialists")["items"]})
+    if registry.exists(db, "dict.education"):  # темы обучения пациента — предлагаются по проблемам, с причиной (ТЗ, Б.1, строка 14)
+        out.update({("education", it["code"]): it["title"] for it in registry.published(db, "dict.education")["items"]})
     if registry.exists(db, "dict.icd10"):      # подсказка диагноза — тоже предложение с причиной (ТЗ, Б.2, строка 25)
         out.update({("dx", it["code"]): it["title"] for it in registry.published(db, "dict.icd10")["items"]})
     return out
@@ -418,12 +424,12 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
     Предложение всегда сопровождается причиной. Исследование программы скрининга не предлагается, если срок программы ещё не прошёл.
     """
     pat, vals, titles = patients.info(db, v.patient_id), values(db, v), _order_titles(db)
-    kinds = {code: kind for kind, code in titles if kind != "dx"}
+    kinds = {code: kind for kind, code in titles if kind not in ("dx", "education")}
     found: dict[tuple[str, str], dict] = {}
 
     def add(item: dict, reason: dict) -> None:
         raw_kind, code = next(iter(item.items()))
-        kind = raw_kind if raw_kind in ("referral", "dx") else kinds.get(code, raw_kind)
+        kind = raw_kind if raw_kind in ("referral", "dx", "education") else kinds.get(code, raw_kind)
         if (kind, code) in titles:                       # предлагается только то, что есть в справочниках
             found.setdefault((kind, code), {"kind": kind, "code": code, "title": titles[(kind, code)], "reasons": []})["reasons"].append(reason)
 
@@ -436,9 +442,12 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
                 add(s, {"kind": "form", "source": code, "text": res["text"]})
     for rule in sorted(registry.published_by_prefix(db, "rule."), key=lambda r: r["code"]):
         if forms.evaluate(rule["when"], vals, pat):
+            reason = {"kind": "rule", "source": rule["code"], "text": rule.get("explain") or rule.get("title")}
             for act in rule["then"]:
-                for s in act.get("suggest", []) if isinstance(act, dict) else []:
-                    add(s, {"kind": "rule", "source": rule["code"], "text": rule.get("explain") or rule.get("title")})
+                for s in act.get("suggest", []):
+                    add(s, reason)
+                for topic in act.get("education", []):
+                    add({"education": topic}, reason)
     if registry.exists(db, "dict.screening.programs"):
         now = clock.now()
         for prog in registry.published(db, "dict.screening.programs")["items"]:
@@ -466,6 +475,20 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
     return out
 
 
+def advice(db: Session, v: Visit) -> dict:
+    """Прогноз и пояснения по правилам (ТЗ, Б.1, строка 13): предупреждения и заметки, каждое — с правилом-источником и основанием."""
+    pat, vals, warnings, notes = patients.info(db, v.patient_id), values(db, v), [], []
+    for rule in sorted(registry.published_by_prefix(db, "rule."), key=lambda r: r["code"]):
+        if not forms.evaluate(rule["when"], vals, pat):
+            continue
+        for act in rule["then"]:
+            if "warn" in act:
+                warnings.append({"text": act["warn"], "source": rule["code"], "explain": rule.get("explain")})
+            if "note" in act:
+                notes.append({"text": act["note"], "source": rule["code"], "explain": rule.get("explain")})
+    return {"warnings": warnings, "notes": notes}
+
+
 def orders(db: Session, visit_id: str) -> list[VisitOrder]:
     return list(db.scalars(select(VisitOrder).where(VisitOrder.visit_id == visit_id).order_by(VisitOrder.created_at, VisitOrder.kind, VisitOrder.code)))
 
@@ -478,7 +501,7 @@ def orders_out(db: Session, visit_id: str) -> list[dict]:
 
 def catalog(db: Session) -> list[dict]:
     """Всё, что врач может назначить сверх предложенного: исследования и специалисты из справочников."""
-    return [{"kind": k, "code": c, "title": t} for (k, c), t in sorted(_order_titles(db).items()) if k != "dx"]
+    return [{"kind": k, "code": c, "title": t} for (k, c), t in sorted(_order_titles(db).items()) if k != "dx"]      # включая темы обучения
 
 
 def next_moves(db: Session, v: Visit, role: str) -> list[dict]:
@@ -486,7 +509,7 @@ def next_moves(db: Session, v: Visit, role: str) -> list[dict]:
     return [{"to": t["to"], "require": t.get("require", [])} for t in route_of(db, v)["transitions"] if t["from"] == v.stage and role in t["who"]]
 
 
-def set_orders(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> list[VisitOrder]:
+def set_orders(db: Session, actor: events.Actor, v: Visit, items: list[dict], education: bool = False) -> list[VisitOrder]:
     """Назначения визита целиком. Каждое принимается отдельно; причина предложения сохраняется вместе с назначением."""
     _editable(v)
     titles, sugg = _order_titles(db), {(s["kind"], s["code"]): s for s in suggestions(db, v)}
@@ -497,9 +520,13 @@ def set_orders(db: Session, actor: events.Actor, v: Visit, items: list[dict]) ->
             raise DomainError("visits.order_unknown", "Такого исследования или специалиста нет в справочнике.", order=it["code"])
         if key not in wanted:
             wanted.append(key)
+    # Обучение пациента отмечает медсестра, план назначает врач: каждый сохраняет свою часть, не затирая чужую.
+    scope = {"education"} if education else {"lab", "fd", "referral"}
+    if any(k not in scope for k, _ in wanted):
+        raise DomainError("visits.order_wrong_scope", "Темы обучения и назначения сохраняются отдельно.")
     cur = {(o.kind, o.code): o for o in orders(db, v.id)}
     for key, o in cur.items():
-        if key not in wanted:
+        if key not in wanted and key[0] in scope:
             db.delete(o)
     for key in wanted:
         if key not in cur:

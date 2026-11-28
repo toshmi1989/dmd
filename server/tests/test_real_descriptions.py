@@ -66,7 +66,7 @@ def walk(c, p, expect_screening):
     v = reg.post("/api/visits", 201, patient_id=p["id"], purpose="Profilaktik koʻrik")
     card = nurse.get(f"/api/visits/{v['id']}/card")
     st = steps(card)
-    assert list(st) == ["purpose", "vitals", "anthropometry", "triage", "glucose", "risk", "screening"]
+    assert list(st) == ["purpose", "vitals", "anthropometry", "triage", "glucose", "risk", "screening", "advice", "education"]
     assert {f["code"] for f in st["screening"]["forms"]} == expect_screening, p["full_name"]
     for s in card["steps"]:
         for item in s["forms"]:
@@ -156,3 +156,24 @@ def test_questionnaire_results_count_signs():
     assert level(prs, base, man) == ["ok"] and level(prs, {**base, "p1": "yes", "p2": "yes"}, man) == ["warn"]
     assert level(prs, {**base, "p6": "yes"}, man) == ["warn"] and level(prs, {**base, "p1": "yes", "p2": "yes", "p7": "yes"}, man) == ["bad"]
     assert engine.run(prs, {**base, "p5": "yes"}, man)["suggest"] == [{"lab": "lc_psa"}, {"referral": "uro"}]
+
+
+def test_calculated_fields_prognosis_and_education(clinic):  # noqa: F811
+    """Пачка-лет и ИМТ считаются на сервере и участвуют в правилах; прогноз и темы обучения — с причиной (ТЗ, Б.1, строки 8, 13, 14)."""
+    reg, nurse = clinic["reg"], clinic["nurse"]
+    risk = json.loads((REAL / "forms" / "form.nurse.risk.json").read_text(encoding="utf-8"))
+    assert engine.calc_fields(risk, {"cpd": 20, "yrs": 12}) == {"pack_years": 12.0}              # 20 сигарет в день 12 лет = 12 пачка-лет
+    assert engine.calc_fields(risk, {"cpd": 20}) == {}
+    assert engine.formula("waist / hips", {"waist": 90, "hips": 0}) is None and engine.formula("__import__('os')", {}) is None
+    v = reg.post("/api/visits", 201, patient_id=patient(clinic, "Erkak 45", "m", "1981-05-10")["id"])
+    nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.anthropometry", answers={"height": 170, "weight": 92, "waist": 104, "hips": 100})
+    out = nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.risk", answers={"smoke": "current", "cpd": 20, "yrs": 12, "fdm": "yes"})
+    assert out["run"]["calc"] == {"pack_years": 12.0}
+    adv = nurse.get(f"/api/visits/{v['id']}/advice")
+    by = {w["source"]: w for w in adv["warnings"]}
+    assert "rule.calc.pack_years.copd" in by and "rule.progn.dm2" in by and by["rule.progn.dm2"]["text"]["ru"] == "Повышен риск сахарного диабета 2 типа"
+    edu = [s for s in nurse.get(f"/api/visits/{v['id']}/suggestions") if s["kind"] == "education"]
+    assert edu and all(s["title"] and s["reasons"][0]["kind"] == "rule" for s in edu)
+    saved = nurse.put(f"/api/visits/{v['id']}/orders", items=[{"kind": "education", "code": s["code"]} for s in edu], education=True)
+    assert {o["kind"] for o in saved} == {"education"} and all(o["reason"] for o in saved)
+    assert nurse.put(f"/api/visits/{v['id']}/orders", 400, items=[{"kind": "lab", "code": "glu"}], education=True)["code"] == "visits.order_wrong_scope"

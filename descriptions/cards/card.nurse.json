@@ -1,6 +1,6 @@
 {
   "code": "card.nurse",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Доврачебный осмотр",
     "uz": "Shifokorgacha koʻrik"
@@ -82,6 +82,22 @@
       "select": {
         "prefix": "scr."
       }
+    },
+    {
+      "code": "advice",
+      "title": {
+        "ru": "Прогноз",
+        "uz": "Prognoz"
+      },
+      "block": "advice"
+    },
+    {
+      "code": "education",
+      "title": {
+        "ru": "Обучение пациента",
+        "uz": "Bemorni oʻqitish"
+      },
+      "block": "education"
     }
   ]
 }

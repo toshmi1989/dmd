@@ -22,6 +22,99 @@ def _bmi(v: dict) -> float | None:
 CALCS = {"bmi": _bmi}
 
 
+def formula(src: str, values: dict[str, Any]) -> float | None:
+    """Формула расчётного поля: числа, коды полей, + − × ÷, степень ^, скобки. Нет значения или деление на ноль — результата нет.
+
+    Тот же разбор — в клиенте (web/src/lib/forms.ts): расчёт на экране и на сервере обязан совпадать.
+    """
+    import re
+    tokens = re.findall(r"\d+(?:\.\d+)?|[A-Za-z_]\w*|[-+*/^()]", src)
+    if "".join(tokens) != re.sub(r"\s+", "", src):
+        return None
+    pos, bad = [0], [False]
+
+    def peek():
+        return tokens[pos[0]] if pos[0] < len(tokens) else None
+
+    def atom() -> float:
+        tk = peek()
+        pos[0] += 1
+        if tk is None:
+            bad[0] = True
+            return 0.0
+        if tk == "(":
+            v = total()
+            if peek() != ")":
+                bad[0] = True
+            pos[0] += 1
+            return v
+        if tk == "-":
+            return -atom()
+        if tk[0].isdigit():
+            return float(tk)
+        if tk[0].isalpha() or tk[0] == "_":
+            v = values.get(tk)
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                bad[0] = True
+                return 0.0
+            return float(v)
+        bad[0] = True
+        return 0.0
+
+    def power() -> float:
+        b = atom()
+        if peek() == "^":
+            pos[0] += 1
+            try:
+                return b ** power()
+            except (OverflowError, ZeroDivisionError):
+                bad[0] = True
+                return 0.0
+        return b
+
+    def product() -> float:
+        v = power()
+        while peek() in ("*", "/"):
+            op = peek()
+            pos[0] += 1
+            d = power()
+            if op == "*":
+                v *= d
+            elif d == 0:
+                bad[0] = True
+            else:
+                v /= d
+        return v
+
+    def total() -> float:
+        v = product()
+        while peek() in ("+", "-"):
+            op = peek()
+            pos[0] += 1
+            v = v + product() if op == "+" else v - product()
+        return v
+
+    out = total()
+    return None if bad[0] or pos[0] != len(tokens) else out
+
+
+def calc_fields(form: dict, values: dict[str, Any]) -> dict[str, float]:
+    """Значения расчётных полей формы (ИМТ, талия/бёдра, пачка-лет). Округление — как на экране: до сотых, ИМТ — до десятых."""
+    import math
+    out: dict[str, float] = {}
+    for f in form["fields"]:
+        if f["type"] != "calc":
+            continue
+        if f["code"] in CALCS:
+            v = CALCS[f["code"]](values)
+        else:
+            raw = formula(f["formula"], values) if f.get("formula") else None
+            v = None if raw is None else math.floor(raw * 100 + 0.5) / 100
+        if v is not None:
+            out[f["code"]] = v
+    return out
+
+
 def evaluate(cond: dict, values: dict[str, Any], patient: dict[str, Any] | None = None) -> bool:
     """Условие: all / any / not / {field|calc|patient: …, <оператор>: значение}. Неотвеченное поле не равно ничему."""
     if "all" in cond:
@@ -103,6 +196,7 @@ def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = No
     # Правила результата идут по порядку, срабатывает первое подходящее (так считает Прототип: «положительный», иначе «частично», иначе «отрицательный»).
     results = [r for r in form.get("result", []) if evaluate(r["when"], values, patient)][:1] if not missing and not invalid else []
     return {"form": form["code"], "version": form["version"], "visible": visible, "missing": missing, "invalid": invalid, "abnormal": abnormal,
+            "calc": calc_fields(form, values),
             "complete": not missing and not invalid,
             "results": [{"level": r["level"], "text": r["text"]} for r in results],
             "suggest": [s for r in results for s in r.get("suggest", [])]}

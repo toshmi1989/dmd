@@ -138,6 +138,12 @@ def dx_remove(visit_id: str, code: str, p: Principal = Depends(auth), db: Sessio
     return {"status": "ok"}
 
 
+@router.get("/{visit_id}/advice")
+def advice(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Прогноз: предупреждения и заметки правил с основаниями."""
+    return service.advice(db, _visit(db, p, visit_id))
+
+
 @router.get("/{visit_id}/catalog")
 def catalog(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     _visit(db, p, visit_id)
@@ -156,13 +162,14 @@ class OrderIn(BaseModel):
 
 class OrdersIn(BaseModel):
     items: list[OrderIn]
+    education: bool = False      # темы обучения пациента сохраняются отдельно от назначений
 
 
 @router.put("/{visit_id}/orders")
 def set_orders(visit_id: str, body: OrdersIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     _role(db, p, v)
-    service.set_orders(db, actor(request, p), v, [x.model_dump() for x in body.items])
+    service.set_orders(db, actor(request, p), v, [x.model_dump() for x in body.items], body.education)
     return service.orders_out(db, v.id)
 
 

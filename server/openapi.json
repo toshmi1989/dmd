@@ -1961,6 +1961,47 @@
     }
    }
   },
+  "/api/visits/{visit_id}/advice": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Advice",
+    "description": "Прогноз: предупреждения и заметки правил с основаниями.",
+    "operationId": "advice_api_visits__visit_id__advice_get",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/visits/{visit_id}/catalog": {
    "get": {
     "tags": [
@@ -2466,6 +2507,11 @@
       },
       "type": "array",
       "title": "Items"
+     },
+     "education": {
+      "type": "boolean",
+      "title": "Education",
+      "default": false
      }
     },
     "type": "object",
