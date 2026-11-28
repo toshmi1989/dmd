@@ -121,7 +121,8 @@ def test_paths_13_no_show_neither_does_the_doctor(clinic):
 
 
 @diverges("экстренная помощь (103): в Прототипе визит завершается у медсестры и к семейному врачу не попадает; в Платформе красный флаг "
-          "переводит визит на этап «emergency», который ведёт и подписывает семейный врач (route.clinic.visit: nurse → emergency → done)")
+          "переводит визит на этап «emergency», который ведёт и подписывает семейный врач (route.clinic.visit: nurse → emergency → done; "
+          "PROGRESS.md — решение исполнителя № 6, заказчиком не подтверждено)")
 def test_paths_14_emergency_103_the_visit_ends_at_the_nurse(clinic):
     """paths.14 · строка 15 · PASS «emergency (103): the visit ends at the nurse»."""
     p = new_patient(clinic)

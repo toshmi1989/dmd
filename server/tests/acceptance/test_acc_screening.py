@@ -60,7 +60,6 @@ def test_screening_03_man_of_40_no_prostate_yet(clinic):
     assert "scr.prostate" not in _questionnaires(clinic, "m", 44) and "scr.prostate" in _questionnaires(clinic, "m", 45)
 
 
-@diverges(D_ONC_AGES)
 def test_screening_04_girl_of_12(clinic):
     """screening.04 · строка 9 · PASS «girl of 12: only the children's questionnaire on helminths».
 
@@ -79,7 +78,6 @@ def test_screening_05_boy_of_3(clinic):
     assert "scr.speech3" not in _questionnaires(clinic, "m", 4) and "scr.speech3" not in _questionnaires(clinic, "m", 2)
 
 
-@diverges(D_ONC_AGES)
 def test_screening_06_teenager_of_16_no_adult_questionnaire(clinic):
     """screening.06 · строка 9 · PASS «a teenager of 16: no adult questionnaire» (в Прототипе — ни одного опросника).
 
@@ -148,7 +146,7 @@ def test_screening_12_bmi_32_9(clinic):
     """
     g = _group(clinic, weight=95)
     assert g["proposed"] == 2 and [ru(r["text"]) for r in g["reasons"]] == ["Избыточный вес (ИМТ ≥ 25)"]
-    assert g["basis"] == {"act": "Приказ МЗ № 175", "ref": "прил. 6, п. 24", "state": "by_act"}
+    assert g["basis"] == {"act": "Приказ МЗ № 175 от 20.06.2025", "ref": "прил. 6, п. 24", "state": "by_act"}
 
 
 def test_screening_13_group_3_chronic_disease_in_the_card(clinic):
@@ -339,7 +337,6 @@ def test_screening_31_nurse_the_step_is_finished(clinic):
 
 # ── Врач ──
 
-@diverges(D_ORDER)
 def test_screening_32_screening_card_comes_after_the_measurements(clinic):
     """screening.32 · строка 18 · PASS «doctor: the screening card comes after the measurements (the group needs the BMI): tri,compl,am,av,epi,vit,scr,obj»."""
     p, vid = to_doctor(clinic)
@@ -501,7 +498,8 @@ def test_screening_54_record_has_the_screening_results_and_the_gynaecological_an
     assert f["scr.angina"]["answers"] == {"a1": "yes", "a2": "yes", "a3": "yes", "a4": "no"} and "стенокарди" in ru(f["scr.angina"]["form"]["title"])
     assert [(a["level"], ru(a["value"])) for a in rec["attention"] if a["form"] == "scr.angina" and a["field"] is None] == [
         ("danger", "Положительный: подозрение на типичную стенокардию")]
-    assert f["scr.gyn"]["answers"] == gyn and ru(fields_of(f["scr.gyn"])["g5n"]["label"]) == "Родов"
+    # В записи ответы медсестры (вопросы врача заполнены им отдельно — см. тесты ниже о разделе вопросов между ролями).
+    assert {k: v for k, v in f["scr.gyn"]["answers"].items() if k in gyn} == gyn and ru(fields_of(f["scr.gyn"])["g5n"]["label"]) == "Родов"
 
 
 # ── Гинекологический опросник поделён между медсестрой и врачом ──
@@ -541,7 +539,6 @@ def test_screening_57_doctors_questions_do_not_block_the_nurse(clinic):
     assert "scr.gyn" not in [f["code"] for s in clinic["nurse"].get(f"/api/visits/{vid}/card")["todo"] for f in s["forms"]]
 
 
-@diverges(D_SCR_DOC)
 def test_screening_58_for_the_doctor_the_questionnaire_is_not_complete(clinic):
     """screening.58 · строка 10 · PASS «doctor: the gynaecological questionnaire is NOT complete for him until the rest is asked» (missOf: «Гинеколог…»)."""
     p, vid = to_doctor(clinic, given={"scr.gyn": GYN_NURSE})
@@ -567,7 +564,6 @@ def test_screening_60_doctors_questions_are_marked(clinic):
     assert f["g8"]["asks"] == [DOCTOR] and "операции" in ru(f["g8"]["label"]) and f["g1"]["asks"] == [NURSE]
 
 
-@diverges(D_SCR_DOC)
 def test_screening_61_answered_by_the_doctor_complete(clinic):
     """screening.61 · строка 10 · PASS «answered by the doctor: complete»."""
     p, vid = to_doctor(clinic, given={"scr.gyn": GYN_NURSE})
@@ -575,7 +571,6 @@ def test_screening_61_answered_by_the_doctor_complete(clinic):
     assert out["state"] == "done" and out["run"]["missing"] == []
 
 
-@diverges(D_SCR_DOC)
 def test_screening_62_record_has_the_gynaecological_anamnesis_with_the_doctors_answers(clinic):
     """screening.62 · строка 36 · PASS «the record has the gynaecological anamnesis with the doctor's answers: … контрацепция: нет … аборты: нет …»."""
     p, vid = to_doctor(clinic, given={"scr.gyn": GYN_NURSE})

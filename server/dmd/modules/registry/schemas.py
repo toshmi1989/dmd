@@ -38,6 +38,8 @@ SCHEMAS = {
             "sex": {"enum": ["f", "m"]}, "age_min": {"type": "number"}, "age_max": {"type": "number"}, "period_months": {"type": "number"},
             "ages": {"type": "array", "items": {"type": "integer"}, "minItems": 1}, "pregnant": {"type": "boolean"}}},
         "fields": {"type": "array", "minItems": 1, "items": FIELD},
+        # Что показать вместо результата, пока ответы другой роли не получены («Врач дополнит при осмотре»).
+        "waiting_text": TEXT,
         "result": {"type": "array", "items": {"type": "object", "required": ["level", "when", "text"], "additionalProperties": False, "properties": {
             "level": {"enum": ["ok", "warn", "bad"]}, "when": {"$ref": "condition"}, "text": TEXT,
             "suggest": {"type": "array", "items": {"type": "object", "minProperties": 1, "maxProperties": 1}}}}}}},
@@ -67,7 +69,7 @@ SCHEMAS["card"] = {"type": "object", "required": ["code", "version", "title", "r
     "steps": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False, "properties": {
         "code": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT,
         "forms": {"type": "array", "items": {"type": "string"}}, "select": {"type": "object", "required": ["prefix"], "additionalProperties": False, "properties": {"prefix": {"type": "string"}}},
-        "readonly": {"type": "boolean"}, "period_dict": {"type": "string"}, "block": {"enum": ["dx", "plan", "rx", "sign", "attention", "advice", "education"]}}}}}}
+        "readonly": {"type": "boolean"}, "mixed": {"type": "boolean"}, "period_dict": {"type": "string"}, "block": {"enum": ["dx", "plan", "rx", "sign", "attention", "advice", "education"]}}}}}}
 NUM = {"type": "number", "minimum": 0}
 NORM_RULE = {"type": "object", "required": ["type"], "additionalProperties": False, "properties": {
     "type": {"enum": ["per_institution", "per_population", "fixed", "per_equipped_room", "per_beds", "per_area", "per_10000", "by_doctor_rate", "round_the_clock", "manual"]},

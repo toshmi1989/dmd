@@ -1,9 +1,9 @@
 {
   "code": "form.nurse.purpose",
-  "version": 1,
+  "version": 2,
   "title": {
-    "ru": "Цель обращения",
-    "uz": "Murojaat maqsadi"
+    "ru": "Цель визита (проблема пациента)",
+    "uz": "Tashrif maqsadi (bemor muammosi)"
   },
   "basis": {
     "state": "undetermined",

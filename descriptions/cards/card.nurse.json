@@ -1,6 +1,6 @@
 {
   "code": "card.nurse",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Доврачебный осмотр",
     "uz": "Shifokorgacha koʻrik"
@@ -15,8 +15,8 @@
     {
       "code": "purpose",
       "title": {
-        "ru": "Цель обращения",
-        "uz": "Murojaat maqsadi"
+        "ru": "Цель визита (проблема пациента)",
+        "uz": "Tashrif maqsadi (bemor muammosi)"
       },
       "forms": [
         "form.nurse.purpose"

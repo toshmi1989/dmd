@@ -263,6 +263,7 @@ export const UZ = {
   /* 2-bosqich: registratura, navbat, ko'rik kartasi, kartalar tarixi, tashxis, reja, imzo. Atamalar — design/js/i18n/uz.js dan. */
   'screen.registry': 'Registratura', 'screen.queue': 'Navbat', 'screen.nurseVisit': "Shifokorgacha ko'rik",
   'common.yes': 'Ha', 'common.no': "Yo'q", 'common.min': 'daqiqa', 'common.refresh': 'Yangilash', 'common.remove': 'Olib tashlash', 'common.todo': 'Nima qoldi',
+  'common.fromOther': "Boshqa rol kiritgan",
   'common.fromNurse': 'Hamshira kiritgan',
   'common.draftSaved': 'Qoralama saqlandi, {time}', 'common.draftHint': "Kiritganingiz o'zi saqlanadi.",
   'step.wait': 'Kutmoqda', 'step.open': 'Ochiq', 'step.done': 'Tayyor', 'step.waitWhy': 'Avval «{step}» qadamini tugating',

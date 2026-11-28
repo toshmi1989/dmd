@@ -12,11 +12,11 @@ export type Field = {
 };
 export type ResultRule = { level: string; when: Cond; text: Text; suggest?: Record<string, string>[] };
 export type FormDesc = {
-  code: string; version: number; title: Text; fields: Field[]; result?: ResultRule[];
+  code: string; version: number; title: Text; fields: Field[]; result?: ResultRule[]; waiting_text?: Text;
   applies?: { sex?: string; pregnant?: boolean; ages?: number[]; age_min?: number; age_max?: number; period_months?: number } | null;
 };
 export type Run = {
-  form: string; version: number; visible: string[]; missing: string[]; invalid: string[]; abnormal: string[]; complete: boolean;
+  form: string; version: number; visible: string[]; missing: string[]; invalid: string[]; abnormal: string[]; complete: boolean; waiting?: boolean;
   results: { level: string; text: Text }[]; suggest: Record<string, string>[];
   /** Hisoblanadigan maydonlar qiymati (TVI, bel/boʻksa, pachka-yil): server ham shu formulalar bilan hisoblaydi. */
   calc?: Record<string, number>;
@@ -47,13 +47,14 @@ export function run(form: FormDesc, answers: Values, patient?: Values | null, ro
     if (Object.prototype.hasOwnProperty.call(answers, f.code) && answered(answers[f.code])) values[f.code] = answers[f.code];
   }
   const shown = new Set(visible);
-  const missing: string[] = [], invalid: string[] = [];
+  const missing: string[] = [], invalid: string[] = [], pending: string[] = [];
   for (const f of form.fields) {
     if (!shown.has(f.code) || f.type === 'section' || f.type === 'note' || f.type === 'calc') continue;
     const mine = role == null || !f.asks?.length || f.asks.includes(role);
     const needed = (f.required !== undefined ? f.required : f.type === 'yesno' || f.type === 'choice') || (f.require_if !== undefined && evaluate(f.require_if, values, pat));
     if (!Object.prototype.hasOwnProperty.call(values, f.code)) {
       if (needed && mine) missing.push(f.code);
+      else if (needed) pending.push(f.code); // boshqa rol savoli: natija uning javobini kutadi
       continue;
     }
     const v = values[f.code];
@@ -65,10 +66,13 @@ export function run(form: FormDesc, answers: Values, patient?: Values | null, ro
   }
   const abnormal = form.fields.filter(f => Object.prototype.hasOwnProperty.call(values, f.code) && f.normal !== undefined && !pyEq(values[f.code], f.normal)).map(f => f.code);
   // Natija qoidalari tartib bilan; birinchi mos kelgani ishlaydi.
-  const results = !missing.length && !invalid.length ? (form.result ?? []).filter(r => evaluate(r.when, values, pat)).slice(0, 1) : [];
+  const settled = !missing.length && !invalid.length && !pending.length;
+  const results = settled ? (form.result ?? []).filter(r => evaluate(r.when, values, pat)).slice(0, 1) : [];
+  const waitRes = !settled && pending.length && !missing.length && !invalid.length && form.waiting_text ? [{ level: 'wait' as const, text: form.waiting_text }] : [];
   return {
     form: form.code, version: form.version, visible, missing, invalid, abnormal, complete: !missing.length && !invalid.length,
-    results: results.map(r => ({ level: r.level, text: r.text })), suggest: results.flatMap(r => r.suggest ?? []),
+    waiting: pending.length > 0,
+    results: [...results.map(r => ({ level: r.level, text: r.text })), ...waitRes], suggest: results.flatMap(r => r.suggest ?? []),
     calc: Object.fromEntries(form.fields.filter(f => f.type === 'calc').map(f => [f.code, calcValue(f, values)] as const).filter((x): x is [string, number] => x[1] != null)),
   };
 }

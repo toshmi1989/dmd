@@ -13,7 +13,8 @@ export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: s
 
 export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried';
 export const FILLED: readonly FormState[] = ['done', 'refused', 'carried'];
-export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run };
+/** readonly — roʻlga bu shakl faqat koʻrish uchun; own — shu rol soʻraydigan maydonlar (null — hammasi): boshqasining javobi oʻzgartirilmaydi. */
+export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run; readonly: boolean; own: string[] | null };
 export type Block = 'attention' | 'dx' | 'plan' | 'sign' | 'advice' | 'education' | 'rx';
 export type Step = { code: string; title: Text; readonly: boolean; block: Block | null; forms: FormItem[]; complete: boolean };
 export type Attention = { form: string; field: string | null; label: Text; value: Text | string | number | string[]; level: 'warn' | 'danger' };

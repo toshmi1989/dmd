@@ -133,8 +133,6 @@ def test_walk_12_history_of_the_cards_comes_first(clinic):
     assert doctor.get(f"/api/visits/{vid}/card")["visit"]["id"] == vid
 
 
-@diverges("порядок карточки врача: строка 18 и Прототип — тревожные признаки → жалобы → анамнез заболевания → анамнез жизни → эпиданамнез → "
-          "измерения → скрининг → объективный статус; в card.doctor измерения и скрининг (блок медсестры) стоят ДО жалоб")
 def test_walk_14_examination_goes_in_the_order_of_the_rules(clinic):
     """walk.14 · строка 18 · PASS «doctor: the examination goes in the order of the rules: red flags → complaints → anamnesis → life anamnesis → epidemiological anamnesis → measurements → screening and risk group → status: tri,compl,am,av,epi,vit,scr,obj»."""
     p, vid = to_doctor(clinic)

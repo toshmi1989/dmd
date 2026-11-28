@@ -64,7 +64,20 @@ def _step_forms(db: Session, step: dict, role: str, ctx: dict) -> list[dict]:
         found = sorted(registry.published_by_prefix(db, step["select"]["prefix"]), key=lambda f: f["code"])
     else:
         found = [registry.published(db, c) for c in step.get("forms", [])]
-    return [f for f in found if forms.applies(f, ctx) and (step.get("readonly") or _asks(f, role))]
+    # Шаг «смешанный» (mixed): показывает все положенные формы; те, где роль ничего не спрашивает, — только для просмотра.
+    return [f for f in found if forms.applies(f, ctx) and (step.get("readonly") or step.get("mixed") or _asks(f, role))]
+
+
+def _own(form: dict, role: str) -> list[str] | None:
+    """Поля, которые задаёт роль. None — все (в форме нет пометок «кто задаёт»)."""
+    if not any(f.get("asks") for f in form["fields"]):
+        return None
+    return [f["code"] for f in form["fields"] if not f.get("asks") or role in f["asks"]]
+
+
+def _item_done(i: dict) -> bool:
+    """Форма закрыта для роли: только для просмотра, отказ пациента или заполнена, и своих пропусков нет."""
+    return i["readonly"] or i["state"] == "refused" or (i["state"] in FILLED and not i["run"]["missing"])
 
 
 def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -> list[dict]:
@@ -88,10 +101,12 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
             if row is not None and row.form_version != form["version"]:
                 form = registry.version(db, form["code"], row.form_version)      # начатое дорабатывается по своей версии
             answers = dict(row.answers) if row else {}
-            run = forms.run(form, answers, pat, None if step.get("readonly") else card["role"])
-            items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty",
+            own = _own(form, card["role"])
+            ro = bool(step.get("readonly")) or (own is not None and not own)
+            run = forms.run(form, answers, pat, None if ro else card["role"])
+            items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty", "readonly": ro, "own": None if ro else own,
                           "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run})
-        done = bool(step.get("readonly") or step.get("block")) or all(i["state"] in FILLED for i in items)
+        done = bool(step.get("readonly") or step.get("block")) or all(_item_done(i) for i in items)
         out.append({"code": step["code"], "title": step["title"], "readonly": bool(step.get("readonly")), "block": step.get("block"), "forms": items, "complete": done})
     return out
 
@@ -111,17 +126,22 @@ def save_form(db: Session, actor: events.Actor, v: Visit, role: str, form_code: 
     if not card or card["role"] != role:
         raise Forbidden("visits.not_your_stage", "Визит сейчас на другом этапе — заполнять его может другая роль.")
     step, item = _find(compose(db, v, card), form_code)
-    if step["readonly"]:
+    if step["readonly"] or item["readonly"]:
         raise Forbidden("visits.readonly", "Эти данные внесла другая роль. Здесь они только для просмотра.")
     form = item["form"]
     known = {f["code"] for f in form["fields"]}
     answers = {k: val for k, val in answers.items() if k in known and val not in (None, "")}
+    row = _rows(db, v.id).get(form_code)
+    if item["own"] is not None:
+        # Ответы на вопросы другой роли не перезаписываются: «один задал — остальные видят ответ» (ТЗ 6.2.1).
+        own = set(item["own"])
+        answers = {**{k: val for k, val in answers.items() if k in own}, **{k: val for k, val in (row.answers if row else {}).items() if k not in own}}
     run = forms.run(form, answers, patients.info(db, v.patient_id), role)
     if run["invalid"]:
         raise DomainError("visits.invalid_answers", "Недопустимое значение. Исправьте отмеченные поля.", fields=run["invalid"])
     if finish and not refused and not run["complete"]:
         raise DomainError("visits.form_incomplete", "Заполните обязательные поля — они перечислены.", fields=run["missing"])
-    row = _rows(db, v.id).get(form_code) or VisitForm(id=new_id(), visit_id=v.id, patient_id=v.patient_id, form_code=form_code, form_version=form["version"])
+    row = row or VisitForm(id=new_id(), visit_id=v.id, patient_id=v.patient_id, form_code=form_code, form_version=form["version"])
     row.answers = {k: answers[k] for k in run["visible"] if k in answers}        # ответ скрытого вопроса не хранится
     row.state = "refused" if refused else "done" if finish else "draft"
     row.carried_from, row.role_code, row.filled_by, row.updated_at = None, role, actor.account_id, clock.now()
@@ -292,7 +312,7 @@ def move(db: Session, actor: events.Actor, v: Visit, role: str, to: str) -> dict
 
 def incomplete_steps(db: Session, v: Visit) -> list[dict]:
     card = card_of(db, v)
-    return [{"step": s["code"], "title": s["title"], "forms": [{"code": i["code"], "missing": i["run"]["missing"]} for i in s["forms"] if i["state"] not in FILLED]}
+    return [{"step": s["code"], "title": s["title"], "forms": [{"code": i["code"], "missing": i["run"]["missing"]} for i in s["forms"] if not _item_done(i)]}
             for s in (compose(db, v, card, create_carried=False) if card else []) if not s["complete"]]
 
 
@@ -682,7 +702,7 @@ def record_text(content: dict, lang: str) -> list[dict]:
     if plan:
         out.append({"title": L["orders"], "lines": [pick(o.get("title")) or o["code"] for o in plan]})
     if content.get("rx"):
-        out.append({"title": L["rx"], "lines": [f"{r['line']} {pick(r['signa'])}." for r in content["rx"]]})
+        out.append({"title": L["rx"], "lines": [f"{r['line']} {pick(r['signa']).rstrip('.')}." for r in content["rx"]]})
     edu = [o for o in content.get("orders", []) if o["kind"] == "education"]
     if edu:
         out.append({"title": L["edu"], "lines": [pick(o.get("title")) or o["code"] for o in edu]})

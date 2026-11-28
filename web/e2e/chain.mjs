@@ -386,6 +386,7 @@ async function main() {
     /* ───────── 2-bosqich: registratura → hamshira → shifokor → imzo; haqiqiy tavsiflarda ───────── */
     const PATIENT = 'Karimova Dilnoza';
     const openStep = () => page.locator('#steps .step[data-state=open]:visible');
+    page.on('console', m => { if (/farq qildi/.test(m.text())) console.log('  KONSOL:', m.text()); });
     const mismatches = async () => Number(await page.locator('[data-visit-card]:visible').getAttribute('data-run-mismatch'));
     /** Ochiq qadamdagi toʻldirilmagan majburiy maydonlar: tanlovda birinchi variant (meʼyor), son, sana yoki matn. */
     async function answerMissing(scope) {
@@ -559,19 +560,19 @@ async function main() {
     assert((await text('#attention')).replace(/\s+/g, ' ').includes('162'), 'eʼtibor bering: hamshira oʻlchovi (QB 162) roʻyxat boshida');
     await page.locator('#prognosis').getByText('2-tur qandli diabet xavfi oshgan').waitFor();     // prognoz — «Eʼtibor bering» ostida
     const dkeys = await page.locator('#steps .step').evaluateAll(els => els.map(e => e.dataset.key));
-    assert(dkeys.join() === 'nurse,screening,complaints,morbi,vitae,epid,objective,physical,dx,plan,rx,outcome,sign', `shifokor kartasi qadamlari: ${dkeys.join()}`);
+    assert(dkeys.join() === 'triage,complaints,morbi,vitae,epid,measure,screening,objective,physical,dx,plan,rx,outcome,sign', `shifokor kartasi qadamlari: ${dkeys.join()}`);
     assert((await openStep().getAttribute('data-key')) === 'complaints', 'hamshira qadamlari tayyor holda keladi; birinchi ochiq qadam — shikoyatlar');
     // «Eʼtibor bering» qatori hamshira qadamiga olib boradi; u yerda qiymatlar maydonsiz koʻrsatiladi.
     await page.locator('#attention a.list-row').first().click();
-    await page.locator('#steps .step[data-key=nurse][data-state=open] [data-form-read="form.nurse.vitals"]').waitFor();
-    assert(await page.locator('#steps .step[data-key=nurse] input').count() === 0, 'hamshira maʼlumoti shifokorda faqat koʻrish uchun');
+    await page.locator('#steps .step[data-key=measure][data-state=open] [data-form-read="form.nurse.vitals"]').waitFor();
+    assert(await page.locator('#steps .step[data-key=measure] input').count() === 0, 'hamshira maʼlumoti shifokorda faqat koʻrish uchun');
     // Tezlik: 384 maydonli shakl. Qadamni qayta ochish, boʻlimni ochish va javobni bosish — brauzer ichida oʻlchanadi.
     const perf = await page.evaluate(async () => {
       const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const q = sel => document.querySelector(sel);
       const out = {};
       let t = performance.now();
-      [...document.querySelectorAll('#steps .step[data-key=nurse] .step__body button')].find(b => b.textContent.includes('Qadamni yopish')).click();
+      [...document.querySelectorAll('#steps .step[data-key=measure] .step__body button')].find(b => b.textContent.includes('Qadamni yopish')).click();
       await frame();
       out.render = performance.now() - t;
       if (!q('#win [data-form="form.doctor.complaints"]')) throw new Error('shikoyatlar shakli chizilmadi');

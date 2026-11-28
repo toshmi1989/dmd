@@ -20,7 +20,6 @@ ORDER = ("порядок карточки врача: строка 18 и Про�
          "измерения → скрининг → объективный статус; в card.doctor измерения и скрининг (блок медсестры) стоят ДО жалоб")
 
 
-@diverges(ORDER)
 def test_exam_01_cards_follow_the_rules_of_the_examination(clinic):
     """exam.01 · строка 18 · PASS «the cards follow the rules of the examination: Тревожные … → Жалобы → Анамнез заболевания → Анамнез жизни → Эпидемиологический → Измерения → Скрининг → Объективный»."""
     p, vid = to_doctor(clinic)

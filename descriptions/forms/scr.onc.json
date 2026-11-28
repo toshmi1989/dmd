@@ -1,6 +1,6 @@
 {
   "code": "scr.onc",
-  "version": 2,
+  "version": 4,
   "title": {
     "ru": "Раннее выявление онкогематологических заболеваний",
     "uz": "Onkogematologik kasalliklarni erta aniqlash"
@@ -15,7 +15,17 @@
   "applies": {
     "age_min": 3,
     "age_max": 18,
-    "period_months": 12
+    "period_months": 12,
+    "ages": [
+      3,
+      5,
+      7,
+      9,
+      11,
+      13,
+      15,
+      17
+    ]
   },
   "fields": [
     {
@@ -467,5 +477,9 @@
         "uz": "Belgilar yoʻq"
       }
     }
-  ]
+  ],
+  "waiting_text": {
+    "ru": "Врач дополнит при осмотре",
+    "uz": "Shifokor koʻrikda toʻldiradi"
+  }
 }

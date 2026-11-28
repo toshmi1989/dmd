@@ -73,9 +73,9 @@ def walk(c, p, expect_screening):
             assert fill(nurse, v["id"], item) == "done", item["code"]
     assert nurse.post(f"/api/visits/{v['id']}/move", to="doctor")["stage"] == "doctor"
     card = doctor.get(f"/api/visits/{v['id']}/card")
-    assert [s["code"] for s in card["steps"]] == ["attention", "nurse", "screening", "complaints", "morbi", "vitae", "epid", "objective", "physical", "dx", "plan", "rx", "outcome", "sign"]
+    assert [s["code"] for s in card["steps"]] == ["attention", "triage", "complaints", "morbi", "vitae", "epid", "measure", "screening", "objective", "physical", "dx", "plan", "rx", "outcome", "sign"]
     for s in card["steps"]:
-        for item in s["forms"] if not s["readonly"] else []:
+        for item in [i for i in s["forms"] if not i["readonly"]]:
             assert fill(doctor, v["id"], item) == "done", item["code"]
     found = [x for x in doctor.get(f"/api/visits/{v['id']}/dx/search?q=I10") if x["allowed"]]
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code=found[0]["code"])
@@ -191,7 +191,7 @@ def test_prescription_in_pharmaceutical_latin_and_visit_record_text(clinic):  # 
             fill(nurse, v["id"], item)
     nurse.post(f"/api/visits/{v['id']}/move", to="doctor")
     for s in doctor.get(f"/api/visits/{v['id']}/card")["steps"]:
-        for item in s["forms"] if not s["readonly"] else []:
+        for item in [i for i in s["forms"] if not i["readonly"]]:
             fill(doctor, v["id"], item)
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
     cat = doctor.get(f"/api/visits/{v['id']}/rx/catalog")
@@ -245,7 +245,7 @@ def test_risk_group_is_proposed_by_the_order_and_confirmed_by_the_doctor(clinic)
     assert doctor.put(f"/api/visits/{v['id']}/risk-group", 400, group=7)["code"] == "visits.bad_risk_group"
     assert doctor.put(f"/api/visits/{v['id']}/risk-group", group=4)["confirmed"] == 4       # врач вправе изменить: декомпенсацию видит только он
     for s in doctor.get(f"/api/visits/{v['id']}/card")["steps"]:
-        for item in s["forms"] if not s["readonly"] else []:
+        for item in [i for i in s["forms"] if not i["readonly"]]:
             fill(doctor, v["id"], item)
     # Группа вместе с подписью — одна транзакция: подпись не прошла (нет диагноза) — группа не изменилась.
     assert doctor.post(f"/api/visits/{v['id']}/sign", 400, risk_group=2)["code"] == "visits.not_ready"

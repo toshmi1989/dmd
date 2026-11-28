@@ -124,9 +124,11 @@ const Row = memo(function Row({ form, field, value, missing, invalid, set, flag 
   );
 });
 
-type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag>; calc?: Record<string, number> };
+type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag>; calc?: Record<string, number>; own?: string[] | null };
 
-export function FormView({ item, answers, run, set, flags, calc }: Props) {
+export function FormView({ item, answers, run, set, flags, calc, own }: Props) {
+  // Boshqa rol soʻraydigan savollar: javob boʻlsa — faqat koʻrsatiladi (oʻzgartirib boʻlmaydi), boʻlmasa — koʻrsatilmaydi.
+  const mine = useMemo(() => (own ? new Set(own) : null), [own]);
   // Hisoblangan qiymat: server javobi kelgan boʻlsa — oʻshaniki, boʻlmasa mijoz hisobi (formulalar bir xil).
   const computed = calc ?? run.calc ?? {};
   const form = item.form;
@@ -134,7 +136,10 @@ export function FormView({ item, answers, run, set, flags, calc }: Props) {
   const missing = useMemo(() => new Set(run.missing), [run.missing]);
   const invalid = useMemo(() => new Set(run.invalid), [run.invalid]);
   const fields = useMemo(() => form.fields.filter(f => visible.has(f.code)), [form, visible]);
-  const row = (f: Field) => (
+  const row = (f: Field) => mine && !mine.has(f.code) && f.type !== 'calc' ? (
+    answers[f.code] == null ? null
+      : <p key={f.code} className="row" data-field-readonly={f.code}><span className="muted">{loc(f.label)}</span><b>{answerText(f, answers[f.code])}</b><Tag kind="info">{t('common.fromOther')}</Tag></p>
+  ) : (
     <Row key={f.code} form={item.code} field={f} value={f.type === 'calc' ? computed[f.code] : answers[f.code]} missing={missing.has(f.code)} invalid={invalid.has(f.code)} set={set} flag={flags?.get(f.code)} />
   );
   if (form.fields.length <= BIG || !form.fields.some(f => f.type === 'section')) return <div className="stack form" data-form={item.code}>{fields.map(row)}</div>;
@@ -142,7 +147,7 @@ export function FormView({ item, answers, run, set, flags, calc }: Props) {
 }
 
 /** Katta shakl: maydonlar boʻlimlarga yigʻilgan (yopiq holda), har birida «meʼyordan tashqari» javoblar soni; savollar boʻyicha qidiruv. */
-function Sectioned({ item, fields, answers, run, row }: { item: Props['item']; fields: Field[]; answers: Values; run: Run; row: (f: Field) => JSX.Element }) {
+function Sectioned({ item, fields, answers, run, row }: { item: Props['item']; fields: Field[]; answers: Values; run: Run; row: (f: Field) => JSX.Element | null }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [q, setQ] = useState('');
   const query = q.trim().toLowerCase();

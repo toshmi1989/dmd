@@ -93,16 +93,16 @@ def test_application_09_registrys_queue_shows_the_problem_too(clinic):
     assert [x["purpose"] for x in mine] == ["Третий день болит горло, температура 38"]
 
 
-@missing(F_ROUTE_STEP, "шаги 1–6 стоят в порядке Прототипа (антропометрия вынесена из ЖВП отдельным шагом), седьмого шага «итог и маршрутизация» нет")
+@missing(F_ROUTE_STEP, "шаги 1–6 стоят в порядке Прототипа (антропометрия — отдельным шагом после ЖВП), в конце есть «Прогноз» и «Обучение пациента»; выбора маршрута нет")
 def test_application_10_order_of_the_nurses_examination(clinic):
     """application.10 · строка 3 · PASS «the order of the nurse's examination: 1 purpose, 2 vital signs, then the rest» (NCARDS = purp,nvit,tri,exp,risk,scr,route)."""
     p = new_patient(clinic)
     card = clinic["nurse"].get(f"/api/visits/{booked(clinic, p)}/card")
     codes = [s["code"] for s in card["steps"] if s["code"] != "anthropometry"]      # в Прототипе рост и вес — внутри шага ЖВП
-    assert codes[:7] == ["purpose", "vitals", "triage", "glucose", "risk", "screening", "route"]
+    assert codes[:6] == ["purpose", "vitals", "triage", "glucose", "risk", "screening"]
+    assert codes[-1] == "route"                                                      # итог и маршрутизация — последним шагом
 
 
-@diverges("первый шаг медсестры в Прототипе называется «Цель визита (проблема пациента)», в card.nurse и form.nurse.purpose — «Цель обращения»")
 def test_application_11_the_first_step_is_the_purpose_of_the_visit(clinic):
     """application.11 · строка 3 · PASS «the first step is «Цель визита»»."""
     p = new_patient(clinic)
@@ -192,8 +192,8 @@ def test_application_20_doctor_sees_the_purpose_confirmed_by_the_nurse(clinic):
     """
     p, vid = to_doctor(clinic, given={"form.nurse.purpose": {"problem": "Третий день болит горло, температура 38", "complaints": ["throat", "fever"], "duration": "d3"}})
     st = steps(clinic["doctor"].get(f"/api/visits/{vid}/card"))
-    item = forms_of({"steps": [st["nurse"]]})["form.nurse.purpose"]
-    assert st["nurse"]["readonly"] and item["state"] == "done" and item["role"] == NURSE
+    item = forms_of({"steps": [st["measure"]]})["form.nurse.purpose"]
+    assert st["measure"]["readonly"] and item["state"] == "done" and item["role"] == NURSE
     assert item["answers"] == {"problem": "Третий день болит горло, температура 38", "complaints": ["throat", "fever"], "duration": "d3"}
     assert clinic["doctor"].put(f"/api/visits/{vid}/forms/form.nurse.purpose", 403, answers={"problem": "x"})["code"] == "visits.readonly"
 

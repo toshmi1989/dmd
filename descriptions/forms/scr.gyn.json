@@ -1,6 +1,6 @@
 {
   "code": "scr.gyn",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Гинекологический опрос (скрининг шейки матки)",
     "uz": "Ginekologik soʻrovnoma (bachadon boʻyni skriningi)"
@@ -280,5 +280,9 @@
         }
       ]
     }
-  ]
+  ],
+  "waiting_text": {
+    "ru": "Врач дополнит при осмотре",
+    "uz": "Shifokor koʻrikda toʻldiradi"
+  }
 }

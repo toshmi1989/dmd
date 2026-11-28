@@ -1,6 +1,6 @@
 {
   "code": "card.doctor",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Осмотр врача",
     "uz": "Shifokor koʻrigi"
@@ -25,31 +25,15 @@
       "block": "attention"
     },
     {
-      "code": "nurse",
+      "code": "triage",
       "title": {
-        "ru": "Доврачебный осмотр",
-        "uz": "Shifokorgacha koʻrik"
+        "ru": "Тревожные признаки (данные медсестры)",
+        "uz": "Xavfli belgilar (hamshira maʼlumotlari)"
       },
+      "readonly": true,
       "forms": [
-        "form.nurse.purpose",
-        "form.nurse.vitals",
-        "form.nurse.anthropometry",
-        "form.nurse.triage",
-        "form.nurse.glucose",
-        "form.nurse.risk"
-      ],
-      "readonly": true
-    },
-    {
-      "code": "screening",
-      "title": {
-        "ru": "Скрининг",
-        "uz": "Skrining"
-      },
-      "select": {
-        "prefix": "scr."
-      },
-      "readonly": true
+        "form.nurse.triage"
+      ]
     },
     {
       "code": "complaints",
@@ -90,6 +74,32 @@
       "forms": [
         "form.doctor.epid"
       ]
+    },
+    {
+      "code": "measure",
+      "title": {
+        "ru": "Измерения (данные медсестры)",
+        "uz": "Oʻlchovlar (hamshira maʼlumotlari)"
+      },
+      "readonly": true,
+      "forms": [
+        "form.nurse.purpose",
+        "form.nurse.vitals",
+        "form.nurse.anthropometry",
+        "form.nurse.glucose",
+        "form.nurse.risk"
+      ]
+    },
+    {
+      "code": "screening",
+      "title": {
+        "ru": "Скрининг",
+        "uz": "Skrining"
+      },
+      "select": {
+        "prefix": "scr."
+      },
+      "mixed": true
     },
     {
       "code": "objective",

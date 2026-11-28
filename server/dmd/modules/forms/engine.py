@@ -172,7 +172,7 @@ def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = No
         visible.append(f["code"])
         if f["code"] in answers and answers[f["code"]] not in (None, ""):
             values[f["code"]] = answers[f["code"]]
-    missing, invalid = [], []
+    missing, invalid, pending = [], [], []
     for f in form["fields"]:
         code = f["code"]
         if code not in visible or f["type"] in ("section", "note", "calc"):
@@ -182,6 +182,8 @@ def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = No
         if code not in values:
             if needed and mine:
                 missing.append(code)
+            elif needed:
+                pending.append(code)      # вопрос другой роли: результат опросника подождёт её ответа
             continue
         v = values[code]
         if f["type"] == "yesno" and v not in ("yes", "no"):
@@ -194,9 +196,9 @@ def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = No
             invalid.append(code)
     abnormal = [f["code"] for f in form["fields"] if f["code"] in values and "normal" in f and values[f["code"]] != f["normal"]]
     # Правила результата идут по порядку, срабатывает первое подходящее (так считает Прототип: «положительный», иначе «частично», иначе «отрицательный»).
-    results = [r for r in form.get("result", []) if evaluate(r["when"], values, patient)][:1] if not missing and not invalid else []
+    results = [r for r in form.get("result", []) if evaluate(r["when"], values, patient)][:1] if not missing and not invalid and not pending else []
     return {"form": form["code"], "version": form["version"], "visible": visible, "missing": missing, "invalid": invalid, "abnormal": abnormal,
-            "calc": calc_fields(form, values),
+            "calc": calc_fields(form, values), "waiting": bool(pending),
             "complete": not missing and not invalid,
-            "results": [{"level": r["level"], "text": r["text"]} for r in results],
+            "results": [{"level": r["level"], "text": r["text"]} for r in results] or ([{"level": "wait", "text": form["waiting_text"]}] if pending and not missing and not invalid and form.get("waiting_text") else []),
             "suggest": [s for r in results for s in r.get("suggest", [])]}

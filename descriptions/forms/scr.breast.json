@@ -1,6 +1,6 @@
 {
   "code": "scr.breast",
-  "version": 2,
+  "version": 4,
   "title": {
     "ru": "Риск заболеваний молочной железы",
     "uz": "Sut bezi saratoni xavfi"
@@ -188,7 +188,7 @@
           "fd": "mammo"
         },
         {
-          "fd": "usbca"
+          "fd": "usbreast"
         },
         {
           "referral": "mamm"
@@ -248,7 +248,7 @@
       },
       "suggest": [
         {
-          "fd": "usbca"
+          "fd": "usbreast"
         }
       ]
     },
@@ -296,5 +296,9 @@
         "uz": "Xavf omillari uchtadan kam"
       }
     }
-  ]
+  ],
+  "waiting_text": {
+    "ru": "Врач дополнит при осмотре",
+    "uz": "Shifokor koʻrikda toʻldiradi"
+  }
 }

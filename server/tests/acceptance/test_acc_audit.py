@@ -36,7 +36,6 @@ def test_audit_02_nurses_card_does_not_ask_them(clinic):
     assert onc == [f"o{i}" for i in range(1, 11)] and brs == ["b1", "b2", "b3", "b4", "b7", "b8", "b9", "b10"]
 
 
-@diverges(D_SCR_WAIT)
 def test_audit_04_after_the_nurse_the_result_waits_for_the_doctor(clinic):
     """audit.04 · строка 10 · PASS «onco-haematology after the nurse: «Врач дополнит при осмотре», not «Признаков нет»»."""
     kid = new_patient(clinic, "m", 5)

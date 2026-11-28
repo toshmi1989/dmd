@@ -23,7 +23,7 @@ type Local = { answers: Values; state: FormState };
 type Kind = 'ok' | 'warn' | 'danger' | 'info';
 const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const sorted = (o: Record<string, number> | undefined) => Object.entries(o ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
-const sameRun = (a: Run, b: Run) => JSON.stringify([a.visible, a.missing, a.abnormal, a.results, a.complete, sorted(a.calc)]) === JSON.stringify([b.visible, b.missing, b.abnormal, b.results, b.complete, sorted(b.calc)]);
+const sameRun = (a: Run, b: Run) => JSON.stringify([a.visible, a.missing, a.abnormal, a.results, a.complete, !!a.waiting, sorted(a.calc)]) === JSON.stringify([b.visible, b.missing, b.abnormal, b.results, b.complete, !!b.waiting, sorted(b.calc)]);
 
 export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLeave: () => void; onStep?: (title: string) => void; reload: () => void }) {
   const qc = useQueryClient();
@@ -50,7 +50,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   const [signed, setSigned] = useState<Signed | null>(null);
   const [mismatch, setMismatch] = useState(0);
 
-  const items = useMemo(() => new Map(card.steps.flatMap(s => s.forms.map(f => [f.code, { item: f, readonly: s.readonly }] as const))), [card.steps]);
+  const items = useMemo(() => new Map(card.steps.flatMap(s => s.forms.map(f => [f.code, { item: f, readonly: s.readonly || f.readonly }] as const))), [card.steps]);
   const eff = (f: FormItem): Local => local[f.code] ?? { answers: f.answers, state: f.state };
   const localRef = useRef(local); localRef.current = local;
   const itemsRef = useRef(items); itemsRef.current = items;
@@ -116,13 +116,19 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
 
   /* ── Qadamlar holati ── */
   const steps = card.steps.filter(s => s.block !== 'attention');
+  // Forma yopiq: faqat koʻrish uchun, bemor rad etgan, yoki toʻldirilgan va oʻz savollaridan boʻsh joy yoʻq.
+  const formDone = (f: FormItem): boolean => {
+    if (f.readonly) return true;
+    const st = eff(f).state;
+    return st === 'refused' || (FILLED.includes(st) && !runOf(f, false).missing.length);
+  };
   const stepDone = (s: Step): boolean => {
     if (s.block === 'sign') return !!signed;
     // Mijoz bilmaydigan blok (kartaga yangi tur qoʻshilsa) ishni toʻxtatmaydi: qadam tayyor hisoblanadi.
     if (s.block && !['dx', 'plan', 'advice', 'education', 'rx'].includes(s.block)) return true;
     if (s.block) return !!blockDone[s.block] && (s.block !== 'dx' || dx.length > 0);
     if (s.readonly) return true;
-    return s.forms.every(f => FILLED.includes(eff(f).state));
+    return s.forms.every(formDone);
   };
   const firstTodo = steps.find(s => !stepDone(s))?.code ?? null;
   const [open, setOpen] = useState<string | null>(firstTodo);
@@ -152,7 +158,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   async function finishStep(s: Step) {
     setBusy(true); setError(null);
     try {
-      for (const f of s.forms) if (!FILLED.includes(eff(f).state)) await save(f.code, true, false);
+      for (const f of s.forms) if (!formDone(f)) await save(f.code, true, false);
       await chain.current;
       const next = steps.find(x => x.code !== s.code && !stepDone(x));
       goStep(next?.code ?? null);
@@ -206,7 +212,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
     for (const f of s.forms) {
       const e = eff(f);
       if (e.state === 'refused') { parts.push(`${loc(f.form.title)}: ${t('visit.refusedSum')}`); continue; }
-      const r = runOf(f, s.readonly);
+      const r = runOf(f, s.readonly || f.readonly);
       for (const fl of f.form.fields) {
         const v = e.answers[fl.code];
         if (v == null || !r.visible.includes(fl.code)) continue;
@@ -273,13 +279,14 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
     return (
       <>
         {s.forms.map(f => {
-          const e = eff(f), r = runOf(f, s.readonly), many = s.forms.length > 1;
+          const ro = s.readonly || f.readonly;
+          const e = eff(f), r = runOf(f, ro), many = s.forms.length > 1;
           const screening = f.code.startsWith('scr.');
           return (
             <div key={f.code} className={many ? 'card stack' : 'stack'} data-form-box={f.code} data-form-state={e.state}>
               {many && <div className="row row--between"><h3>{loc(f.form.title)}</h3>
                 {e.state === 'done' ? <Status kind="ok">{t('step.done')}</Status> : e.state === 'refused' ? <Tag icon="info">{t('visit.refusedSum')}</Tag> : e.state === 'carried' ? <Tag kind="info" icon="clock">{t('visit.carriedTag')}</Tag> : null}</div>}
-              {s.readonly ? <><FormRead item={f} answers={e.answers} run={r} refused={e.state === 'refused'} />{f.role && <p><Tag kind="info" icon="info">{t('common.fromNurse')}</Tag></p>}</>
+              {ro ? <><FormRead item={f} answers={e.answers} run={r} refused={e.state === 'refused'} />{f.role && <p><Tag kind="info" icon="info">{t('common.fromNurse')}</Tag></p>}</>
                 : e.state === 'carried' ? <>
                     <Note kind="info" title={t('visit.carried', { date: fmtDate(f.carried_from) })} text={t('visit.carriedText')} />
                     <FormRead item={f} answers={e.answers} run={r} />
@@ -290,8 +297,8 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
                     <div className="row"><Btn level="secondary" icon="refresh" onClick={() => reopen(f)}>{t('visit.reask')}</Btn></div>
                   </>
                 : <>
-                    <FormView item={f} answers={e.answers} run={r} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
-                    {r.complete && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : 'warn'} title={locAny(res.text)} />)}
+                    <FormView item={f} answers={e.answers} run={r} own={f.own} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
+                    {(r.complete || r.waiting) && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : res.level === 'wait' ? 'info' : 'warn'} title={locAny(res.text)} />)}
                     {screening && <div className="row"><Btn level="text" busy={busy} onClick={() => void refuse(f.code)}>{t('visit.refuse')}</Btn></div>}
                   </>}
               {e.state === 'done' && r.results.map((res, i) => <p key={i} data-result={res.level}><Status kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : 'warn'}>{locAny(res.text)}</Status></p>)}
