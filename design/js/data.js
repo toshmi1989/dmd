@@ -44,6 +44,15 @@
   D.nurseData = { sys: 160, dia: 100, hr: 86, temp: '36,6', spo2: 98, height: 165, weight: 81, bmi: '29,8', anthDate: '2026-03-12', riskDate: '2026-02-10' };
   D.complaint = "2 haftadan beri boshning ensa sohasida og'riq, tez-tez bosh aylanishi, holsizlik; uyda o'lchaganda AB 160/100 mm sim. ust. gacha ko'tarilgan.";
   D.anamnesis = "Birinchi marta; antigipertenziv dori qabul qilmagan; qo'zg'atuvchi omillar — stress, tuzli ovqat.";
+  // Ambulator kartalar tarixi (TZ 7.1 A). To‘qima bemor; yozuv matnlari Prototipdagi namoyish kartasidan (asosiy skript).
+  D.history = [
+    { id: 'h1', date: '2024-03-12', doctor: 'Oilaviy shifokor Aliyev B.', dx: 'I10 Essensial (birlamchi) gipertenziya', text: "Shikoyatlar: bosh og'rig'i, bosh aylanishi. Qabul natijasi: ambulator davolash." },
+    { id: 'h2', date: '2024-03-29', doctor: 'Kardiolog Saidov O.', dx: 'I10 Essensial (birlamchi) gipertenziya', text: "Kunduzgi statsionardan chiqarildi (25–29-mart). Tavsiya: uyda qon bosimi kundaligi." },
+    { id: 'h3', date: '2025-02-10', doctor: 'Oilaviy shifokor Aliyev B.', dx: 'I10 Essensial (birlamchi) gipertenziya', text: "D-kuzatuv ko'rigi. Maslahat va rejim: tuz kuniga 5 g gacha; har kuni 30 daqiqa piyoda yurish." },
+    { id: 'h4', date: '2025-09-03', doctor: 'Oilaviy shifokor Aliyev B.', dx: "J06.9 Yuqori nafas yo'llari o'tkir infeksiyasi, aniqlanmagan", text: "Qabul natijasi: ambulator davolash. Xavfli belgilar tushuntirildi: ha." },
+    { id: 'h5', date: '2026-02-10', doctor: 'Oilaviy shifokor Aliyev B.', dx: 'I10 Essensial (birlamchi) gipertenziya', text: "Qabul natijasi: ambulator davolash. Keyingi ko'rik: 1 oydan keyin, D-kuzatuvga olindi." }
+  ];
+  D.historyFull = 3;   // nechta oxirgi karta to‘liq ko‘rsatiladi — konstruktorda sozlanadi (TZ 7.1 A, 8-band)
   D.systems = [['heart', 'Yurak'], ['lungs', "O'pka"], ['abdomen', 'Qorin']];
 
   // Tashxislar: XKT-10 kodlari. sex — faqat shu jins uchun (mos kelmasa kulrang, izoh bilan).

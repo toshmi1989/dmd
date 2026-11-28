@@ -64,8 +64,23 @@ const ok = (name, cond) => { if (cond) { pass++; console.log('PASS', name); } el
   ok('hamshira: yuborildi belgisi', (await txt('#final-action')).includes('Yuborildi'));
 
   // 3. Shifokor
+  await page.setViewportSize({ width: 1280, height: 420 });   // past ekran: tarix sig‘maydi, varaqlash kerak
   await page.goto(url + '#shifokor');
-  ok('shifokor: hamshira ma’lumotlari bloki', (await txt('.card--list')).includes('160/100'));
+  ok('tarix: oxirgi 3 ta karta to‘liq, oldingilari guruhlangan', await page.locator('#hist-full .hist').count() === 3 && await page.locator('[data-act="hist-group"]').count() === 1);
+  ok('tarix: eskidan yangiga', (await txt('#hist-full .hist h3')) === '2025-02-10');
+  ok('tarix: ko‘rilmaguncha yangi karta ochilmaydi', await disabled('#primary') && (await txt('#primary-why')).includes('karta qoldi'));
+  await page.locator('#hist-full .hist').last().scrollIntoViewIfNeeded(); await page.mouse.wheel(0, 4000); await page.waitForTimeout(300);
+  ok('tarix: oxirigacha ko‘rilgach tugma ochiladi', !(await disabled('#primary')));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.click('#primary');
+  ok('tarix: yangi karta tarix ustidagi oynada', await page.locator('#win [role="dialog"]').count() === 1 && await page.locator('#hist-full .hist').count() === 3);
+  await page.fill('#compl-own', 'Uyqu buzilgan'); await page.click('[data-act="win-min"]');
+  ok('tarix: oyna yig‘iladi, to‘xtalgan qadam ko‘rinadi', await page.locator('#win').count() === 0 && (await txt('#dock')).includes('Shikoyatlar'));
+  await page.click('[data-act="hist-group"]');
+  ok('tarix: eski kartalar guruhi ochiladi', await page.locator('#hist-old .hist').count() === 2);
+  await page.click('#primary');
+  ok('tarix: qaytganda kiritilgan ma’lumot joyida', (await page.inputValue('#compl-own')) === 'Uyqu buzilgan');
+  ok('shifokor: hamshira ma’lumotlari bloki', (await txt('#win .card--list')).includes('160/100'));
   ok('shifokor: tashxisga o‘tish hali yopiq', await disabled('#next'));
   await page.click('#primary'); await page.fill('#morbi', 'Birinchi marta'); await page.click('#primary');
   await pick('sys-heart-0'); await pick('sys-lungs-1');

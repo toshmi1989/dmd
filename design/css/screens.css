@@ -37,6 +37,14 @@
 .search__pop [aria-selected="true"] { background: var(--color-surface-2); }
 .kbd { display: inline-flex; align-items: center; justify-content: center; min-width: var(--sp-6); padding: 0 var(--sp-1); border: var(--border-w) solid var(--color-border-strong); border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--color-text-muted); }
 
+/* ───────── Shifokor: tarix ustidagi oyna va pastki panel (TZ 7.1 A) ───────── */
+.hist__end { display: block; height: var(--border-w); }
+.dock { position: sticky; bottom: 0; z-index: var(--z-sticky); padding: var(--sp-4) 0 calc(var(--sp-4) + env(safe-area-inset-bottom, 0px)); background: var(--color-bg); border-top: var(--border-w) solid var(--color-border); }
+.win { position: fixed; inset: 0; z-index: var(--z-pop); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: var(--sp-8) max(var(--sp-4), env(safe-area-inset-right, 0px)) var(--sp-8) max(var(--sp-4), env(safe-area-inset-left, 0px)); }
+.win__scrim { position: fixed; inset: 0; background: var(--color-scrim); animation: fade-in var(--dur-base) var(--ease-enter); }
+.win__panel { position: relative; width: 100%; max-width: var(--w-wide); padding: var(--sp-6); border-radius: var(--radius-md); background: var(--color-bg); box-shadow: var(--shadow-pop); animation: enter var(--dur-base) var(--ease-enter); }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
 /* ───────── Tashxis: topilmalar va tashxis yonma-yon ───────── */
 .confirm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); }
 .dx-list { display: flex; flex-direction: column; gap: var(--sp-1); }

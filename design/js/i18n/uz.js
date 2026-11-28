@@ -109,6 +109,10 @@ window.UZ = {
   'doc.obj.norm': "Me'yorda", 'doc.obj.changed': "O'zgarish bor", 'doc.obj.describe': '{sys}: nima aniqlandi',
   'doc.obj.sumNorm': "Yurak, o'pka, qorin — me'yorda", 'doc.obj.sumChanged': "O'zgarish: {list}",
   'doc.scr.lead': "So'rovnomalar bemorning jinsi va yoshiga qarab chiqarildi: ayol, {age} yosh.",
+  'hist.title': 'Ambulator kartalar tarixi', 'hist.lead': "Jami {n} ta karta, eskidan yangiga. Oxirgi {full} tasi to'liq ko'rsatilgan, oldingilari sana bo'yicha guruhlangan.",
+  'hist.group': '{year}-yil, {month}', 'hist.count': '{n} ta karta',
+  'hist.open': 'Yangi ambulator kartani ochish', 'hist.why': "avval tarixni oxirigacha ko'rib chiqing — yana {n} ta karta qoldi.",
+  'hist.new': 'Yangi ambulator karta', 'hist.minimize': "Yig'ish va tarixni ko'rish", 'hist.minimized': "Yangi karta yig'ilgan. To'xtalgan joy: {step}", 'hist.restore': 'Kartaga qaytish',
   'doc.toDx': "Tashxisga o'tish",
 
   /* 4. Tashxis va reja */

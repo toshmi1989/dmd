@@ -61,19 +61,69 @@
   }
   function autosave() { S.saved = UI.now(); const el = $('#autosave'); if (el) el.innerHTML = UI.tick(t('common.draftSaved', { time: S.saved })); }
 
+  /* ── Ambulator kartalar tarixi (TZ 7.1 A) ──
+     Eskidan yangiga; oxirgi uchtasi to‘liq, qolganlari sana bo‘yicha guruhlangan.
+     Tarix oxirigacha ko‘rilmaguncha yangi karta ochilmaydi; yangi karta tarix ustidagi oynada ochiladi va yig‘iladi. */
+  const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  const fullCards = () => DATA.history.slice(-DATA.historyFull);
+  const oldCards = () => DATA.history.slice(0, -DATA.historyFull);
+  const unseen = () => fullCards().filter(c => !H.seen[c.id]).length;
+  const cardHtml = c => `<article class="card stack stack--tight hist" data-key="${c.id}"><div class="row row--between"><h3>${c.date}</h3><span class="muted small">${d(c.doctor)}</span></div>
+      <p class="strong">${d(c.dx)}</p><p>${d(c.text)}</p><span class="hist__end" data-seen="${c.id}"></span></article>`;
+  function groupsHtml() {
+    const groups = {};
+    oldCards().forEach(c => { const k = c.date.slice(0, 7); (groups[k] = groups[k] || []).push(c); });
+    return Object.keys(groups).sort().map(k => { const open = H.open[k], y = k.slice(0, 4), m = MONTHS[+k.slice(5) - 1];
+      return `<div class="stack stack--tight" data-key="g-${k}"><button type="button" class="list-row card" data-act="hist-group" data-arg="${k}" aria-expanded="${!!open}">${icon(open ? 'down' : 'right', 'icon--sm')}<span class="grow strong">${t('hist.group', { year: y, month: m })}</span><span class="muted small">${t('hist.count', { n: groups[k].length })}</span></button>
+        ${open ? groups[k].map(cardHtml).join('') : ''}</div>`; }).join('');
+  }
+  function dockHtml() {
+    if ($('#win')) return '';      // oyna ochiq: asosiy tugma — oynaning o‘zida, ekranda bitta
+    if (H.win) return `<div class="row row--between"><span>${icon('doc', 'icon--sm')} ${t('hist.minimized', { step: (stepper.steps.find(x => x.key === S.open) || { title: t('doc.toDx') }).title })}</span>${UI.btn({ level: 'primary', id: 'primary', act: 'win-restore', label: t('hist.restore') })}</div>`;
+    const n = unseen();
+    return UI.btn({ level: 'primary', id: 'primary', act: 'win-open', label: t('hist.open'), icon: 'plus', why: n ? [{ text: t('hist.why', { n }) }] : [], whyLead: t('common.because') });
+  }
+  const paintDock = () => { const el = $('#dock'); if (el) el.innerHTML = dockHtml(); };
+  function watchHistory() {
+    if (H.io) H.io.disconnect();
+    // Karta «ko‘rilgan» — uning oxiri ekranda yoki ekrandan yuqorida (varaqlab o‘tilgan): tez varaqlash ham hisobga olinadi.
+    const marks = Array.from(document.querySelectorAll('[data-seen]'));
+    H.io = new IntersectionObserver(() => {
+      let ch = false;
+      marks.forEach(el => { if (!H.seen[el.dataset.seen] && el.getBoundingClientRect().top < window.innerHeight) { H.seen[el.dataset.seen] = true; ch = true; } });
+      if (ch && !document.getElementById('win')) paintDock();
+    });
+    marks.forEach(el => H.io.observe(el));
+  }
+  function winHtml() {
+    return `<div class="win__scrim"></div><section class="win__panel stack stack--loose" role="dialog" aria-label="${t('screen.shifokor')}">
+        <div class="row row--between"><h1>${t('hist.new')}</h1>${UI.btn({ level: 'secondary', act: 'win-min', label: t('hist.minimize'), icon: 'down' })}</div>
+        ${UI.patientHead(DATA.queue[0], t('stage.doctor')).replace('class="phead"', 'class="phead phead--static"')}
+        <div class="card card--list" aria-labelledby="h-att"><p class="label-caps list-row" id="h-att">${icon('alert', 'icon--sm')}${t('doc.attention')}</p>
+          <a class="list-row" data-act="goto" data-arg="measure" role="link" tabindex="0">${UI.status('warn', t('doc.att.bp', N))}<span class="grow"></span>${icon('right', 'icon--sm')}</a>
+          <a class="list-row" data-act="goto" data-arg="measure" role="link" tabindex="0">${UI.status('warn', t('doc.att.bmi', N))}<span class="grow"></span>${icon('right', 'icon--sm')}</a></div>
+        <div class="cols"><div class="stack" id="steps"></div><aside class="stack" id="side" aria-label="${t('common.todo')}"></aside></div></section>`;
+  }
+  function openWin() {
+    const w = document.createElement('div'); w.className = 'win'; w.id = 'win'; w.innerHTML = winHtml(); $('#main').appendChild(w);
+    stepper = UI.Stepper($('#steps'), steps(), S, { onChange: () => $('#side') && side() });
+    stepper.render();
+    const f = w.querySelector('textarea, input'); if (f) f.focus();
+  }
+  let H;
+
   APP.register('shifokor', {
     role: 'doctor', wide: true,
     render(root) {
       if (!APP.state.doctor) APP.state.doctor = { compl: DATA.complaint, own: '', morbi: '', sys: {}, sysd: {}, open: 'complaints',
         done: { flags: true, vitae: true, epid: true, measure: true, screening: true } };
       S = APP.state.doctor;
-      root.innerHTML = `${UI.patientHead(DATA.queue[0], t('stage.doctor'))}<h1>${t('screen.shifokor')}</h1>
-        <div class="card card--list" aria-labelledby="h-att"><p class="label-caps list-row" id="h-att">${icon('alert', 'icon--sm')}${t('doc.attention')}</p>
-          <a class="list-row" data-act="goto" data-arg="measure" role="link" tabindex="0">${UI.status('warn', t('doc.att.bp', N))}<span class="grow"></span>${icon('right', 'icon--sm')}</a>
-          <a class="list-row" data-act="goto" data-arg="measure" role="link" tabindex="0">${UI.status('warn', t('doc.att.bmi', N))}<span class="grow"></span>${icon('right', 'icon--sm')}</a></div>
-        <div class="cols"><div class="stack" id="steps"></div><aside class="stack" id="side" aria-label="${t('common.todo')}"></aside></div>`;
-      stepper = UI.Stepper($('#steps'), steps(), S, { onChange: () => $('#side') && side() });
-      stepper.render();
+      H = APP.state.hist = APP.state.hist || { seen: {}, open: {}, win: false };
+      stepper = UI.Stepper(document.createElement('div'), steps(), S, {});
+      root.innerHTML = `${UI.patientHead(DATA.queue[0], t('stage.doctor'))}<div class="stack stack--tight"><h1>${t('hist.title')}</h1><p class="muted">${t('hist.lead', { n: DATA.history.length, full: DATA.historyFull })}</p></div>
+        <div class="stack" id="hist-old">${groupsHtml()}</div><div class="stack" id="hist-full">${fullCards().map(cardHtml).join('')}</div>
+        <div class="dock" id="dock">${dockHtml()}</div>`;
+      watchHistory();
     },
     onInput(el) {
       if (el.id === 'compl') S.compl = el.value; else if (el.id === 'compl-own') S.own = el.value; else if (el.id === 'morbi') S.morbi = el.value;
@@ -95,7 +145,12 @@
         if (st) { if (S.done[arg] || S.open === arg) stepper.open(arg); else stepper.toggle(arg); return; }
         const f = document.getElementById(arg); if (f) f.focus();
       },
-      'to-dx'() { APP.go('tashxis'); }
+      'to-dx'() { APP.go('tashxis'); },
+      'hist-group'(el, k) { H.open[k] = !H.open[k]; UI.flip($('#main'), () => { $('#hist-old').innerHTML = groupsHtml(); }); watchHistory(); document.querySelector(`[data-act="hist-group"][data-arg="${k}"]`).focus(); },
+      'win-open'() { H.win = true; openWin(); paintDock(); },
+      // Yig‘ish: kiritilgan ma’lumot holatda qoladi; yig‘ilgan oyna qaysi qadamda to‘xtalganini ko‘rsatadi.
+      'win-min'() { const w = $('#win'); if (w) w.remove(); paintDock(); $('#primary').focus(); },
+      'win-restore'() { openWin(); paintDock(); }
     }
   });
 })();

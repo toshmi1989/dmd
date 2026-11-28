@@ -120,6 +120,7 @@ a { color: var(--color-accent); }
 
 /* ───────── Bemor sarlavhasi: doimiy ───────── */
 .phead { position: sticky; top: var(--h-topbar); z-index: var(--z-sticky); display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-6); padding: var(--sp-3) var(--pad-card); background: var(--color-surface); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-md); }
+.phead--static { position: static; }
 .phead__name { font-size: var(--text-lg); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
 .phead__item { display: flex; flex-direction: column; }
 .phead__item > .small { color: var(--color-text-muted); }
