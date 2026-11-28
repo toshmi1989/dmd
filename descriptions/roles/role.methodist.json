@@ -1,0 +1,15 @@
+{
+  "code": "role.methodist",
+  "version": 1,
+  "title": {
+    "ru": "Методист",
+    "uz": "Metodist"
+  },
+  "permissions": [
+    "registry.view",
+    "registry.manage"
+  ],
+  "workplace": "wp.basic",
+  "requires_2fa": true,
+  "service": true
+}

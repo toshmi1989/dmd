@@ -1,0 +1,13 @@
+{
+  "code": "role.pharmacist",
+  "version": 1,
+  "title": {
+    "ru": "Провизор",
+    "uz": "Provizor"
+  },
+  "permissions": [
+    "workplace.use"
+  ],
+  "workplace": "wp.basic",
+  "idle_minutes": 30
+}

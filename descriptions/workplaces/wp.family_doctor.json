@@ -1,0 +1,42 @@
+{
+  "code": "wp.family_doctor",
+  "version": 1,
+  "title": {
+    "ru": "Семейный врач",
+    "uz": "Oilaviy shifokor"
+  },
+  "sections": [
+    {
+      "code": "visit",
+      "title": {
+        "ru": "Приём",
+        "uz": "Qabul"
+      },
+      "icon": "heart"
+    },
+    {
+      "code": "district",
+      "title": {
+        "ru": "Мой участок",
+        "uz": "Mening uchastkam"
+      },
+      "icon": "users"
+    },
+    {
+      "code": "reports",
+      "title": {
+        "ru": "Отчёты",
+        "uz": "Hisobotlar"
+      },
+      "icon": "doc"
+    },
+    {
+      "code": "referrals",
+      "title": {
+        "ru": "Направления",
+        "uz": "Yoʻllanmalar"
+      },
+      "icon": "link"
+    }
+  ]
+}

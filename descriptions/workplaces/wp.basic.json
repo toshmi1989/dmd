@@ -1,0 +1,18 @@
+{
+  "code": "wp.basic",
+  "version": 1,
+  "title": {
+    "ru": "Рабочее место",
+    "uz": "Ish joyi"
+  },
+  "sections": [
+    {
+      "code": "home",
+      "title": {
+        "ru": "Главная",
+        "uz": "Asosiy"
+      },
+      "icon": "home"
+    }
+  ]
+}

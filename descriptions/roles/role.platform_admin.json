@@ -1,0 +1,22 @@
+{
+  "code": "role.platform_admin",
+  "version": 1,
+  "title": {
+    "ru": "Администратор Платформы",
+    "uz": "Platforma administratori"
+  },
+  "permissions": [
+    "org.view",
+    "org.manage",
+    "staff.view",
+    "staff.person",
+    "staff.appoint_direct",
+    "account.reset_password",
+    "audit.read",
+    "registry.view",
+    "registry.manage"
+  ],
+  "workplace": "wp.platform_admin",
+  "requires_2fa": true,
+  "service": true
+}

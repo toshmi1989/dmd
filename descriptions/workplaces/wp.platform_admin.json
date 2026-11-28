@@ -1,0 +1,46 @@
+{
+  "code": "wp.platform_admin",
+  "version": 1,
+  "title": {
+    "ru": "Администратор Платформы",
+    "uz": "Platforma administratori"
+  },
+  "sections": [
+    {
+      "code": "structure",
+      "title": {
+        "ru": "Структура",
+        "uz": "Tuzilma"
+      },
+      "icon": "building",
+      "permission": "org.view"
+    },
+    {
+      "code": "officials",
+      "title": {
+        "ru": "Руководители и службы персонала",
+        "uz": "Rahbarlar va kadrlar xizmati"
+      },
+      "icon": "users",
+      "permission": "staff.appoint_direct"
+    },
+    {
+      "code": "descriptions",
+      "title": {
+        "ru": "Описания",
+        "uz": "Tavsiflar"
+      },
+      "icon": "doc",
+      "permission": "registry.view"
+    },
+    {
+      "code": "audit",
+      "title": {
+        "ru": "Журнал действий",
+        "uz": "Amallar jurnali"
+      },
+      "icon": "list",
+      "permission": "audit.read"
+    }
+  ]
+}

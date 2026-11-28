@@ -1,0 +1,28 @@
+{
+  "code": "wp.hr",
+  "version": 1,
+  "title": {
+    "ru": "Служба управления персоналом",
+    "uz": "Kadrlar xizmati"
+  },
+  "sections": [
+    {
+      "code": "persons",
+      "title": {
+        "ru": "Работники",
+        "uz": "Xodimlar"
+      },
+      "icon": "users",
+      "permission": "staff.person"
+    },
+    {
+      "code": "vacancies",
+      "title": {
+        "ru": "Свободные ставки и заявки",
+        "uz": "Boʻsh stavkalar va arizalar"
+      },
+      "icon": "list",
+      "permission": "staff.propose"
+    }
+  ]
+}

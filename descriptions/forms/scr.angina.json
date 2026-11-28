@@ -1,0 +1,134 @@
+{
+  "code": "scr.angina",
+  "version": 1,
+  "title": {
+    "ru": "Скрининг стенокардии (ИБС)",
+    "uz": "Stenokardiya (YuIK) skriningi"
+  },
+  "basis": {
+    "state": "waiting_text",
+    "note": "Официальный текст анкеты не получен (ТЗ, раздел 16, п. 6). Вопросы — из Прототипа; возраст 18+ — из Прототипа, сверить с приказом № 175."
+  },
+  "applies": {
+    "age_min": 18
+  },
+  "fields": [
+    {
+      "code": "a1",
+      "type": "yesno",
+      "normal": "no",
+      "label": {
+        "ru": "Бывает ли боль, тяжесть или жжение в груди, отдающие в левую руку, плечо, шею или нижнюю челюсть (длительностью от 2 до 20 минут)?",
+        "uz": "Koʻkrakda chap qoʻl, yelka, boʻyin yoki pastki jagʻga tarqaladigan ogʻriq, ogʻirlik yoki kuyish boʻladimi (2 dan 20 daqiqagacha)?"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "a4",
+      "type": "yesno",
+      "normal": "no",
+      "label": {
+        "ru": "Беспокоит ли одышка или чувство нехватки воздуха?",
+        "uz": "Hansirash yoki havo yetishmasligi bezovta qiladimi?"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "a2",
+      "type": "yesno",
+      "normal": "no",
+      "label": {
+        "ru": "Возникает ли эта боль (или сильная одышка) при физической нагрузке (ходьбе, подъёме по лестнице) или при сильном волнении?",
+        "uz": "Bu ogʻriq (yoki kuchli hansirash) jismoniy zoʻriqishda (yurish, zinadan chiqish) yoki kuchli hayajonda paydo boʻladimi?"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ],
+      "show_if": {
+        "any": [
+          {
+            "field": "a1",
+            "eq": "yes"
+          },
+          {
+            "field": "a4",
+            "eq": "yes"
+          }
+        ]
+      }
+    },
+    {
+      "code": "a3",
+      "type": "yesno",
+      "normal": "no",
+      "label": {
+        "ru": "Проходит ли эта боль (или одышка) в течение 1–3 минут после прекращения нагрузки, отдыха или приёма нитроглицерина?",
+        "uz": "Bu ogʻriq (yoki hansirash) zoʻriqish toʻxtagandan, dam olgandan yoki nitroglitserin ichilgandan keyin 1–3 daqiqada oʻtadimi?"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ],
+      "show_if": {
+        "any": [
+          {
+            "field": "a1",
+            "eq": "yes"
+          },
+          {
+            "field": "a4",
+            "eq": "yes"
+          }
+        ]
+      }
+    }
+  ],
+  "result": [
+    {
+      "level": "bad",
+      "when": {
+        "all": [
+          {
+            "field": "a1",
+            "eq": "yes"
+          },
+          {
+            "field": "a2",
+            "eq": "yes"
+          },
+          {
+            "field": "a3",
+            "eq": "yes"
+          }
+        ]
+      },
+      "text": {
+        "ru": "Подозрение на типичную стенокардию",
+        "uz": "Tipik stenokardiyaga shubha"
+      },
+      "suggest": [
+        {
+          "lab": "ecg"
+        },
+        {
+          "referral": "cardiologist"
+        }
+      ]
+    }
+  ]
+}

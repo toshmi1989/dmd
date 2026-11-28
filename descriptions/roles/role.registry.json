@@ -1,0 +1,13 @@
+{
+  "code": "role.registry",
+  "version": 1,
+  "title": {
+    "ru": "Регистратура",
+    "uz": "Registratura"
+  },
+  "permissions": [
+    "workplace.use"
+  ],
+  "workplace": "wp.basic",
+  "idle_minutes": 30
+}

@@ -1,0 +1,13 @@
+{
+  "code": "role.lab",
+  "version": 1,
+  "title": {
+    "ru": "Лаборант",
+    "uz": "Laborant"
+  },
+  "permissions": [
+    "workplace.use"
+  ],
+  "workplace": "wp.basic",
+  "idle_minutes": 30
+}

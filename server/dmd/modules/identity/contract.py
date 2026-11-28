@@ -1,0 +1,61 @@
+"""Контракт модуля «Идентификация и доступ», версия 1.
+
+Соседи получают: зависимость auth (кто вошёл), проверку права require, список узлов области scope_nodes.
+События: identity.account.locked, .password_changed, .password_reset, .2fa_enabled, .disabled; identity.grant.created, .revoked.
+Слушает: registry.description.published (роли), staff.assignment.approved, staff.assignment.ended.
+"""
+from fastapi import Depends, Request
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from dmd.core.db import get_db
+from dmd.core.errors import Forbidden, Unauthorized
+from dmd.core.events import Actor
+
+from . import service
+from .models import Account
+from .service import Principal
+
+CONTRACT_VERSION = 1
+COOKIE = "sid"
+__all__ = ["Principal", "auth", "session_only", "require", "can", "scope_nodes", "actor", "account_of_person", "COOKIE"]
+
+
+def session_only(request: Request, db: Session = Depends(get_db)) -> Principal:
+    """Вошедший пользователь, даже если ему ещё нужно сменить пароль или подключить второй фактор."""
+    if request.method not in ("GET", "HEAD") and request.headers.get("x-requested-with") != "dmd":
+        # Защита от подделки запросов с чужого сайта: изменяющий запрос обязан нести заголовок, который чужой сайт поставить не может.
+        raise Unauthorized("auth.csrf", "Запрос отклонён: нет служебного заголовка.")
+    p = service.resolve(db, request.cookies.get(COOKIE))
+    request.state.principal = p
+    return p
+
+
+def auth(p: Principal = Depends(session_only)) -> Principal:
+    """Полноценная сессия: пароль сменён, второй фактор подтверждён."""
+    if not p.session.twofa_ok:
+        raise Forbidden("auth.2fa_enroll_required", "Подключите второй фактор: без него эта роль не работает.")
+    if p.account.must_change_password:
+        raise Forbidden("auth.password_change_required", "Смените временный пароль, чтобы продолжить.")
+    return p
+
+
+def actor(request: Request, p: Principal) -> Actor:
+    return Actor(p.account.id, request.client.host if request.client else None)
+
+
+def require(db: Session, p: Principal, permission: str, node_id: str | None) -> None:
+    service.require(db, p, permission, node_id)
+
+
+def can(db: Session, p: Principal, permission: str, node_id: str | None) -> bool:
+    return service.can(db, p, permission, node_id)
+
+
+def scope_nodes(db: Session, p: Principal, permission: str) -> list[str] | None:
+    return service.scope_nodes(db, p, permission)
+
+
+def account_of_person(db: Session, person_id: str) -> dict | None:
+    a = db.scalar(select(Account).where(Account.person_id == person_id))
+    return {"id": a.id, "login": a.login, "enabled": a.enabled} if a else None

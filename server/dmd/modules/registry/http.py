@@ -1,0 +1,21 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from dmd.core.db import get_db
+from dmd.modules.identity.contract import Principal, auth
+
+from . import service
+
+router = APIRouter(prefix="/api/descriptions", tags=["registry"])
+_row = lambda r: {"code": r.code, "kind": r.kind, "version": r.version, "status": r.status, "sha256": r.sha256, "source": r.source, "published_at": r.published_at}
+
+
+@router.get("")
+def listing(kind: str | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    return [_row(r) for r in service.listing(db, kind)]
+
+
+@router.get("/{code}")
+def get(code: str, version: int | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    content = service.version(db, code, version) if version else service.published(db, code)
+    return {"content": content, "history": [_row(r) for r in service.history(db, code)]}

@@ -1,0 +1,196 @@
+{
+  "note": "Каждый вектор обязан давать expect в обоих исполнителях условий (сервер и клиент).",
+  "vectors": [
+    {
+      "cond": {
+        "field": "a",
+        "eq": "yes"
+      },
+      "values": {
+        "a": "yes"
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "field": "a",
+        "eq": "yes"
+      },
+      "values": {},
+      "expect": false
+    },
+    {
+      "cond": {
+        "field": "a",
+        "ne": "yes"
+      },
+      "values": {},
+      "expect": true
+    },
+    {
+      "cond": {
+        "field": "n",
+        "gte": 25
+      },
+      "values": {
+        "n": 25
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "field": "n",
+        "gt": 25
+      },
+      "values": {
+        "n": 25
+      },
+      "expect": false
+    },
+    {
+      "cond": {
+        "field": "n",
+        "lt": 25
+      },
+      "values": {},
+      "expect": false
+    },
+    {
+      "cond": {
+        "field": "n",
+        "lte": 3
+      },
+      "values": {
+        "n": "x"
+      },
+      "expect": false
+    },
+    {
+      "cond": {
+        "field": "c",
+        "in": [
+          "af",
+          "hd"
+        ]
+      },
+      "values": {
+        "c": "hd"
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "all": [
+          {
+            "field": "a",
+            "eq": "yes"
+          },
+          {
+            "field": "b",
+            "eq": "yes"
+          }
+        ]
+      },
+      "values": {
+        "a": "yes",
+        "b": "no"
+      },
+      "expect": false
+    },
+    {
+      "cond": {
+        "any": [
+          {
+            "field": "a",
+            "eq": "yes"
+          },
+          {
+            "field": "b",
+            "eq": "yes"
+          }
+        ]
+      },
+      "values": {
+        "a": "no",
+        "b": "yes"
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "not": {
+          "field": "a",
+          "eq": "yes"
+        }
+      },
+      "values": {
+        "a": "no"
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "calc": "bmi",
+        "gte": 25
+      },
+      "values": {
+        "height": 165,
+        "weight": 81
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "calc": "bmi",
+        "gte": 25
+      },
+      "values": {
+        "height": 180,
+        "weight": 70
+      },
+      "expect": false
+    },
+    {
+      "cond": {
+        "calc": "bmi",
+        "gte": 25
+      },
+      "values": {
+        "weight": 70
+      },
+      "expect": false
+    },
+    {
+      "cond": {
+        "patient": "sex",
+        "eq": "m"
+      },
+      "values": {},
+      "patient": {
+        "sex": "m",
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "all": [
+          {
+            "patient": "sex",
+            "eq": "m"
+          },
+          {
+            "patient": "age",
+            "gte": 45
+          }
+        ]
+      },
+      "values": {},
+      "patient": {
+        "sex": "m",
+        "age": 44
+      },
+      "expect": false
+    }
+  ]
+}

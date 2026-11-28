@@ -1,0 +1,163 @@
+from datetime import date
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from dmd.core.db import get_db
+from dmd.modules.identity.contract import Principal, account_of_person, actor, auth, require, scope_nodes
+
+from . import service
+from .models import Person
+
+router = APIRouter(prefix="/api/staff", tags=["staff"])
+
+
+def _assignment(db, a, pos, person) -> dict:
+    return {"id": a.id, "status": a.status, "kind": a.kind, "rate": float(a.rate), "start_date": a.start_date, "end_date": a.end_date, "reason": a.reason,
+            "end_reason": a.end_reason, "proposed_at": a.proposed_at, "decided_at": a.decided_at,
+            "position": {"id": pos.id, "post": pos.post, "title": pos.title, "node_id": pos.node_id, "role_code": pos.role_code},
+            "person": {"id": person.id, "full_name": person.full_name, "specialty": person.specialty, "category": person.category},
+            "account": account_of_person(db, person.id)}
+
+
+@router.get("/nodes/{node_id}")
+def node_staff(node_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    """Штат узла: должности, занятость ставок (свободна / предложен кандидат / занята), предложение расчёта и версии."""
+    require(db, p, "staff.view", node_id)
+    prop = service.proposal(db, node_id)
+    rows = [{"id": x.id, "post": x.post, "title": x.title, "rates": float(x.rates), "norm_rates": None if x.norm_rates is None else float(x.norm_rates),
+             "role_code": x.role_code, "basis": x.basis, "occupied": float(service.occupied(db, x.id)), "proposed": service.proposed_count(db, x.id)}
+            for x in service.positions(db, node_id)]
+    for r in rows:
+        r["free"] = max(0.0, r["rates"] - r["occupied"] - r["proposed"])
+    return {"node": prop["node"], "positions": rows, "proposal": {"supported": prop["supported"], "rows": prop["rows"], "teams": prop["teams"]},
+            "versions": [{"number": v.number, "effective_from": v.effective_from, "created_at": v.created_at, "author_account_id": v.author_account_id} for v in service.versions(db, node_id)]}
+
+
+class PositionIn(BaseModel):
+    post: str
+    rates: Decimal
+    title: dict | None = None
+    role_code: str | None = None
+    basis: str | None = None
+
+
+class PlanIn(BaseModel):
+    positions: list[PositionIn]
+    effective_from: date | None = None
+
+
+@router.put("/nodes/{node_id}/positions")
+def save_positions(node_id: str, body: PlanIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    require(db, p, "staff.manage", node_id)
+    ver = service.save_positions(db, actor(request, p), node_id, [x.model_dump() for x in body.positions], body.effective_from)
+    return {"version": ver.number, "effective_from": ver.effective_from}
+
+
+class PersonIn(BaseModel):
+    full_name: str
+    ident: str
+    specialty: str | None = None
+    category: str | None = None
+    category_until: date | None = None
+
+
+@router.post("/persons", status_code=201)
+def create_person(body: PersonIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    scope_nodes(db, p, "staff.person")   # право должно быть хотя бы где-то
+    person = service.create_person(db, actor(request, p), **body.model_dump())
+    return {"id": person.id, "full_name": person.full_name}
+
+
+@router.get("/persons")
+def persons(q: str = "", p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    scope_nodes(db, p, "staff.person")
+    rows = db.query(Person).filter(Person.full_name.ilike(f"%{q}%")).order_by(Person.full_name).limit(50)
+    return [{"id": x.id, "full_name": x.full_name, "specialty": x.specialty, "category": x.category} for x in rows]
+
+
+class ProposeIn(BaseModel):
+    position_id: str
+    person_id: str
+    start_date: date
+    kind: str = "main"
+
+
+@router.post("/assignments", status_code=201)
+def propose(body: ProposeIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    pos = service._position(db, body.position_id)
+    require(db, p, "staff.propose", pos.node_id)
+    a = service.propose(db, actor(request, p), position_id=body.position_id, person_id=body.person_id, start_date=body.start_date, kind=body.kind)
+    return {"id": a.id, "status": a.status}
+
+
+@router.get("/assignments")
+def list_assignments(status: str | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    return [_assignment(db, *row) for row in service.assignments(db, scope_nodes(db, p, "staff.view"), status)]
+
+
+def _node_of(db: Session, assignment_id: str) -> str:
+    return service._position(db, service._assignment(db, assignment_id).position_id).node_id
+
+
+@router.post("/assignments/{assignment_id}/approve")
+def approve(assignment_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    require(db, p, "staff.approve", _node_of(db, assignment_id))
+    a = service.approve(db, actor(request, p), assignment_id)
+    return {"id": a.id, "status": a.status, "account": account_of_person(db, a.person_id)}
+
+
+class ReasonIn(BaseModel):
+    reason: str
+
+
+@router.post("/assignments/{assignment_id}/reject")
+def reject(assignment_id: str, body: ReasonIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    require(db, p, "staff.approve", _node_of(db, assignment_id))
+    a = service.reject(db, actor(request, p), assignment_id, body.reason)
+    return {"id": a.id, "status": a.status}
+
+
+class EndIn(BaseModel):
+    end_date: date
+    reason: str
+
+
+@router.post("/assignments/{assignment_id}/end")
+def propose_end(assignment_id: str, body: EndIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    require(db, p, "staff.propose", _node_of(db, assignment_id))
+    a = service.propose_end(db, actor(request, p), assignment_id, body.end_date, body.reason)
+    return {"id": a.id, "status": a.status}
+
+
+@router.post("/assignments/{assignment_id}/approve-end")
+def approve_end(assignment_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    require(db, p, "staff.approve", _node_of(db, assignment_id))
+    a = service.approve_end(db, actor(request, p), assignment_id)
+    return {"id": a.id, "status": a.status}
+
+
+class OfficialIn(BaseModel):
+    node_id: str
+    kind: str             # head — руководитель отдела; hr — служба управления персоналом
+    person: PersonIn
+    start_date: date
+
+
+OFFICIALS = {"head": ("dept_head", {"ru": "Начальник отдела здравоохранения", "uz": "Sog'liqni saqlash bo'limi boshlig'i"}, "role.dept_head"),
+             "hr": ("hr_officer", {"ru": "Специалист службы управления персоналом", "uz": "Kadrlar xizmati mutaxassisi"}, "role.hr")}
+
+
+@router.post("/officials", status_code=201)
+def appoint_official(body: OfficialIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    """Администратор Платформы создаёт руководителя отдела и его службу персонала (ТЗ 5.1)."""
+    require(db, p, "staff.appoint_direct", body.node_id)
+    if body.kind not in OFFICIALS:
+        from dmd.core.errors import DomainError
+        raise DomainError("staff.bad_official", "Напрямую назначаются только руководитель отдела (head) и служба персонала (hr).")
+    post, title, role = OFFICIALS[body.kind]
+    person = service.create_person(db, actor(request, p), **body.person.model_dump())
+    a = service.appoint_direct(db, actor(request, p), node_id=body.node_id, post=post, title=title, role_code=role, person_id=person.id, start_date=body.start_date)
+    return {"assignment_id": a.id, "person_id": person.id, "account": account_of_person(db, person.id)}

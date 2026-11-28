@@ -1,0 +1,21 @@
+{
+  "code": "role.dept_head",
+  "version": 1,
+  "title": {
+    "ru": "Начальник отдела здравоохранения",
+    "uz": "Sogʻliqni saqlash boʻlimi boshligʻi"
+  },
+  "permissions": [
+    "org.view",
+    "org.manage",
+    "staff.view",
+    "staff.manage",
+    "staff.approve",
+    "account.reset_password",
+    "audit.read"
+  ],
+  "workplace": "wp.dept_head",
+  "basis": {
+    "ref": "VMQ-384, прил. 2, пп. 9, 14; прил. 4, п. 21"
+  }
+}

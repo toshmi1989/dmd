@@ -1,0 +1,118 @@
+{
+  "code": "dict.org.node_types",
+  "version": 1,
+  "title": {
+    "ru": "Типы узлов структуры",
+    "uz": "Tuzilma tugunlari turlari"
+  },
+  "basis": {
+    "ref": "VMQ-384, прил. 1–4; PQ-185"
+  },
+  "types": {
+    "region": {
+      "title": {
+        "ru": "Область",
+        "uz": "Viloyat"
+      },
+      "parents": [
+        null
+      ]
+    },
+    "district": {
+      "title": {
+        "ru": "Район (город)",
+        "uz": "Tuman (shahar)"
+      },
+      "parents": [
+        "region"
+      ]
+    },
+    "hospital": {
+      "title": {
+        "ru": "Центральная больница",
+        "uz": "Markaziy shifoxona"
+      },
+      "parents": [
+        "district"
+      ]
+    },
+    "clinic2": {
+      "title": {
+        "ru": "Семейная поликлиника 2-го типа",
+        "uz": "2-tur oilaviy poliklinika"
+      },
+      "parents": [
+        "district"
+      ],
+      "population_min": 12001,
+      "population_max": 51000,
+      "whole_rates_only": true,
+      "basis": "VMQ-384, прил. 4, пп. 4, 7, 18"
+    },
+    "clinic1": {
+      "title": {
+        "ru": "Семейная поликлиника 1-го типа",
+        "uz": "1-tur oilaviy poliklinika"
+      },
+      "parents": [
+        "district",
+        "clinic2"
+      ],
+      "population_min": 3001,
+      "population_max": 12000,
+      "whole_rates_only": true,
+      "basis": "VMQ-384, прил. 4, пп. 4, 17"
+    },
+    "branch": {
+      "title": {
+        "ru": "Филиал",
+        "uz": "Filial"
+      },
+      "parents": [
+        "district",
+        "clinic2",
+        "clinic1"
+      ],
+      "population_min": 0,
+      "population_max": 3000,
+      "whole_rates_only": true,
+      "basis": "VMQ-384, прил. 4, п. 4; прил. 1, п. 7"
+    },
+    "department": {
+      "title": {
+        "ru": "Подразделение",
+        "uz": "Boʻlinma"
+      },
+      "parents": [
+        "hospital",
+        "clinic2",
+        "clinic1"
+      ]
+    },
+    "team": {
+      "title": {
+        "ru": "Медицинская бригада",
+        "uz": "Tibbiy brigada"
+      },
+      "parents": [
+        "clinic2",
+        "clinic1",
+        "branch"
+      ],
+      "basis": "VMQ-384, прил. 1, п. 10; прил. 5, п. 16"
+    },
+    "room": {
+      "title": {
+        "ru": "Кабинет",
+        "uz": "Xona"
+      },
+      "parents": [
+        "hospital",
+        "clinic2",
+        "clinic1",
+        "branch",
+        "department"
+      ]
+    }
+  }
+}

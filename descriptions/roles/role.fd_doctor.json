@@ -1,0 +1,13 @@
+{
+  "code": "role.fd_doctor",
+  "version": 1,
+  "title": {
+    "ru": "Врач функциональной диагностики",
+    "uz": "Funksional diagnostika shifokori"
+  },
+  "permissions": [
+    "workplace.use"
+  ],
+  "workplace": "wp.basic",
+  "idle_minutes": 30
+}

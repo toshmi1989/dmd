@@ -1,0 +1,99 @@
+import os
+
+os.environ.setdefault("DMD_DATABASE_URL", "postgresql+psycopg://dmd:dmd@127.0.0.1:5432/dmd_test")
+os.environ["DMD_COOKIE_SECURE"] = "0"
+
+from datetime import datetime, timezone  # noqa: E402
+
+import pyotp  # noqa: E402
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from dmd.core import clock  # noqa: E402
+from dmd.core.config import settings  # noqa: E402
+from dmd.core.db import SCHEMAS, create_schema, engine, session_scope  # noqa: E402
+from dmd.core.events import Actor  # noqa: E402
+from dmd.main import app  # noqa: E402
+from dmd.modules.identity import service as identity  # noqa: E402
+from dmd.modules.identity.models import Account  # noqa: E402
+from dmd.modules.registry import service as registry  # noqa: E402
+
+ADMIN_PASSWORD = "Admin-parol-2026"
+T0 = datetime(2026, 11, 28, 8, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def fresh_db():
+    """Каждый тест — на чистой базе с загруженными описаниями и первым администратором."""
+    with engine.begin() as conn:
+        for s in SCHEMAS:
+            conn.execute(text(f"DROP SCHEMA IF EXISTS {s} CASCADE"))
+    create_schema()
+    clock.set_now(T0)
+    with session_scope() as db:
+        registry.load_dir(db, Actor.system(), settings.descriptions_dir)
+        identity.create_platform_admin(db, "admin", ADMIN_PASSWORD, "Администратор Платформы")
+    yield
+    clock.set_now(None)
+
+
+class Api:
+    """Клиент одного пользователя: свои cookie, служебный заголовок, разбор ошибок."""
+
+    def __init__(self):
+        self.c = TestClient(app, headers={"x-requested-with": "dmd"})
+
+    def call(self, method, url, expect=200, **json):
+        r = self.c.request(method, url, json=json or None)
+        assert r.status_code == expect, f"{method} {url}: {r.status_code} {r.text}"
+        return r.json()
+
+    def get(self, url, expect=200): return self.call("GET", url, expect)
+    def post(self, url, expect=200, **json): return self.call("POST", url, expect, **json)
+    def put(self, url, expect=200, **json): return self.call("PUT", url, expect, **json)
+    def patch(self, url, expect=200, **json): return self.call("PATCH", url, expect, **json)
+
+    def login(self, login, password, expect=200, **kw):
+        return self.post("/api/auth/login", expect, login=login, password=password, **kw)
+
+
+def totp_now(login: str) -> str:
+    with session_scope() as db:
+        secret = db.query(Account).filter_by(login=login).one().totp_secret
+    return pyotp.TOTP(secret).at(clock.now())
+
+
+@pytest.fixture
+def admin() -> Api:
+    """Администратор Платформы, прошедший подключение второго фактора."""
+    api = Api()
+    out = api.login("admin", ADMIN_PASSWORD)
+    assert out["status"] == "enroll_2fa"
+    api.post("/api/auth/2fa/confirm", code=pyotp.TOTP(out["totp_secret"]).at(clock.now()))
+    return api
+
+
+def first_login(login: str, temp: str, new: str = "Yangi-parol-2026") -> Api:
+    """Первый вход работника: временный пароль обязателен к смене."""
+    api = Api()
+    assert api.login(login, temp)["status"] == "change_password"
+    api.post("/api/auth/password", old=temp, new=new)
+    return api
+
+
+PERSON = lambda name, ident: {"full_name": name, "ident": ident}
+
+
+@pytest.fixture
+def district(admin):
+    """Район с руководителем и службой персонала, созданными администратором (ТЗ 5.1, первый шаг)."""
+    region = admin.post("/api/org/nodes", 201, type="region", name="Namuna viloyati")
+    d = admin.post("/api/org/nodes", 201, parent_id=region["id"], type="district", name="Namuna tumani")
+    out = {"region": region, "district": d, "admin": admin}
+    for kind, name, ident in (("head", "Ismoilov Rustam", "30101900000001"), ("hr", "Qodirova Malika", "40101900000002")):
+        r = admin.post("/api/staff/officials", 201, node_id=d["id"], kind=kind, person=PERSON(name, ident), start_date="2026-11-28")
+        temp = admin.post(f"/api/accounts/{r['account']['id']}/reset-password")
+        out[kind] = first_login(temp["login"], temp["temporary_password"])
+        out[kind + "_login"] = temp["login"]
+    return out

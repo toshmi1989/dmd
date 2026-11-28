@@ -1,0 +1,130 @@
+"""Реестр описаний с версиями (ТЗ, принцип 1 и раздел 13, этап 1: «описания исполняются из файлов»).
+
+До этапа 4 описания правит разработчик в файлах каталога descriptions/, а загрузка публикует их как новую версию.
+Версия неизменяема: то же содержимое не создаёт версию, изменённое содержимое обязано нести больший номер.
+"""
+import hashlib
+import json
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from dmd.core import clock, events
+from dmd.core.db import new_id
+from dmd.core.errors import Conflict, DomainError, NotFound
+
+from .models import Description
+from .schemas import CONDITION, PREFIX_KIND, SCHEMAS
+
+_refs = Registry().with_resource("condition", Resource.from_contents({"$schema": "https://json-schema.org/draft/2020-12/schema", **CONDITION}))
+
+
+def kind_of(code: str) -> str:
+    kind = PREFIX_KIND.get(code.split(".")[0])
+    if not kind:
+        raise DomainError("registry.unknown_kind", f"Код «{code}» не начинается с известного префикса: {', '.join(PREFIX_KIND)}.")
+    return kind
+
+
+def validate(content: dict) -> list[str]:
+    """Возвращает список ошибок; пустой — описание годно."""
+    kind = kind_of(content.get("code", ""))
+    errs = [f"{'/'.join(map(str, e.path)) or '(корень)'}: {e.message}" for e in Draft202012Validator(SCHEMAS[kind], registry=_refs).iter_errors(content)]
+    if kind == "form" and not errs:
+        errs += _check_form(content)
+    if kind == "route" and not errs:
+        stages = set(content["stages"])
+        errs += [f"переход {t['from']}→{t['to']}: этапа «{s}» нет в stages" for t in content["transitions"] for s in (t["from"], t["to"], *[b["to"] for b in t.get("branch", [])]) if s not in stages]
+    return errs
+
+
+def _refs_in(cond: dict) -> list[str]:
+    if "all" in cond or "any" in cond:
+        return [r for c in cond.get("all", cond.get("any")) for r in _refs_in(c)]
+    if "not" in cond:
+        return _refs_in(cond["not"])
+    return [cond["field"]] if "field" in cond else []
+
+
+def _check_form(form: dict) -> list[str]:
+    """Проверка связок внутри формы (зачаток валидатора ТЗ 6.4): условие не ссылается на несуществующее поле или вариант."""
+    errs, fields = [], {f["code"]: f for f in form["fields"]}
+    if len(fields) != len(form["fields"]):
+        errs.append("коды полей повторяются")
+    conds = [(f"поле {f['code']}", f[k]) for f in form["fields"] for k in ("show_if", "require_if") if k in f]
+    conds += [(f"результат {i + 1}", r["when"]) for i, r in enumerate(form.get("result", []))]
+    for where, cond in conds:
+        for ref in _refs_in(cond):
+            if ref not in fields:
+                errs.append(f"{where}: условие ссылается на поле «{ref}», которого нет в форме")
+    for f in form["fields"]:
+        if f["type"] in ("choice", "multi") and not f.get("options"):
+            errs.append(f"поле {f['code']}: у поля выбора нет вариантов")
+        codes = [o["code"] for o in f.get("options", [])]
+        if len(codes) != len(set(codes)):
+            errs.append(f"поле {f['code']}: коды вариантов повторяются")
+        if "normal" in f and f["type"] in ("choice", "multi") and f["normal"] not in codes:
+            errs.append(f"поле {f['code']}: норма «{f['normal']}» не входит в варианты")
+    return errs
+
+
+def current(db: Session, code: str) -> Description | None:
+    return db.scalar(select(Description).where(Description.code == code, Description.status == "published"))
+
+
+def published(db: Session, code: str) -> dict:
+    row = current(db, code)
+    if not row:
+        raise NotFound("registry.not_found", f"Описание «{code}» не опубликовано.")
+    return row.content
+
+
+def version(db: Session, code: str, ver: int) -> dict:
+    row = db.scalar(select(Description).where(Description.code == code, Description.version == ver))
+    if not row:
+        raise NotFound("registry.version_not_found", f"У описания «{code}» нет версии {ver}.")
+    return row.content
+
+
+def publish(db: Session, actor: events.Actor, content: dict, source: str) -> tuple[Description, bool]:
+    """Публикует версию. Возвращает (строка, создана_ли)."""
+    errs = validate(content)
+    if errs:
+        raise DomainError("registry.invalid", f"Описание «{content.get('code')}» не прошло проверку: " + "; ".join(errs), errors=errs)
+    code, ver = content["code"], content["version"]
+    digest = hashlib.sha256(json.dumps(content, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    cur = current(db, code)
+    if cur and cur.sha256 == digest:
+        return cur, False
+    if cur and ver <= cur.version:
+        raise Conflict("registry.version_not_raised", f"Описание «{code}» изменено, но версия не повышена (опубликована {cur.version}, в файле {ver}). Повысьте version.")
+    if cur:
+        cur.status = "superseded"
+    row = Description(id=new_id(), code=code, kind=kind_of(code), version=ver, status="published", content=content, sha256=digest,
+                      source=source, published_at=clock.now(), published_by=actor.account_id)
+    db.add(row)
+    db.flush()
+    events.publish(db, events.Event("registry.description.published", {"code": code, "kind": row.kind, "version": ver, "sha256": digest, "content": content}, None, f"description:{code}"), actor)
+    return row, True
+
+
+def load_dir(db: Session, actor: events.Actor, root: Path) -> dict:
+    """Загружает все *.json каталога описаний. Роли и справочники — первыми: от них зависят остальные."""
+    order = {"dict": 0, "role": 1, "workplace": 2}
+    files = [p for p in sorted(root.rglob("*.json")) if "vectors" not in p.parts]
+    items = [(p, json.loads(p.read_text(encoding="utf-8"))) for p in files]
+    items.sort(key=lambda x: order.get(kind_of(x[1]["code"]), 9))
+    created = [c["code"] for p, c in items if publish(db, actor, c, str(p.relative_to(root)))[1]]
+    return {"files": len(items), "published": created}
+
+
+def history(db: Session, code: str) -> list[Description]:
+    return list(db.scalars(select(Description).where(Description.code == code).order_by(Description.version.desc())))
+
+
+def listing(db: Session, kind: str | None = None) -> list[Description]:
+    q = select(Description).where(Description.status == "published").order_by(Description.code)
+    return list(db.scalars(q.where(Description.kind == kind) if kind else q))

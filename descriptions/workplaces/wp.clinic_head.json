@@ -1,0 +1,19 @@
+{
+  "code": "wp.clinic_head",
+  "version": 1,
+  "title": {
+    "ru": "Заведующий поликлиникой",
+    "uz": "Poliklinika mudiri"
+  },
+  "sections": [
+    {
+      "code": "structure",
+      "title": {
+        "ru": "Структура и штат",
+        "uz": "Tuzilma va shtat"
+      },
+      "icon": "building",
+      "permission": "org.view"
+    }
+  ]
+}

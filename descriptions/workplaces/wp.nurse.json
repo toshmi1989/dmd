@@ -1,0 +1,34 @@
+{
+  "code": "wp.nurse",
+  "version": 1,
+  "title": {
+    "ru": "Доврачебный осмотр",
+    "uz": "Shifokorgacha koʻrik"
+  },
+  "sections": [
+    {
+      "code": "queue",
+      "title": {
+        "ru": "Очередь",
+        "uz": "Navbat"
+      },
+      "icon": "list"
+    },
+    {
+      "code": "journal",
+      "title": {
+        "ru": "Журнал",
+        "uz": "Jurnal"
+      },
+      "icon": "doc"
+    },
+    {
+      "code": "requests",
+      "title": {
+        "ru": "Заявки",
+        "uz": "Arizalar"
+      },
+      "icon": "message"
+    }
+  ]
+}

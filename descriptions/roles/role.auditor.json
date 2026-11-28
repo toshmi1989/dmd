@@ -1,0 +1,14 @@
+{
+  "code": "role.auditor",
+  "version": 1,
+  "title": {
+    "ru": "Аудитор",
+    "uz": "Auditor"
+  },
+  "permissions": [
+    "org.view",
+    "audit.read"
+  ],
+  "workplace": "wp.basic",
+  "service": true
+}

@@ -1,0 +1,18 @@
+{
+  "code": "role.hr",
+  "version": 1,
+  "title": {
+    "ru": "Служба управления персоналом",
+    "uz": "Kadrlar xizmati"
+  },
+  "permissions": [
+    "org.view",
+    "staff.view",
+    "staff.person",
+    "staff.propose"
+  ],
+  "workplace": "wp.hr",
+  "basis": {
+    "ref": "PQ-185, п. 6 б; прил. 1"
+  }
+}

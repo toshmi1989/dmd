@@ -1,0 +1,52 @@
+[project]
+name = "dmd"
+version = "0.1.0"
+description = "Платформа: ядро (этап 1 ТЗ)"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115", "uvicorn>=0.30", "sqlalchemy>=2.0", "psycopg[binary]>=3.2", "alembic>=1.13",
+  "pydantic>=2.7", "argon2-cffi>=23.1", "pyotp>=2.9", "jsonschema>=4.22",
+]
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "import-linter>=2.0"]
+[project.scripts]
+dmd = "dmd.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["dmd*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# Границы модулей (ТЗ 3.2, п. 4): модуль видит у соседа только contract.py.
+[tool.importlinter]
+root_package = "dmd"
+
+[[tool.importlinter.contracts]]
+name = "Модуль не импортирует внутренности другого модуля"
+type = "forbidden"
+source_modules = ["dmd.modules"]
+forbidden_modules = [
+  "dmd.modules.identity.models", "dmd.modules.identity.service", "dmd.modules.identity.http",
+  "dmd.modules.org.models", "dmd.modules.org.service", "dmd.modules.org.http",
+  "dmd.modules.staff.models", "dmd.modules.staff.service", "dmd.modules.staff.http", "dmd.modules.staff.norms",
+  "dmd.modules.audit.models", "dmd.modules.audit.service", "dmd.modules.audit.http",
+  "dmd.modules.registry.models", "dmd.modules.registry.service", "dmd.modules.registry.http",
+  "dmd.modules.forms.engine", "dmd.modules.forms.http",
+  "dmd.modules.routes.engine", "dmd.modules.routes.http",
+]
+ignore_imports = [
+  "dmd.modules.identity.* -> dmd.modules.identity.*",
+  "dmd.modules.org.* -> dmd.modules.org.*",
+  "dmd.modules.staff.* -> dmd.modules.staff.*",
+  "dmd.modules.audit.* -> dmd.modules.audit.*",
+  "dmd.modules.registry.* -> dmd.modules.registry.*",
+  "dmd.modules.forms.* -> dmd.modules.forms.*",
+  "dmd.modules.routes.* -> dmd.modules.routes.*",
+]
+
+[[tool.importlinter.contracts]]
+name = "Ядро не зависит от модулей"
+type = "forbidden"
+source_modules = ["dmd.core"]
+forbidden_modules = ["dmd.modules"]

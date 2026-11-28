@@ -1,0 +1,59 @@
+"""JSON Schema видов описаний. Формат формы, правила и перехода — Приложение А ТЗ. Описание, не прошедшее схему, не публикуется."""
+
+TEXT = {"type": "object", "properties": {"uz": {"type": "string"}, "ru": {"type": "string"}}, "minProperties": 1, "additionalProperties": False}
+LEAF_OPS = ["eq", "ne", "gt", "gte", "lt", "lte", "in"]
+CONDITION = {
+    "$id": "condition", "type": "object",
+    "oneOf": [
+        {"required": ["all"], "properties": {"all": {"type": "array", "items": {"$ref": "condition"}, "minItems": 1}}, "additionalProperties": False},
+        {"required": ["any"], "properties": {"any": {"type": "array", "items": {"$ref": "condition"}, "minItems": 1}}, "additionalProperties": False},
+        {"required": ["not"], "properties": {"not": {"$ref": "condition"}}, "additionalProperties": False},
+        {"required": ["field"], "properties": {"field": {"type": "string"}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
+        {"required": ["calc"], "properties": {"calc": {"type": "string"}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
+        {"required": ["patient"], "properties": {"patient": {"enum": ["sex", "age", "age_months"]}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
+    ],
+}
+HEAD = {"code": {"type": "string", "pattern": r"^[a-z][a-z0-9_.]*$"}, "version": {"type": "integer", "minimum": 1},
+        "title": TEXT, "basis": {"type": "object"}}
+
+FIELD = {
+    "type": "object", "required": ["code", "type", "label"], "additionalProperties": False,
+    "properties": {
+        "code": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"},      # постоянный код поля (ТЗ 3.3)
+        "type": {"enum": ["text", "number", "choice", "multi", "yesno", "date", "calc", "section", "note"]},
+        "label": TEXT, "hint": TEXT, "required": {"type": "boolean"}, "normal": {"type": "string"},
+        "unit": {"type": "string"}, "min": {"type": "number"}, "max": {"type": "number"},
+        # У варианта — постоянный код; правила сравнивают код, не текст (ТЗ 3.3).
+        "options": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "label"], "additionalProperties": False,
+                                                              "properties": {"code": {"type": "string"}, "label": TEXT, "level": {"enum": ["warn", "danger"]}}}},
+        "show_if": {"$ref": "condition"}, "require_if": {"$ref": "condition"}, "formula": {"type": "string"},
+        "asks": {"type": "array", "items": {"type": "string"}}, "sees": {"type": "array", "items": {"type": "string"}},
+    },
+}
+SCHEMAS = {
+    "form": {"type": "object", "required": ["code", "version", "title", "fields"], "additionalProperties": False, "properties": {
+        **HEAD, "applies": {"type": "object", "additionalProperties": False, "properties": {
+            "sex": {"enum": ["f", "m"]}, "age_min": {"type": "number"}, "age_max": {"type": "number"}, "period_months": {"type": "number"}}},
+        "fields": {"type": "array", "minItems": 1, "items": FIELD},
+        "result": {"type": "array", "items": {"type": "object", "required": ["level", "when", "text"], "additionalProperties": False, "properties": {
+            "level": {"enum": ["ok", "warn", "bad"]}, "when": {"$ref": "condition"}, "text": TEXT,
+            "suggest": {"type": "array", "items": {"type": "object", "minProperties": 1, "maxProperties": 1}}}}}}},
+    "rule": {"type": "object", "required": ["code", "version", "when", "then"], "additionalProperties": False, "properties": {
+        **HEAD, "when": {"$ref": "condition"}, "then": {"type": "array", "minItems": 1}, "explain": TEXT,
+        "tests": {"type": "array", "items": {"type": "object", "required": ["given", "expect"]}}}},
+    "route": {"type": "object", "required": ["code", "version", "title", "stages", "transitions"], "additionalProperties": False, "properties": {
+        **HEAD, "stages": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+        "transitions": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["from", "to", "who"], "additionalProperties": False, "properties": {
+            "from": {"type": "string"}, "to": {"type": "string"}, "who": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+            "require": {"type": "array", "items": {"type": "string"}},
+            "branch": {"type": "array", "items": {"type": "object", "required": ["when", "to"], "properties": {"when": {"$ref": "condition"}, "to": {"type": "string"}}}},
+            "notify": {"type": "array", "items": {"type": "string"}}, "sla_minutes": {"type": "integer", "minimum": 1}}}}}},
+    "dict": {"type": "object", "required": ["code", "version", "title"], "properties": HEAD},
+    "role": {"type": "object", "required": ["code", "version", "title", "permissions"], "additionalProperties": False, "properties": {
+        **HEAD, "permissions": {"type": "array", "items": {"type": "string"}}, "requires_2fa": {"type": "boolean"},
+        "idle_minutes": {"type": "integer", "minimum": 1}, "workplace": {"type": "string"}, "service": {"type": "boolean"}}},
+    "workplace": {"type": "object", "required": ["code", "version", "title", "sections"], "additionalProperties": False, "properties": {
+        **HEAD, "sections": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False, "properties": {
+            "code": {"type": "string"}, "title": TEXT, "icon": {"type": "string"}, "permission": {"type": "string"}}}}}},
+}
+PREFIX_KIND = {"scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace"}

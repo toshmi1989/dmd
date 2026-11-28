@@ -1,0 +1,38 @@
+"""Платформа: приложение. Модульный монолит (ТЗ 3.1): одно развёртываемое приложение, внутри — модули с контрактами."""
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from dmd.core.errors import DomainError
+from dmd.modules.audit import http as audit_http
+from dmd.modules.audit import service as _audit  # noqa: F401  подписка журнала на все события
+from dmd.modules.forms import http as forms_http
+from dmd.modules.identity import http as identity_http
+from dmd.modules.org import http as org_http
+from dmd.modules.registry import http as registry_http
+from dmd.modules.routes import http as routes_http
+from dmd.modules.staff import http as staff_http
+
+app = FastAPI(title="Platforma", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+for m in (identity_http, org_http, staff_http, audit_http, registry_http, forms_http, routes_http):
+    app.include_router(m.router)
+
+
+@app.exception_handler(DomainError)
+def domain_error(request: Request, exc: DomainError):
+    # Ответ об ошибке: постоянный код (для клиента и перевода), что случилось и что делать, детали для перехода к месту.
+    return JSONResponse(status_code=exc.status, content={"code": exc.code, "message": exc.message, "details": exc.details})
+
+
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
+
+
+# Собранный клиент отдаётся тем же приложением: одна выкладка, один адрес (ТЗ 3.1).
+from pathlib import Path  # noqa: E402
+
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+_dist = Path(__file__).resolve().parents[2] / "web" / "dist"
+if _dist.is_dir():
+    app.mount("/", StaticFiles(directory=_dist, html=True), name="web")

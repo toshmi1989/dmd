@@ -1,0 +1,86 @@
+{
+  "code": "rule.dm2_risk",
+  "version": 1,
+  "title": {
+    "ru": "Риск сахарного диабета 2 типа",
+    "uz": "2-tur qandli diabet xavfi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа, не шкала (BRIEFING, раздел 3)."
+  },
+  "when": {
+    "all": [
+      {
+        "calc": "bmi",
+        "gte": 25
+      },
+      {
+        "any": [
+          {
+            "field": "risk.fdm",
+            "eq": "yes"
+          },
+          {
+            "field": "scr.cvd.c2",
+            "eq": "pre"
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Повышен риск сахарного диабета 2 типа",
+        "uz": "2-tur qandli diabet xavfi yuqori"
+      }
+    },
+    {
+      "suggest": [
+        {
+          "lab": "glu"
+        },
+        {
+          "lab": "glupp"
+        },
+        {
+          "lab": "hba1c"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "ИМТ ≥ 25 и наследственность по диабету или предиабет",
+    "uz": "TVI ≥ 25 va diabet boʻyicha irsiyat yoki prediabet"
+  },
+  "tests": [
+    {
+      "given": {
+        "bmi": 31,
+        "risk.fdm": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "bmi": 22,
+        "risk.fdm": "yes"
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "bmi": 31,
+        "scr.cvd.c2": "pre"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "bmi": 31
+      },
+      "expect": false
+    }
+  ]
+}

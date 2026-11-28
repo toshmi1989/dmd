@@ -1,0 +1,13 @@
+{
+  "code": "role.family_doctor",
+  "version": 1,
+  "title": {
+    "ru": "Семейный врач",
+    "uz": "Oilaviy shifokor"
+  },
+  "permissions": [
+    "workplace.use"
+  ],
+  "workplace": "wp.family_doctor",
+  "idle_minutes": 30
+}

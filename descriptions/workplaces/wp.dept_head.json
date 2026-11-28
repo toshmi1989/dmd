@@ -1,0 +1,37 @@
+{
+  "code": "wp.dept_head",
+  "version": 1,
+  "title": {
+    "ru": "Руководитель отдела",
+    "uz": "Boʻlim boshligʻi"
+  },
+  "sections": [
+    {
+      "code": "structure",
+      "title": {
+        "ru": "Структура и штат",
+        "uz": "Tuzilma va shtat"
+      },
+      "icon": "building",
+      "permission": "org.view"
+    },
+    {
+      "code": "appointments",
+      "title": {
+        "ru": "Назначения",
+        "uz": "Tayinlashlar"
+      },
+      "icon": "users",
+      "permission": "staff.approve"
+    },
+    {
+      "code": "audit",
+      "title": {
+        "ru": "Журнал действий",
+        "uz": "Amallar jurnali"
+      },
+      "icon": "list",
+      "permission": "audit.read"
+    }
+  ]
+}
