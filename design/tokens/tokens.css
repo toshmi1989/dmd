@@ -1,0 +1,193 @@
+/* Platforma — dizayn-tizim tokenlari (TZ 8.1, 8.2b, 8.2v).
+   Bu fayl — rang, shrift, o‘lcham, oraliq, radius, soya va harakat qiymatlarining YAGONA manbai.
+   Komponentlar va ekranlar faqat var(--…) ishlatadi; tools/check-tokens.js buni tekshiradi.
+   Firma rangi — ko‘k (buyurtmachi qarori). Aksent tokenlarini almashtirish butun platformani qayta bo‘yaydi (8.4). */
+
+:root {
+  /* ── Neytral asos (aksent tomonga ozgina sovuq og‘ish) ── */
+  --color-bg: #F6F8FB;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #EDF1F6;
+  --color-border: #DCE3E7;
+  --color-border-strong: #B4C0C8;
+  --color-text: #121C24;
+  --color-text-muted: #5B6871;
+  --color-text-disabled: #8D99A2;
+  --color-scrim: rgba(18, 28, 36, 0.48);
+
+  /* ── Firma aksenti (bitta): ko‘k ── */
+  --color-accent: #1B55C0;
+  --color-accent-hover: #153F92;
+  --color-accent-soft: #E3ECFB;
+  --color-on-accent: #FFFFFF;
+
+  /* ── Semantik ranglar: faqat shu ma’noda ishlatiladi (8.1) ──
+     yashil — me’yor/bajarildi; sariq — diqqat/kutish; qizil — xavf/xato; ko‘k — ma’lumot.
+     Firma rangi ham ko‘k bo‘lgani uchun «ma’lumot» havorang-ko‘k tusda: aksentdan ko‘z bilan ajraladi */
+  --color-ok: #1A7340;
+  --color-ok-soft: #E2F3E8;
+  --color-warn: #8A5700;
+  --color-warn-soft: #FFF0C7;
+  --color-danger: #B3261E;
+  --color-danger-soft: #FCE7E5;
+  --color-on-danger: #FFFFFF;
+  --color-info: #0A6585;
+  --color-info-soft: #DDF1F7;
+  --color-highlight: #FFF3B0;
+
+  /* ── Shrift: bitta oila, ekranda ko‘pi bilan to‘rt o‘lcham (8.2b) ── */
+  --font-family: "Inter", "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --text-sm: 0.8125rem;   /* 13 — izoh, yorliq */
+  --text-md: 0.9375rem;   /* 15 — asosiy matn */
+  --text-lg: 1.125rem;    /* 18 — karta sarlavhasi */
+  --text-xl: 1.5rem;      /* 24 — ekran sarlavhasi */
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --weight-regular: 400;
+  --weight-strong: 600;
+  --tracking-label: 0.04em;
+
+  /* ── Oraliqlar: 4 px ga karrali to‘r ── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* ── Radius, chiziq, soya ── */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-full: 999px;
+  --border-w: 1px;
+  --border-w-strong: 2px;
+  --border-w-state: 4px;
+  --shadow-pop: 0 8px 28px rgba(18, 28, 36, 0.16);
+  --focus-ring: 0 0 0 3px rgba(27, 85, 192, 0.35);
+
+  /* ── O‘lchamlar. Bosiladigan maydon kamida 40 px (planshet) ── */
+  --hit-min: 40px;
+  --control-h: 44px;
+  --icon-size: 20px;
+  --icon-size-sm: 16px;
+  --pad-card: 20px;
+  --pad-row: 12px;
+  --gap-stack: 16px;
+  --w-sidebar: 232px;
+  --w-content: 880px;
+  --w-wide: 1240px;
+  --w-panel: 340px;
+  --w-phone: 390px;
+  --w-field-num: 112px;
+  --w-col-label: 280px;
+  --h-topbar: 56px;
+  --h-phone: 760px;
+  --h-skel-line: 14px;
+  --shift-enter: 8px;
+  --z-sticky: 10;
+  --z-pop: 30;
+  --z-toast: 40;
+
+  /* ── Harakat (8.2v). 300 ms dan uzoq hech narsa davom etmaydi;
+        yo‘qolish paydo bo‘lishdan uchdan birga qisqa ── */
+  --dur-instant: 80ms;        /* bosishga javob */
+  --dur-fast: 140ms;          /* kichik o‘zgarish: sichqoncha ustida, almashtirgich */
+  --dur-fast-out: 90ms;
+  --dur-base: 220ms;          /* karta ochilishi, panel paydo bo‘lishi */
+  --dur-base-out: 145ms;
+  --dur-screen: 280ms;        /* ekran almashishi */
+  --dur-screen-out: 185ms;
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);    /* oxiriga sekinlashadi */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);     /* tezlashib yo‘qoladi */
+  --time-highlight: 1s;       /* hozirgina o‘zgargan qiymat yoritilishi */
+  --time-undo: 10s;           /* «Bekor qilish» muddati */
+  --press-scale: 0.97;
+}
+
+/* ── Zichlik: ixcham rejim. Bosiladigan maydon 40 px dan kichraymaydi ── */
+:root[data-density="compact"] {
+  --control-h: 40px;
+  --pad-card: 12px;
+  --pad-row: 8px;
+  --gap-stack: 8px;
+  --sp-6: 16px;
+  --sp-8: 24px;
+}
+
+/* ── Qorong‘i mavzu: faqat tokenlar qayta belgilanadi ── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: #0E151A;
+    --color-surface: #161F26;
+    --color-surface-2: #1E2931;
+    --color-border: #2B3842;
+    --color-border-strong: #4A5A66;
+    --color-text: #E8EEF2;
+    --color-text-muted: #A3B1BB;
+    --color-text-disabled: #6F7E89;
+    --color-scrim: rgba(0, 0, 0, 0.6);
+    --color-accent: #8DB4FF;
+    --color-accent-hover: #B5CEFF;
+    --color-accent-soft: #15294D;
+    --color-on-accent: #0A1C3D;
+    --color-ok: #6AD096;
+    --color-ok-soft: #12301F;
+    --color-warn: #F1C453;
+    --color-warn-soft: #3A2D0B;
+    --color-danger: #FF9087;
+    --color-danger-soft: #401714;
+    --color-on-danger: #2B0704;
+    --color-info: #7FD0EA;
+    --color-info-soft: #0F2F3A;
+    --color-highlight: #4A4115;
+    --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.5);
+    --focus-ring: 0 0 0 3px rgba(141, 180, 255, 0.45);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0E151A;
+  --color-surface: #161F26;
+  --color-surface-2: #1E2931;
+  --color-border: #2B3842;
+  --color-border-strong: #4A5A66;
+  --color-text: #E8EEF2;
+  --color-text-muted: #A3B1BB;
+  --color-text-disabled: #6F7E89;
+  --color-scrim: rgba(0, 0, 0, 0.6);
+  --color-accent: #8DB4FF;
+  --color-accent-hover: #B5CEFF;
+  --color-accent-soft: #15294D;
+  --color-on-accent: #0A1C3D;
+  --color-ok: #6AD096;
+  --color-ok-soft: #12301F;
+  --color-warn: #F1C453;
+  --color-warn-soft: #3A2D0B;
+  --color-danger: #FF9087;
+  --color-danger-soft: #401714;
+  --color-on-danger: #2B0704;
+  --color-info: #7FD0EA;
+  --color-info-soft: #0F2F3A;
+  --color-highlight: #4A4115;
+  --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.5);
+  --focus-ring: 0 0 0 3px rgba(141, 180, 255, 0.45);
+}
+
+/* ── «Harakatni kamaytirish»: tizim sozlamasi yoki profildagi almashtirgich.
+      Ko‘chishlar bir zumda almashish bilan almashtiriladi ── */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --dur-instant: 0ms; --dur-fast: 0ms; --dur-fast-out: 0ms; --dur-base: 0ms;
+    --dur-base-out: 0ms; --dur-screen: 0ms; --dur-screen-out: 0ms;
+    --shift-enter: 0px; --press-scale: 1;
+  }
+}
+:root[data-motion="reduce"] {
+  --dur-instant: 0ms; --dur-fast: 0ms; --dur-fast-out: 0ms; --dur-base: 0ms;
+  --dur-base-out: 0ms; --dur-screen: 0ms; --dur-screen-out: 0ms;
+  --shift-enter: 0px; --press-scale: 1;
+}

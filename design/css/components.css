@@ -1,0 +1,227 @@
+/* Platforma — komponentlar (TZ 8.1). Faqat tokenlar: bu faylda rang, px va millisekund yozilmaydi.
+   Qoida: bitta ma’no — bitta komponent. Holat rang bilan birga belgi va yozuv orqali ham o‘qiladi. */
+
+/* ───────── Asos ───────── */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: var(--text-xl); line-height: var(--leading-tight); font-weight: var(--weight-strong); text-wrap: balance; }
+h2 { font-size: var(--text-lg); line-height: var(--leading-tight); font-weight: var(--weight-strong); }
+h3 { font-size: var(--text-md); font-weight: var(--weight-strong); }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--color-accent); }
+:focus { outline: none; }
+:focus-visible { box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.muted { color: var(--color-text-muted); }
+.small { font-size: var(--text-sm); }
+.strong { font-weight: var(--weight-strong); }
+.label-caps { font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: var(--tracking-label); }
+.sr { position: absolute; width: var(--border-w); height: var(--border-w); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icon { width: var(--icon-size); height: var(--icon-size); flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon--sm { width: var(--icon-size-sm); height: var(--icon-size-sm); }
+
+/* ───────── Joylashuv yordamchilari (guruhlash — chiziq bilan emas, oraliq bilan) ───────── */
+.stack { display: flex; flex-direction: column; gap: var(--gap-stack); }
+.stack--tight { gap: var(--sp-2); }
+.stack--loose { gap: var(--sp-6); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.row--between { justify-content: space-between; }
+.row--top { align-items: flex-start; }
+.grow { flex: 1; min-width: 0; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) var(--w-panel); gap: var(--sp-6); align-items: start; }
+.cols--even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cols--tree { grid-template-columns: var(--w-col-label) minmax(0, 1fr); }
+.scroll-x { overflow-x: auto; }
+.plain-list { list-style: none; margin: 0; padding: 0; }
+
+/* ───────── Tugmalar: to‘rt daraja ───────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: var(--control-h); min-width: var(--hit-min); padding: 0 var(--sp-4);
+  border: var(--border-w) solid transparent; border-radius: var(--radius-sm);
+  background: transparent; font-weight: var(--weight-strong); cursor: pointer; text-decoration: none;
+  transition: transform var(--dur-instant) var(--ease-enter);
+}
+.btn:active { transform: scale(var(--press-scale)); }
+.btn--primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn--primary:hover { background: var(--color-accent-hover); }
+.btn--secondary { background: var(--color-surface); border-color: var(--color-border-strong); color: var(--color-text); }
+.btn--secondary:hover { border-color: var(--color-accent); }
+.btn--text { color: var(--color-accent); padding: 0 var(--sp-2); }
+.btn--text:hover { background: var(--color-accent-soft); }
+.btn--danger { background: var(--color-surface); border-color: var(--color-danger); color: var(--color-danger); }
+.btn--danger:hover { background: var(--color-danger-soft); }
+.btn--icon { padding: 0; width: var(--hit-min); }
+.btn--block { width: 100%; }
+/* Faol bo‘lmagan tugma sababini ko‘rsatadi: .btn-wrap ichidagi .btn-why */
+.btn[aria-disabled="true"] { background: var(--color-surface-2); border-color: var(--color-border); color: var(--color-text-disabled); cursor: not-allowed; }
+.btn[aria-disabled="true"]:active { transform: none; }
+.btn-wrap { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; }
+.btn-why { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--text-sm); color: var(--color-text-muted); }
+.btn-why a { cursor: pointer; text-decoration: underline; }
+
+/* ───────── Belgilar (teglar): rang + belgi + yozuv ───────── */
+.tag { display: inline-flex; align-items: center; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: var(--weight-strong); background: var(--color-surface-2); color: var(--color-text-muted); white-space: nowrap; }
+.tag--ok { background: var(--color-ok-soft); color: var(--color-ok); }
+.tag--warn { background: var(--color-warn-soft); color: var(--color-warn); }
+.tag--danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.tag--info { background: var(--color-info-soft); color: var(--color-info); }
+.tag--accent { background: var(--color-accent-soft); color: var(--color-accent); }
+
+/* ───────── Kartalar: besh qat’iy ko‘rinish — qadam, ma’lumot, ogohlantirish, natija, ro‘yxat ───────── */
+.card { background: var(--color-surface); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-md); padding: var(--pad-card); }
+.card--flat { background: transparent; }
+.card__head { display: flex; align-items: center; gap: var(--sp-3); }
+.card__title { flex: 1; min-width: 0; }
+/* ogohlantirish: chap chekkada holat chizig‘i + belgi + yozuv */
+.card--warn, .card--danger, .card--info, .card--ok { border-left-width: var(--border-w-state); display: flex; gap: var(--sp-3); align-items: flex-start; }
+.card--warn { border-left-color: var(--color-warn); background: var(--color-warn-soft); }
+.card--warn > .icon { color: var(--color-warn); }
+.card--danger { border-left-color: var(--color-danger); background: var(--color-danger-soft); }
+.card--danger > .icon { color: var(--color-danger); }
+.card--info { border-left-color: var(--color-info); background: var(--color-info-soft); }
+.card--info > .icon { color: var(--color-info); }
+.card--ok { border-left-color: var(--color-ok); background: var(--color-ok-soft); }
+.card--ok > .icon { color: var(--color-ok); }
+/* natija: qiymat katta, izoh kichik */
+.card--result .result__value { font-size: var(--text-xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+/* ro‘yxat: ichki qatorlar oraliq bilan ajratiladi */
+.card--list { padding: var(--sp-2); }
+.list-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--pad-row) var(--sp-3); border-radius: var(--radius-sm); min-height: var(--control-h); }
+.list-row[role="button"], a.list-row, button.list-row { cursor: pointer; width: 100%; border: 0; background: transparent; text-align: left; text-decoration: none; color: inherit; }
+.list-row[role="button"]:hover, a.list-row:hover, button.list-row:hover { background: var(--color-surface-2); }
+
+/* Qadam kartasi: raqam, sarlavha, holat (kutmoqda / ochiq / tayyor) */
+.step { background: var(--color-surface); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-md); }
+.step__head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--control-h); padding: var(--pad-row) var(--pad-card); border: 0; background: transparent; text-align: left; cursor: pointer; border-radius: var(--radius-md); }
+.step__num { display: inline-flex; align-items: center; justify-content: center; width: var(--sp-8); height: var(--sp-8); flex: none; border-radius: var(--radius-full); border: var(--border-w-strong) solid var(--color-border-strong); font-weight: var(--weight-strong); font-size: var(--text-sm); color: var(--color-text-muted); }
+.step__title { font-weight: var(--weight-strong); }
+.step__summary { flex: 1; min-width: 0; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step__body { padding: 0 var(--pad-card) var(--pad-card); display: flex; flex-direction: column; gap: var(--gap-stack); }
+.step[data-state="wait"] { border-style: dashed; background: transparent; }
+.step[data-state="wait"] .step__title { color: var(--color-text-muted); }
+.step[data-state="open"] { border-color: var(--color-accent); border-width: var(--border-w-strong); }
+.step[data-state="open"] .step__num { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+.step[data-state="open"] .step__title { font-size: var(--text-lg); }
+.step[data-state="done"] .step__num { border-color: var(--color-ok); background: var(--color-ok-soft); color: var(--color-ok); }
+.step[data-state="done"] .step__head:hover { background: var(--color-surface-2); }
+.step[data-flag="warn"][data-state="done"] .step__num { border-color: var(--color-warn); background: var(--color-warn-soft); color: var(--color-warn); }
+.step[data-flag="danger"][data-state="done"] .step__num { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
+
+/* ───────── Bemor sarlavhasi: doimiy ───────── */
+.phead { position: sticky; top: var(--h-topbar); z-index: var(--z-sticky); display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-6); padding: var(--sp-3) var(--pad-card); background: var(--color-surface); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-md); }
+.phead__name { font-size: var(--text-lg); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.phead__item { display: flex; flex-direction: column; }
+.phead__item > .small { color: var(--color-text-muted); }
+
+/* ───────── Navbat ───────── */
+.q-row { display: grid; grid-template-columns: var(--sp-10) minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-4); padding: var(--pad-row) var(--pad-card); background: var(--color-surface); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-md); }
+.q-row--urgent { border-left: var(--border-w-state) solid var(--color-danger); }
+.q-row__pos { font-size: var(--text-lg); font-weight: var(--weight-strong); color: var(--color-text-muted); text-align: center; }
+.q-row__wait { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--color-text-muted); white-space: nowrap; }
+
+/* ───────── Maydonlar ───────── */
+.field { display: flex; flex-direction: column; gap: var(--sp-2); }
+.field__label { font-weight: var(--weight-strong); }
+.field__hint { font-size: var(--text-sm); color: var(--color-text-muted); }
+.field__flag { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-warn); }
+.field__flag--danger { color: var(--color-danger); }
+.input, .select, .textarea {
+  min-height: var(--control-h); padding: 0 var(--sp-3); width: 100%;
+  background: var(--color-surface); border: var(--border-w) solid var(--color-border-strong); border-radius: var(--radius-sm);
+}
+.textarea { padding: var(--sp-3); min-height: calc(var(--control-h) * 2); resize: vertical; }
+.input:hover, .select:hover, .textarea:hover { border-color: var(--color-accent); }
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible { border-color: var(--color-accent); }
+.input[data-flag="warn"] { border-color: var(--color-warn); background: var(--color-warn-soft); }
+.input[data-flag="danger"] { border-color: var(--color-danger); background: var(--color-danger-soft); }
+.input--auto { background: var(--color-surface-2); }
+.num { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.num .input { width: var(--w-field-num); text-align: right; }
+.num__unit { color: var(--color-text-muted); font-size: var(--text-sm); }
+.fields { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-6); }
+
+/* Segment: bitta tanlov (me’yor — birinchi variant) */
+.seg { display: inline-flex; flex-wrap: wrap; gap: var(--sp-2); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--control-h); padding: 0 var(--sp-4); border: var(--border-w) solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); cursor: pointer; transition: transform var(--dur-instant) var(--ease-enter); }
+.seg label:hover { border-color: var(--color-accent); }
+.seg label:active { transform: scale(var(--press-scale)); }
+.seg input:checked + label { background: var(--color-accent-soft); border-color: var(--color-accent); border-width: var(--border-w-strong); padding: 0 calc(var(--sp-4) - var(--border-w)); font-weight: var(--weight-strong); }
+.seg input:focus-visible + label { box-shadow: var(--focus-ring); }
+.seg input[data-level="warn"]:checked + label { background: var(--color-warn-soft); border-color: var(--color-warn); color: var(--color-warn); }
+.seg input[data-level="danger"]:checked + label { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger); }
+.seg .icon { display: none; }
+.seg input:checked + label .icon { display: block; }
+
+/* Savol qatori: matn chapda, javob o‘ngda */
+.qa { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3) var(--sp-6); align-items: center; padding: var(--sp-2) 0; }
+.qa__n { color: var(--color-text-muted); }
+
+/* ───────── Jadval: vertikal chiziqsiz, sonlar razryad bo‘yicha ───────── */
+.table { width: 100%; border-collapse: collapse; }
+.table th { text-align: left; font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-text-muted); padding: var(--sp-2) var(--sp-3); white-space: nowrap; }
+.table td { padding: var(--pad-row) var(--sp-3); border-top: var(--border-w) solid var(--color-border); vertical-align: middle; }
+.table .n { text-align: right; }
+.table tr[data-selected="true"] td { background: var(--color-accent-soft); }
+.table tbody tr[data-click] { cursor: pointer; }
+
+/* ───────── Bo‘sh holat: nega bo‘sh va nima qilish kerak ───────── */
+.empty { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-10) var(--sp-6); text-align: center; border: var(--border-w) dashed var(--color-border-strong); border-radius: var(--radius-md); color: var(--color-text-muted); }
+.empty .icon { width: var(--sp-8); height: var(--sp-8); }
+
+/* ───────── «Nima qoldi» ro‘yxati ───────── */
+.todo { display: flex; flex-direction: column; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.todo a { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--hit-min); padding: 0 var(--sp-2); border-radius: var(--radius-sm); color: var(--color-text); text-decoration: none; cursor: pointer; }
+.todo a:hover { background: var(--color-surface-2); }
+.todo [data-done="true"] { color: var(--color-text-muted); }
+.todo [data-done="true"] .icon { color: var(--color-ok); }
+
+/* ───────── Xabar (toast): saqlash tasdig‘i va «Bekor qilish» ───────── */
+.toasts { position: fixed; left: 50%; bottom: calc(var(--sp-6) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: var(--z-toast); display: flex; flex-direction: column; gap: var(--sp-2); align-items: center; pointer-events: none; }
+.toast { pointer-events: auto; position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); min-height: var(--control-h); border-radius: var(--radius-md); background: var(--color-text); color: var(--color-bg); box-shadow: var(--shadow-pop); animation: enter var(--dur-base) var(--ease-enter); }
+.toast .btn--text { color: inherit; text-decoration: underline; }
+.toast .btn--text:hover { background: transparent; }
+.toast__bar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--border-w-strong); background: currentColor; transform-origin: left; animation: shrink var(--time-undo) linear forwards; }
+.toast[data-leaving] { animation: leave var(--dur-base-out) var(--ease-exit) forwards; }
+
+/* Saqlandi belgisi: oyna emas, galochka */
+.tick { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--color-ok); font-weight: var(--weight-strong); animation: enter var(--dur-base) var(--ease-enter); }
+
+/* ───────── Skelet: aylanuvchi belgi o‘rniga ───────── */
+.skel { height: var(--h-skel-line); border-radius: var(--radius-sm); background: var(--color-surface-2); animation: pulse var(--time-highlight) var(--ease-enter) infinite alternate; }
+.skel--row { height: var(--control-h); border-radius: var(--radius-md); }
+.skel--short { width: 40%; }
+
+/* ───────── Qalqib chiquvchi izoh (asos, sabab) ───────── */
+.pop-wrap { position: relative; display: inline-flex; }
+.pop { position: absolute; top: calc(100% + var(--sp-2)); right: 0; z-index: var(--z-pop); width: var(--w-panel); max-width: 80vw; padding: var(--sp-4); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-pop); animation: enter var(--dur-base) var(--ease-enter); text-align: left; font-weight: var(--weight-regular); }
+
+/* ───────── Hisoblagich: raqam varaqlanadi ───────── */
+.count { display: inline-block; overflow: hidden; vertical-align: bottom; }
+.count > span { display: inline-block; }
+.count[data-flip] > span { animation: flip-in var(--dur-base) var(--ease-enter); }
+
+/* ───────── Hozirgina o‘zgargan qiymat ───────── */
+.flash { position: relative; isolation: isolate; }
+.flash::after { content: ""; position: absolute; inset: calc(-1 * var(--sp-1)); z-index: -1; border-radius: var(--radius-sm); background: var(--color-highlight); opacity: 0; animation: fade-out var(--time-highlight) var(--ease-exit); pointer-events: none; }
+
+/* ───────── Harakat: faqat shaffoflik va transformatsiya ───────── */
+.enter { animation: enter var(--dur-base) var(--ease-enter); }
+.screen-enter { animation: enter var(--dur-screen) var(--ease-enter); }
+@keyframes enter { from { opacity: 0; transform: translateY(var(--shift-enter)); } to { opacity: 1; transform: none; } }
+@keyframes leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(var(--shift-enter)); } }
+@keyframes flip-in { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
+@keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.5; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
