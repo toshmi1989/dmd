@@ -82,7 +82,9 @@ def test_booking_nurse_doctor_signature(clinic):
     card = doctor.get(f"/api/visits/{v['id']}/card")
     st = steps(card)
     assert st["nurse"]["readonly"] and [f["answers"] for f in st["nurse"]["forms"]][1] == {"sys": 162, "dia": 98, "hr": 86}
-    assert [(a["form"], a["field"]) for a in card["attention"]] == [("form.nurse.risk", "fdm")]
+    assert [(a["form"], a["field"], a["value"]["uz"]) for a in card["attention"]] == [("form.nurse.risk", "fdm", "Ha")]
+    assert card["next"] == [{"to": "done", "require": ["card.complete", "visit.dx", "visit.signed"]}]
+    assert nurse.get(f"/api/visits/{v['id']}/history", 403)["code"] == "visits.not_your_stage"       # история — врачу
     assert doctor.put(f"/api/visits/{v['id']}/forms/form.nurse.vitals", 403, answers={"sys": 1})["code"] == "visits.readonly"
 
     # Подписать нельзя, пока не заполнено и нет диагноза.
@@ -103,6 +105,8 @@ def test_booking_nurse_doctor_signature(clinic):
         "basis": {"act": "Приказ МЗ № 175", "ref": "прил. 6, п. 33", "state": "by_act"}, "sex": "f", "age": 58}
     saved = doctor.put(f"/api/visits/{v['id']}/orders", items=[{"kind": "fd", "code": "mammo"}, {"kind": "lab", "code": "glu"}, {"kind": "referral", "code": "cardiologist"}])
     assert {o["code"]: o["reason"] and o["reason"]["kind"] for o in saved} == {"mammo": "screening", "glu": "rule", "cardiologist": None}
+    assert {o["title"]["ru"] for o in saved} == {"Маммография", "Глюкоза", "Кардиолог"}
+    assert {"kind": "referral", "code": "cardiologist", "title": {"ru": "Кардиолог", "uz": "Кардиолог"}} in doctor.get(f"/api/visits/{v['id']}/catalog")
     assert doctor.put(f"/api/visits/{v['id']}/orders", 400, items=[{"kind": "lab", "code": "nope"}])["code"] == "visits.order_unknown"
 
     # Подпись: пробная ЭЦП, отпечаток, визит закрыт и неизменяем.
@@ -278,6 +282,9 @@ def test_old_card_keeps_the_form_version_it_was_filled_with(clinic):
     v2 = reg.post("/api/visits", 201, patient_id=patient(clinic, "Boshqa Bemor", birth="1975-01-01")["id"])
     assert nurse.put(f"/api/visits/{v2['id']}/forms/form.nurse.vitals", 400, answers={"sys": 120, "dia": 80, "hr": 70}, finish=True)["details"]["fields"] == ["spo2"]
     v3 = reg.post("/api/visits", 201, patient_id=p["id"])
+    nurse_pass(clinic, v3["id"], skip=("form.nurse.anthropometry", "form.nurse.risk", "form.nurse.vitals"))
+    nurse.put(f"/api/visits/{v3['id']}/forms/form.nurse.vitals", answers={"sys": 120, "dia": 80, "hr": 70, "spo2": 98}, finish=True)
+    nurse.post(f"/api/visits/{v3['id']}/move", to="doctor")
     doc = doctor.get(f"/api/visits/{v3['id']}/history")["items"][0]["content"]
     vit = next(f for f in doc["forms"] if f["code"] == "form.nurse.vitals")
     assert vit["version"] == 1 and [x["code"] for x in vit["form"]["fields"]] == ["sys", "dia", "hr"]

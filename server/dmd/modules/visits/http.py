@@ -61,7 +61,10 @@ def get(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_d
 
 @router.get("/{visit_id}/history")
 def history(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
-    return service.history(db, _visit(db, p, visit_id))
+    """История амбулаторных карт — роли, чья карточка её открывает (врач на своём этапе)."""
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    return service.history(db, v)
 
 
 @router.post("/{visit_id}/history/seen")
@@ -83,7 +86,7 @@ def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_
     return {"visit": _summary(db, v), "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
             "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
             "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title} for d in service.dx_list(db, v.id)],
-            "orders": [{"kind": o.kind, "code": o.code, "reason": o.reason} for o in service.orders(db, v.id)],
+            "orders": service.orders_out(db, v.id), "next": service.next_moves(db, v, role),
             "todo": service.incomplete_steps(db, v)}
 
 
@@ -135,6 +138,12 @@ def dx_remove(visit_id: str, code: str, p: Principal = Depends(auth), db: Sessio
     return {"status": "ok"}
 
 
+@router.get("/{visit_id}/catalog")
+def catalog(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    _visit(db, p, visit_id)
+    return service.catalog(db)
+
+
 @router.get("/{visit_id}/suggestions")
 def suggestions(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.suggestions(db, _visit(db, p, visit_id))
@@ -153,8 +162,8 @@ class OrdersIn(BaseModel):
 def set_orders(visit_id: str, body: OrdersIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     _role(db, p, v)
-    rows = service.set_orders(db, actor(request, p), v, [x.model_dump() for x in body.items])
-    return [{"kind": o.kind, "code": o.code, "reason": o.reason} for o in rows]
+    service.set_orders(db, actor(request, p), v, [x.model_dump() for x in body.items])
+    return service.orders_out(db, v.id)
 
 
 @router.post("/{visit_id}/sign")

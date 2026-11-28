@@ -20,6 +20,7 @@ from dmd.modules.routes import contract as routes
 from .models import Visit, VisitDx, VisitForm, VisitOrder
 
 ROUTE = "route.clinic.visit"
+YESNO = {"yes": {"ru": "Да", "uz": "Ha"}, "no": {"ru": "Нет", "uz": "Yoʻq"}}
 FILLED = ("done", "refused", "carried")
 
 
@@ -172,8 +173,16 @@ def attention(db: Session, v: Visit) -> list[dict]:
         fields = {f["code"]: f for f in form["fields"]}
         for fc in run["abnormal"]:
             f = fields[fc]
-            opt = next((o for o in f.get("options", []) if o["code"] == row.answers[fc]), None)
-            out.append({"form": code, "field": fc, "label": f["label"], "value": opt["label"] if opt else row.answers[fc], "level": (opt or {}).get("level", "warn")})
+            val = row.answers[fc]
+            opts = {o["code"]: o for o in f.get("options", [])}
+            if f["type"] == "yesno":
+                shown = YESNO.get(val, val)
+            elif isinstance(val, list):
+                shown = [opts[x]["label"] if x in opts else x for x in val]
+            else:
+                shown = opts[val]["label"] if val in opts else val
+            level = opts[val].get("level", "warn") if not isinstance(val, list) and val in opts else "warn"
+            out.append({"form": code, "field": fc, "label": f["label"], "value": shown, "level": level})
         out += [{"form": code, "field": None, "label": form["title"], "value": r["text"], "level": "danger" if r["level"] == "bad" else "warn"} for r in run["results"] if r["level"] != "ok"]
     return vital_flags(db, v) + out
 
@@ -225,7 +234,8 @@ def vital_flags(db: Session, v: Visit) -> list[dict]:
             put(it["field"], it["title"], val, level, f"{lo:g}–{hi:g}")
         else:
             level = _level(val, it.get("warn_lt"), it.get("warn_gte"), it.get("danger_lt"), it.get("danger_gte"))
-            put(it["field"], it["title"], val, level, "")
+            lo, hi = it.get("warn_lt", it.get("danger_lt")), it.get("warn_gte", it.get("danger_gte"))
+            put(it["field"], it["title"], val, level, f"{lo:g}–{hi:g}" if lo is not None and hi is not None else f"< {hi:g}" if hi is not None else f"≥ {lo:g}")
     if not is_child and num(vals.get("height")) and num(vals.get("weight")):
         bmi = round(vals["weight"] / (vals["height"] / 100) ** 2, 1)
         cat = next((b for b in norms.get("bmi", {}).get("adult", []) if bmi >= b.get("gte", 0) and bmi < b.get("lt", 10 ** 6)), None)
@@ -301,7 +311,7 @@ def queue(db: Session, node_ids: list[str] | None, roles: list[str]) -> list[dic
 # ── История амбулаторных карт перед визитом (ТЗ 7.1 А) ──
 
 def history(db: Session, v: Visit) -> dict:
-    cfg = (card_of(db, v) or {}).get("history", {})
+    cfg = (card_of(db, v) or {}).get("history", {})      # карточка без раздела history (экстренный путь) просмотра не требует
     docs = documents.of_patient(db, v.patient_id)                         # от старой к новой
     full = cfg.get("full", 3)
     items = [{"id": d["id"], "signed_at": d["signed_at"], "group": d["signed_at"][:7], "full": i >= len(docs) - full,
@@ -318,6 +328,8 @@ def mark_history_seen(db: Session, actor: events.Actor, v: Visit) -> None:
 
 
 def require_history(db: Session, v: Visit) -> None:
+    if "history" not in (card_of(db, v) or {}):
+        return
     h = history(db, v)
     if not h["can_open"]:
         raise Conflict("visits.history_required", "Сначала просмотрите историю амбулаторных карт пациента до конца.", cards=len(h["items"]))
@@ -458,6 +470,22 @@ def orders(db: Session, visit_id: str) -> list[VisitOrder]:
     return list(db.scalars(select(VisitOrder).where(VisitOrder.visit_id == visit_id).order_by(VisitOrder.created_at, VisitOrder.kind, VisitOrder.code)))
 
 
+def orders_out(db: Session, visit_id: str) -> list[dict]:
+    """Назначения с названиями: запись визита читается без справочника под рукой."""
+    titles = _order_titles(db)
+    return [{"kind": o.kind, "code": o.code, "title": titles.get((o.kind, o.code)), "reason": o.reason} for o in orders(db, visit_id)]
+
+
+def catalog(db: Session) -> list[dict]:
+    """Всё, что врач может назначить сверх предложенного: исследования и специалисты из справочников."""
+    return [{"kind": k, "code": c, "title": t} for (k, c), t in sorted(_order_titles(db).items()) if k != "dx"]
+
+
+def next_moves(db: Session, v: Visit, role: str) -> list[dict]:
+    """Куда роль может передать визит с текущего этапа — чтобы клиент не знал маршрут наизусть."""
+    return [{"to": t["to"], "require": t.get("require", [])} for t in route_of(db, v)["transitions"] if t["from"] == v.stage and role in t["who"]]
+
+
 def set_orders(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> list[VisitOrder]:
     """Назначения визита целиком. Каждое принимается отдельно; причина предложения сохраняется вместе с назначением."""
     _editable(v)
@@ -503,7 +531,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         "forms": [{"code": c, "version": r.form_version, "state": r.state, "role": r.role_code, "answers": r.answers,
                    "carried_from": r.carried_from.isoformat() if r.carried_from else None, "form": registry.version(db, c, r.form_version)} for c, r in sorted(rows.items())],
         "dx": [{"code": d.code, "title": d.title} for d in dxs],
-        "orders": [{"kind": o.kind, "code": o.code, "reason": o.reason} for o in orders(db, v.id)],
+        "orders": orders_out(db, v.id),
         "attention": attention(db, v),
     }
     doc = documents.sign(db, actor, kind="visit_record", patient_id=v.patient_id, visit_id=v.id, node_id=v.node_id, content=content, signer_name=signer_name)

@@ -1587,6 +1587,7 @@
      "visits"
     ],
     "summary": "History",
+    "description": "История амбулаторных карт — роли, чья карточка её открывает (врач на своём этапе).",
     "operationId": "history_api_visits__visit_id__history_get",
     "parameters": [
      {
@@ -1935,6 +1936,46 @@
       "schema": {
        "type": "string",
        "title": "Code"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/catalog": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Catalog",
+    "operationId": "catalog_api_visits__visit_id__catalog_get",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
       }
      }
     ],

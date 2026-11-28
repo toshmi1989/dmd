@@ -10,6 +10,9 @@ import { QUEUE_POLL_SECONDS, type Card, type History, type HistoryItem, type Que
 import { Icon } from '../../ui/Icon';
 import { Btn, Count, Empty, ErrorNote, Note, Skeleton, Status, Tag } from '../../ui/kit';
 import { attentionText, lookupIn } from './Blocks';
+
+/** Karta oxiri ekranda shuncha turgach «koʻrilgan» sanaladi. Bu xulq-atvor chegarasi, animatsiya davomiyligi emas — shuning uchun token emas. */
+const HISTORY_DWELL_MS = 400;
 import { PatientHead } from './PatientHead';
 import { VisitCard } from './VisitCard';
 
@@ -127,7 +130,7 @@ function HistoryCard({ item, last }: { item: HistoryItem; last?: boolean }) {
       <dl className="kv">
         <dt>{t('queue.purpose')}</dt><dd>{c.visit?.purpose || t('queue.noPurpose')}</dd>
         <dt>{t('dx.s1')}</dt><dd>{(c.dx ?? []).map(d => `${d.code} ${locAny(d.title)}`).join('; ') || '—'}</dd>
-        <dt>{t('hist.orders')}</dt><dd>{(c.orders ?? []).map(o => o.code).join(', ') || t('order.none')}</dd>
+        <dt>{t('hist.orders')}</dt><dd>{(c.orders ?? []).map(o => (o.title ? locAny(o.title) : o.code)).join(', ') || t('order.none')}</dd>
       </dl>
       {(c.attention ?? []).length > 0
         ? <ul className="plain-list row">{(c.attention ?? []).map((a, i) => <li key={i}><Status kind={a.level === 'danger' ? 'danger' : 'warn'}>{attentionText(a, lookupIn(c.forms ?? []))}</Status></li>)}</ul>
@@ -159,14 +162,29 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
   useEffect(() => {
     if (!hist.data?.required || hist.data.seen) return;
     const marks = Array.from(document.querySelectorAll<HTMLElement>('[data-seen]'));
-    const check = () => setSeen(prev => {
-      const next = new Set(prev);
-      for (const el of marks) if (el.getBoundingClientRect().top < window.innerHeight) next.add(el.dataset['seen'] ?? '');
-      return next.size === prev.size ? prev : next;
-    });
-    const io = new IntersectionObserver(check);
+    // «Koʻrilgan» — karta oxiri ekranda (yoki ekrandan yuqorida) HISTORY_DWELL_MS davomida turgan boʻlsa.
+    // Bir lahzalik koʻrinish hisobga olinmaydi: sahifa hali chizilayotganda karta oxiri bir zum ekranga tushib, tarix varaqlanmasdan «koʻrilgan» boʻlib qolardi.
+    const since = new Map<HTMLElement, number>();
+    let timer = 0;
+    const measure = () => {
+      const now = performance.now();
+      let pending = false;
+      const done: string[] = [];
+      for (const el of marks) {
+        if (el.getBoundingClientRect().top < window.innerHeight) {
+          const t0 = since.get(el) ?? now;
+          since.set(el, t0);
+          if (now - t0 >= HISTORY_DWELL_MS) done.push(el.dataset['seen'] ?? ''); else pending = true;
+        } else since.delete(el);
+      }
+      if (done.length) setSeen(prev => { const next = new Set(prev); done.forEach(x => next.add(x)); return next.size === prev.size ? prev : next; });
+      window.clearTimeout(timer);
+      if (pending) timer = window.setTimeout(measure, HISTORY_DWELL_MS / 2);
+    };
+    const io = new IntersectionObserver(measure);
     marks.forEach(el => io.observe(el));
-    return () => io.disconnect();
+    window.addEventListener('scroll', measure, { passive: true });
+    return () => { io.disconnect(); window.removeEventListener('scroll', measure); window.clearTimeout(timer); };
   }, [hist.data, visit.data, groups]);
   // Oxirigacha koʻrildi — serverga yoziladi (kim, qachon); shundan keyin karta ochilishi mumkin.
   useEffect(() => {

@@ -82,7 +82,7 @@ async function main() {
     const noErrors = () => assert(errors.length === 0, `konsolda xato yoʻq, lekin: ${errors.join(' | ')}`);
 
     // E2E_SHOTS=<papka> berilsa, asosiy ekranlarning rasmi saqlanadi (koʻz bilan tekshirish uchun).
-    const shot = async name => { if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${name}.png`), fullPage: true }); };
+    const shot = async name => { if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${name}.png`) }); };
     const text = sel => page.locator(sel).first().innerText();
     const onePrimary = async () => { const n = await page.locator('[data-primary]:visible').count(); assert(n === 1, `ekranda bitta asosiy tugma, topildi: ${n}`); };
     const nav = async name => { await page.locator('.side__nav').getByRole('link', { name, exact: true }).click(); await page.locator('.page h1').filter({ hasText: name }).waitFor(); };
@@ -603,6 +603,7 @@ async function main() {
     await login(doctor.login, NEW_PASSWORD);
     await workplace('Oilaviy shifokor');
     await page.setViewportSize({ width: 1280, height: 420 });      // past ekran: tarix oxiri koʻrinmaydi, varaqlash kerak
+    await page.waitForFunction(() => window.innerHeight === 420);    // oʻlcham sahifaga yetib borguncha kutamiz: aks holda tarix baland oynada «koʻrilgan» boʻlib qoladi
     await page.locator(`#waiting [data-patient="${PATIENT}"]`).getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('#hist-full [data-history]').waitFor();
     assert(await page.locator('#hist-full [data-history]').count() === 1, 'tarixda bitta karta');

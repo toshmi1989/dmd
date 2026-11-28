@@ -19,7 +19,7 @@ export const attentionText = (a: Attention, lookup?: FieldLookup): string => {
   const v = a.value;
   const field = a.field && lookup ? lookup(a.form, a.field) : undefined;
   const value = field && (typeof v === 'string' || typeof v === 'number' || Array.isArray(v)) ? answerText(field, v)
-    : Array.isArray(v) ? v.join(', ') : typeof v === 'object' && v !== null ? locAny(v) : String(v);
+    : Array.isArray(v) ? v.map(x => (typeof x === 'object' && x !== null ? locAny(x) : String(x))).join(', ') : typeof v === 'object' && v !== null ? locAny(v) : String(v);
   return a.field ? `${loc(a.label)}: ${value}` : `${loc(a.label)} — ${value}`;
 };
 
