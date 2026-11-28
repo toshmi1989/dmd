@@ -82,7 +82,7 @@ def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_
     steps = service.compose(db, v, c)
     return {"visit": _summary(db, v), "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
             "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
-            "danger": service.danger(db, v), "dx": [{"code": d.code, "title": d.title} for d in service.dx_list(db, v.id)],
+            "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title} for d in service.dx_list(db, v.id)],
             "orders": [{"kind": o.kind, "code": o.code, "reason": o.reason} for o in service.orders(db, v.id)],
             "todo": service.incomplete_steps(db, v)}
 

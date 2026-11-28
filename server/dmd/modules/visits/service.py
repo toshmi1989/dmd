@@ -175,6 +175,62 @@ def attention(db: Session, v: Visit) -> list[dict]:
             opt = next((o for o in f.get("options", []) if o["code"] == row.answers[fc]), None)
             out.append({"form": code, "field": fc, "label": f["label"], "value": opt["label"] if opt else row.answers[fc], "level": (opt or {}).get("level", "warn")})
         out += [{"form": code, "field": None, "label": form["title"], "value": r["text"], "level": "danger" if r["level"] == "bad" else "warn"} for r in run["results"] if r["level"] != "ok"]
+    return vital_flags(db, v) + out
+
+
+def _level(val: float, lo: float | None, hi: float | None, dlo: float | None, dhi: float | None) -> str | None:
+    if (dlo is not None and val < dlo) or (dhi is not None and val >= dhi):
+        return "danger"
+    if (lo is not None and val < lo) or (hi is not None and val >= hi):
+        return "warn"
+    return None
+
+
+def vital_flags(db: Session, v: Visit) -> list[dict]:
+    """Оценка измерений по таблице норм «возраст → границы» (справочник dict.vitals.norms): что вне нормы и насколько.
+
+    Нормы — данные: взрослым — пороги «внимание» и «опасно»; детям — границы по возрасту. Значения рабочие, из Прототипа.
+    """
+    if not registry.exists(db, "dict.vitals.norms"):
+        return []
+    norms, pat, vals, out = registry.published(db, "dict.vitals.norms"), patients.info(db, v.patient_id), values(db, v), []
+
+    def put(field: str, title: dict, val, level: str | None, norm: str) -> None:
+        if level:
+            form, _, code = field.rpartition(".")
+            out.append({"form": form, "field": code, "label": title, "value": val, "level": level, "norm": norm})
+
+    num = lambda x: x if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+    adult = {it["code"]: it for it in norms["adult"]["items"]}
+    child = norms.get("child", {})
+    is_child = pat["age"] <= child.get("age_max", -1)
+    limits: dict[str, tuple] = {}
+    if is_child:
+        band = next((b for b in child["bands"] if b["age_from"] <= pat["age"] < b["age_to"]), None)
+        f = child["levels"]
+        rule = child["sys"]["min_by_age"]
+        sys_max = next(m["value"] for m in child["sys"]["max"] if pat["age"] < m.get("age_lt", 10 ** 6) and pat["age"] >= m.get("age_gte", 0))
+        ranges = {"sys": (max(rule["floor"], rule["base"] + rule["per_year"] * pat["age"]), sys_max), "dia": (child["dia"]["min"], child["dia"]["max"])}
+        if band:
+            ranges.update({k: (band[k]["min"], band[k]["max"]) for k in ("hr", "rr")})
+        # У детей верхняя граница включительна: «выше max» — поэтому сравнение со следующим значением.
+        limits = {k: (lo, hi, lo * f["danger_low_factor"], hi * f["danger_high_factor"]) for k, (lo, hi) in ranges.items()}
+    for code, it in adult.items():
+        val = num(vals.get(it["field"]))
+        if val is None:
+            continue
+        if code in limits:
+            lo, hi, dlo, dhi = limits[code]
+            level = "danger" if val < dlo or val > dhi else "warn" if val < lo or val > hi else None
+            put(it["field"], it["title"], val, level, f"{lo:g}–{hi:g}")
+        else:
+            level = _level(val, it.get("warn_lt"), it.get("warn_gte"), it.get("danger_lt"), it.get("danger_gte"))
+            put(it["field"], it["title"], val, level, "")
+    if not is_child and num(vals.get("height")) and num(vals.get("weight")):
+        bmi = round(vals["weight"] / (vals["height"] / 100) ** 2, 1)
+        cat = next((b for b in norms.get("bmi", {}).get("adult", []) if bmi >= b.get("gte", 0) and bmi < b.get("lt", 10 ** 6)), None)
+        if cat and cat["code"] != "normal":
+            out.append({"form": "form.nurse.anthropometry", "field": "bmi", "label": cat["title"], "value": bmi, "level": "warn", "norm": ""})
     return out
 
 

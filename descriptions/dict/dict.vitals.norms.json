@@ -1,6 +1,6 @@
 {
   "code": "dict.vitals.norms",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Нормы жизненно важных показателей",
     "uz": "Hayotiy muhim koʻrsatkichlar meyorlari"
@@ -274,7 +274,11 @@
     ],
     "bands_note": "age_from включительно, age_to не включительно (полных лет).",
     "sys": {
-      "min_formula": "max(70, 70 + 2 × возраст в годах)",
+      "min_by_age": {
+        "base": 70,
+        "per_year": 2,
+        "floor": 70
+      },
       "max": [
         {
           "age_lt": 13,
@@ -284,17 +288,25 @@
           "age_gte": 13,
           "value": 130
         }
-      ]
+      ],
+      "note": "Нижняя граница: max(70, 70 + 2 × возраст в годах) — как в Прототипе."
     },
     "dia": {
       "min": 40,
       "max": 80
     },
     "levels": {
-      "warn": "значение ниже min или выше max",
-      "danger": "значение ниже min × 0,8 или выше max × 1,25"
+      "danger_low_factor": 0.8,
+      "danger_high_factor": 1.25,
+      "note": "«Внимание» — ниже min или выше max; «опасно» — ниже min × 0,8 или выше max × 1,25."
     },
-    "other": "Температура, SpO₂, глюкоза у детей оцениваются по взрослой таблице (в Прототипе детских границ нет)."
+    "other": "Температура, SpO₂, глюкоза у детей оцениваются по взрослой таблице (в Прототипе детских границ нет).",
+    "fields": {
+      "hr": "form.nurse.vitals.hr",
+      "rr": "form.nurse.vitals.rr",
+      "sys": "form.nurse.vitals.sys",
+      "dia": "form.nurse.vitals.dia"
+    }
   },
   "bmi": {
     "adult": [

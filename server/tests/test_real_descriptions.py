@@ -102,6 +102,27 @@ def test_visit_on_the_transferred_content_by_sex_and_age(clinic):  # noqa: F811
     assert any("screening" in kinds for kinds in out["Ayol 58"].values()), out["Ayol 58"]
 
 
+def test_vitals_are_judged_by_age(clinic):  # noqa: F811
+    """Нормы ЖВП по возрасту — данные справочника: одно и то же давление у взрослого и у ребёнка оценивается по-разному."""
+    reg, nurse = clinic["reg"], clinic["nurse"]
+
+    def flags(name, birth, vit, anth=None):
+        v = reg.post("/api/visits", 201, patient_id=patient(clinic, name, "m", birth)["id"])
+        nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.vitals", answers=vit)
+        if anth:
+            nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.anthropometry", answers=anth)
+        return {(f["field"], f["level"]) for f in nurse.get(f"/api/visits/{v['id']}/card")["flags"]}
+
+    assert flags("Katta 1", "1970-01-01", {"sys": 120, "dia": 80, "hr": 70, "spo2": 98}) == set()
+    assert flags("Katta 2", "1971-01-01", {"sys": 162, "dia": 98, "hr": 45, "spo2": 91}, {"height": 165, "weight": 81}) == {
+        ("sys", "warn"), ("dia", "warn"), ("hr", "warn"), ("spo2", "danger"), ("bmi", "warn")}
+    assert flags("Katta 3", "1972-01-01", {"sys": 185, "dia": 80}) == {("sys", "danger")}
+    # Ребёнок 4 лет: пульс 120 — норма (80–140), у взрослого это «внимание»; АД 125 — выше границы 120; нижняя граница САД 78.
+    assert flags("Bola 4", "2022-05-10", {"sys": 100, "dia": 60, "hr": 120, "rr": 26}) == set()
+    assert flags("Bola 4b", "2022-06-10", {"sys": 125, "dia": 60, "hr": 180, "rr": 26}) == {("sys", "warn"), ("hr", "danger")}
+    assert flags("Bola 4c", "2022-07-10", {"sys": 75, "hr": 75}) == {("sys", "warn"), ("hr", "warn")}
+
+
 def test_red_flag_goes_the_emergency_path_on_real_content(clinic):  # noqa: F811
     reg, nurse, doctor = clinic["reg"], clinic["nurse"], clinic["doctor"]
     v = reg.post("/api/visits", 201, patient_id=patient(clinic)["id"])
