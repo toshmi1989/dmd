@@ -1,0 +1,66 @@
+{
+  "code": "rule.suggest.byc.uskid",
+  "version": 1,
+  "title": {
+    "ru": "УЗИ почек — по жалобам",
+    "uz": "Buyraklar UTT — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.lowback",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.hemat",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.dysur",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "uskid"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: боль в пояснице, кровь в моче, болезненное мочеиспускание",
+    "uz": "shikoyatlar boʻyicha: bel sohasida ogʻriq, siydikda qon, ogʻriqli siyish"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.lowback": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.dysur": "yes",
+        "form.doctor.complaints.lowback": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.lowback": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

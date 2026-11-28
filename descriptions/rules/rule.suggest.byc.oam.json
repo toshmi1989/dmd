@@ -1,0 +1,78 @@
+{
+  "code": "rule.suggest.byc.oam",
+  "version": 1,
+  "title": {
+    "ru": "Общий анализ мочи — по жалобам",
+    "uz": "Umumiy siydik tahlili — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.dysur",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.freq",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.hemat",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.lowback",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.edema",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.polyur",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "oam"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: болезненное мочеиспускание, учащённое мочеиспускание, кровь в моче, боль в пояснице, отёки, полиурия",
+    "uz": "shikoyatlar boʻyicha: ogʻriqli siyish, tez-tez siyish, siydikda qon, bel sohasida ogʻriq, shishlar, koʻp siyish (poliuriya)"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.dysur": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.polyur": "yes",
+        "form.doctor.complaints.dysur": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.dysur": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

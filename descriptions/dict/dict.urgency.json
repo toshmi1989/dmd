@@ -1,0 +1,68 @@
+{
+  "code": "dict.urgency",
+  "version": 1,
+  "title": {
+    "ru": "Срочность и маршрутизация",
+    "uz": "Shoshilinchlik va yoʻnaltirish"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: URG, NROUTE). Основание в dmed/norms не выписано."
+  },
+  "items": [
+    {
+      "code": "normal",
+      "title": {
+        "ru": "Обычный приём",
+        "uz": "Oddiy qabul"
+      }
+    },
+    {
+      "code": "urgent",
+      "title": {
+        "ru": "Неотложная помощь",
+        "uz": "Kechiktirib boʻlmaydigan"
+      }
+    },
+    {
+      "code": "emergency",
+      "title": {
+        "ru": "Экстренная помощь",
+        "uz": "Shoshilinch yordam"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "code": "doctor",
+      "title": {
+        "ru": "К семейному врачу",
+        "uz": "Oilaviy shifokorga"
+      },
+      "urgency": "normal"
+    },
+    {
+      "code": "urgent",
+      "title": {
+        "ru": "Неотложная помощь",
+        "uz": "Kechiktirib boʻlmaydigan yordam"
+      },
+      "urgency": "urgent"
+    },
+    {
+      "code": "emergency",
+      "title": {
+        "ru": "Экстренная помощь (103)",
+        "uz": "Shoshilinch yordam (103)"
+      },
+      "urgency": "emergency"
+    },
+    {
+      "code": "other",
+      "title": {
+        "ru": "Другое разрешённое направление",
+        "uz": "Boshqa ruxsat etilgan yoʻnalish"
+      }
+    }
+  ]
+}

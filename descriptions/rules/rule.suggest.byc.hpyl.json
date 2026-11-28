@@ -1,0 +1,51 @@
+{
+  "code": "rule.suggest.byc.hpyl",
+  "version": 1,
+  "title": {
+    "ru": "Антиген Helicobacter pylori в кале — по жалобам",
+    "uz": "Najasda Helicobacter pylori antigeni — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.hburn",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "lc_hpyl"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: изжога",
+    "uz": "shikoyatlar boʻyicha: jigʻildon qaynashi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.hburn": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.hburn": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,2409 @@
+{
+  "code": "form.doctor.objective",
+  "version": 1,
+  "title": {
+    "ru": "Объективный статус",
+    "uz": "Obyektiv holat"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: GEN, OSYS, NDV, cardBody(obj), missOf(obj); 95-screening.js: SYS_BY_PROFILE (системы по полу и возрасту)). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "sec_general",
+      "type": "section",
+      "label": {
+        "ru": "Общий осмотр",
+        "uz": "Umumiy koʻrik"
+      }
+    },
+    {
+      "code": "state",
+      "type": "choice",
+      "label": {
+        "ru": "Общее состояние",
+        "uz": "Umumiy holati"
+      },
+      "required": true,
+      "normal": "satisfactory",
+      "options": [
+        {
+          "code": "satisfactory",
+          "label": {
+            "ru": "Удовлетворительное",
+            "uz": "Qoniqarli"
+          }
+        },
+        {
+          "code": "moderate",
+          "label": {
+            "ru": "Средней тяжести",
+            "uz": "Oʻrta ogʻirlikda"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "severe",
+          "label": {
+            "ru": "Тяжёлое",
+            "uz": "Ogʻir"
+          },
+          "level": "danger"
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cons",
+      "type": "choice",
+      "label": {
+        "ru": "Сознание",
+        "uz": "Hushi"
+      },
+      "required": true,
+      "normal": "clear",
+      "options": [
+        {
+          "code": "clear",
+          "label": {
+            "ru": "Ясное",
+            "uz": "Ravshan"
+          }
+        },
+        {
+          "code": "confused",
+          "label": {
+            "ru": "Спутанное",
+            "uz": "Chalkash"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "depressed",
+          "label": {
+            "ru": "Угнетено",
+            "uz": "Susaygan"
+          },
+          "level": "danger"
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "body",
+      "type": "choice",
+      "label": {
+        "ru": "Телосложение",
+        "uz": "Tana tuzilishi"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "normosthenic",
+          "label": {
+            "ru": "Нормостеник",
+            "uz": "Normostenik"
+          }
+        },
+        {
+          "code": "asthenic",
+          "label": {
+            "ru": "Астеник",
+            "uz": "Astenik"
+          }
+        },
+        {
+          "code": "hypersthenic",
+          "label": {
+            "ru": "Гиперстеник",
+            "uz": "Giperstenik"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "sec_systems",
+      "type": "section",
+      "label": {
+        "ru": "Системы",
+        "uz": "Tizimlar"
+      },
+      "hint": {
+        "ru": "Отмечайте только реально осмотренные системы. «Без патологии» никогда не ставится заранее.",
+        "uz": "Faqat amalda koʻrilgan tizimlarni belgilang. «Patologiyasiz» hech qachon oldindan belgilanmaydi."
+      }
+    },
+    {
+      "code": "skin",
+      "type": "choice",
+      "label": {
+        "ru": "Кожа и слизистые",
+        "uz": "Teri va shilliq qavatlar"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Кожа и слизистые обычной окраски, сыпи нет, отёков нет",
+        "uz": "Teri va shilliq qavatlar odatiy rangda, toshma yoʻq, shishlar yoʻq"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "skin_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "skin",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "pale",
+          "label": {
+            "ru": "Бледность",
+            "uz": "Rangpar"
+          }
+        },
+        {
+          "code": "jaundice",
+          "label": {
+            "ru": "Желтушность",
+            "uz": "Sariqlik"
+          }
+        },
+        {
+          "code": "cyanosis",
+          "label": {
+            "ru": "Цианоз",
+            "uz": "Sianoz"
+          }
+        },
+        {
+          "code": "rash",
+          "label": {
+            "ru": "Сыпь",
+            "uz": "Toshma"
+          }
+        },
+        {
+          "code": "leg_edema",
+          "label": {
+            "ru": "Отёки ног",
+            "uz": "Oyoqlarda shish"
+          }
+        },
+        {
+          "code": "face_edema",
+          "label": {
+            "ru": "Отёки лица",
+            "uz": "Yuzda shish"
+          }
+        },
+        {
+          "code": "dry",
+          "label": {
+            "ru": "Сухость",
+            "uz": "Quruqlik"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "skin_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "skin",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "lymph",
+      "type": "choice",
+      "label": {
+        "ru": "Лимфоузлы",
+        "uz": "Limfa tugunlari"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Периферические лимфоузлы не увеличены",
+        "uz": "Periferik limfa tugunlari kattalashmagan"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "lymph_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "lymph",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "cervical",
+          "label": {
+            "ru": "Увеличены шейные л/у",
+            "uz": "Boʻyin l/t kattalashgan"
+          }
+        },
+        {
+          "code": "submandibular",
+          "label": {
+            "ru": "Увеличены подчелюстные л/у",
+            "uz": "Jagʻ osti l/t kattalashgan"
+          }
+        },
+        {
+          "code": "axillary",
+          "label": {
+            "ru": "Увеличены подмышечные л/у",
+            "uz": "Qoʻltiq osti l/t kattalashgan"
+          }
+        },
+        {
+          "code": "tender",
+          "label": {
+            "ru": "Болезненны при пальпации",
+            "uz": "Paypaslaganda ogʻriqli"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "lymph_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "lymph",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "ent",
+      "type": "choice",
+      "label": {
+        "ru": "ЛОР-органы",
+        "uz": "LOR aʼzolar"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Зев спокоен, миндалины не изменены, носовое дыхание свободное",
+        "uz": "Xalqum tinch, bodomsimon bezlar oʻzgarishsiz, burun orqali nafas erkin"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "ent_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "ent",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "throat_hyperemia",
+          "label": {
+            "ru": "Гиперемия зева",
+            "uz": "Xalqum giperemiyalangan"
+          }
+        },
+        {
+          "code": "tonsils_enlarged",
+          "label": {
+            "ru": "Миндалины увеличены",
+            "uz": "Bodomsimon bezlar kattalashgan"
+          }
+        },
+        {
+          "code": "tonsil_plaque",
+          "label": {
+            "ru": "Налёт на миндалинах",
+            "uz": "Bodomsimon bezlarda karash"
+          }
+        },
+        {
+          "code": "nasal_obstruction",
+          "label": {
+            "ru": "Затруднено носовое дыхание",
+            "uz": "Burun orqali nafas qiyinlashgan"
+          }
+        },
+        {
+          "code": "nasal_discharge",
+          "label": {
+            "ru": "Слизистые выделения из носа",
+            "uz": "Burundan shilliq ajralma"
+          }
+        },
+        {
+          "code": "eardrum_hyperemia",
+          "label": {
+            "ru": "Гиперемия барабанной перепонки",
+            "uz": "Nogʻora parda giperemiyasi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "ent_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "ent",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "resp",
+      "type": "choice",
+      "label": {
+        "ru": "Дыхательная система",
+        "uz": "Nafas tizimi"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "В лёгких дыхание везикулярное, хрипов нет",
+        "uz": "Oʻpkada vezikulyar nafas, xirillashlar yoʻq"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "resp_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "resp",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "harsh",
+          "label": {
+            "ru": "Жёсткое дыхание",
+            "uz": "Qattiq nafas"
+          }
+        },
+        {
+          "code": "weak",
+          "label": {
+            "ru": "Ослабленное дыхание",
+            "uz": "Nafas susaygan"
+          }
+        },
+        {
+          "code": "dry_rales",
+          "label": {
+            "ru": "Сухие хрипы",
+            "uz": "Quruq xirillashlar"
+          }
+        },
+        {
+          "code": "wet_rales",
+          "label": {
+            "ru": "Влажные хрипы",
+            "uz": "Nam xirillashlar"
+          }
+        },
+        {
+          "code": "crepitation",
+          "label": {
+            "ru": "Крепитация",
+            "uz": "Krepitatsiya"
+          }
+        },
+        {
+          "code": "dullness",
+          "label": {
+            "ru": "Притупление перкуторного звука",
+            "uz": "Perkussiyada toʻmtoqlik"
+          }
+        },
+        {
+          "code": "exp_dyspnea",
+          "label": {
+            "ru": "Экспираторная одышка",
+            "uz": "Ekspirator hansirash"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "resp_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "resp",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cv",
+      "type": "choice",
+      "label": {
+        "ru": "Сердечно-сосудистая система",
+        "uz": "Yurak-qon tomir tizimi"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Тоны сердца ясные, ритмичные, шумов нет",
+        "uz": "Yurak tonlari ravshan, ritmik, shovqinlar yoʻq"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cv_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "cv",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "muffled",
+          "label": {
+            "ru": "Тоны приглушены",
+            "uz": "Tonlar boʻgʻiq"
+          }
+        },
+        {
+          "code": "irregular",
+          "label": {
+            "ru": "Ритм неправильный",
+            "uz": "Ritm notoʻgʻri"
+          }
+        },
+        {
+          "code": "accent2_aorta",
+          "label": {
+            "ru": "Акцент II тона над аортой",
+            "uz": "II ton aksenti aorta ustida"
+          }
+        },
+        {
+          "code": "systolic_murmur",
+          "label": {
+            "ru": "Систолический шум",
+            "uz": "Sistolik shovqin"
+          }
+        },
+        {
+          "code": "tachycardia",
+          "label": {
+            "ru": "Тахикардия",
+            "uz": "Taxikardiya"
+          }
+        },
+        {
+          "code": "bradycardia",
+          "label": {
+            "ru": "Брадикардия",
+            "uz": "Bradikardiya"
+          }
+        },
+        {
+          "code": "jvd",
+          "label": {
+            "ru": "Набухание шейных вен",
+            "uz": "Boʻyin venalari boʻrtgan"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cv_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "cv",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gi",
+      "type": "choice",
+      "label": {
+        "ru": "Органы пищеварения",
+        "uz": "Hazm aʼzolari"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Живот мягкий, безболезненный, печень и селезёнка не увеличены",
+        "uz": "Qorin yumshoq, ogʻriqsiz, jigar va taloq kattalashmagan"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gi_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "gi",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "epigastric_tender",
+          "label": {
+            "ru": "Болезненность в эпигастрии",
+            "uz": "Epigastriyda ogʻriq"
+          }
+        },
+        {
+          "code": "rhyp_tender",
+          "label": {
+            "ru": "Болезненность в правом подреберье",
+            "uz": "Oʻng qovurgʻa ostida ogʻriq"
+          }
+        },
+        {
+          "code": "riliac_tender",
+          "label": {
+            "ru": "Болезненность в правой подвздошной области",
+            "uz": "Oʻng yonboshda ogʻriq"
+          }
+        },
+        {
+          "code": "bloating",
+          "label": {
+            "ru": "Вздутие",
+            "uz": "Qorin dam"
+          }
+        },
+        {
+          "code": "hepatomegaly",
+          "label": {
+            "ru": "Гепатомегалия",
+            "uz": "Jigar kattalashgan"
+          }
+        },
+        {
+          "code": "guarding",
+          "label": {
+            "ru": "Мышечная защита",
+            "uz": "Mushak himoyasi"
+          }
+        },
+        {
+          "code": "blumberg",
+          "label": {
+            "ru": "Симптом Щёткина–Блюмберга положительный",
+            "uz": "Shchyotkin–Blyumberg simptomi musbat"
+          }
+        },
+        {
+          "code": "murphy",
+          "label": {
+            "ru": "Симптом Мёрфи положительный",
+            "uz": "Myorfi simptomi musbat"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gi_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "gi",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "uro",
+      "type": "choice",
+      "label": {
+        "ru": "Мочевыделительная система",
+        "uz": "Siydik ajratish tizimi"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Симптом поколачивания отрицательный с обеих сторон, мочеиспускание свободное",
+        "uz": "Turtkilash simptomi ikki tomondan manfiy, siyish erkin"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "uro_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "uro",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "cva_right",
+          "label": {
+            "ru": "Симптом поколачивания положительный справа",
+            "uz": "Turtkilash simptomi oʻngda musbat"
+          }
+        },
+        {
+          "code": "cva_left",
+          "label": {
+            "ru": "Симптом поколачивания положительный слева",
+            "uz": "Turtkilash simptomi chapda musbat"
+          }
+        },
+        {
+          "code": "suprapubic_tender",
+          "label": {
+            "ru": "Болезненность в надлобковой области",
+            "uz": "Qov usti sohasi ogʻriqli"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "uro_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "uro",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "endo",
+      "type": "choice",
+      "label": {
+        "ru": "Эндокринная система",
+        "uz": "Endokrin tizimi"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Щитовидная железа не увеличена",
+        "uz": "Qalqonsimon bez kattalashmagan"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "endo_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "endo",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "thyroid_enlarged",
+          "label": {
+            "ru": "Щитовидная железа увеличена",
+            "uz": "Qalqonsimon bez kattalashgan"
+          }
+        },
+        {
+          "code": "nodule",
+          "label": {
+            "ru": "Пальпируется узел",
+            "uz": "Tugun paypaslanadi"
+          }
+        },
+        {
+          "code": "tremor",
+          "label": {
+            "ru": "Тремор",
+            "uz": "Tremor"
+          }
+        },
+        {
+          "code": "exophthalmos",
+          "label": {
+            "ru": "Экзофтальм",
+            "uz": "Ekzoftalm"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "endo_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "endo",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "msk",
+      "type": "choice",
+      "label": {
+        "ru": "Опорно-двигательная система",
+        "uz": "Tayanch-harakat tizimi"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Суставы без деформаций, движения в полном объёме",
+        "uz": "Boʻgʻimlar deformatsiyasiz, harakatlar toʻliq hajmda"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "msk_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "msk",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "joint_swelling",
+          "label": {
+            "ru": "Отёк сустава",
+            "uz": "Boʻgʻim shishgan"
+          }
+        },
+        {
+          "code": "joint_deformity",
+          "label": {
+            "ru": "Деформация сустава",
+            "uz": "Boʻgʻim deformatsiyasi"
+          }
+        },
+        {
+          "code": "limited_motion",
+          "label": {
+            "ru": "Ограничение движений",
+            "uz": "Harakat cheklangan"
+          }
+        },
+        {
+          "code": "paravertebral_tender",
+          "label": {
+            "ru": "Паравертебральная болезненность",
+            "uz": "Paravertebral ogʻriq"
+          }
+        },
+        {
+          "code": "lasegue",
+          "label": {
+            "ru": "Симптом Ласега положительный",
+            "uz": "Laseg simptomi musbat"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "msk_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "msk",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "neuro",
+      "type": "choice",
+      "label": {
+        "ru": "Нервная система",
+        "uz": "Asab tizimi"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Менингеальных знаков нет, очаговой симптоматики нет, в позе Ромберга устойчив",
+        "uz": "Meningial belgilar yoʻq, oʻchoqli nevrologik belgilar yoʻq, Romberg holatida barqaror"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "neuro_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "neuro",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "face_asymmetry",
+          "label": {
+            "ru": "Асимметрия лица",
+            "uz": "Yuz asimmetriyasi"
+          }
+        },
+        {
+          "code": "speech",
+          "label": {
+            "ru": "Нарушение речи",
+            "uz": "Nutq buzilgan"
+          }
+        },
+        {
+          "code": "paresis",
+          "label": {
+            "ru": "Парез",
+            "uz": "Parez"
+          }
+        },
+        {
+          "code": "romberg",
+          "label": {
+            "ru": "Неустойчив в позе Ромберга",
+            "uz": "Romberg holatida beqaror"
+          }
+        },
+        {
+          "code": "nystagmus",
+          "label": {
+            "ru": "Нистагм",
+            "uz": "Nistagm"
+          }
+        },
+        {
+          "code": "meningeal",
+          "label": {
+            "ru": "Менингеальные знаки",
+            "uz": "Meningial belgilar"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "neuro_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "neuro",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "eye",
+      "type": "choice",
+      "label": {
+        "ru": "Органы зрения",
+        "uz": "Koʻrish aʼzolari"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Конъюнктива чистая, склеры обычные",
+        "uz": "Konyunktiva toza, sklera odatiy"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "eye_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "eye",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "conj_hyperemia",
+          "label": {
+            "ru": "Гиперемия конъюнктивы",
+            "uz": "Konyunktiva giperemiyasi"
+          }
+        },
+        {
+          "code": "icteric_sclera",
+          "label": {
+            "ru": "Иктеричность склер",
+            "uz": "Sklera sariqligi"
+          }
+        },
+        {
+          "code": "low_acuity",
+          "label": {
+            "ru": "Снижена острота зрения",
+            "uz": "Koʻrish oʻtkirligi pasaygan"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "eye_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "eye",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "psy",
+      "type": "choice",
+      "label": {
+        "ru": "Психический статус",
+        "uz": "Ruhiy holat"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Эмоционально стабилен(на), ориентирован(а)",
+        "uz": "Emotsional holati barqaror, oriyentatsiya saqlangan"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "psy_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "psy",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "anxiety",
+          "label": {
+            "ru": "Тревожность",
+            "uz": "Xavotirlik"
+          }
+        },
+        {
+          "code": "low_mood",
+          "label": {
+            "ru": "Сниженный фон настроения",
+            "uz": "Kayfiyat pasaygan"
+          }
+        },
+        {
+          "code": "memory",
+          "label": {
+            "ru": "Нарушение памяти",
+            "uz": "Xotira buzilgan"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "psy_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "psy",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "breast",
+      "type": "choice",
+      "label": {
+        "ru": "Молочные железы",
+        "uz": "Sut bezlari"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Молочные железы симметричны, кожа не изменена, при пальпации уплотнений и выделений из сосков нет",
+        "uz": "Sut bezlari simmetrik, teri oʻzgarmagan, paypaslaganda qotishlar va soʻrgʻichdan ajralma yoʻq"
+      },
+      "show_if": {
+        "all": [
+          {
+            "patient": "sex",
+            "eq": "f"
+          },
+          {
+            "patient": "age",
+            "gte": 18
+          }
+        ]
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "breast_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "breast",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "lump",
+          "label": {
+            "ru": "Уплотнение",
+            "uz": "Qotish"
+          }
+        },
+        {
+          "code": "asymmetry",
+          "label": {
+            "ru": "Асимметрия",
+            "uz": "Asimmetriya"
+          }
+        },
+        {
+          "code": "nipple_discharge",
+          "label": {
+            "ru": "Выделения из соска",
+            "uz": "Soʻrgʻichdan ajralma"
+          }
+        },
+        {
+          "code": "skin_change",
+          "label": {
+            "ru": "Изменение кожи («лимонная корка»)",
+            "uz": "Teri oʻzgarishi («limon poʻsti»)"
+          }
+        },
+        {
+          "code": "axillary_nodes",
+          "label": {
+            "ru": "Увеличены подмышечные л/у",
+            "uz": "Qoʻltiq osti l/t kattalashgan"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "breast_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "breast",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gynsys",
+      "type": "choice",
+      "label": {
+        "ru": "Гинекологический осмотр (по показаниям)",
+        "uz": "Ginekologik koʻrik (koʻrsatma boʻyicha)"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Наружные половые органы без особенностей, выделения обычные",
+        "uz": "Tashqi jinsiy aʼzolar oʻzgarishsiz, ajralma odatiy"
+      },
+      "show_if": {
+        "all": [
+          {
+            "patient": "sex",
+            "eq": "f"
+          },
+          {
+            "patient": "age",
+            "gte": 18
+          }
+        ]
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gynsys_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "gynsys",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "discharge",
+          "label": {
+            "ru": "Патологические выделения",
+            "uz": "Patologik ajralma"
+          }
+        },
+        {
+          "code": "bloody_discharge",
+          "label": {
+            "ru": "Кровянистые выделения",
+            "uz": "Qonli ajralma"
+          }
+        },
+        {
+          "code": "lower_abd_pain",
+          "label": {
+            "ru": "Боль внизу живота",
+            "uz": "Qorin pasti ogʻrigʻi"
+          }
+        },
+        {
+          "code": "need_gyn",
+          "label": {
+            "ru": "Нужно направление к гинекологу",
+            "uz": "Ginekolog yoʻllanmasi kerak"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gynsys_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "gynsys",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "malegu",
+      "type": "choice",
+      "label": {
+        "ru": "Мочеполовая система (мужская)",
+        "uz": "Siydik-tanosil tizimi (erkak)"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Мочеиспускание свободное, безболезненное; наружные половые органы без особенностей",
+        "uz": "Siyish erkin, ogʻriqsiz; tashqi jinsiy aʼzolar oʻzgarishsiz"
+      },
+      "show_if": {
+        "all": [
+          {
+            "patient": "sex",
+            "eq": "m"
+          },
+          {
+            "patient": "age",
+            "gte": 40
+          }
+        ]
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "malegu_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "malegu",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "difficult_urination",
+          "label": {
+            "ru": "Затруднено мочеиспускание",
+            "uz": "Siyish qiyin"
+          }
+        },
+        {
+          "code": "frequent_urination",
+          "label": {
+            "ru": "Учащённое мочеиспускание",
+            "uz": "Tez-tez siyish"
+          }
+        },
+        {
+          "code": "inflammation",
+          "label": {
+            "ru": "Признаки воспаления",
+            "uz": "Yalligʻlanish belgilari"
+          }
+        },
+        {
+          "code": "mass",
+          "label": {
+            "ru": "Образование",
+            "uz": "Hosila"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "malegu_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "malegu",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "devel",
+      "type": "choice",
+      "label": {
+        "ru": "Физическое и психомоторное развитие",
+        "uz": "Jismoniy va psixomotor rivojlanish"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Развитие соответствует возрасту",
+        "uz": "Rivojlanish yoshga mos"
+      },
+      "show_if": {
+        "patient": "age",
+        "lt": 18
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "devel_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "devel",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "growth_mismatch",
+          "label": {
+            "ru": "Рост/вес не соответствуют возрасту",
+            "uz": "Boʻy/vazn yoshga mos emas"
+          }
+        },
+        {
+          "code": "speech_delay",
+          "label": {
+            "ru": "Задержка речевого развития",
+            "uz": "Nutq rivojlanishi kechikishi"
+          }
+        },
+        {
+          "code": "psychomotor_delay",
+          "label": {
+            "ru": "Задержка психомоторного развития",
+            "uz": "Psixomotor rivojlanish kechikishi"
+          }
+        },
+        {
+          "code": "vaccination_gap",
+          "label": {
+            "ru": "Нарушен календарь прививок",
+            "uz": "Emlash kalendariga rioya etilmagan"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "devel_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "devel",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "geri",
+      "type": "choice",
+      "label": {
+        "ru": "Когнитивные функции и риск падений",
+        "uz": "Kognitiv funksiyalar va yiqilish xavfi"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без патологии",
+            "uz": "Patologiyasiz"
+          }
+        },
+        {
+          "code": "path",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarish bor"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "nd",
+          "label": {
+            "ru": "Не осматривалось",
+            "uz": "Koʻrilmadi"
+          }
+        },
+        {
+          "code": "ni",
+          "label": {
+            "ru": "Не показано",
+            "uz": "Koʻrsatilmagan"
+          }
+        },
+        {
+          "code": "ref",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "imp",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Iloji yoʻq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Память сохранена, походка устойчивая",
+        "uz": "Xotira saqlangan, yurish barqaror"
+      },
+      "show_if": {
+        "patient": "age",
+        "gte": 65
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "geri_f",
+      "type": "multi",
+      "label": {
+        "ru": "Находки",
+        "uz": "Topilmalar"
+      },
+      "required": false,
+      "show_if": {
+        "field": "geri",
+        "eq": "path"
+      },
+      "options": [
+        {
+          "code": "memory_loss",
+          "label": {
+            "ru": "Снижение памяти",
+            "uz": "Xotira pasayishi"
+          }
+        },
+        {
+          "code": "unsteady_gait",
+          "label": {
+            "ru": "Неустойчивая походка",
+            "uz": "Yurish beqaror"
+          }
+        },
+        {
+          "code": "fall_risk",
+          "label": {
+            "ru": "Риск падений",
+            "uz": "Yiqilish xavfi"
+          }
+        },
+        {
+          "code": "vision_hearing_loss",
+          "label": {
+            "ru": "Снижение зрения / слуха",
+            "uz": "Koʻrish/eshitish pasaygan"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "geri_note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "show_if": {
+        "field": "geri",
+        "eq": "path"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "code": "form.doctor.vitae",
+  "version": 1,
+  "title": {
+    "ru": "Анамнез жизни",
+    "uz": "Hayot anamnezi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: AV, cardBody(av), missOf(av); 99-zexam2.js: avPost). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "mode",
+      "type": "choice",
+      "label": {
+        "ru": "Анамнез жизни",
+        "uz": "Hayot anamnezi"
+      },
+      "required": true,
+      "options": [
+        {
+          "code": "same",
+          "label": {
+            "ru": "Без изменений — подтверждаю",
+            "uz": "Oʻzgarishsiz — tasdiqlayman"
+          }
+        },
+        {
+          "code": "upd",
+          "label": {
+            "ru": "Обновить",
+            "uz": "Yangilash"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "smoke",
+      "type": "choice",
+      "label": {
+        "ru": "Курение",
+        "uz": "Chekish"
+      },
+      "required": false,
+      "show_if": {
+        "field": "mode",
+        "eq": "upd"
+      },
+      "options": [
+        {
+          "code": "never",
+          "label": {
+            "ru": "Никогда",
+            "uz": "Hech qachon"
+          }
+        },
+        {
+          "code": "current",
+          "label": {
+            "ru": "Курит",
+            "uz": "Hozir chekadi"
+          }
+        },
+        {
+          "code": "former",
+          "label": {
+            "ru": "Бросил(а)",
+            "uz": "Tashlagan"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "alco",
+      "type": "choice",
+      "label": {
+        "ru": "Алкоголь",
+        "uz": "Alkogol"
+      },
+      "required": false,
+      "show_if": {
+        "field": "mode",
+        "eq": "upd"
+      },
+      "options": [
+        {
+          "code": "none",
+          "label": {
+            "ru": "Не употребляет",
+            "uz": "Isteʼmol qilmaydi"
+          }
+        },
+        {
+          "code": "occasional",
+          "label": {
+            "ru": "Эпизодически",
+            "uz": "Vaqti-vaqti bilan"
+          }
+        },
+        {
+          "code": "regular",
+          "label": {
+            "ru": "Регулярно",
+            "uz": "Muntazam"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "act",
+      "type": "choice",
+      "label": {
+        "ru": "Физическая активность",
+        "uz": "Jismoniy faollik"
+      },
+      "required": false,
+      "show_if": {
+        "field": "mode",
+        "eq": "upd"
+      },
+      "options": [
+        {
+          "code": "sufficient",
+          "label": {
+            "ru": "Достаточная (≥150 мин/нед)",
+            "uz": "Yetarli (≥150 daq/hafta)"
+          }
+        },
+        {
+          "code": "low",
+          "label": {
+            "ru": "Низкая",
+            "uz": "Past"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "salt",
+      "type": "choice",
+      "label": {
+        "ru": "Потребление соли",
+        "uz": "Tuz isteʼmoli"
+      },
+      "required": false,
+      "show_if": {
+        "field": "mode",
+        "eq": "upd"
+      },
+      "options": [
+        {
+          "code": "normal",
+          "label": {
+            "ru": "В норме",
+            "uz": "Meyorda"
+          }
+        },
+        {
+          "code": "excess",
+          "label": {
+            "ru": "Избыточное",
+            "uz": "Ortiqcha"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

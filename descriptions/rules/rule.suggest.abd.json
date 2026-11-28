@@ -1,0 +1,44 @@
+{
+  "code": "rule.suggest.abd",
+  "version": 1,
+  "title": {
+    "ru": "Боль в животе: УЗИ брюшной полости, общий анализ крови",
+    "uz": "Qorin ogʻrigʻi: qorin boʻshligʻi UTT, umumiy qon tahlili"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: recs, стр. 906–912), не утверждённый протокол. Перенесена только часть «по жалобе». Не выражено форматом: то же по диагнозу K2x/K5x/K7x/K8x; при «мышечной защите» в находках — срочно хирург, иначе гастроэнтеролог; совет по диете."
+  },
+  "when": {
+    "field": "form.doctor.complaints.abd",
+    "eq": "yes"
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "usabd"
+        },
+        {
+          "lab": "oak"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Боль в животе",
+    "uz": "Qorin ogʻrigʻi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.abd": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

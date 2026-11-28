@@ -1,0 +1,167 @@
+{
+  "code": "form.nurse.vitals",
+  "version": 1,
+  "title": {
+    "ru": "Жизненно важные показатели (ЖВП)",
+    "uz": "Hayotiy muhim koʻrsatkichlar (JVP)"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: nBody(nvit), NVIT, missOf; 99-zexam2.js стр. 21 (без руки, положения, ритма; «Пульс»)). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "sys",
+      "type": "number",
+      "label": {
+        "ru": "САД",
+        "uz": "SAB"
+      },
+      "unit": "mm Hg",
+      "min": 40,
+      "max": 300,
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "dia",
+      "type": "number",
+      "label": {
+        "ru": "ДАД",
+        "uz": "DAB"
+      },
+      "unit": "mm Hg",
+      "min": 20,
+      "max": 200,
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "hr",
+      "type": "number",
+      "label": {
+        "ru": "Пульс",
+        "uz": "Puls soni"
+      },
+      "unit": "/min",
+      "min": 20,
+      "max": 300,
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rr",
+      "type": "number",
+      "label": {
+        "ru": "ЧДД",
+        "uz": "NOS"
+      },
+      "unit": "/min",
+      "min": 4,
+      "max": 100,
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "temp",
+      "type": "number",
+      "label": {
+        "ru": "Температура",
+        "uz": "Harorat"
+      },
+      "unit": "°C",
+      "min": 30,
+      "max": 45,
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "tmeth",
+      "type": "choice",
+      "label": {
+        "ru": "Способ измерения температуры",
+        "uz": "Harorat oʻlchash usuli"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "axillary",
+          "label": {
+            "ru": "Подмышечно",
+            "uz": "Qoʻltiq osti"
+          }
+        },
+        {
+          "code": "oral",
+          "label": {
+            "ru": "Во рту",
+            "uz": "Ogʻiz"
+          }
+        },
+        {
+          "code": "ear",
+          "label": {
+            "ru": "В ухе",
+            "uz": "Quloq"
+          }
+        },
+        {
+          "code": "forehead",
+          "label": {
+            "ru": "Лоб (бесконтактно)",
+            "uz": "Peshona (kontaktsiz)"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "spo2",
+      "type": "number",
+      "label": {
+        "ru": "SpO₂",
+        "uz": "SpO₂"
+      },
+      "unit": "%",
+      "min": 50,
+      "max": 100,
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

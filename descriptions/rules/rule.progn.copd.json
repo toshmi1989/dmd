@@ -1,0 +1,118 @@
+{
+  "code": "rule.progn.copd",
+  "version": 1,
+  "title": {
+    "ru": "Прогноз: риск ХОБЛ",
+    "uz": "Prognoz: OʻSOK xavfi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js: facts, progn, стр. 118–157; комментарий кода: «NOT a validated scale»), не утверждённый протокол."
+  },
+  "when": {
+    "all": [
+      {
+        "patient": "age",
+        "gte": 40
+      },
+      {
+        "field": "form.nurse.risk.smoke",
+        "in": [
+          "current",
+          "former"
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "scr.angina.a4",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.cough",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.dysp",
+            "eq": "yes"
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Риск ХОБЛ (курение + одышка / кашель)",
+        "uz": "OʻSOK xavfi (chekish + hansirash/yoʻtal)"
+      }
+    },
+    {
+      "suggest": [
+        {
+          "fd": "spiro"
+        }
+      ]
+    },
+    {
+      "education": [
+        "smoke"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "курит или курил ранее, возраст ≥ 40, одышка или кашель",
+    "uz": "chekadi yoki avval chekkan, yoshi ≥ 40, hansirash yoki yoʻtal"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.nurse.risk.smoke": "former",
+        "form.doctor.complaints.cough": "yes"
+      },
+      "patient": {
+        "age": 55
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.risk.smoke": "current",
+        "scr.angina.a4": "yes"
+      },
+      "patient": {
+        "age": 40
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.risk.smoke": "current",
+        "form.doctor.complaints.cough": "yes"
+      },
+      "patient": {
+        "age": 39
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.risk.smoke": "never",
+        "form.doctor.complaints.cough": "yes"
+      },
+      "patient": {
+        "age": 55
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.risk.smoke": "current"
+      },
+      "patient": {
+        "age": 55
+      },
+      "expect": false
+    }
+  ]
+}

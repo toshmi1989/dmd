@@ -1,0 +1,57 @@
+{
+  "code": "rule.suggest.psy",
+  "version": 1,
+  "title": {
+    "ru": "Тревожность, сниженное настроение: психотерапевт",
+    "uz": "Xavotir, kayfiyat pasayishi: psixoterapevt"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: recs, стр. 906–912), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.anx",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.mood",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "referral": "psy"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: тревожность, сниженное настроение",
+    "uz": "shikoyatlar boʻyicha: xavotirlik, kayfiyat pasayishi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.anx": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.mood": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.anx": "no"
+      },
+      "expect": false
+    }
+  ]
+}

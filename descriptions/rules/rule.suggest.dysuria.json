@@ -1,0 +1,55 @@
+{
+  "code": "rule.suggest.dysuria",
+  "version": 1,
+  "title": {
+    "ru": "Нарушение мочеиспускания: общий анализ мочи",
+    "uz": "Siyish buzilishi: umumiy siydik tahlili"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: recs, стр. 906–912), не утверждённый протокол. Не выражено форматом: то же по диагнозу N3x; уролог при рецидивирующей инфекции (по истории)."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.dysur",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.freq",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "oam"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Болезненное мочеиспускание",
+    "uz": "Ogʻriqli siyish"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.dysur": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.freq": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

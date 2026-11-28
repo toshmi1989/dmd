@@ -1,0 +1,53 @@
+{
+  "code": "rule.dx.lumbalgia",
+  "version": 1,
+  "title": {
+    "ru": "M54.5 Люмбалгия",
+    "uz": "M54.5 Bel ogʻrigʻi (lyumbalgiya)"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: dxSuggest, стр. 794–810), не утверждённый протокол. Действие {\"suggest\":[{\"dx\": код}]} — подсказка диагноза; сервер его пока не исполняет."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.back",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.back_b_loc",
+        "eq": "lumbar"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "M54.5"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Боль в спине",
+    "uz": "Umurtqadagi ogʻriq"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.back": "yes",
+        "form.doctor.complaints.back_b_loc": "lumbar"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.back": "yes",
+        "form.doctor.complaints.back_b_loc": "cervical"
+      },
+      "expect": false
+    }
+  ]
+}

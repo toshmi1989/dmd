@@ -1,0 +1,62 @@
+{
+  "code": "rule.suggest.byc.spiro",
+  "version": 1,
+  "title": {
+    "ru": "Спирометрия — по жалобам",
+    "uz": "Spirometriya — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.dysp",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.asthma",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "spiro"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: одышка, приступы удушья",
+    "uz": "shikoyatlar boʻyicha: nafas qisilishi, boʻgʻilish xurujlari"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.dysp": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.asthma": "yes",
+        "form.doctor.complaints.dysp": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.dysp": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

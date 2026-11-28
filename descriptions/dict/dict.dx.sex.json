@@ -1,0 +1,244 @@
+{
+  "code": "dict.dx.sex",
+  "version": 1,
+  "title": {
+    "ru": "Диагнозы, допустимые только для одного пола",
+    "uz": "Faqat bir jins uchun mumkin boʻlgan tashxislar"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (99-zcare.js стр. 272: MALE_ONLY, FEMALE_ONLY). Основание в dmed/norms не выписано. Регулярные выражения развёрнуты в префиксы; «O\\d\\d» записано как префикс «O»."
+  },
+  "items": [
+    {
+      "code": "N4",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "N50",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "N51",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "C60",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "C61",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "C62",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "C63",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "D29",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "D40",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "E29",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "Z12.5",
+      "sex": "m",
+      "match": "prefix"
+    },
+    {
+      "code": "O",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N7",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N8",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N90",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N91",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N92",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N93",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N94",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N95",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N96",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N97",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "N98",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "C51",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "C52",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "C53",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "C54",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "C55",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "C56",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "C57",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "C58",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "D25",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "D26",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "D27",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "D28",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "D39",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "E28",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "Z32",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "Z33",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "Z34",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "Z35",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "Z36",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "Z37",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "Z39",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "Z01.4",
+      "sex": "f",
+      "match": "prefix"
+    },
+    {
+      "code": "Z12.4",
+      "sex": "f",
+      "match": "prefix"
+    }
+  ]
+}

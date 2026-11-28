@@ -1,0 +1,269 @@
+{
+  "code": "form.nurse.purpose",
+  "version": 1,
+  "title": {
+    "ru": "Цель обращения",
+    "uz": "Murojaat maqsadi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (42-application.js: purpBody, PRE_C, PRE_D; осн. скрипт: PURPOSES). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "purpose",
+      "type": "multi",
+      "label": {
+        "ru": "Цель обращения",
+        "uz": "Murojaat maqsadi"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "acute",
+          "label": {
+            "ru": "Острое заболевание",
+            "uz": "Oʻtkir kasallik"
+          }
+        },
+        {
+          "code": "exac",
+          "label": {
+            "ru": "Обострение хронического заболевания",
+            "uz": "Surunkali kasallik avj olishi"
+          }
+        },
+        {
+          "code": "disp",
+          "label": {
+            "ru": "Диспансерное наблюдение",
+            "uz": "Dispanser kuzatuvi"
+          }
+        },
+        {
+          "code": "prof",
+          "label": {
+            "ru": "Профилактический осмотр",
+            "uz": "Profilaktik koʻrik"
+          }
+        },
+        {
+          "code": "ctrl",
+          "label": {
+            "ru": "Повторный приём (контроль)",
+            "uz": "Takroriy qabul (nazorat)"
+          }
+        },
+        {
+          "code": "res",
+          "label": {
+            "ru": "Результаты анализов",
+            "uz": "Tahlil natijalari"
+          }
+        },
+        {
+          "code": "doc",
+          "label": {
+            "ru": "Справка / больничный лист",
+            "uz": "Maʼlumotnoma / mehnatga layoqatsizlik varaqasi"
+          }
+        },
+        {
+          "code": "rx",
+          "label": {
+            "ru": "Выписка рецепта",
+            "uz": "Retsept yozish"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "problem",
+      "type": "text",
+      "label": {
+        "ru": "Проблема пациента (своими словами)",
+        "uz": "Bemor muammosi"
+      },
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "complaints",
+      "type": "multi",
+      "label": {
+        "ru": "Жалобы",
+        "uz": "Shikoyatlar"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "fever",
+          "label": {
+            "ru": "Температура",
+            "uz": "Harorat"
+          }
+        },
+        {
+          "code": "cough",
+          "label": {
+            "ru": "Кашель",
+            "uz": "Yoʻtal"
+          }
+        },
+        {
+          "code": "throat",
+          "label": {
+            "ru": "Боль в горле",
+            "uz": "Tomoq ogʻrigʻi"
+          }
+        },
+        {
+          "code": "nose",
+          "label": {
+            "ru": "Насморк",
+            "uz": "Burun bitishi"
+          }
+        },
+        {
+          "code": "head",
+          "label": {
+            "ru": "Головная боль",
+            "uz": "Bosh ogʻrigʻi"
+          }
+        },
+        {
+          "code": "abd",
+          "label": {
+            "ru": "Боль в животе",
+            "uz": "Qorin ogʻrigʻi"
+          }
+        },
+        {
+          "code": "bp",
+          "label": {
+            "ru": "Повышенное давление",
+            "uz": "Bosim oshishi"
+          }
+        },
+        {
+          "code": "weak",
+          "label": {
+            "ru": "Слабость",
+            "uz": "Holsizlik"
+          }
+        },
+        {
+          "code": "dizzy",
+          "label": {
+            "ru": "Головокружение",
+            "uz": "Bosh aylanishi"
+          }
+        },
+        {
+          "code": "back",
+          "label": {
+            "ru": "Боль в спине / суставах",
+            "uz": "Bel/boʻgʻim ogʻrigʻi"
+          }
+        },
+        {
+          "code": "rash",
+          "label": {
+            "ru": "Сыпь, зуд",
+            "uz": "Toshma, qichishish"
+          }
+        },
+        {
+          "code": "urin",
+          "label": {
+            "ru": "Нарушение мочеиспускания",
+            "uz": "Siyish buzilishi"
+          }
+        },
+        {
+          "code": "other",
+          "label": {
+            "ru": "Другое",
+            "uz": "Boshqa"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "duration",
+      "type": "choice",
+      "label": {
+        "ru": "Как давно?",
+        "uz": "Qancha vaqtdan beri?"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "today",
+          "label": {
+            "ru": "С сегодняшнего дня",
+            "uz": "Bugundan"
+          }
+        },
+        {
+          "code": "d3",
+          "label": {
+            "ru": "1–3 дня",
+            "uz": "1–3 kun"
+          }
+        },
+        {
+          "code": "d7",
+          "label": {
+            "ru": "4–7 дней",
+            "uz": "4–7 kun"
+          }
+        },
+        {
+          "code": "w2",
+          "label": {
+            "ru": "1–2 недели",
+            "uz": "1–2 hafta"
+          }
+        },
+        {
+          "code": "m1",
+          "label": {
+            "ru": "Больше месяца",
+            "uz": "1 oydan koʻp"
+          }
+        },
+        {
+          "code": "chr",
+          "label": {
+            "ru": "Постоянно (хроническое)",
+            "uz": "Doimiy (surunkali)"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

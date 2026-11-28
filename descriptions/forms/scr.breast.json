@@ -1,0 +1,192 @@
+{
+  "code": "scr.breast",
+  "version": 1,
+  "title": {
+    "ru": "Риск заболеваний молочной железы",
+    "uz": "Sut bezi saratoni xavfi"
+  },
+  "basis": {
+    "state": "waiting_text",
+    "act": "Приказ МЗ № 175 от 20.06.2025",
+    "ref": "прил. 6, п. 33",
+    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст и периодичность — по приказу (женщины 30–65 лет, раз в 2 года); в Прототипе — все женщины с 18 лет. Балльной шкалы приказа (0–10 / 11–20 / 21–34) в Прототипе нет — баллы не выдуманы. Результат «изменения железы / лимфоузлов» — из Прототипа; исследование по возрасту (УЗИ 30–44, маммография 45–65) предлагает dict.screening.programs."
+  },
+  "applies": {
+    "sex": "f",
+    "age_min": 30,
+    "age_max": 65,
+    "period_months": 24
+  },
+  "fields": [
+    {
+      "code": "b1",
+      "type": "yesno",
+      "label": {
+        "ru": "Был ли у вас мастит?",
+        "uz": "Mastit boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "b2",
+      "type": "yesno",
+      "label": {
+        "ru": "Была ли операция на молочной железе?",
+        "uz": "Sut bezida operatsiya boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "b3",
+      "type": "yesno",
+      "label": {
+        "ru": "Были ли травмы молочной железы?",
+        "uz": "Sut bezining jarohatlari boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "b4",
+      "type": "yesno",
+      "label": {
+        "ru": "Была ли фиброзно-кистозная мастопатия?",
+        "uz": "Fibroz-kistoz mastopatiya boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "b5",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли изменения в подмышечных лимфоузлах при пальпации (увеличены, болезненны)?",
+        "uz": "Qoʻltiq osti limfa tugunlari paypaslaganda oʻzgarganmi (kattalashgan, ogʻriqli)?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "b6",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли изменения в области молочной железы (покраснение кожи, «лимонная корка», выделения из соска, уплотнения, опухоли)?",
+        "uz": "Sut bezi sohasida oʻzgarish bormi (teri qizarishi, «limon poʻsti», soʻrgʻichdan ajralma, qotishlar, oʻsmalar)?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "b7",
+      "type": "yesno",
+      "label": {
+        "ru": "Были ли гинекологические заболевания?",
+        "uz": "Ginekologik kasalliklar boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "b8",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли боли в молочных железах, связанные с менструальным циклом (до начала менструации)?",
+        "uz": "Hayzgacha sut bezlarida siklga bogʻliq ogʻriq bormi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "b9",
+      "type": "yesno",
+      "label": {
+        "ru": "Было ли заболевание щитовидной железы (зоб)?",
+        "uz": "Qalqonsimon bez kasalligi (buqoq) boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "b10",
+      "type": "yesno",
+      "label": {
+        "ru": "Был ли рак молочной железы у родственников (бабушка, мать, тётя, сестра)?",
+        "uz": "Qarindoshlarda (buvi, ona, amma/xola, opa-singil) sut bezi saratoni boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ],
+  "result": [
+    {
+      "level": "bad",
+      "when": {
+        "any": [
+          {
+            "field": "b5",
+            "eq": "yes"
+          },
+          {
+            "field": "b6",
+            "eq": "yes"
+          }
+        ]
+      },
+      "text": {
+        "ru": "Изменения молочной железы — маммография / УЗИ и маммолог",
+        "uz": "Sut bezida oʻzgarish — mammografiya/UTT va mammolog"
+      },
+      "suggest": [
+        {
+          "referral": "mamm"
+        }
+      ]
+    }
+  ]
+}

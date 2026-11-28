@@ -1,0 +1,826 @@
+{
+  "code": "form.nurse.triage",
+  "version": 1,
+  "title": {
+    "ru": "Первичная оценка и тревожные признаки",
+    "uz": "Birlamchi baholash va xavfli belgilar"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: TRI, TRIV, NGEN, URG, nBody(tri), missOf; 99-zexam2.js стр. 22 (без «Жалобы» и «Повышалась температура»); 99-zcare.js стр. 32–34 (норма первой)). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "sec_flags",
+      "type": "section",
+      "label": {
+        "ru": "Тревожные признаки",
+        "uz": "Xavfli belgilar"
+      }
+    },
+    {
+      "code": "rf_chest",
+      "type": "choice",
+      "label": {
+        "ru": "Боль в груди",
+        "uz": "Koʻkrak qafasida ogʻriq"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_dysp",
+      "type": "choice",
+      "label": {
+        "ru": "Выраженная одышка",
+        "uz": "Kuchli hansirash"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_faint",
+      "type": "choice",
+      "label": {
+        "ru": "Потеря сознания",
+        "uz": "Hushdan ketish"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_speech",
+      "type": "choice",
+      "label": {
+        "ru": "Внезапное нарушение речи",
+        "uz": "Toʻsatdan nutq buzilishi"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_palsy",
+      "type": "choice",
+      "label": {
+        "ru": "Внезапная слабость / паралич",
+        "uz": "Toʻsatdan kuchsizlik / falaj"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_seiz",
+      "type": "choice",
+      "label": {
+        "ru": "Судороги",
+        "uz": "Talvasa"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_bleed",
+      "type": "choice",
+      "label": {
+        "ru": "Активное кровотечение",
+        "uz": "Faol qon ketishi"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_anaph",
+      "type": "choice",
+      "label": {
+        "ru": "Тяжёлая аллергическая реакция",
+        "uz": "Ogʻir allergik reaksiya"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_trauma",
+      "type": "choice",
+      "label": {
+        "ru": "Тяжёлая травма",
+        "uz": "Ogʻir jarohat"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_abd",
+      "type": "choice",
+      "label": {
+        "ru": "Острая сильная боль в животе",
+        "uz": "Qorinda oʻtkir kuchli ogʻriq"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_hypo",
+      "type": "choice",
+      "label": {
+        "ru": "Признаки тяжёлой гипогликемии",
+        "uz": "Ogʻir gipoglikemiya belgilari"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "rf_preg",
+      "type": "choice",
+      "label": {
+        "ru": "Опасные признаки при беременности",
+        "uz": "Homiladorlikdagi xavfli belgilar"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "required": true,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ],
+      "show_if": {
+        "all": [
+          {
+            "patient": "sex",
+            "eq": "f"
+          },
+          {
+            "patient": "age",
+            "gte": 15
+          },
+          {
+            "patient": "age",
+            "lte": 49
+          }
+        ]
+      }
+    },
+    {
+      "code": "sec_general",
+      "type": "section",
+      "label": {
+        "ru": "Первичная оценка",
+        "uz": "Birlamchi baholash"
+      }
+    },
+    {
+      "code": "state",
+      "type": "choice",
+      "label": {
+        "ru": "Общее состояние",
+        "uz": "Umumiy ahvoli"
+      },
+      "normal": "satisfactory",
+      "required": true,
+      "options": [
+        {
+          "code": "satisfactory",
+          "label": {
+            "ru": "Удовлетворительное",
+            "uz": "Qoniqarli"
+          }
+        },
+        {
+          "code": "moderate",
+          "label": {
+            "ru": "Средней тяжести",
+            "uz": "Oʻrta ogʻir"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "severe",
+          "label": {
+            "ru": "Тяжёлое",
+            "uz": "Ogʻir"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "critical",
+          "label": {
+            "ru": "Крайне тяжёлое",
+            "uz": "Oʻta ogʻir"
+          },
+          "level": "danger"
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cons",
+      "type": "choice",
+      "label": {
+        "ru": "Сознание",
+        "uz": "Hushi"
+      },
+      "normal": "clear",
+      "required": true,
+      "options": [
+        {
+          "code": "clear",
+          "label": {
+            "ru": "Ясное",
+            "uz": "Ravshan"
+          }
+        },
+        {
+          "code": "confused",
+          "label": {
+            "ru": "Спутанное",
+            "uz": "Chalkashgan"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "depressed",
+          "label": {
+            "ru": "Угнетено",
+            "uz": "Susaygan"
+          },
+          "level": "danger"
+        },
+        {
+          "code": "unconscious",
+          "label": {
+            "ru": "Без сознания",
+            "uz": "Hushsiz"
+          },
+          "level": "danger"
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "mob",
+      "type": "choice",
+      "label": {
+        "ru": "Передвижение",
+        "uz": "Harakatlanishi"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "self",
+          "label": {
+            "ru": "Самостоятельно",
+            "uz": "Mustaqil"
+          }
+        },
+        {
+          "code": "assisted",
+          "label": {
+            "ru": "С помощью",
+            "uz": "Yordam bilan"
+          }
+        },
+        {
+          "code": "wheelchair",
+          "label": {
+            "ru": "На кресле-каталке",
+            "uz": "Nogironlik aravachasida"
+          }
+        },
+        {
+          "code": "stretcher",
+          "label": {
+            "ru": "На носилках",
+            "uz": "Zambilda"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "pain",
+      "type": "choice",
+      "label": {
+        "ru": "Боль",
+        "uz": "Ogʻriq"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unable",
+          "label": {
+            "ru": "Невозможно оценить",
+            "uz": "Baholab boʻlmaydi"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "pain_score",
+      "type": "number",
+      "label": {
+        "ru": "Интенсивность боли (0–10)",
+        "uz": "Ogʻriq kuchi (0–10)"
+      },
+      "required": false,
+      "min": 0,
+      "max": 10,
+      "show_if": {
+        "field": "pain",
+        "eq": "yes"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "pain_loc",
+      "type": "text",
+      "label": {
+        "ru": "Локализация боли",
+        "uz": "Ogʻriq joylashuvi"
+      },
+      "required": false,
+      "show_if": {
+        "field": "pain",
+        "eq": "yes"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "contact",
+      "type": "choice",
+      "label": {
+        "ru": "Контакт с инфекционным больным",
+        "uz": "Yuqumli bemor bilan muloqot"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "urgency",
+      "type": "choice",
+      "label": {
+        "ru": "Оценка срочности",
+        "uz": "Shoshilinchlikni baholash"
+      },
+      "normal": "normal",
+      "required": true,
+      "options": [
+        {
+          "code": "normal",
+          "label": {
+            "ru": "Обычный приём",
+            "uz": "Oddiy qabul"
+          }
+        },
+        {
+          "code": "urgent",
+          "label": {
+            "ru": "Неотложная помощь",
+            "uz": "Kechiktirib boʻlmaydigan"
+          },
+          "level": "warn"
+        },
+        {
+          "code": "emergency",
+          "label": {
+            "ru": "Экстренная помощь",
+            "uz": "Shoshilinch yordam"
+          },
+          "level": "danger"
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

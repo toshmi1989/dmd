@@ -1,0 +1,94 @@
+{
+  "code": "rule.suggest.byc.oak",
+  "version": 1,
+  "title": {
+    "ru": "Общий анализ крови — по жалобам",
+    "uz": "Umumiy qon tahlili — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.fever",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.weak",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.fatigue",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.wloss",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.sweat",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.chills",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.bleed",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.appet",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.hemopt",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.dizzy",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "oak"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: повышение температуры, слабость, быстрая утомляемость, снижение веса, потливость, озноб, аномальное кровотечение, снижение аппетита, кровохарканье, головокружение",
+    "uz": "shikoyatlar boʻyicha: isitma, holsizlik, tez charchash, vazn kamayishi, terlash, qaltirash, gʻayriodatiy qon ketish, ishtaha pasayishi, qon tuflash, bosh aylanishi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.fever": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.dizzy": "yes",
+        "form.doctor.complaints.fever": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.fever": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

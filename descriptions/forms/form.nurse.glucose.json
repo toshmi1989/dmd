@@ -1,0 +1,209 @@
+{
+  "code": "form.nurse.glucose",
+  "version": 1,
+  "title": {
+    "ru": "Глюкоза (экспресс)",
+    "uz": "Glyukoza (ekspress)"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: NEXP, nBody(exp), missOf(exp)). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "gst",
+      "type": "choice",
+      "label": {
+        "ru": "Измерение глюкозы",
+        "uz": "Glyukozani oʻlchash"
+      },
+      "required": true,
+      "options": [
+        {
+          "code": "done",
+          "label": {
+            "ru": "Проведено",
+            "uz": "Oʻtkazilgan"
+          }
+        },
+        {
+          "code": "not_done",
+          "label": {
+            "ru": "Не проведено",
+            "uz": "Oʻtkazilmagan"
+          }
+        },
+        {
+          "code": "no_indication",
+          "label": {
+            "ru": "Нет показаний",
+            "uz": "Koʻrsatma yoʻq"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "glu",
+      "type": "number",
+      "label": {
+        "ru": "Глюкоза",
+        "uz": "Glyukoza"
+      },
+      "unit": "mmol/L",
+      "min": 0.5,
+      "max": 50,
+      "required": false,
+      "show_if": {
+        "field": "gst",
+        "eq": "done"
+      },
+      "require_if": {
+        "field": "gst",
+        "eq": "done"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gc",
+      "type": "choice",
+      "label": {
+        "ru": "Условие",
+        "uz": "Oʻlchash sharoiti"
+      },
+      "required": false,
+      "show_if": {
+        "field": "gst",
+        "eq": "done"
+      },
+      "options": [
+        {
+          "code": "fast",
+          "label": {
+            "ru": "Натощак",
+            "uz": "Och qoringa"
+          }
+        },
+        {
+          "code": "random",
+          "label": {
+            "ru": "Случайно",
+            "uz": "Tasodifiy"
+          }
+        },
+        {
+          "code": "after_meal",
+          "label": {
+            "ru": "После еды",
+            "uz": "Ovqatdan keyin"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "pp_min",
+      "type": "number",
+      "label": {
+        "ru": "После еды",
+        "uz": "Ovqatdan keyin"
+      },
+      "unit": "min",
+      "min": 0,
+      "max": 600,
+      "required": false,
+      "show_if": {
+        "field": "gc",
+        "eq": "after_meal"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "why",
+      "type": "choice",
+      "label": {
+        "ru": "Причина",
+        "uz": "Oʻtkazilmagan sababi"
+      },
+      "required": false,
+      "show_if": {
+        "field": "gst",
+        "eq": "not_done"
+      },
+      "require_if": {
+        "field": "gst",
+        "eq": "not_done"
+      },
+      "options": [
+        {
+          "code": "no_indication",
+          "label": {
+            "ru": "Нет показаний",
+            "uz": "Koʻrsatma yoʻq"
+          }
+        },
+        {
+          "code": "refusal",
+          "label": {
+            "ru": "Отказ",
+            "uz": "Rad etdi"
+          }
+        },
+        {
+          "code": "no_device",
+          "label": {
+            "ru": "Нет оборудования",
+            "uz": "Uskuna yoʻq"
+          }
+        },
+        {
+          "code": "no_supplies",
+          "label": {
+            "ru": "Нет расходников",
+            "uz": "Sarf materiallari yoʻq"
+          }
+        },
+        {
+          "code": "impossible",
+          "label": {
+            "ru": "Невозможно",
+            "uz": "Imkoni yoʻq"
+          }
+        },
+        {
+          "code": "other",
+          "label": {
+            "ru": "Другое",
+            "uz": "Boshqa"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

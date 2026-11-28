@@ -1,0 +1,42 @@
+{
+  "code": "rule.warn.exam.peritoneal",
+  "version": 1,
+  "title": {
+    "ru": "Живот: раздражение брюшины — срочно хирург",
+    "uz": "Qorin: qorin parda taʼsirlanishi — shoshilinch jarroh"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zausc.js стр. 143–146), не утверждённый протокол. Часть условия Прототипа опирается на поле с несколькими ответами (симптом Щёткина–Блюмберга) и форматом не выражается — перенесена только часть по полям с одним ответом."
+  },
+  "when": {
+    "field": "form.doctor.physical.gi_soft",
+    "eq": "tense"
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Раздражение брюшины — срочная консультация хирурга",
+        "uz": "Qorin parda taʼsirlanishi — shoshilinch jarroh maslahati"
+      }
+    }
+  ],
+  "explain": {
+    "ru": "осмотр: раздражение брюшины",
+    "uz": "koʻrik: qorin parda taʼsirlanishi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.physical.gi_soft": "tense"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.gi_soft": "soft"
+      },
+      "expect": false
+    }
+  ]
+}

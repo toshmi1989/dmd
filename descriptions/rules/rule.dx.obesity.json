@@ -1,0 +1,55 @@
+{
+  "code": "rule.dx.obesity",
+  "version": 1,
+  "title": {
+    "ru": "E66.0 Ожирение",
+    "uz": "E66.0 Semizlik"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: dxSuggest, стр. 794–810), не утверждённый протокол. Действие {\"suggest\":[{\"dx\": код}]} — подсказка диагноза; сервер его пока не исполняет."
+  },
+  "when": {
+    "calc": "bmi",
+    "gte": 30
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "E66.0"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "ИМТ ≥ 30",
+    "uz": "TVI ≥ 30"
+  },
+  "tests": [
+    {
+      "given": {
+        "height": 170,
+        "weight": 90
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "height": 170,
+        "weight": 80
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "bmi": 30
+      },
+      "expect": true
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

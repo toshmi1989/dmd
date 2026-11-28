@@ -1,0 +1,87 @@
+{
+  "code": "card.nurse",
+  "version": 1,
+  "title": {
+    "ru": "Доврачебный осмотр",
+    "uz": "Shifokorgacha koʻrik"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Порядок шагов — из Прототипа (ТЗ, Приложение Б.1, строка 3: 42-application.js стр. 88, NCARDS; антропометрия — внутри шага ЖВП, осн. скрипт стр. 1351; скрининг — 95-screening.js стр. 267)."
+  },
+  "role": "role.nurse",
+  "stage": "nurse",
+  "steps": [
+    {
+      "code": "purpose",
+      "title": {
+        "ru": "Цель обращения",
+        "uz": "Murojaat maqsadi"
+      },
+      "forms": [
+        "form.nurse.purpose"
+      ]
+    },
+    {
+      "code": "vitals",
+      "title": {
+        "ru": "Жизненно важные показатели (ЖВП)",
+        "uz": "Hayotiy muhim koʻrsatkichlar (JVP)"
+      },
+      "forms": [
+        "form.nurse.vitals"
+      ]
+    },
+    {
+      "code": "anthropometry",
+      "title": {
+        "ru": "Антропометрия",
+        "uz": "Antropometriya"
+      },
+      "forms": [
+        "form.nurse.anthropometry"
+      ],
+      "period_dict": "dict.anthropometry.schedule"
+    },
+    {
+      "code": "triage",
+      "title": {
+        "ru": "Первичная оценка и тревожные признаки",
+        "uz": "Birlamchi baholash va xavfli belgilar"
+      },
+      "forms": [
+        "form.nurse.triage"
+      ]
+    },
+    {
+      "code": "glucose",
+      "title": {
+        "ru": "Глюкоза (экспресс)",
+        "uz": "Glyukoza (ekspress)"
+      },
+      "forms": [
+        "form.nurse.glucose"
+      ]
+    },
+    {
+      "code": "risk",
+      "title": {
+        "ru": "Факторы риска и профилактика",
+        "uz": "Xavf omillari va profilaktika"
+      },
+      "forms": [
+        "form.nurse.risk"
+      ]
+    },
+    {
+      "code": "screening",
+      "title": {
+        "ru": "Скрининг",
+        "uz": "Skrining"
+      },
+      "select": {
+        "prefix": "scr."
+      }
+    }
+  ]
+}

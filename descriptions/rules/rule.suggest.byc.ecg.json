@@ -1,0 +1,82 @@
+{
+  "code": "rule.suggest.byc.ecg",
+  "version": 1,
+  "title": {
+    "ru": "ЭКГ (12 отведений) — по жалобам",
+    "uz": "EKG (12 ulanishda) — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.chest",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.palp",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.interm",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.faint",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.dysp",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.bphigh",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.edema",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "ecg"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: боль в груди, сердцебиение, перебои в работе сердца, обморок, одышка, повышение ад, отёки",
+    "uz": "shikoyatlar boʻyicha: koʻkrakda ogʻriq, yurak urishi, yurak ishida uzilishlar, hushdan ketish, nafas qisilishi, aB koʻtarilishi, shishlar"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.chest": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.edema": "yes",
+        "form.doctor.complaints.chest": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.chest": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

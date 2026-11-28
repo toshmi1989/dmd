@@ -1,0 +1,51 @@
+{
+  "code": "rule.suggest.exam.heart_borders",
+  "version": 1,
+  "title": {
+    "ru": "Сердце: расширение границ — ЭхоКГ",
+    "uz": "Yurak: chegaralar kengaygan — ExoKG"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zausc.js стр. 143–146), не утверждённый протокол. Правило «шум сердца → ЭхоКГ и кардиолог» не перенесено: шумы — поле с несколькими ответами."
+  },
+  "when": {
+    "field": "form.doctor.physical.cv_bnd",
+    "in": [
+      "left",
+      "right",
+      "both"
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "echo"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "осмотр: расширение границ сердца",
+    "uz": "koʻrik: yurak chegaralari kengaygan"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.physical.cv_bnd": "left"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.cv_bnd": "norm"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "code": "rule.suggest.back_leg",
+  "version": 1,
+  "title": {
+    "ru": "Боль в спине с иррадиацией в ногу: невролог",
+    "uz": "Oyoqqa tarqaladigan bel ogʻrigʻi: nevrolog"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: recs, стр. 906–912), не утверждённый протокол. Предложение препарата (ибупрофен) не перенесено: действие «рецепт» в правилах пока не определено."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.back",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.back_b_irr",
+        "eq": "leg"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "referral": "neur"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "иррадиация в ногу",
+    "uz": "oyoqqa irradiatsiya"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.back": "yes",
+        "form.doctor.complaints.back_b_irr": "leg"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.back": "yes",
+        "form.doctor.complaints.back_b_irr": "none"
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.doctor.complaints.back": "yes"
+      },
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "code": "dict.education",
+  "version": 1,
+  "title": {
+    "ru": "Темы обучения пациента",
+    "uz": "Bemorni oʻqitish mavzulari"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: NEDU; 99-zcare.js стр. 111–116: дополнение NEDU, TOP). Основание в dmed/norms не выписано."
+  },
+  "items": [
+    {
+      "code": "food",
+      "title": {
+        "ru": "Питание",
+        "uz": "Ovqatlanish"
+      }
+    },
+    {
+      "code": "act",
+      "title": {
+        "ru": "Активность",
+        "uz": "Jismoniy faollik"
+      }
+    },
+    {
+      "code": "smoke",
+      "title": {
+        "ru": "Курение",
+        "uz": "Chekish"
+      }
+    },
+    {
+      "code": "bp",
+      "title": {
+        "ru": "Контроль АД",
+        "uz": "AB nazorati"
+      }
+    },
+    {
+      "code": "glu",
+      "title": {
+        "ru": "Контроль глюкозы",
+        "uz": "Glyukoza nazorati"
+      }
+    },
+    {
+      "code": "wt",
+      "title": {
+        "ru": "Снижение массы тела",
+        "uz": "Tana vaznini kamaytirish"
+      }
+    },
+    {
+      "code": "salt",
+      "title": {
+        "ru": "Снижение потребления соли",
+        "uz": "Tuz isteʼmolini kamaytirish"
+      }
+    },
+    {
+      "code": "alco",
+      "title": {
+        "ru": "Алкоголь",
+        "uz": "Alkogol"
+      }
+    },
+    {
+      "code": "brs",
+      "title": {
+        "ru": "Самообследование молочных желёз",
+        "uz": "Sut bezlarini oʻz-oʻzini tekshirish"
+      }
+    },
+    {
+      "code": "cerv",
+      "title": {
+        "ru": "Скрининг шейки матки (мазок)",
+        "uz": "Bachadon boʻyni skriningi (surtma)"
+      }
+    },
+    {
+      "code": "prs",
+      "title": {
+        "ru": "Здоровье простаты, ПСА",
+        "uz": "Prostata salomatligi, PSA"
+      }
+    },
+    {
+      "code": "onc",
+      "title": {
+        "ru": "Онконастороженность",
+        "uz": "Onkologik ogohlik"
+      }
+    },
+    {
+      "code": "hyg",
+      "title": {
+        "ru": "Гигиена рук, профилактика гельминтозов",
+        "uz": "Qoʻl gigiyenasi, gelmintoz profilaktikasi"
+      }
+    },
+    {
+      "code": "adh",
+      "title": {
+        "ru": "Приверженность лечению",
+        "uz": "Dori qabuliga rioya"
+      }
+    },
+    {
+      "code": "vac",
+      "title": {
+        "ru": "Вакцинация",
+        "uz": "Emlash"
+      }
+    }
+  ]
+}

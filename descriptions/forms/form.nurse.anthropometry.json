@@ -1,0 +1,105 @@
+{
+  "code": "form.nurse.anthropometry",
+  "version": 1,
+  "title": {
+    "ru": "Антропометрия",
+    "uz": "Antropometriya"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Состав полей — из Прототипа (осн. скрипт: nBody(anth)). Периодичность — не в форме, а в dict.anthropometry.schedule (решение заказчика: по ТЗ)."
+  },
+  "fields": [
+    {
+      "code": "height",
+      "type": "number",
+      "label": {
+        "ru": "Рост",
+        "uz": "Boʻy"
+      },
+      "unit": "cm",
+      "min": 30,
+      "max": 250,
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "weight",
+      "type": "number",
+      "label": {
+        "ru": "Вес",
+        "uz": "Vazn"
+      },
+      "unit": "kg",
+      "min": 1,
+      "max": 400,
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "bmi",
+      "type": "calc",
+      "label": {
+        "ru": "ИМТ",
+        "uz": "TVI"
+      },
+      "unit": "kg/m²",
+      "formula": "weight / (height / 100) ^ 2"
+    },
+    {
+      "code": "waist",
+      "type": "number",
+      "label": {
+        "ru": "Окружность талии",
+        "uz": "Bel aylanasi"
+      },
+      "unit": "cm",
+      "min": 20,
+      "max": 250,
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "hips",
+      "type": "number",
+      "label": {
+        "ru": "Окружность бёдер",
+        "uz": "Boʻksa aylanasi"
+      },
+      "unit": "cm",
+      "min": 20,
+      "max": 250,
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "whr",
+      "type": "calc",
+      "label": {
+        "ru": "Талия/бёдра",
+        "uz": "Bel/boʻksa nisbati"
+      },
+      "formula": "waist / hips"
+    }
+  ]
+}

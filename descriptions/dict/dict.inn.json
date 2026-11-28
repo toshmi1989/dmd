@@ -1,0 +1,796 @@
+{
+  "code": "dict.inn",
+  "version": 1,
+  "title": {
+    "ru": "МНН для рецепта",
+    "uz": "Retsept uchun XPN"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (99-zcare.js: INNT, FORM, FREQ, DAYS). Основание в dmed/norms не выписано. Названия — латинское (именительный падеж) и русское; узбекских в Прототипе нет. freq_per_day = 0 — «по потребности», days = 0 — «длительно» (как в Прототипе). Форма по умолчанию — Tab."
+  },
+  "forms": [
+    {
+      "code": "Tab.",
+      "title": {
+        "ru": "табл."
+      }
+    },
+    {
+      "code": "Caps.",
+      "title": {
+        "ru": "капс."
+      }
+    },
+    {
+      "code": "Aer.",
+      "title": {
+        "ru": "вдох"
+      }
+    }
+  ],
+  "freq_options": [
+    1,
+    2,
+    3,
+    4,
+    0
+  ],
+  "days_options": [
+    3,
+    5,
+    7,
+    10,
+    14,
+    30,
+    0
+  ],
+  "items": [
+    {
+      "code": "enal",
+      "title": {
+        "ru": "эналаприл"
+      },
+      "latin": "Enalaprilum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg",
+        "10 mg",
+        "20 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0
+    },
+    {
+      "code": "lisin",
+      "title": {
+        "ru": "лизиноприл"
+      },
+      "latin": "Lisinoprilum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg",
+        "10 mg",
+        "20 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "amlo",
+      "title": {
+        "ru": "амлодипин"
+      },
+      "latin": "Amlodipinum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg",
+        "10 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "losar",
+      "title": {
+        "ru": "лозартан"
+      },
+      "latin": "Losartanum",
+      "form": "Tab.",
+      "doses": [
+        "50 mg",
+        "100 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "bisop",
+      "title": {
+        "ru": "бисопролол"
+      },
+      "latin": "Bisoprololum",
+      "form": "Tab.",
+      "doses": [
+        "2,5 mg",
+        "5 mg",
+        "10 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "indap",
+      "title": {
+        "ru": "индапамид"
+      },
+      "latin": "Indapamidum",
+      "form": "Tab.",
+      "doses": [
+        "1,5 mg",
+        "2,5 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "indapx",
+      "title": {
+        "ru": "индапамид"
+      },
+      "latin": "Indapamidum",
+      "form": "Tab.",
+      "doses": [
+        "1,5 mg",
+        "2,5 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "ator",
+      "title": {
+        "ru": "аторвастатин"
+      },
+      "latin": "Atorvastatinum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg",
+        "20 mg",
+        "40 mg",
+        "80 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "metf",
+      "title": {
+        "ru": "метформин"
+      },
+      "latin": "Metforminum",
+      "form": "Tab.",
+      "doses": [
+        "500 mg",
+        "850 mg",
+        "1000 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0
+    },
+    {
+      "code": "glic",
+      "title": {
+        "ru": "гликлазид"
+      },
+      "latin": "Gliclazidum",
+      "form": "Tab.",
+      "doses": [
+        "30 mg",
+        "60 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "empa",
+      "title": {
+        "ru": "эмпаглифлозин"
+      },
+      "latin": "Empagliflozinum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg",
+        "25 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "osel",
+      "title": {
+        "ru": "осельтамивир"
+      },
+      "latin": "Oseltamivirum",
+      "form": "Caps.",
+      "doses": [
+        "75 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 5
+    },
+    {
+      "code": "para",
+      "title": {
+        "ru": "парацетамол"
+      },
+      "latin": "Paracetamolum",
+      "form": "Tab.",
+      "doses": [
+        "500 mg",
+        "1000 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 3
+    },
+    {
+      "code": "ibu",
+      "title": {
+        "ru": "ибупрофен"
+      },
+      "latin": "Ibuprofenum",
+      "form": "Tab.",
+      "doses": [
+        "200 mg",
+        "400 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 5
+    },
+    {
+      "code": "amox",
+      "title": {
+        "ru": "амоксициллин"
+      },
+      "latin": "Amoxicillinum",
+      "form": "Caps.",
+      "doses": [
+        "250 mg",
+        "500 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 7
+    },
+    {
+      "code": "amoxc",
+      "title": {
+        "ru": "амоксициллин + клавулановая кислота"
+      },
+      "latin": "Amoxicillinum et Acidum clavulanicum",
+      "form": "Tab.",
+      "doses": [
+        "500/125 mg",
+        "875/125 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 7
+    },
+    {
+      "code": "azit",
+      "title": {
+        "ru": "азитромицин"
+      },
+      "latin": "Azithromycinum",
+      "form": "Tab.",
+      "doses": [
+        "250 mg",
+        "500 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 3
+    },
+    {
+      "code": "omep",
+      "title": {
+        "ru": "омепразол"
+      },
+      "latin": "Omeprazolum",
+      "form": "Caps.",
+      "doses": [
+        "20 mg",
+        "40 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 28
+    },
+    {
+      "code": "cetir",
+      "title": {
+        "ru": "цетиризин"
+      },
+      "latin": "Cetirizinum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 7
+    },
+    {
+      "code": "salb",
+      "title": {
+        "ru": "сальбутамол"
+      },
+      "latin": "Salbutamolum",
+      "form": "Aer.",
+      "doses": [
+        "100 mcg/dosi"
+      ],
+      "freq_per_day": 0,
+      "days": 0
+    },
+    {
+      "code": "fer",
+      "title": {
+        "ru": "железа сульфат"
+      },
+      "latin": "Ferrosi sulfas",
+      "form": "Tab.",
+      "doses": [
+        "325 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 90
+    },
+    {
+      "code": "inn_clar",
+      "title": {
+        "ru": "кларитромицин"
+      },
+      "latin": "Clarithromycinum",
+      "form": "Tab.",
+      "doses": [
+        "250 mg",
+        "500 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 7
+    },
+    {
+      "code": "inn_cefur",
+      "title": {
+        "ru": "цефуроксим"
+      },
+      "latin": "Cefuroximum",
+      "form": "Tab.",
+      "doses": [
+        "250 mg",
+        "500 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 7
+    },
+    {
+      "code": "inn_cipro",
+      "title": {
+        "ru": "ципрофлоксацин"
+      },
+      "latin": "Ciprofloxacinum",
+      "form": "Tab.",
+      "doses": [
+        "250 mg",
+        "500 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 5
+    },
+    {
+      "code": "inn_nitro",
+      "title": {
+        "ru": "нитрофурантоин"
+      },
+      "latin": "Nitrofurantoinum",
+      "form": "Tab.",
+      "doses": [
+        "50 mg",
+        "100 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 5
+    },
+    {
+      "code": "inn_metro",
+      "title": {
+        "ru": "метронидазол"
+      },
+      "latin": "Metronidazolum",
+      "form": "Tab.",
+      "doses": [
+        "250 mg",
+        "500 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 7
+    },
+    {
+      "code": "inn_flucon",
+      "title": {
+        "ru": "флуконазол"
+      },
+      "latin": "Fluconazolum",
+      "form": "Caps.",
+      "doses": [
+        "50 mg",
+        "150 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 1
+    },
+    {
+      "code": "inn_ambro",
+      "title": {
+        "ru": "амброксол"
+      },
+      "latin": "Ambroxolum",
+      "form": "Tab.",
+      "doses": [
+        "30 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 5
+    },
+    {
+      "code": "inn_acc",
+      "title": {
+        "ru": "ацетилцистеин"
+      },
+      "latin": "Acetylcysteinum",
+      "form": "Tab.",
+      "doses": [
+        "200 mg",
+        "600 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 5
+    },
+    {
+      "code": "inn_lorat",
+      "title": {
+        "ru": "лоратадин"
+      },
+      "latin": "Loratadinum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 7
+    },
+    {
+      "code": "inn_drot",
+      "title": {
+        "ru": "дротаверин"
+      },
+      "latin": "Drotaverinum",
+      "form": "Tab.",
+      "doses": [
+        "40 mg",
+        "80 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 3
+    },
+    {
+      "code": "inn_metocl",
+      "title": {
+        "ru": "метоклопрамид"
+      },
+      "latin": "Metoclopramidum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 3
+    },
+    {
+      "code": "inn_ondan",
+      "title": {
+        "ru": "ондансетрон"
+      },
+      "latin": "Ondansetronum",
+      "form": "Tab.",
+      "doses": [
+        "4 mg",
+        "8 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 3
+    },
+    {
+      "code": "inn_panto",
+      "title": {
+        "ru": "пантопразол"
+      },
+      "latin": "Pantoprazolum",
+      "form": "Tab.",
+      "doses": [
+        "20 mg",
+        "40 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 28
+    },
+    {
+      "code": "inn_famot",
+      "title": {
+        "ru": "фамотидин"
+      },
+      "latin": "Famotidinum",
+      "form": "Tab.",
+      "doses": [
+        "20 mg",
+        "40 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 14
+    },
+    {
+      "code": "inn_lopera",
+      "title": {
+        "ru": "лоперамид"
+      },
+      "latin": "Loperamidum",
+      "form": "Caps.",
+      "doses": [
+        "2 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 2
+    },
+    {
+      "code": "inn_diclo",
+      "title": {
+        "ru": "диклофенак"
+      },
+      "latin": "Diclofenacum",
+      "form": "Tab.",
+      "doses": [
+        "50 mg",
+        "75 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 5
+    },
+    {
+      "code": "inn_napro",
+      "title": {
+        "ru": "напроксен"
+      },
+      "latin": "Naproxenum",
+      "form": "Tab.",
+      "doses": [
+        "250 mg",
+        "500 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 5
+    },
+    {
+      "code": "inn_predn",
+      "title": {
+        "ru": "преднизолон"
+      },
+      "latin": "Prednisolonum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 5
+    },
+    {
+      "code": "inn_furos",
+      "title": {
+        "ru": "фуросемид"
+      },
+      "latin": "Furosemidum",
+      "form": "Tab.",
+      "doses": [
+        "40 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "inn_spiro",
+      "title": {
+        "ru": "спиронолактон"
+      },
+      "latin": "Spironolactonum",
+      "form": "Tab.",
+      "doses": [
+        "25 mg",
+        "50 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "inn_asa",
+      "title": {
+        "ru": "ацетилсалициловая кислота"
+      },
+      "latin": "Acidum acetylsalicylicum",
+      "form": "Tab.",
+      "doses": [
+        "75 mg",
+        "100 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "inn_clop",
+      "title": {
+        "ru": "клопидогрел"
+      },
+      "latin": "Clopidogrelum",
+      "form": "Tab.",
+      "doses": [
+        "75 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "inn_rosu",
+      "title": {
+        "ru": "розувастатин"
+      },
+      "latin": "Rosuvastatinum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg",
+        "20 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "inn_valsa",
+      "title": {
+        "ru": "валсартан"
+      },
+      "latin": "Valsartanum",
+      "form": "Tab.",
+      "doses": [
+        "80 mg",
+        "160 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "inn_perin",
+      "title": {
+        "ru": "периндоприл"
+      },
+      "latin": "Perindoprilum",
+      "form": "Tab.",
+      "doses": [
+        "4 mg",
+        "8 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "inn_nifed",
+      "title": {
+        "ru": "нифедипин"
+      },
+      "latin": "Nifedipinum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg",
+        "20 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0
+    },
+    {
+      "code": "inn_levot",
+      "title": {
+        "ru": "левотироксин натрия"
+      },
+      "latin": "Levothyroxinum natricum",
+      "form": "Tab.",
+      "doses": [
+        "25 mcg",
+        "50 mcg",
+        "100 mcg"
+      ],
+      "freq_per_day": 1,
+      "days": 0
+    },
+    {
+      "code": "inn_monte",
+      "title": {
+        "ru": "монтелукаст"
+      },
+      "latin": "Montelukastum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30
+    },
+    {
+      "code": "inn_budes",
+      "title": {
+        "ru": "будесонид"
+      },
+      "latin": "Budesonidum",
+      "form": "Aer.",
+      "doses": [
+        "200 mcg/dosi"
+      ],
+      "freq_per_day": 2,
+      "days": 30
+    },
+    {
+      "code": "inn_mebend",
+      "title": {
+        "ru": "мебендазол"
+      },
+      "latin": "Mebendazolum",
+      "form": "Tab.",
+      "doses": [
+        "100 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 3
+    },
+    {
+      "code": "inn_albend",
+      "title": {
+        "ru": "альбендазол"
+      },
+      "latin": "Albendazolum",
+      "form": "Tab.",
+      "doses": [
+        "400 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 1
+    },
+    {
+      "code": "inn_sertr",
+      "title": {
+        "ru": "сертралин"
+      },
+      "latin": "Sertralinum",
+      "form": "Tab.",
+      "doses": [
+        "50 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30
+    },
+    {
+      "code": "inn_gaba",
+      "title": {
+        "ru": "габапентин"
+      },
+      "latin": "Gabapentinum",
+      "form": "Caps.",
+      "doses": [
+        "300 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 30
+    }
+  ]
+}

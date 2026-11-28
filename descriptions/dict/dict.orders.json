@@ -1,0 +1,1240 @@
+{
+  "code": "dict.orders",
+  "version": 1,
+  "title": {
+    "ru": "Исследования, которые может назначить врач",
+    "uz": "Shifokor tayinlashi mumkin boʻlgan tekshiruvlar"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: LABS, FDK; 99-zcare.js стр. 376–378 (glupp, без uacr); 95-screening.js стр. 133 (kal); 10-referral.js (xrbone, usliv); 96-lab.js: LEG, lc_* из каталога 20-labdata.js; 99-zexam2.js: LG, LEGG). Основание в dmed/norms не выписано. Записи с \"added\": true в Прототипе отсутствуют — добавлены для программ приказа № 175 (dict.screening.programs)."
+  },
+  "groups": [
+    {
+      "code": "lab",
+      "title": {
+        "ru": "Лаборатория",
+        "uz": "Laboratoriya"
+      }
+    },
+    {
+      "code": "fd",
+      "title": {
+        "ru": "Функциональная диагностика",
+        "uz": "Funksional diagnostika"
+      }
+    }
+  ],
+  "subgroups": [
+    {
+      "code": "hem",
+      "title": {
+        "ru": "Кровь: общеклинические и свёртывание",
+        "uz": "Qon: umumklinik va ivish"
+      }
+    },
+    {
+      "code": "bio",
+      "title": {
+        "ru": "Биохимия",
+        "uz": "Biokimyo"
+      }
+    },
+    {
+      "code": "ifa",
+      "title": {
+        "ru": "Гормоны и онкомаркеры",
+        "uz": "Gormonlar va onkomarkerlar"
+      }
+    },
+    {
+      "code": "inf",
+      "title": {
+        "ru": "Инфекции",
+        "uz": "Infeksiyalar"
+      }
+    },
+    {
+      "code": "gen",
+      "title": {
+        "ru": "Моча, кал, мокрота, мазки",
+        "uz": "Siydik, najas, balgʻam, surtmalar"
+      }
+    },
+    {
+      "code": "fd",
+      "title": {
+        "ru": "ЭКГ и функциональная диагностика",
+        "uz": "EKG va funksional diagnostika"
+      }
+    },
+    {
+      "code": "us",
+      "title": {
+        "ru": "УЗИ",
+        "uz": "UTT"
+      }
+    },
+    {
+      "code": "xr",
+      "title": {
+        "ru": "Рентген и маммография",
+        "uz": "Rentgen va mammografiya"
+      }
+    },
+    {
+      "code": "oth",
+      "title": {
+        "ru": "Цитология, пунктаты, прочее",
+        "uz": "Sitologiya, punktatlar, boshqalar"
+      }
+    }
+  ],
+  "items": [
+    {
+      "code": "oak",
+      "group": "lab",
+      "subgroup": "hem",
+      "title": {
+        "ru": "Общий анализ крови",
+        "uz": "Umumiy qon tahlili"
+      },
+      "tests": [
+        "cbc"
+      ],
+      "prep": {
+        "ru": "Утром натощак или не ранее 3–4 ч после лёгкой еды",
+        "uz": "Ertalab nahorga yoki yengil ovqatdan kamida 3–4 soat oʻtgach"
+      }
+    },
+    {
+      "code": "oam",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Общий анализ мочи",
+        "uz": "Umumiy siydik tahlili"
+      },
+      "tests": [
+        "ua"
+      ],
+      "prep": {
+        "ru": "Первая утренняя моча после туалета наружных половых органов, средняя порция; доставить в течение 2 ч",
+        "uz": "Ertalabki birinchi siydik, tashqi jinsiy aʼzolar gigiyenasidan soʻng oʻrta ulushi; 2 soat ichida yetkaziladi"
+      }
+    },
+    {
+      "code": "glu",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Глюкоза крови натощак",
+        "uz": "Qonda glyukoza (och qoringa)"
+      },
+      "tests": [
+        "glu"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "hba1c",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Гликированный гемоглобин (HbA1c)",
+        "uz": "Glikirlangan gemoglobin (HbA1c)"
+      },
+      "tests": [
+        "hba1c"
+      ],
+      "prep": {
+        "ru": "Без специальной подготовки, в любое время суток",
+        "uz": "Maxsus tayyorgarliksiz, kunning istalgan vaqtida"
+      }
+    },
+    {
+      "code": "lip",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Липидный профиль",
+        "uz": "Lipid profili"
+      },
+      "tests": [
+        "lipid"
+      ],
+      "prep": {
+        "ru": "Строго натощак 12–14 ч; накануне без жирной пищи и алкоголя",
+        "uz": "Qatʼiy nahorga 12–14 soat; arafasida yogʻli ovqat va spirtli ichimliksiz"
+      }
+    },
+    {
+      "code": "creat",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Креатинин и СКФ",
+        "uz": "Kreatinin va KFS"
+      },
+      "tests": [
+        "egfr"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "liver",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "АЛТ, АСТ, билирубин",
+        "uz": "ALT, AST, bilirubin"
+      },
+      "tests": [
+        "alt",
+        "ast",
+        "bili"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "tsh",
+      "group": "lab",
+      "subgroup": "ifa",
+      "title": {
+        "ru": "ТТГ",
+        "uz": "TTG"
+      },
+      "tests": [
+        "thy"
+      ],
+      "prep": {
+        "ru": "Утром 8:00–10:00; левотироксин принять после взятия крови; 48 ч без биотина",
+        "uz": "Ertalab 8:00–10:00; levotiroksin qon olingandan keyin ichiladi; 48 soat biotinsiz"
+      }
+    },
+    {
+      "code": "ferr",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Ферритин",
+        "uz": "Ferritin"
+      }
+    },
+    {
+      "code": "crp",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "С-реактивный белок",
+        "uz": "S-reaktiv oqsil"
+      },
+      "tests": [
+        "crp"
+      ],
+      "prep": {
+        "ru": "Утром натощак или не ранее 3–4 ч после лёгкой еды",
+        "uz": "Ertalab nahorga yoki yengil ovqatdan kamida 3–4 soat oʻtgach"
+      }
+    },
+    {
+      "code": "ecg",
+      "group": "fd",
+      "subgroup": "fd",
+      "title": {
+        "ru": "ЭКГ (12 отведений)",
+        "uz": "EKG (12 ulanishda)"
+      }
+    },
+    {
+      "code": "echo",
+      "group": "fd",
+      "subgroup": "fd",
+      "title": {
+        "ru": "ЭхоКГ",
+        "uz": "ExoKG"
+      }
+    },
+    {
+      "code": "usabd",
+      "group": "fd",
+      "subgroup": "us",
+      "title": {
+        "ru": "УЗИ органов брюшной полости",
+        "uz": "Qorin boʻshligʻi UTT"
+      }
+    },
+    {
+      "code": "uskid",
+      "group": "fd",
+      "subgroup": "us",
+      "title": {
+        "ru": "УЗИ почек",
+        "uz": "Buyraklar UTT"
+      }
+    },
+    {
+      "code": "usthy",
+      "group": "fd",
+      "subgroup": "us",
+      "title": {
+        "ru": "УЗИ щитовидной железы",
+        "uz": "Qalqonsimon bez UTT"
+      }
+    },
+    {
+      "code": "xray",
+      "group": "fd",
+      "subgroup": "xr",
+      "title": {
+        "ru": "Рентгенография органов грудной клетки",
+        "uz": "Koʻkrak qafasi rentgenografiyasi"
+      }
+    },
+    {
+      "code": "spiro",
+      "group": "fd",
+      "subgroup": "fd",
+      "title": {
+        "ru": "Спирометрия",
+        "uz": "Spirometriya"
+      }
+    },
+    {
+      "code": "holter",
+      "group": "fd",
+      "subgroup": "fd",
+      "title": {
+        "ru": "Холтер-мониторирование",
+        "uz": "Xolter monitoringi"
+      }
+    },
+    {
+      "code": "abpm",
+      "group": "fd",
+      "subgroup": "fd",
+      "title": {
+        "ru": "Суточное мониторирование АД",
+        "uz": "AB sutkalik monitoringi (SMAD)"
+      }
+    },
+    {
+      "code": "mammo",
+      "group": "fd",
+      "subgroup": "xr",
+      "title": {
+        "ru": "Маммография",
+        "uz": "Mammografiya"
+      }
+    },
+    {
+      "code": "uric",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Мочевая кислота",
+        "uz": "Siydik kislotasi"
+      },
+      "tests": [
+        "urate"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "elec",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Электролиты (K, Na, Ca)",
+        "uz": "Elektrolitlar (K, Na, Ca)"
+      },
+      "tests": [
+        "lytes",
+        "ca"
+      ],
+      "prep": {
+        "ru": "Утром натощак или не ранее 3–4 ч после лёгкой еды; Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Ertalab nahorga yoki yengil ovqatdan kamida 3–4 soat oʻtgach; Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "usbca",
+      "group": "fd",
+      "subgroup": "us",
+      "title": {
+        "ru": "УЗИ брахиоцефальных артерий",
+        "uz": "Braxiotsefal arteriyalar UTT"
+      }
+    },
+    {
+      "code": "fundus",
+      "group": "fd",
+      "subgroup": "fd",
+      "title": {
+        "ru": "Фото глазного дна (фундус-камера)",
+        "uz": "Koʻz tubi fotosurati (fundus-kamera)"
+      }
+    },
+    {
+      "code": "enmg",
+      "group": "fd",
+      "subgroup": "fd",
+      "title": {
+        "ru": "ЭНМГ нижних конечностей",
+        "uz": "Oyoqlar ENMG"
+      }
+    },
+    {
+      "code": "usleg",
+      "group": "fd",
+      "subgroup": "us",
+      "title": {
+        "ru": "УЗДГ сосудов ног и почек",
+        "uz": "Oyoq va buyrak tomirlari UZDG"
+      }
+    },
+    {
+      "code": "glupp",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Глюкоза крови через 2 часа после еды",
+        "uz": "Qonda glyukoza (ovqatdan 2 soat keyin)"
+      },
+      "tests": [
+        "glupp"
+      ],
+      "prep": {
+        "ru": "Через 2 ч после обычного приёма пищи (время еды записать); между едой и забором не есть, вода разрешена",
+        "uz": "Odatdagi ovqatdan 2 soat keyin (ovqat vaqtini yozing); oraliqda ovqat yemaslik, suv mumkin"
+      }
+    },
+    {
+      "code": "kal",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Кал на яйца гельминтов",
+        "uz": "Najas: gelmint tuxumlari"
+      }
+    },
+    {
+      "code": "xrbone",
+      "group": "fd",
+      "subgroup": "xr",
+      "title": {
+        "ru": "Рентген костей и суставов",
+        "uz": "Suyak va boʻgʻimlar rentgeni"
+      }
+    },
+    {
+      "code": "usliv",
+      "group": "fd",
+      "subgroup": "us",
+      "title": {
+        "ru": "УЗИ печени",
+        "uz": "Jigar UTT"
+      }
+    },
+    {
+      "code": "lc_nech",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Анализ мочи по Нечипоренко",
+        "uz": "Nechiporenko boʻyicha peshob tahlili"
+      },
+      "tests": [
+        "nech"
+      ],
+      "prep": {
+        "ru": "Средняя порция утренней мочи, не менее 10 мл; не во время менструации",
+        "uz": "Ertalabki siydikning oʻrta ulushi, kamida 10 ml; hayz davrida emas"
+      }
+    },
+    {
+      "code": "lc_zim",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Проба Зимницкого",
+        "uz": "Zimniskiy boʻyicha peshob tahlili"
+      },
+      "tests": [
+        "zim"
+      ],
+      "prep": {
+        "ru": "Сутки при обычном питьевом режиме: 8 порций с 6:00 каждые 3 ч, последняя в 6:00 следующего дня",
+        "uz": "Odatiy ichish rejimida bir sutka: 6:00 dan har 3 soatda 8 ulush, oxirgisi ertasiga 6:00 da"
+      }
+    },
+    {
+      "code": "lc_stool",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Общий анализ кала (копрограмма)",
+        "uz": "Najasning umumiy tahlili (koprologiya)"
+      },
+      "tests": [
+        "stool"
+      ],
+      "prep": {
+        "ru": "Свежий кал после самостоятельной дефекации, без клизмы; за 2–3 дня отменить слабительные, железо, висмут, ферменты",
+        "uz": "Mustaqil defekatsiyadan keyingi yangi najas, hoʻqnasiz; 2–3 kun oldin surgi, temir, vismut, fermentlar toʻxtatiladi"
+      }
+    },
+    {
+      "code": "lc_sputum",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Бактериоскопия мокроты на КУМ (по Цилю–Нильсену)",
+        "uz": "Balgʻamni KChT ga bakterioskopiya (Sil–Nilsen)"
+      },
+      "tests": [
+        "sputum"
+      ],
+      "prep": {
+        "ru": "Мокрота при глубоком кашле после полоскания рта водой; 2 образца, минимум один утренний",
+        "uz": "Ogʻizni suv bilan chayqagach, chuqur yoʻtalganda chiqadigan balgʻam; 2 ta namuna, kamida bittasi ertalabki"
+      }
+    },
+    {
+      "code": "lc_clot",
+      "group": "lab",
+      "subgroup": "hem",
+      "title": {
+        "ru": "Время свёртывания крови",
+        "uz": "Qonning ivish vaqti"
+      },
+      "tests": [
+        "clot"
+      ],
+      "prep": {
+        "ru": "Утром натощак или не ранее 3–4 ч после лёгкой еды",
+        "uz": "Ertalab nahorga yoki yengil ovqatdan kamida 3–4 soat oʻtgach"
+      }
+    },
+    {
+      "code": "lc_coag",
+      "group": "lab",
+      "subgroup": "hem",
+      "title": {
+        "ru": "Коагулограмма",
+        "uz": "Koagulogramma"
+      },
+      "tests": [
+        "coag"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки; Цитратную пробирку заполнить точно до метки и взять после сывороточной",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz; Sitratli probirka belgigacha aniq toʻldiriladi va zardoblisidan keyin olinadi"
+      }
+    },
+    {
+      "code": "lc_ddim",
+      "group": "lab",
+      "subgroup": "hem",
+      "title": {
+        "ru": "D-димер",
+        "uz": "D-dimer"
+      },
+      "tests": [
+        "ddim"
+      ],
+      "prep": {
+        "ru": "Без специальной подготовки, в любое время суток; Цитратную пробирку заполнить точно до метки и взять после сывороточной",
+        "uz": "Maxsus tayyorgarliksiz, kunning istalgan vaqtida; Sitratli probirka belgigacha aniq toʻldiriladi va zardoblisidan keyin olinadi"
+      }
+    },
+    {
+      "code": "lc_gcap",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Глюкоза капиллярной крови (глюкометр, скрининг)",
+        "uz": "Kapillyar qon glyukozasi (glyukometr, skrining)"
+      },
+      "tests": [
+        "gcap"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_chol",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Холестерин общий",
+        "uz": "Umumiy xolesterin"
+      },
+      "tests": [
+        "chol"
+      ],
+      "prep": {
+        "ru": "Строго натощак 12–14 ч; накануне без жирной пищи и алкоголя",
+        "uz": "Qatʼiy nahorga 12–14 soat; arafasida yogʻli ovqat va spirtli ichimliksiz"
+      }
+    },
+    {
+      "code": "lc_aslo",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Антистрептолизин-О (АСЛО)",
+        "uz": "Antistreptolizin-O (ASLO)"
+      },
+      "tests": [
+        "aslo"
+      ],
+      "prep": {
+        "ru": "Утром натощак или не ранее 3–4 ч после лёгкой еды",
+        "uz": "Ertalab nahorga yoki yengil ovqatdan kamida 3–4 soat oʻtgach"
+      }
+    },
+    {
+      "code": "lc_rf",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Ревматоидный фактор",
+        "uz": "Revmatoid omil"
+      },
+      "tests": [
+        "rf"
+      ],
+      "prep": {
+        "ru": "Утром натощак или не ранее 3–4 ч после лёгкой еды",
+        "uz": "Ertalab nahorga yoki yengil ovqatdan kamida 3–4 soat oʻtgach"
+      }
+    },
+    {
+      "code": "lc_urea",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Мочевина",
+        "uz": "Mochevina"
+      },
+      "tests": [
+        "urea"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_tp",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Общий белок",
+        "uz": "Umumiy oqsil"
+      },
+      "tests": [
+        "tp"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_alb",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Альбумин",
+        "uz": "Albumin"
+      },
+      "tests": [
+        "alb"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_fe",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Железо сыворотки",
+        "uz": "Zardob temiri"
+      },
+      "tests": [
+        "fe"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_alp",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Щелочная фосфатаза",
+        "uz": "Ishqoriy fosfataza"
+      },
+      "tests": [
+        "alp"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_amyl",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "α-Амилаза",
+        "uz": "α-Amilaza"
+      },
+      "tests": [
+        "amyl"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_ck",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Креатинкиназа",
+        "uz": "Kreatinkinaza"
+      },
+      "tests": [
+        "ck"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_ldh",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Лактатдегидрогеназа (ЛДГ)",
+        "uz": "Laktatdegidrogenaza (LDG)"
+      },
+      "tests": [
+        "ldh"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_ggt",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Гамма-глутамилтрансфераза (ГГТ)",
+        "uz": "Gamma-glutamiltransferaza (GGT)"
+      },
+      "tests": [
+        "ggt"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_pct",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Прокальцитонин",
+        "uz": "Prokalsitonin"
+      },
+      "tests": [
+        "pct"
+      ],
+      "prep": {
+        "ru": "Немедленно по клиническим показаниям (cito)",
+        "uz": "Klinik koʻrsatma boʻyicha darhol (cito)"
+      }
+    },
+    {
+      "code": "lc_trop",
+      "group": "lab",
+      "subgroup": "bio",
+      "title": {
+        "ru": "Тропонин I сердечный",
+        "uz": "Yurak troponini I"
+      },
+      "tests": [
+        "trop"
+      ],
+      "prep": {
+        "ru": "Немедленно по клиническим показаниям (cito)",
+        "uz": "Klinik koʻrsatma boʻyicha darhol (cito)"
+      }
+    },
+    {
+      "code": "lc_psa",
+      "group": "lab",
+      "subgroup": "ifa",
+      "title": {
+        "ru": "ПСА общий",
+        "uz": "Umumiy PSA"
+      },
+      "tests": [
+        "psa"
+      ],
+      "prep": {
+        "ru": "Не ранее 7 суток после массажа простаты, ТРУЗИ, цистоскопии; 48 ч без эякуляции и велосипеда",
+        "uz": "Prostata massaji, TRUTT, sistoskopiyadan kamida 7 kun oʻtgach; 48 soat eyakulyatsiya va velosipedsiz"
+      }
+    },
+    {
+      "code": "lc_fsh",
+      "group": "lab",
+      "subgroup": "ifa",
+      "title": {
+        "ru": "Фолликулостимулирующий гормон (ФСГ)",
+        "uz": "Follikulostimullovchi gormon (FSG)"
+      },
+      "tests": [
+        "fsh"
+      ],
+      "prep": {
+        "ru": "Женщинам на 3–5 день менструального цикла, утром",
+        "uz": "Ayollarda hayz siklining 3–5-kunida, ertalab"
+      }
+    },
+    {
+      "code": "lc_prl",
+      "group": "lab",
+      "subgroup": "ifa",
+      "title": {
+        "ru": "Пролактин",
+        "uz": "Prolaktin"
+      },
+      "tests": [
+        "prl"
+      ],
+      "prep": {
+        "ru": "Через 2–3 ч после пробуждения, 30 мин покоя; накануне без стресса и половых контактов",
+        "uz": "Uygʻongandan 2–3 soat oʻtgach, 30 daqiqa tinch holatda; arafasida stress va jinsiy aloqasiz"
+      }
+    },
+    {
+      "code": "lc_vitd",
+      "group": "lab",
+      "subgroup": "ifa",
+      "title": {
+        "ru": "25-OH витамин D",
+        "uz": "25-OH vitamin D"
+      },
+      "tests": [
+        "vitd"
+      ],
+      "prep": {
+        "ru": "Без специальной подготовки, в любое время суток",
+        "uz": "Maxsus tayyorgarliksiz, kunning istalgan vaqtida"
+      }
+    },
+    {
+      "code": "lc_hpyl",
+      "group": "lab",
+      "subgroup": "ifa",
+      "title": {
+        "ru": "Антиген Helicobacter pylori в кале",
+        "uz": "Najasda Helicobacter pylori antigeni"
+      },
+      "tests": [
+        "hpyl"
+      ],
+      "prep": {
+        "ru": "За 2 нед. отменить ингибиторы протонной помпы и висмут, за 4 нед. антибиотики",
+        "uz": "2 hafta oldin proton pompasi ingibitorlari va vismut, 4 hafta oldin antibiotiklar toʻxtatiladi"
+      }
+    },
+    {
+      "code": "lc_onco",
+      "group": "lab",
+      "subgroup": "ifa",
+      "title": {
+        "ru": "Онкомаркеры: CA-125, РЭА, АФП",
+        "uz": "Onkomarkerlar: CA-125, REA, AFP"
+      },
+      "tests": [
+        "onco"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_ig",
+      "group": "lab",
+      "subgroup": "ifa",
+      "title": {
+        "ru": "Иммуноглобулины IgG, IgA, IgM",
+        "uz": "Immunoglobulinlar IgG, IgA, IgM"
+      },
+      "tests": [
+        "ig"
+      ],
+      "prep": {
+        "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
+        "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
+      }
+    },
+    {
+      "code": "lc_hbs",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "HBsAg (гепатит B)",
+        "uz": "HBsAg (gepatit B)"
+      },
+      "tests": [
+        "hbs"
+      ],
+      "prep": {
+        "ru": "Без специальной подготовки, в любое время суток",
+        "uz": "Maxsus tayyorgarliksiz, kunning istalgan vaqtida"
+      }
+    },
+    {
+      "code": "lc_hcv",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "Антитела к HCV (гепатит C)",
+        "uz": "HCV ga antitanalar (gepatit C)"
+      },
+      "tests": [
+        "hcv"
+      ],
+      "prep": {
+        "ru": "Без специальной подготовки, в любое время суток",
+        "uz": "Maxsus tayyorgarliksiz, kunning istalgan vaqtida"
+      }
+    },
+    {
+      "code": "lc_hdv",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "Антитела к HDV (гепатит D)",
+        "uz": "HDV ga antitanalar (gepatit D)"
+      },
+      "tests": [
+        "hdv"
+      ],
+      "prep": {
+        "ru": "Без специальной подготовки, в любое время суток",
+        "uz": "Maxsus tayyorgarliksiz, kunning istalgan vaqtida"
+      }
+    },
+    {
+      "code": "lc_hiv",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "ВИЧ 1/2 (комбинированный тест Ag/Ab)",
+        "uz": "OIV 1/2 (Ag/Ab kombinatsiyalangan test)"
+      },
+      "tests": [
+        "hiv"
+      ],
+      "prep": {
+        "ru": "Без специальной подготовки, в любое время суток",
+        "uz": "Maxsus tayyorgarliksiz, kunning istalgan vaqtida"
+      }
+    },
+    {
+      "code": "lc_syph",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "Сифилис: реакция микропреципитации (RW / РМП)",
+        "uz": "Zaxm: mikropretsipitatsiya reaksiyasi (RW / RMP)"
+      },
+      "tests": [
+        "syph"
+      ],
+      "prep": {
+        "ru": "Без специальной подготовки, в любое время суток",
+        "uz": "Maxsus tayyorgarliksiz, kunning istalgan vaqtida"
+      }
+    },
+    {
+      "code": "lc_mal",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "Малярия: толстая капля и тонкий мазок",
+        "uz": "Bezgak: qalin tomchi va yupqa surtma"
+      },
+      "tests": [
+        "mal"
+      ],
+      "prep": {
+        "ru": "На высоте лихорадки или по эпидпоказаниям, до противомалярийных препаратов",
+        "uz": "Isitma avjida yoki epidemiologik koʻrsatma boʻyicha, bezgakka qarshi dorilardan oldin"
+      }
+    },
+    {
+      "code": "lc_flu",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "Грипп A/B (ПЦР)",
+        "uz": "Gripp A/B (PZR)"
+      },
+      "tests": [
+        "flu"
+      ],
+      "prep": {
+        "ru": "Мазок из носоглотки в первые 3–4 дня болезни, до противовирусных препаратов",
+        "uz": "Kasallikning dastlabki 3–4 kunida, virusga qarshi dorilardan oldin burun-halqumdan surtma"
+      }
+    },
+    {
+      "code": "lc_swab",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "Посев мазка из зева и носа",
+        "uz": "Tomoq va burun surtmasini ekish"
+      },
+      "tests": [
+        "swab"
+      ],
+      "prep": {
+        "ru": "Натощак, до чистки зубов, полоскания и антибиотиков",
+        "uz": "Nahorga, tish tozalash, chayqash va antibiotiklardan oldin"
+      }
+    },
+    {
+      "code": "lc_bcult",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "Посев крови на стерильность (гемокультура)",
+        "uz": "Qonni sterillikka ekish (gemokultura)"
+      },
+      "tests": [
+        "bcult"
+      ],
+      "prep": {
+        "ru": "До антибиотиков, на подъёме температуры; 2 набора из разных вен",
+        "uz": "Antibiotiklardan oldin, harorat koʻtarilganda; turli venalardan 2 toʻplam"
+      }
+    },
+    {
+      "code": "lc_abo",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "Группа крови (AB0) и резус-фактор",
+        "uz": "Qon guruhi (AB0) va rezus-omil"
+      },
+      "tests": [
+        "abo"
+      ],
+      "prep": {
+        "ru": "Без специальной подготовки, в любое время суток",
+        "uz": "Maxsus tayyorgarliksiz, kunning istalgan vaqtida"
+      }
+    },
+    {
+      "code": "lc_vag",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Микроскопия мазка из влагалища",
+        "uz": "Qin surtmasi mikroskopiyasi"
+      },
+      "tests": [
+        "vag"
+      ],
+      "prep": {
+        "ru": "Не во время менструации; 48 ч без половых контактов, спринцеваний и вагинальных средств; не мочиться 2 ч",
+        "uz": "Hayz davrida emas; 48 soat jinsiy aloqa, chayish va qin vositalarisiz; 2 soat siyilmaydi"
+      }
+    },
+    {
+      "code": "lc_gono",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Микроскопия на гонококки (окраска по Граму)",
+        "uz": "Gonokokklarga mikroskopiya (Gram boʻyicha boʻyash)"
+      },
+      "tests": [
+        "gono"
+      ],
+      "prep": {
+        "ru": "Не во время менструации; 48 ч без половых контактов, спринцеваний и вагинальных средств; не мочиться 2 ч",
+        "uz": "Hayz davrida emas; 48 soat jinsiy aloqa, chayish va qin vositalarisiz; 2 soat siyilmaydi"
+      }
+    },
+    {
+      "code": "lc_semen",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Спермограмма (ВОЗ, 2021)",
+        "uz": "Spermogramma (JSST, 2021)"
+      },
+      "tests": [
+        "semen"
+      ],
+      "prep": {
+        "ru": "Воздержание 2–7 суток; сбор мастурбацией в стерильный контейнер; доставка в течение 1 ч при 20–37 °C",
+        "uz": "2–7 kun jinsiy tiyilish; steril konteynerga masturbatsiya yoʻli bilan; 1 soat ichida 20–37 °C da yetkaziladi"
+      }
+    },
+    {
+      "code": "lc_prost",
+      "group": "lab",
+      "subgroup": "gen",
+      "title": {
+        "ru": "Исследование секрета простаты",
+        "uz": "Prostata bezi sekretini tekshirish"
+      },
+      "tests": [
+        "prost"
+      ],
+      "prep": {
+        "ru": "3–5 суток воздержания; секрет получает уролог после массажа простаты",
+        "uz": "3–5 kun jinsiy tiyilish; sekretni urolog prostata massajidan keyin oladi"
+      }
+    },
+    {
+      "code": "lc_csf",
+      "group": "lab",
+      "subgroup": "oth",
+      "title": {
+        "ru": "Общий анализ ликвора",
+        "uz": "Likvorning umumiy tahlili"
+      },
+      "tests": [
+        "csf"
+      ],
+      "prep": {
+        "ru": "Люмбальную пункцию выполняет врач; доставка в лабораторию не позднее 1 ч",
+        "uz": "Lyumbal punksiyani shifokor bajaradi; laboratoriyaga 1 soatdan kechiktirmay yetkaziladi"
+      }
+    },
+    {
+      "code": "lc_pleur",
+      "group": "lab",
+      "subgroup": "oth",
+      "title": {
+        "ru": "Исследование плевральной жидкости",
+        "uz": "Plevra suyuqligi tekshiruvi"
+      },
+      "tests": [
+        "pleur"
+      ],
+      "prep": {
+        "ru": "Пунктат получает врач; одновременно взять кровь на белок и ЛДГ (критерии Лайта)",
+        "uz": "Punktatni shifokor oladi; bir vaqtda oqsil va LDG uchun qon olinadi (Layt mezonlari)"
+      }
+    },
+    {
+      "code": "lc_asc",
+      "group": "lab",
+      "subgroup": "oth",
+      "title": {
+        "ru": "Исследование асцитической жидкости",
+        "uz": "Qorin boʻshligʻi suyuqligi tekshiruvi"
+      },
+      "tests": [
+        "asc"
+      ],
+      "prep": {
+        "ru": "Пунктат получает врач; одновременно взять кровь на белок и ЛДГ (критерии Лайта)",
+        "uz": "Punktatni shifokor oladi; bir vaqtda oqsil va LDG uchun qon olinadi (Layt mezonlari)"
+      }
+    },
+    {
+      "code": "lc_cyto",
+      "group": "lab",
+      "subgroup": "oth",
+      "title": {
+        "ru": "Цитологическое исследование мазка шейки матки (ПАП-тест)",
+        "uz": "Bachadon boʻyni surtmasini sitologik tekshirish (PAP-test)"
+      },
+      "tests": [
+        "cyto"
+      ],
+      "prep": {
+        "ru": "Не во время менструации; 48 ч без половых контактов, спринцеваний и вагинальных средств; до бимануального осмотра",
+        "uz": "Hayz davrida emas; 48 soat jinsiy aloqa, chayish va qin vositalarisiz; bimanual koʻrikdan oldin"
+      }
+    },
+    {
+      "code": "lc_abg",
+      "group": "lab",
+      "subgroup": "oth",
+      "title": {
+        "ru": "Кислотно-щелочное состояние (газы артериальной крови)",
+        "uz": "Kislota-ishqor holati (arterial qon gazlari)"
+      },
+      "tests": [
+        "abg"
+      ],
+      "prep": {
+        "ru": "Артериальная кровь без пузырьков воздуха, шприц закрыть заглушкой; анализ в течение 15–30 мин",
+        "uz": "Havo pufakchasiz arterial qon, shpris tiqin bilan yopiladi; 15–30 daqiqa ichida tahlil"
+      }
+    },
+    {
+      "code": "usbreast",
+      "group": "fd",
+      "subgroup": "us",
+      "title": {
+        "ru": "УЗИ молочных желёз",
+        "uz": "Sut bezlari UTT"
+      },
+      "added": true
+    },
+    {
+      "code": "hpv_pcr",
+      "group": "lab",
+      "subgroup": "inf",
+      "title": {
+        "ru": "ВПЧ (ПЦР), мазок из шейки матки",
+        "uz": "OPV (PZR), bachadon boʻynidan surtma"
+      },
+      "added": true
+    }
+  ]
+}

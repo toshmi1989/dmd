@@ -1,0 +1,686 @@
+{
+  "code": "dict.abbr",
+  "version": 1,
+  "title": {
+    "ru": "Сокращения с расшифровкой",
+    "uz": "Qisqartmalar va ularning yoyilmasi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (99-abbr.js: G). Основание в dmed/norms не выписано. abbr — сокращение, как оно встречается в тексте (кириллица Прототипа); узбекские сокращения при переходе на латиницу нужно пересмотреть."
+  },
+  "items": [
+    {
+      "code": "ad",
+      "abbr": "АД",
+      "title": {
+        "ru": "Артериальное давление",
+        "uz": "Arterial bosim"
+      }
+    },
+    {
+      "code": "ab",
+      "abbr": "АБ",
+      "title": {
+        "ru": "Артериальное давление",
+        "uz": "Arterial bosim"
+      }
+    },
+    {
+      "code": "sad",
+      "abbr": "САД",
+      "title": {
+        "ru": "Систолическое артериальное давление",
+        "uz": "Sistolik arterial bosim"
+      }
+    },
+    {
+      "code": "sab",
+      "abbr": "САБ",
+      "title": {
+        "ru": "Систолическое артериальное давление",
+        "uz": "Sistolik arterial bosim"
+      }
+    },
+    {
+      "code": "dad",
+      "abbr": "ДАД",
+      "title": {
+        "ru": "Диастолическое артериальное давление",
+        "uz": "Diastolik arterial bosim"
+      }
+    },
+    {
+      "code": "dab",
+      "abbr": "ДАБ",
+      "title": {
+        "ru": "Диастолическое артериальное давление",
+        "uz": "Diastolik arterial bosim"
+      }
+    },
+    {
+      "code": "ag",
+      "abbr": "АГ",
+      "title": {
+        "ru": "Артериальная гипертензия",
+        "uz": "Arterial gipertenziya"
+      }
+    },
+    {
+      "code": "gb",
+      "abbr": "ГБ",
+      "title": {
+        "ru": "Гипертоническая болезнь",
+        "uz": "Gipertoniya kasalligi"
+      }
+    },
+    {
+      "code": "chss",
+      "abbr": "ЧСС",
+      "title": {
+        "ru": "Частота сердечных сокращений",
+        "uz": "Yurak urish soni"
+      }
+    },
+    {
+      "code": "yuus",
+      "abbr": "ЮУС",
+      "title": {
+        "ru": "Частота сердечных сокращений",
+        "uz": "Yurak urish soni"
+      }
+    },
+    {
+      "code": "chdd",
+      "abbr": "ЧДД",
+      "title": {
+        "ru": "Частота дыхательных движений (в минуту)",
+        "uz": "Nafas olish soni (daqiqasiga)"
+      }
+    },
+    {
+      "code": "jvp",
+      "abbr": "ЖВП",
+      "title": {
+        "ru": "Жизненно важные показатели",
+        "uz": "Hayotiy muhim koʻrsatkichlar"
+      }
+    },
+    {
+      "code": "imt",
+      "abbr": "ИМТ",
+      "title": {
+        "ru": "Индекс массы тела",
+        "uz": "Tana vazni indeksi"
+      }
+    },
+    {
+      "code": "tvi",
+      "abbr": "ТВИ",
+      "title": {
+        "ru": "Индекс массы тела",
+        "uz": "Tana vazni indeksi"
+      }
+    },
+    {
+      "code": "spo2",
+      "abbr": "SpO₂",
+      "title": {
+        "ru": "Насыщение крови кислородом (сатурация)",
+        "uz": "Qondagi kislorod toʻyinishi (saturatsiya)"
+      }
+    },
+    {
+      "code": "ekg",
+      "abbr": "ЭКГ",
+      "title": {
+        "ru": "Электрокардиография",
+        "uz": "Elektrokardiografiya"
+      }
+    },
+    {
+      "code": "exokg",
+      "abbr": "ЭхоКГ",
+      "title": {
+        "ru": "Эхокардиография (УЗИ сердца)",
+        "uz": "Exokardiografiya (yurakning ultratovush tekshiruvi)"
+      }
+    },
+    {
+      "code": "uzi",
+      "abbr": "УЗИ",
+      "title": {
+        "ru": "Ультразвуковое исследование",
+        "uz": "Ultratovush tekshiruvi"
+      }
+    },
+    {
+      "code": "utt",
+      "abbr": "УТТ",
+      "title": {
+        "ru": "Ультразвуковое исследование",
+        "uz": "Ultratovush tekshiruvi"
+      }
+    },
+    {
+      "code": "mrt",
+      "abbr": "МРТ",
+      "title": {
+        "ru": "Магнитно-резонансная томография",
+        "uz": "Magnit-rezonans tomografiya"
+      }
+    },
+    {
+      "code": "kt",
+      "abbr": "КТ",
+      "title": {
+        "ru": "Компьютерная томография",
+        "uz": "Kompyuter tomografiya"
+      }
+    },
+    {
+      "code": "flg",
+      "abbr": "ФЛГ",
+      "title": {
+        "ru": "Флюорография",
+        "uz": "Flyuorografiya"
+      }
+    },
+    {
+      "code": "fgds",
+      "abbr": "ФГДС",
+      "title": {
+        "ru": "Фиброгастродуоденоскопия",
+        "uz": "Fibrogastroduodenoskopiya"
+      }
+    },
+    {
+      "code": "efgds",
+      "abbr": "ЭФГДС",
+      "title": {
+        "ru": "Эзофагогастродуоденоскопия",
+        "uz": "Ezofagogastroduodenoskopiya"
+      }
+    },
+    {
+      "code": "emg",
+      "abbr": "ЭМГ",
+      "title": {
+        "ru": "Электромиография",
+        "uz": "Elektromiografiya"
+      }
+    },
+    {
+      "code": "enmg",
+      "abbr": "ЭНМГ",
+      "title": {
+        "ru": "Электронейромиография",
+        "uz": "Elektroneyromiografiya"
+      }
+    },
+    {
+      "code": "psr",
+      "abbr": "ПЦР",
+      "title": {
+        "ru": "Полимеразная цепная реакция",
+        "uz": "Polimeraza zanjir reaksiyasi"
+      }
+    },
+    {
+      "code": "oak",
+      "abbr": "ОАК",
+      "title": {
+        "ru": "Общий анализ крови",
+        "uz": "Umumiy qon tahlili"
+      }
+    },
+    {
+      "code": "oam",
+      "abbr": "ОАМ",
+      "title": {
+        "ru": "Общий анализ мочи",
+        "uz": "Umumiy siydik tahlili"
+      }
+    },
+    {
+      "code": "soe",
+      "abbr": "СОЭ",
+      "title": {
+        "ru": "Скорость оседания эритроцитов",
+        "uz": "Eritrotsitlarning choʻkish tezligi"
+      }
+    },
+    {
+      "code": "srb",
+      "abbr": "СРБ",
+      "title": {
+        "ru": "С-реактивный белок",
+        "uz": "S-reaktiv oqsil"
+      }
+    },
+    {
+      "code": "ttg",
+      "abbr": "ТТГ",
+      "title": {
+        "ru": "Тиреотропный гормон",
+        "uz": "Tireotrop gormon"
+      }
+    },
+    {
+      "code": "hba1c",
+      "abbr": "HbA1c",
+      "title": {
+        "ru": "Гликированный гемоглобин",
+        "uz": "Glikirlangan gemoglobin"
+      }
+    },
+    {
+      "code": "alt",
+      "abbr": "АЛТ",
+      "title": {
+        "ru": "Аланинаминотрансфераза",
+        "uz": "Alaninaminotransferaza"
+      }
+    },
+    {
+      "code": "ast",
+      "abbr": "АСТ",
+      "title": {
+        "ru": "Аспартатаминотрансфераза",
+        "uz": "Aspartataminotransferaza"
+      }
+    },
+    {
+      "code": "lpnp",
+      "abbr": "ЛПНП",
+      "title": {
+        "ru": "Липопротеиды низкой плотности («плохой» холестерин)",
+        "uz": "Past zichlikdagi lipoproteidlar («yomon» xolesterin)"
+      }
+    },
+    {
+      "code": "lpvp",
+      "abbr": "ЛПВП",
+      "title": {
+        "ru": "Липопротеиды высокой плотности («хороший» холестерин)",
+        "uz": "Yuqori zichlikdagi lipoproteidlar («yaxshi» xolesterin)"
+      }
+    },
+    {
+      "code": "tg",
+      "abbr": "ТГ",
+      "title": {
+        "ru": "Триглицериды",
+        "uz": "Triglitseridlar"
+      }
+    },
+    {
+      "code": "mno",
+      "abbr": "МНО",
+      "title": {
+        "ru": "Международное нормализованное отношение",
+        "uz": "Xalqaro normallashtirilgan nisbat"
+      }
+    },
+    {
+      "code": "skf",
+      "abbr": "СКФ",
+      "title": {
+        "ru": "Скорость клубочковой фильтрации",
+        "uz": "Koptokchalar filtratsiyasi tezligi"
+      }
+    },
+    {
+      "code": "kfs",
+      "abbr": "КФС",
+      "title": {
+        "ru": "Скорость клубочковой фильтрации",
+        "uz": "Koptokchalar filtratsiyasi tezligi"
+      }
+    },
+    {
+      "code": "npvs",
+      "abbr": "НПВС",
+      "title": {
+        "ru": "Нестероидные противовоспалительные средства",
+        "uz": "Nesteroid yalligʻlanishga qarshi vositalar"
+      }
+    },
+    {
+      "code": "nyaqv",
+      "abbr": "НЯҚВ",
+      "title": {
+        "ru": "Нестероидные противовоспалительные средства",
+        "uz": "Nesteroid yalligʻlanishga qarshi vositalar"
+      }
+    },
+    {
+      "code": "gks",
+      "abbr": "ГКС",
+      "title": {
+        "ru": "Глюкокортикостероиды",
+        "uz": "Glyukokortikosteroidlar"
+      }
+    },
+    {
+      "code": "apf",
+      "abbr": "АПФ",
+      "title": {
+        "ru": "Ангиотензинпревращающий фермент",
+        "uz": "Angiotenzinni oʻzgartiruvchi ferment"
+      }
+    },
+    {
+      "code": "iapf",
+      "abbr": "ИАПФ",
+      "title": {
+        "ru": "Ингибиторы АПФ",
+        "uz": "APF ingibitorlari"
+      }
+    },
+    {
+      "code": "bra",
+      "abbr": "БРА",
+      "title": {
+        "ru": "Блокаторы рецепторов ангиотензина",
+        "uz": "Angiotenzin retseptorlari blokatorlari"
+      }
+    },
+    {
+      "code": "pssp",
+      "abbr": "ПССП",
+      "title": {
+        "ru": "Пероральные сахароснижающие препараты",
+        "uz": "Qandni tushiruvchi ichiladigan dorilar"
+      }
+    },
+    {
+      "code": "mnn",
+      "abbr": "МНН",
+      "title": {
+        "ru": "Международное непатентованное наименование",
+        "uz": "Xalqaro patentlanmagan nom"
+      }
+    },
+    {
+      "code": "atx",
+      "abbr": "АТХ",
+      "title": {
+        "ru": "Анатомо-терапевтическо-химическая классификация",
+        "uz": "Anatomik-terapevtik-kimyoviy tasniflash"
+      }
+    },
+    {
+      "code": "orvi",
+      "abbr": "ОРВИ",
+      "title": {
+        "ru": "Острая респираторная вирусная инфекция",
+        "uz": "Oʻtkir respirator virus infeksiyasi"
+      }
+    },
+    {
+      "code": "orvi_2",
+      "abbr": "ЎРВИ",
+      "title": {
+        "ru": "Острая респираторная вирусная инфекция",
+        "uz": "Oʻtkir respirator virus infeksiyasi"
+      }
+    },
+    {
+      "code": "orz",
+      "abbr": "ОРЗ",
+      "title": {
+        "ru": "Острое респираторное заболевание",
+        "uz": "Oʻtkir respirator kasallik"
+      }
+    },
+    {
+      "code": "sd",
+      "abbr": "СД",
+      "title": {
+        "ru": "Сахарный диабет",
+        "uz": "Qandli diabet"
+      }
+    },
+    {
+      "code": "qd",
+      "abbr": "ҚД",
+      "title": {
+        "ru": "Сахарный диабет",
+        "uz": "Qandli diabet"
+      }
+    },
+    {
+      "code": "ibs",
+      "abbr": "ИБС",
+      "title": {
+        "ru": "Ишемическая болезнь сердца",
+        "uz": "Yurak ishemik kasalligi"
+      }
+    },
+    {
+      "code": "yuik",
+      "abbr": "ЮИК",
+      "title": {
+        "ru": "Ишемическая болезнь сердца",
+        "uz": "Yurak ishemik kasalligi"
+      }
+    },
+    {
+      "code": "oks",
+      "abbr": "ОКС",
+      "title": {
+        "ru": "Острый коронарный синдром",
+        "uz": "Oʻtkir koronar sindrom"
+      }
+    },
+    {
+      "code": "ssz",
+      "abbr": "ССЗ",
+      "title": {
+        "ru": "Сердечно-сосудистые заболевания",
+        "uz": "Yurak-qon tomir kasalliklari"
+      }
+    },
+    {
+      "code": "yuqtk",
+      "abbr": "ЮҚТК",
+      "title": {
+        "ru": "Сердечно-сосудистые заболевания",
+        "uz": "Yurak-qon tomir kasalliklari"
+      }
+    },
+    {
+      "code": "yuqt",
+      "abbr": "ЮҚТ",
+      "title": {
+        "ru": "Сердечно-сосудистые",
+        "uz": "Yurak-qon tomir"
+      }
+    },
+    {
+      "code": "xsn",
+      "abbr": "ХСН",
+      "title": {
+        "ru": "Хроническая сердечная недостаточность",
+        "uz": "Surunkali yurak yetishmovchiligi"
+      }
+    },
+    {
+      "code": "tia",
+      "abbr": "ТИА",
+      "title": {
+        "ru": "Транзиторная ишемическая атака",
+        "uz": "Tranzitor ishemik xuruj"
+      }
+    },
+    {
+      "code": "onmk",
+      "abbr": "ОНМК",
+      "title": {
+        "ru": "Острое нарушение мозгового кровообращения (инсульт)",
+        "uz": "Miya qon aylanishining oʻtkir buzilishi (insult)"
+      }
+    },
+    {
+      "code": "xbp",
+      "abbr": "ХБП",
+      "title": {
+        "ru": "Хроническая болезнь почек",
+        "uz": "Surunkali buyrak kasalligi"
+      }
+    },
+    {
+      "code": "xobl",
+      "abbr": "ХОБЛ",
+      "title": {
+        "ru": "Хроническая обструктивная болезнь лёгких",
+        "uz": "Surunkali obstruktiv oʻpka kasalligi"
+      }
+    },
+    {
+      "code": "jkt",
+      "abbr": "ЖКТ",
+      "title": {
+        "ru": "Желудочно-кишечный тракт",
+        "uz": "Oshqozon-ichak trakti"
+      }
+    },
+    {
+      "code": "jkb",
+      "abbr": "ЖКБ",
+      "title": {
+        "ru": "Желчнокаменная болезнь",
+        "uz": "Oʻt tosh kasalligi"
+      }
+    },
+    {
+      "code": "mvp",
+      "abbr": "МВП",
+      "title": {
+        "ru": "Мочевыводящие пути",
+        "uz": "Siydik chiqarish yoʻllari"
+      }
+    },
+    {
+      "code": "lor",
+      "abbr": "ЛОР",
+      "title": {
+        "ru": "Ухо-горло-нос (оториноларинголог)",
+        "uz": "Quloq-tomoq-burun (otorinolaringolog)"
+      }
+    },
+    {
+      "code": "chmt",
+      "abbr": "ЧМТ",
+      "title": {
+        "ru": "Черепно-мозговая травма",
+        "uz": "Bosh miya jarohati"
+      }
+    },
+    {
+      "code": "vich",
+      "abbr": "ВИЧ",
+      "title": {
+        "ru": "Вирус иммунодефицита человека",
+        "uz": "Odam immunitet tanqisligi virusi"
+      }
+    },
+    {
+      "code": "ippp",
+      "abbr": "ИППП",
+      "title": {
+        "ru": "Инфекции, передающиеся половым путём",
+        "uz": "Jinsiy yoʻl bilan yuqadigan infeksiyalar"
+      }
+    },
+    {
+      "code": "bsj",
+      "abbr": "БЦЖ",
+      "title": {
+        "ru": "Вакцина против туберкулёза",
+        "uz": "Sil vaksinasi"
+      }
+    },
+    {
+      "code": "mkb",
+      "abbr": "МКБ",
+      "title": {
+        "ru": "Международная классификация болезней",
+        "uz": "Kasalliklarning xalqaro tasnifi"
+      }
+    },
+    {
+      "code": "pinfl",
+      "abbr": "ПИНФЛ",
+      "title": {
+        "ru": "Персональный идентификационный номер физического лица",
+        "uz": "Jismoniy shaxsning shaxsiy identifikatsiya raqami"
+      }
+    },
+    {
+      "code": "jshshir",
+      "abbr": "ЖШШИР",
+      "title": {
+        "ru": "Персональный идентификационный номер физического лица",
+        "uz": "Jismoniy shaxsning shaxsiy identifikatsiya raqami"
+      }
+    },
+    {
+      "code": "voz",
+      "abbr": "ВОЗ",
+      "title": {
+        "ru": "Всемирная организация здравоохранения",
+        "uz": "Jahon sogʻliqni saqlash tashkiloti"
+      }
+    },
+    {
+      "code": "jsst",
+      "abbr": "ЖССТ",
+      "title": {
+        "ru": "Всемирная организация здравоохранения",
+        "uz": "Jahon sogʻliqni saqlash tashkiloti"
+      }
+    },
+    {
+      "code": "mz",
+      "abbr": "МЗ",
+      "title": {
+        "ru": "Министерство здравоохранения",
+        "uz": "Sogʻliqni saqlash vazirligi"
+      }
+    },
+    {
+      "code": "esp",
+      "abbr": "ЭЦП",
+      "title": {
+        "ru": "Электронная цифровая подпись",
+        "uz": "Elektron raqamli imzo"
+      }
+    },
+    {
+      "code": "eri",
+      "abbr": "ЭРИ",
+      "title": {
+        "ru": "Электронная цифровая подпись",
+        "uz": "Elektron raqamli imzo"
+      }
+    },
+    {
+      "code": "pm",
+      "abbr": "ПМ",
+      "title": {
+        "ru": "Последняя менструация",
+        "uz": "Oxirgi hayz"
+      }
+    },
+    {
+      "code": "score",
+      "abbr": "SCORE",
+      "title": {
+        "ru": "Шкала риска сердечно-сосудистой смерти (Systematic Coronary Risk Evaluation)",
+        "uz": "Yurak-qon tomir oʻlimi xavfi shkalasi (Systematic Coronary Risk Evaluation)"
+      }
+    }
+  ]
+}

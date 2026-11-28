@@ -1,0 +1,74 @@
+{
+  "code": "rule.suggest.byc.usabd",
+  "version": 1,
+  "title": {
+    "ru": "УЗИ органов брюшной полости — по жалобам",
+    "uz": "Qorin boʻshligʻi UTT — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.abd",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.nausea",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.vomit",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.bloat",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.bloodst",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "usabd"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: боль в животе, тошнота, рвота, вздутие живота, кровь в стуле",
+    "uz": "shikoyatlar boʻyicha: qorin ogʻrigʻi, koʻngil aynishi, qusish, qorin dam boʻlishi, axlatda qon"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.abd": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.bloodst": "yes",
+        "form.doctor.complaints.abd": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.abd": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "code": "rule.progn.pcos",
+  "version": 1,
+  "title": {
+    "ru": "Прогноз: риск СПКЯ и метаболических нарушений",
+    "uz": "Prognoz: tuxumdon polikistozi / metabolik buzilishlar xavfi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js: facts, progn, стр. 118–157; комментарий кода: «NOT a validated scale»), не утверждённый протокол."
+  },
+  "when": {
+    "all": [
+      {
+        "patient": "age",
+        "gte": 18
+      },
+      {
+        "patient": "sex",
+        "eq": "f"
+      },
+      {
+        "calc": "bmi",
+        "gte": 30
+      },
+      {
+        "field": "scr.gyn.g1",
+        "eq": "irr"
+      }
+    ]
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Ожирение + нерегулярный цикл: риск СПКЯ и метаболических нарушений",
+        "uz": "Semizlik + nomuntazam sikl: tuxumdon polikistozi / metabolik buzilishlar"
+      }
+    },
+    {
+      "suggest": [
+        {
+          "referral": "gyn"
+        },
+        {
+          "lab": "glu"
+        }
+      ]
+    },
+    {
+      "education": [
+        "food",
+        "wt"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "женщина, ИМТ ≥ 30, нерегулярный цикл",
+    "uz": "ayol, TVI ≥ 30, nomuntazam sikl"
+  },
+  "tests": [
+    {
+      "given": {
+        "bmi": 31,
+        "scr.gyn.g1": "irr"
+      },
+      "patient": {
+        "sex": "f",
+        "age": 28
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "bmi": 31,
+        "scr.gyn.g1": "reg"
+      },
+      "patient": {
+        "sex": "f",
+        "age": 28
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "bmi": 27,
+        "scr.gyn.g1": "irr"
+      },
+      "patient": {
+        "sex": "f",
+        "age": 28
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "bmi": 31,
+        "scr.gyn.g1": "irr"
+      },
+      "patient": {
+        "sex": "m",
+        "age": 28
+      },
+      "expect": false
+    }
+  ]
+}

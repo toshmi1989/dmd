@@ -1,0 +1,149 @@
+{
+  "code": "card.doctor",
+  "version": 1,
+  "title": {
+    "ru": "Осмотр врача",
+    "uz": "Shifokor koʻrigi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Порядок шагов — из Прототипа (ТЗ, Приложение Б.2, строка 18: 90-exam.js, CARDSL) и ТЗ 7.1 (история перед визитом: три карты целиком, просмотр обязателен)."
+  },
+  "role": "role.family_doctor",
+  "stage": "doctor",
+  "history": {
+    "require_seen": true,
+    "full": 3
+  },
+  "steps": [
+    {
+      "code": "attention",
+      "title": {
+        "ru": "Обратите внимание — данные медсестры",
+        "uz": "Eʼtibor bering — hamshira maʼlumotlari"
+      },
+      "block": "attention"
+    },
+    {
+      "code": "nurse",
+      "title": {
+        "ru": "Доврачебный осмотр",
+        "uz": "Shifokorgacha koʻrik"
+      },
+      "forms": [
+        "form.nurse.purpose",
+        "form.nurse.vitals",
+        "form.nurse.anthropometry",
+        "form.nurse.triage",
+        "form.nurse.glucose",
+        "form.nurse.risk"
+      ],
+      "readonly": true
+    },
+    {
+      "code": "screening",
+      "title": {
+        "ru": "Скрининг",
+        "uz": "Skrining"
+      },
+      "select": {
+        "prefix": "scr."
+      },
+      "readonly": true
+    },
+    {
+      "code": "complaints",
+      "title": {
+        "ru": "Жалобы",
+        "uz": "Shikoyatlar"
+      },
+      "forms": [
+        "form.doctor.complaints"
+      ]
+    },
+    {
+      "code": "morbi",
+      "title": {
+        "ru": "Анамнез заболевания",
+        "uz": "Kasallik anamnezi"
+      },
+      "forms": [
+        "form.doctor.morbi"
+      ]
+    },
+    {
+      "code": "vitae",
+      "title": {
+        "ru": "Анамнез жизни",
+        "uz": "Hayot anamnezi"
+      },
+      "forms": [
+        "form.doctor.vitae"
+      ]
+    },
+    {
+      "code": "epid",
+      "title": {
+        "ru": "Эпидемиологический анамнез",
+        "uz": "Epidemiologik anamnez"
+      },
+      "forms": [
+        "form.doctor.epid"
+      ]
+    },
+    {
+      "code": "objective",
+      "title": {
+        "ru": "Объективный статус",
+        "uz": "Obyektiv holat"
+      },
+      "forms": [
+        "form.doctor.objective"
+      ]
+    },
+    {
+      "code": "physical",
+      "title": {
+        "ru": "Физикальное обследование",
+        "uz": "Fizikal tekshiruv"
+      },
+      "forms": [
+        "form.doctor.physical"
+      ]
+    },
+    {
+      "code": "dx",
+      "title": {
+        "ru": "Диагноз",
+        "uz": "Tashxis"
+      },
+      "block": "dx"
+    },
+    {
+      "code": "plan",
+      "title": {
+        "ru": "План и назначения",
+        "uz": "Reja va tayinlovlar"
+      },
+      "block": "plan"
+    },
+    {
+      "code": "outcome",
+      "title": {
+        "ru": "Результат приёма",
+        "uz": "Qabul natijasi"
+      },
+      "forms": [
+        "form.doctor.outcome"
+      ]
+    },
+    {
+      "code": "sign",
+      "title": {
+        "ru": "Подпись",
+        "uz": "Imzo"
+      },
+      "block": "sign"
+    }
+  ]
+}

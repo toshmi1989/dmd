@@ -1,0 +1,236 @@
+{
+  "code": "form.doctor.morbi",
+  "version": 1,
+  "title": {
+    "ru": "Анамнез заболевания",
+    "uz": "Kasallik anamnezi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: AM, cardBody(am), missOf(am); 99-zexam2.js: amPost (несколько причин)). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "ep",
+      "type": "choice",
+      "label": {
+        "ru": "Эпизод",
+        "uz": "Epizod"
+      },
+      "required": true,
+      "options": [
+        {
+          "code": "first",
+          "label": {
+            "ru": "Впервые",
+            "uz": "Birinchi marta"
+          }
+        },
+        {
+          "code": "repeat",
+          "label": {
+            "ru": "Повторно",
+            "uz": "Takroriy"
+          }
+        },
+        {
+          "code": "exacerbation",
+          "label": {
+            "ru": "Обострение хронического",
+            "uz": "Surunkali kasallik avj olishi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cause",
+      "type": "multi",
+      "label": {
+        "ru": "Предполагаемая причина",
+        "uz": "Taxminiy sabab"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "cold",
+          "label": {
+            "ru": "Переохлаждение",
+            "uz": "Sovqotish"
+          }
+        },
+        {
+          "code": "contact",
+          "label": {
+            "ru": "Контакт с больным",
+            "uz": "Yuqumli bemor bilan aloqa"
+          }
+        },
+        {
+          "code": "stress",
+          "label": {
+            "ru": "Стресс",
+            "uz": "Stress"
+          }
+        },
+        {
+          "code": "exertion",
+          "label": {
+            "ru": "Физ. нагрузка",
+            "uz": "Jismoniy yuklama"
+          }
+        },
+        {
+          "code": "diet",
+          "label": {
+            "ru": "Нарушение диеты",
+            "uz": "Parhez buzilishi"
+          }
+        },
+        {
+          "code": "missed_meds",
+          "label": {
+            "ru": "Пропуск лекарств",
+            "uz": "Dorini qabul qilmaslik"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестна",
+            "uz": "Maʼlum emas"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "tr",
+      "type": "choice",
+      "label": {
+        "ru": "Лечение до обращения",
+        "uz": "Oldin davolanganmi"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "none",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "self",
+          "label": {
+            "ru": "Самолечение",
+            "uz": "Oʻzi davolangan"
+          }
+        },
+        {
+          "code": "prescribed",
+          "label": {
+            "ru": "По назначению врача",
+            "uz": "Shifokor tayinlagan"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "eff",
+      "type": "choice",
+      "label": {
+        "ru": "Эффект лечения",
+        "uz": "Davo samarasi"
+      },
+      "required": false,
+      "show_if": {
+        "field": "tr",
+        "in": [
+          "self",
+          "prescribed"
+        ]
+      },
+      "options": [
+        {
+          "code": "effective",
+          "label": {
+            "ru": "Эффективно",
+            "uz": "Samarali"
+          }
+        },
+        {
+          "code": "partial",
+          "label": {
+            "ru": "Частично",
+            "uz": "Qisman"
+          }
+        },
+        {
+          "code": "none",
+          "label": {
+            "ru": "Без эффекта",
+            "uz": "Samarasiz"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "adh",
+      "type": "choice",
+      "label": {
+        "ru": "Приём постоянных препаратов",
+        "uz": "Doimiy dorilarga rioya"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "regular",
+          "label": {
+            "ru": "Регулярно",
+            "uz": "Muntazam"
+          }
+        },
+        {
+          "code": "irregular",
+          "label": {
+            "ru": "Нерегулярно",
+            "uz": "Nomuntazam"
+          }
+        },
+        {
+          "code": "not_taking",
+          "label": {
+            "ru": "Не принимает",
+            "uz": "Qabul qilmaydi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "note",
+      "type": "text",
+      "label": {
+        "ru": "Комментарий (необязательно)",
+        "uz": "Izoh (ixtiyoriy)"
+      },
+      "required": false,
+      "asks": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

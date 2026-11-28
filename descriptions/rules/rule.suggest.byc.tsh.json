@@ -1,0 +1,74 @@
+{
+  "code": "rule.suggest.byc.tsh",
+  "version": 1,
+  "title": {
+    "ru": "ТТГ — по жалобам",
+    "uz": "TTG — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.palp",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.heatint",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.coldint",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.wgain",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.hairl",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "tsh"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: сердцебиение, непереносимость жары, непереносимость холода, увеличение веса, выпадение волос",
+    "uz": "shikoyatlar boʻyicha: yurak urishi, issiqqa chidamsizlik, sovuqqa chidamsizlik, vazn ortishi, soch toʻkilishi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.palp": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.hairl": "yes",
+        "form.doctor.complaints.palp": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.palp": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "code": "scr.helminth",
+  "version": 1,
+  "title": {
+    "ru": "Дети: опрос на гельминтозы",
+    "uz": "Bolalar: gelmintozga shubha soʻrovnomasi"
+  },
+  "basis": {
+    "state": "waiting_text",
+    "act": "Приказ МЗ № 175 от 20.06.2025",
+    "ref": "прил. 6, п. 28",
+    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст и периодичность — по приказу (дети 2–10 лет, ежегодно); в Прототипе — 3–14 лет. Порог Прототипа (3 и более «да») не перенесён: подсчёт ответов формат не выражает; приказ порога анкеты не задаёт (копрология — всем по списку)."
+  },
+  "applies": {
+    "age_min": 2,
+    "age_max": 10,
+    "period_months": 12
+  },
+  "fields": [
+    {
+      "code": "h1",
+      "type": "yesno",
+      "label": {
+        "ru": "Были ли у ребёнка симптомы заражения гельминтами за последние 6 месяцев?",
+        "uz": "Soʻnggi 6 oyda bolada gelmint yuqishi belgilari boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "h2",
+      "type": "yesno",
+      "label": {
+        "ru": "Ребёнок жалуется на зуд в области анального отверстия?",
+        "uz": "Bola orqa chiqaruv teshigi sohasida qichishishdan shikoyat qiladimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "h3",
+      "type": "yesno",
+      "label": {
+        "ru": "Наблюдалась ли у ребёнка повышенная утомляемость и слабость?",
+        "uz": "Bolada charchoq va zaiflik kuzatilganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "h4",
+      "type": "yesno",
+      "label": {
+        "ru": "Замечали ли родители нарушения сна (беспокойный сон)?",
+        "uz": "Uyqu buzilishi (bezovta uyqu) sezilganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "h5",
+      "type": "yesno",
+      "label": {
+        "ru": "Заметили ли вы, что ребёнок скрежещет зубами во сне?",
+        "uz": "Bola uyquda tishlarini gʻijirlatadimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "h6",
+      "type": "yesno",
+      "label": {
+        "ru": "Были ли случаи болей в животе без видимой причины?",
+        "uz": "Sababsiz qorin ogʻriqlari boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "h7",
+      "type": "yesno",
+      "label": {
+        "ru": "Замечали ли родители снижение аппетита или, наоборот, повышенный аппетит?",
+        "uz": "Ishtaha pasayishi yoki aksincha oshishi sezilganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "h8",
+      "type": "yesno",
+      "label": {
+        "ru": "Отмечалось ли ухудшение состояния кожи (белая сыпь, бледность)?",
+        "uz": "Teri holati yomonlashganmi (oq toshma, rangparlik)?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "h9",
+      "type": "yesno",
+      "label": {
+        "ru": "Были ли у ребёнка случаи необъяснимой потери веса?",
+        "uz": "Sababsiz vazn yoʻqotish boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

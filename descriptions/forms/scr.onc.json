@@ -1,0 +1,239 @@
+{
+  "code": "scr.onc",
+  "version": 1,
+  "title": {
+    "ru": "Раннее выявление онкогематологических заболеваний",
+    "uz": "Onkogematologik kasalliklarni erta aniqlash"
+  },
+  "basis": {
+    "state": "waiting_text",
+    "act": "Приказ МЗ № 175 от 20.06.2025",
+    "ref": "прил. 6, п. 29",
+    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст — по приказу: дети 3–18 лет, только нечётные возраста (нечётность в applies не выражается — см. dict.screening.programs, поле ages); в Прототипе анкета задана взрослым. Порог приказа — 8 и более «да»; порог Прототипа (3) не перенесён; подсчёт ответов формат не выражает."
+  },
+  "applies": {
+    "age_min": 3,
+    "age_max": 18,
+    "period_months": 12
+  },
+  "fields": [
+    {
+      "code": "note",
+      "type": "note",
+      "label": {
+        "ru": "Для раннего выявления необходимо ответить на все вопросы",
+        "uz": "Hamma savollarga javob berish shart"
+      }
+    },
+    {
+      "code": "o1",
+      "type": "yesno",
+      "label": {
+        "ru": "Наблюдается ли необъяснимая потеря веса в течение последних 6 месяцев?",
+        "uz": "Soʻnggi 6 oyda sababsiz vazn yoʻqotish kuzatiladimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "o2",
+      "type": "yesno",
+      "label": {
+        "ru": "Беспокоят ли нарастающие боли в теле и суставах, хромота?",
+        "uz": "Tana va boʻgʻimlarda kuchayib boruvchi ogʻriqlar, oqsoqlanish bezovta qiladimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "o3",
+      "type": "yesno",
+      "label": {
+        "ru": "Наблюдаются ли спонтанные кровотечения из носа, рта, дёсен, ушей?",
+        "uz": "Burun, ogʻiz, milk, quloqdan oʻz-oʻzidan qon ketish kuzatiladimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "o4",
+      "type": "yesno",
+      "label": {
+        "ru": "Наблюдается ли слабость или беспокойство, повышенное ночное потоотделение?",
+        "uz": "Zaiflik yoki bezovtalik, tunda kuchaygan terlash bormi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "o5",
+      "type": "yesno",
+      "label": {
+        "ru": "Наблюдается ли периодическое беспричинное повышение температуры тела?",
+        "uz": "Vaqti-vaqti bilan sababsiz tana harorati koʻtariladimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "o6",
+      "type": "yesno",
+      "label": {
+        "ru": "Бывают ли необъяснимые головные боли, особенно по утрам?",
+        "uz": "Sababsiz bosh ogʻriqlari, ayniqsa ertalab, boʻladimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "o7",
+      "type": "yesno",
+      "label": {
+        "ru": "Появляются ли по всему телу необъяснимые синяки и высыпания?",
+        "uz": "Butun tanada sababsiz koʻkarish va toshmalar paydo boʻladimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "o8",
+      "type": "yesno",
+      "label": {
+        "ru": "Часто ли случаются тошнота и рвота с прожилками крови?",
+        "uz": "Koʻngil aynishi va qon aralash qusish tez-tez boʻladimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "o9",
+      "type": "yesno",
+      "label": {
+        "ru": "Возникал ли внезапный приступ головокружения и помутнения зрения?",
+        "uz": "Toʻsatdan bosh aylanishi va koʻz tinishi xuruji boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "o10",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли затруднённое мочеиспускание, кровь в моче?",
+        "uz": "Siyishda qiyinchilik, siydikda qon bormi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "e1",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли выраженная бледность кожи и синяки в теле? (осмотр)",
+        "uz": "Terinin aniq rangparligi va tanada koʻkarishlar bormi? (koʻrik)"
+      },
+      "normal": "no",
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "e2",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли припухлости в области шеи или грудной клетки и увеличенные лимфатические узлы при пальпации? (осмотр)",
+        "uz": "Boʻyin yoki koʻkrak qafasi sohasida shishlar, kattalashgan limfa tugunlari bormi? (koʻrik)"
+      },
+      "normal": "no",
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "e3",
+      "type": "yesno",
+      "label": {
+        "ru": "Наблюдается ли изменение (свечение), формы глаз? (осмотр)",
+        "uz": "Koʻzlar shakli oʻzgargani yoki yaltirashi kuzatiladimi? (koʻrik)"
+      },
+      "normal": "no",
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "e4",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли затруднение носового дыхания, выделения из носа, гнусавость голоса, асимметрия лица, одышка? (осмотр)",
+        "uz": "Burun nafasi qiyin, burundan ajralma, ovoz boʻgʻilishi, yuz asimmetriyasi, hansirash bormi? (koʻrik)"
+      },
+      "normal": "no",
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "e5",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли увеличение размеров живота и изменения стула? (осмотр)",
+        "uz": "Qorin kattalashgan va axlat oʻzgarganmi? (koʻrik)"
+      },
+      "normal": "no",
+      "asks": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

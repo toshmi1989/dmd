@@ -1,0 +1,61 @@
+{
+  "code": "rule.dx.tension_headache",
+  "version": 1,
+  "title": {
+    "ru": "G44.2 Головная боль напряжения",
+    "uz": "G44.2 Zoʻriqish bosh ogʻrigʻi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: dxSuggest, стр. 794–810), не утверждённый протокол. Действие {\"suggest\":[{\"dx\": код}]} — подсказка диагноза; сервер его пока не исполняет."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.headache",
+        "eq": "yes"
+      },
+      {
+        "not": {
+          "field": "form.nurse.vitals.sys",
+          "gte": 140
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "G44.2"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "головная боль, АД в норме",
+    "uz": "bosh ogʻrigʻi, AB meyorda"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.headache": "yes",
+        "form.nurse.vitals.sys": 120
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.headache": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.headache": "yes",
+        "form.nurse.vitals.sys": 145
+      },
+      "expect": false
+    }
+  ]
+}

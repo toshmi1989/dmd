@@ -1,0 +1,65 @@
+{
+  "code": "rule.dx.osteochondrosis",
+  "version": 1,
+  "title": {
+    "ru": "M42.1 Остеохондроз позвоночника",
+    "uz": "M42.1 Umurtqa osteoxondrozi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: dxSuggest, стр. 794–810), не утверждённый протокол. Действие {\"suggest\":[{\"dx\": код}]} — подсказка диагноза; сервер его пока не исполняет."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.back",
+        "eq": "yes"
+      },
+      {
+        "not": {
+          "field": "form.doctor.complaints.back_b_loc",
+          "eq": "lumbar"
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "M42.1"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Боль в спине",
+    "uz": "Umurtqadagi ogʻriq"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.back": "yes",
+        "form.doctor.complaints.back_b_loc": "cervical"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.back": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.back": "yes",
+        "form.doctor.complaints.back_b_loc": "lumbar"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "code": "rule.calc.activity.ok",
+  "version": 1,
+  "title": {
+    "ru": "Физическая активность: достаточная (≥ 150 мин/нед)",
+    "uz": "Jismoniy faollik: yetarli (≥ 150 daq/hafta)"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zexam2.js стр. 34–38: pyText, actText), не утверждённый протокол."
+  },
+  "when": {
+    "field": "form.nurse.risk.act",
+    "gte": 150
+  },
+  "then": [
+    {
+      "note": {
+        "ru": "Физическая активность: достаточная (≥150)",
+        "uz": "Jismoniy faollik: yetarli (≥150)"
+      }
+    }
+  ],
+  "explain": {
+    "ru": "ВОЗ: ≥150 мин умеренной активности в неделю",
+    "uz": "JSST: haftasiga ≥150 daqiqa oʻrtacha faollik"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.nurse.risk.act": 150
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.risk.act": 149
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

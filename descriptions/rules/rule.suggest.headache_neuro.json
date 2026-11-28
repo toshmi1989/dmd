@@ -1,0 +1,79 @@
+{
+  "code": "rule.suggest.headache_neuro",
+  "version": 1,
+  "title": {
+    "ru": "Длительная головная боль при нормальном АД: невролог",
+    "uz": "AB meyorida uzoq davom etgan bosh ogʻrigʻi: nevrolog"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: recs, стр. 906–912), не утверждённый протокол."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.headache",
+        "eq": "yes"
+      },
+      {
+        "not": {
+          "field": "form.nurse.vitals.sys",
+          "gte": 140
+        }
+      },
+      {
+        "field": "form.doctor.complaints.headache_dur",
+        "in": [
+          "m1_6",
+          "m6plus"
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "referral": "neur"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "головная боль более 1 месяца при нормальном АД",
+    "uz": "AB meyorida 1 oydan ortiq bosh ogʻrigʻi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.headache": "yes",
+        "form.doctor.complaints.headache_dur": "m1_6",
+        "form.nurse.vitals.sys": 120
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.headache": "yes",
+        "form.doctor.complaints.headache_dur": "m6plus"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.headache": "yes",
+        "form.doctor.complaints.headache_dur": "m1_6",
+        "form.nurse.vitals.sys": 150
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.doctor.complaints.headache": "yes",
+        "form.doctor.complaints.headache_dur": "d1_3",
+        "form.nurse.vitals.sys": 120
+      },
+      "expect": false
+    }
+  ]
+}

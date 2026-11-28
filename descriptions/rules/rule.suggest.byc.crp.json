@@ -1,0 +1,66 @@
+{
+  "code": "rule.suggest.byc.crp",
+  "version": 1,
+  "title": {
+    "ru": "С-реактивный белок — по жалобам",
+    "uz": "S-reaktiv oqsil — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.joint",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.jswell",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.stiff",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "crp"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: боль в суставах, отёк сустава, утренняя скованность",
+    "uz": "shikoyatlar boʻyicha: boʻgʻimlardagi ogʻriq, boʻgʻim shishishi, ertalabki qotish"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.joint": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.stiff": "yes",
+        "form.doctor.complaints.joint": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.joint": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

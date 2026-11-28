@@ -1,0 +1,66 @@
+{
+  "code": "rule.calc.pack_years.copd",
+  "version": 1,
+  "title": {
+    "ru": "Пачка-лет ≥ 10: риск ХОБЛ",
+    "uz": "Pachka-yil ≥ 10: OʻSOK xavfi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zexam2.js стр. 34–38: pyText, actText), не утверждённый протокол. Расчёт «пачка-лет = сигарет в день ÷ 20 × стаж» формат условий не выражает: правило читает готовое значение calc «pack_years», которого в исполнителе (CALCS) пока нет — до расширения правило не срабатывает."
+  },
+  "when": {
+    "all": [
+      {
+        "calc": "pack_years",
+        "gte": 10
+      },
+      {
+        "calc": "pack_years",
+        "lt": 20
+      }
+    ]
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Пачка-лет — риск ХОБЛ (≥10)",
+        "uz": "Pachka-yil — OʻSOK xavfi (≥10)"
+      }
+    }
+  ],
+  "explain": {
+    "ru": "пачка-лет от 10 до 20",
+    "uz": "pachka-yil 10 dan 20 gacha"
+  },
+  "tests": [
+    {
+      "given": {
+        "pack_years": 12
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "pack_years": 10
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "pack_years": 9.5
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "pack_years": 20
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

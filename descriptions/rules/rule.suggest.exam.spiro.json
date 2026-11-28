@@ -1,0 +1,47 @@
+{
+  "code": "rule.suggest.exam.spiro",
+  "version": 1,
+  "title": {
+    "ru": "Лёгкие: спирометрия",
+    "uz": "Oʻpka: spirometriya"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zausc.js стр. 143–146), не утверждённый протокол. Часть условия Прототипа опирается на поле с несколькими ответами (хрипы: сухие) и форматом не выражается — перенесена только часть по полям с одним ответом."
+  },
+  "when": {
+    "field": "form.doctor.physical.resp_pc",
+    "eq": "box"
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "spiro"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "осмотр: коробочный перкуторный звук",
+    "uz": "koʻrik: qutisimon perkutor tovush"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.physical.resp_pc": "box"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.resp_pc": "clear"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

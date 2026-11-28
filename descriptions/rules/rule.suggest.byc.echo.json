@@ -1,0 +1,51 @@
+{
+  "code": "rule.suggest.byc.echo",
+  "version": 1,
+  "title": {
+    "ru": "ЭхоКГ — по жалобам",
+    "uz": "ExoKG — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.edema",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "echo"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: отёки",
+    "uz": "shikoyatlar boʻyicha: shishlar"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.edema": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.edema": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

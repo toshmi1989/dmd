@@ -1,0 +1,78 @@
+{
+  "code": "rule.suggest.byc.glu",
+  "version": 1,
+  "title": {
+    "ru": "Глюкоза крови натощак — по жалобам",
+    "uz": "Qonda glyukoza (och qoringa) — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.thirst",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.drym",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.polyur",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.wloss",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.numb",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.fatigue",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "glu"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: жажда, сухость во рту, полиурия, снижение веса, онемение, быстрая утомляемость",
+    "uz": "shikoyatlar boʻyicha: chanqoqlik, ogʻiz qurishi, koʻp siyish (poliuriya), vazn kamayishi, uvishish, tez charchash"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.thirst": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.fatigue": "yes",
+        "form.doctor.complaints.thirst": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.thirst": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

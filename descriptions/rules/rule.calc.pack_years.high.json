@@ -1,0 +1,52 @@
+{
+  "code": "rule.calc.pack_years.high",
+  "version": 1,
+  "title": {
+    "ru": "Пачка-лет ≥ 20: высокий риск",
+    "uz": "Pachka-yil ≥ 20: yuqori xavf"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zexam2.js стр. 34–38: pyText, actText), не утверждённый протокол. Расчёт «пачка-лет = сигарет в день ÷ 20 × стаж» формат условий не выражает: правило читает готовое значение calc «pack_years», которого в исполнителе (CALCS) пока нет — до расширения правило не срабатывает."
+  },
+  "when": {
+    "calc": "pack_years",
+    "gte": 20
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Пачка-лет — высокий (≥20 — показание к скринингу рака лёгкого)",
+        "uz": "Pachka-yil — yuqori (oʻpka saratoni skriningi koʻrsatmasi ≥20)"
+      }
+    }
+  ],
+  "explain": {
+    "ru": "пачка-лет 20 и более",
+    "uz": "pachka-yil 20 va undan ortiq"
+  },
+  "tests": [
+    {
+      "given": {
+        "pack_years": 20
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "pack_years": 35
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "pack_years": 19.9
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

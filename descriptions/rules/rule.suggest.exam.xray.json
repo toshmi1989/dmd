@@ -1,0 +1,58 @@
+{
+  "code": "rule.suggest.exam.xray",
+  "version": 1,
+  "title": {
+    "ru": "Лёгкие: рентгенография грудной клетки",
+    "uz": "Oʻpka: koʻkrak qafasi rentgenografiyasi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zausc.js стр. 143–146), не утверждённый протокол. Часть условия Прототипа опирается на поле с несколькими ответами (хрипы: влажные, крепитация) и форматом не выражается — перенесена только часть по полям с одним ответом."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.physical.resp_pc",
+        "eq": "dull"
+      },
+      {
+        "field": "form.doctor.physical.resp_br",
+        "eq": "bron"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "xray"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "осмотр: притупление перкуторного звука или бронхиальное дыхание",
+    "uz": "koʻrik: perkutor tovush toʻmtoqlashgan yoki bronxial nafas"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.physical.resp_pc": "dull"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.resp_br": "bron"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.resp_pc": "clear",
+        "form.doctor.physical.resp_br": "ves"
+      },
+      "expect": false
+    }
+  ]
+}

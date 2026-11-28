@@ -1,0 +1,62 @@
+{
+  "code": "rule.suggest.byc.hba1c",
+  "version": 1,
+  "title": {
+    "ru": "Гликированный гемоглобин (HbA1c) — по жалобам",
+    "uz": "Glikirlangan gemoglobin (HbA1c) — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.thirst",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.polyur",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "hba1c"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: жажда, полиурия",
+    "uz": "shikoyatlar boʻyicha: chanqoqlik, koʻp siyish (poliuriya)"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.thirst": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.polyur": "yes",
+        "form.doctor.complaints.thirst": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.thirst": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

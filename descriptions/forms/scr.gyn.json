@@ -1,0 +1,284 @@
+{
+  "code": "scr.gyn",
+  "version": 1,
+  "title": {
+    "ru": "Гинекологический опрос (скрининг шейки матки)",
+    "uz": "Ginekologik soʻrovnoma (bachadon boʻyni skriningi)"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст 18+ — из Прототипа: в выписках приказа № 175 общего гинекологического опросника нет (п. 32 прил. 6 описывает скрининг шейки матки в 30, 40 и 50 лет — см. dict.screening.programs). Правило Прототипа «мазок раз в 3 года в 30–65 лет» не перенесено: расходится с приказом. Вопрос о менопаузе поставлен первым: от него зависят три вопроса."
+  },
+  "applies": {
+    "sex": "f",
+    "age_min": 18
+  },
+  "fields": [
+    {
+      "code": "note",
+      "type": "note",
+      "label": {
+        "ru": "Медсестра: цикл, дата менструации, менопауза, беременность (сейчас и сколько всего), число родов, контактное кровотечение. Остальное (операции, терапия, шейка матки, мазок) спрашивает врач.",
+        "uz": "Hamshira: sikl, hayz sanasi, menopauza, homiladorlik (hozir va soni), tugʻruqlar soni, kontaktli qon ketish. Qolgan savollarni (operatsiyalar, terapiya, bachadon boʻyni, surtma) shifokor beradi."
+      }
+    },
+    {
+      "code": "g2",
+      "type": "yesno",
+      "label": {
+        "ru": "Менопауза",
+        "uz": "Menopauza"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g1",
+      "type": "choice",
+      "label": {
+        "ru": "Менструальный цикл",
+        "uz": "Hayz sikli"
+      },
+      "normal": "reg",
+      "options": [
+        {
+          "code": "reg",
+          "label": {
+            "ru": "Регулярный",
+            "uz": "Muntazam"
+          }
+        },
+        {
+          "code": "irr",
+          "label": {
+            "ru": "Нерегулярный",
+            "uz": "Nomuntazam"
+          }
+        }
+      ],
+      "show_if": {
+        "not": {
+          "field": "g2",
+          "eq": "yes"
+        }
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g_lmp",
+      "type": "date",
+      "label": {
+        "ru": "Дата последней менструации",
+        "uz": "Oxirgi hayz sanasi"
+      },
+      "required": false,
+      "show_if": {
+        "not": {
+          "field": "g2",
+          "eq": "yes"
+        }
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g3",
+      "type": "yesno",
+      "label": {
+        "ru": "Наличие половой жизни",
+        "uz": "Jinsiy hayot mavjudmi"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g4",
+      "type": "yesno",
+      "label": {
+        "ru": "Беременна сейчас?",
+        "uz": "Hozir homiladormi?"
+      },
+      "show_if": {
+        "not": {
+          "field": "g2",
+          "eq": "yes"
+        }
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g4n",
+      "type": "number",
+      "label": {
+        "ru": "Беременностей всего (включая аборты и выкидыши)",
+        "uz": "Homiladorliklar soni (jami, shu jumladan abort va bola tashlashlar)"
+      },
+      "required": true,
+      "min": 0,
+      "max": 30,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g5n",
+      "type": "number",
+      "label": {
+        "ru": "Родов",
+        "uz": "Tugʻruqlar soni"
+      },
+      "required": true,
+      "min": 0,
+      "max": 30,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g6",
+      "type": "yesno",
+      "label": {
+        "ru": "Медицинский аборт",
+        "uz": "Tibbiy abort"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g7",
+      "type": "yesno",
+      "label": {
+        "ru": "Контрацептив",
+        "uz": "Kontratseptiv"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g8",
+      "type": "yesno",
+      "label": {
+        "ru": "Перенесённые гинекологические операции",
+        "uz": "Oʻtkazilgan ginekologik operatsiyalar"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g9",
+      "type": "yesno",
+      "label": {
+        "ru": "Химиотерапия / лучевая терапия (анамнез)",
+        "uz": "Ximioterapiya / nur terapiyasi (anamnez)"
+      },
+      "normal": "no",
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g10",
+      "type": "yesno",
+      "label": {
+        "ru": "Использование гормонотерапии",
+        "uz": "Gormonoterapiya qoʻllanishi"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g11",
+      "type": "yesno",
+      "label": {
+        "ru": "Лечение шейки матки",
+        "uz": "Bachadon boʻyni davolanishi"
+      },
+      "normal": "no",
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g12",
+      "type": "yesno",
+      "label": {
+        "ru": "Контактное кровотечение (кровянистые выделения после полового акта или гинекологического осмотра)",
+        "uz": "Kontaktli qon ketish (jinsiy aloqadan yoki ginekologik koʻrikdan keyin qonli ajralma)"
+      },
+      "normal": "no",
+      "hint": {
+        "ru": "Тревожный признак возможной патологии шейки матки",
+        "uz": "Bachadon boʻyni kasalligining xavotirli belgisi"
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "g_dt",
+      "type": "date",
+      "label": {
+        "ru": "Скрининг шейки матки: дата последнего мазка (цитология / ВПЧ), если сдавала",
+        "uz": "Bachadon boʻyni skriningi: oxirgi surtma (sitologiya / VPCh) sanasi, agar topshirgan boʻlsa"
+      },
+      "required": false,
+      "hint": {
+        "ru": "Берётся автоматически из результата лаборатории (ПАП-тест); если его нет — со слов пациентки. Мазок берёт гинеколог.",
+        "uz": "Laboratoriya natijasidan (PAP-test) oʻzi olinadi; yoʻq boʻlsa — bemor soʻzidan. Surtmani ginekolog oladi."
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    }
+  ],
+  "result": [
+    {
+      "level": "bad",
+      "when": {
+        "field": "g12",
+        "eq": "yes"
+      },
+      "text": {
+        "ru": "Контактное кровотечение — гинеколог",
+        "uz": "Kontaktli qon ketish — ginekolog"
+      },
+      "suggest": [
+        {
+          "referral": "gyn"
+        }
+      ]
+    }
+  ]
+}

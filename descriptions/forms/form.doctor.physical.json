@@ -1,0 +1,755 @@
+{
+  "code": "form.doctor.physical",
+  "version": 1,
+  "title": {
+    "ru": "Физикальное обследование",
+    "uz": "Fizikal tekshiruv"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (99-zausc.js: AUS, NORMAL, GR, GRN). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "sec_resp",
+      "type": "section",
+      "label": {
+        "ru": "Лёгкие",
+        "uz": "Oʻpka"
+      }
+    },
+    {
+      "code": "resp_pc",
+      "type": "choice",
+      "label": {
+        "ru": "Перкуторный звук",
+        "uz": "Perkutor tovush"
+      },
+      "required": false,
+      "normal": "clear",
+      "options": [
+        {
+          "code": "clear",
+          "label": {
+            "ru": "ясный лёгочный",
+            "uz": "aniq oʻpka tovushi"
+          }
+        },
+        {
+          "code": "dull",
+          "label": {
+            "ru": "притупление",
+            "uz": "toʻmtoqlashgan"
+          }
+        },
+        {
+          "code": "box",
+          "label": {
+            "ru": "коробочный",
+            "uz": "qutisimon"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Перкуссия",
+        "uz": "Perkussiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "resp_br",
+      "type": "choice",
+      "label": {
+        "ru": "Дыхание",
+        "uz": "Nafas"
+      },
+      "required": false,
+      "normal": "ves",
+      "options": [
+        {
+          "code": "ves",
+          "label": {
+            "ru": "везикулярное",
+            "uz": "vezikulyar"
+          }
+        },
+        {
+          "code": "hard",
+          "label": {
+            "ru": "жёсткое",
+            "uz": "qattiq"
+          }
+        },
+        {
+          "code": "weak",
+          "label": {
+            "ru": "ослабленное",
+            "uz": "susaygan"
+          }
+        },
+        {
+          "code": "bron",
+          "label": {
+            "ru": "бронхиальное",
+            "uz": "bronxial"
+          }
+        },
+        {
+          "code": "abs",
+          "label": {
+            "ru": "не выслушивается",
+            "uz": "eshitilmaydi"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "resp_ra",
+      "type": "multi",
+      "label": {
+        "ru": "Хрипы",
+        "uz": "Xirillashlar"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "нет",
+            "uz": "yoʻq"
+          }
+        },
+        {
+          "code": "dry",
+          "label": {
+            "ru": "сухие свистящие",
+            "uz": "quruq hushtaksimon"
+          }
+        },
+        {
+          "code": "dryb",
+          "label": {
+            "ru": "сухие жужжащие",
+            "uz": "quruq guvillovchi"
+          }
+        },
+        {
+          "code": "wetf",
+          "label": {
+            "ru": "влажные мелкопузырчатые",
+            "uz": "nam mayda pufakchali"
+          }
+        },
+        {
+          "code": "wetc",
+          "label": {
+            "ru": "влажные крупнопузырчатые",
+            "uz": "nam yirik pufakchali"
+          }
+        },
+        {
+          "code": "crep",
+          "label": {
+            "ru": "крепитация",
+            "uz": "krepitatsiya"
+          }
+        },
+        {
+          "code": "pleu",
+          "label": {
+            "ru": "шум трения плевры",
+            "uz": "plevra ishqalanish shovqini"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "resp_side",
+      "type": "multi",
+      "label": {
+        "ru": "Где",
+        "uz": "Qayerda"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "r",
+          "label": {
+            "ru": "справа",
+            "uz": "oʻngda"
+          }
+        },
+        {
+          "code": "l",
+          "label": {
+            "ru": "слева",
+            "uz": "chapda"
+          }
+        },
+        {
+          "code": "b",
+          "label": {
+            "ru": "с обеих сторон",
+            "uz": "ikki tomonda"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "resp_zone",
+      "type": "multi",
+      "label": {
+        "ru": "Отделы",
+        "uz": "Boʻlimlar"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "up",
+          "label": {
+            "ru": "верхние",
+            "uz": "yuqori"
+          }
+        },
+        {
+          "code": "mid",
+          "label": {
+            "ru": "средние",
+            "uz": "oʻrta"
+          }
+        },
+        {
+          "code": "low",
+          "label": {
+            "ru": "нижние",
+            "uz": "pastki"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "sec_cv",
+      "type": "section",
+      "label": {
+        "ru": "Сердце",
+        "uz": "Yurak"
+      }
+    },
+    {
+      "code": "cv_bnd",
+      "type": "choice",
+      "label": {
+        "ru": "Границы относительной тупости сердца",
+        "uz": "Yurak nisbiy toʻmtoqligi chegaralari"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "в норме",
+            "uz": "meyorda"
+          }
+        },
+        {
+          "code": "left",
+          "label": {
+            "ru": "расширены влево",
+            "uz": "chapga kengaygan"
+          }
+        },
+        {
+          "code": "right",
+          "label": {
+            "ru": "расширены вправо",
+            "uz": "oʻngga kengaygan"
+          }
+        },
+        {
+          "code": "both",
+          "label": {
+            "ru": "расширены в обе стороны",
+            "uz": "ikki tomonga kengaygan"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Перкуссия",
+        "uz": "Perkussiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cv_to",
+      "type": "choice",
+      "label": {
+        "ru": "Тоны",
+        "uz": "Tonlar"
+      },
+      "required": false,
+      "normal": "clear",
+      "options": [
+        {
+          "code": "clear",
+          "label": {
+            "ru": "ясные",
+            "uz": "ravshan"
+          }
+        },
+        {
+          "code": "muff",
+          "label": {
+            "ru": "приглушены",
+            "uz": "boʻgʻiq"
+          }
+        },
+        {
+          "code": "dull",
+          "label": {
+            "ru": "глухие",
+            "uz": "juda boʻgʻiq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cv_rh",
+      "type": "choice",
+      "label": {
+        "ru": "Ритм",
+        "uz": "Ritm"
+      },
+      "required": false,
+      "normal": "reg",
+      "options": [
+        {
+          "code": "reg",
+          "label": {
+            "ru": "правильный",
+            "uz": "toʻgʻri"
+          }
+        },
+        {
+          "code": "irr",
+          "label": {
+            "ru": "неправильный (аритмия)",
+            "uz": "notoʻgʻri (aritmiya)"
+          }
+        },
+        {
+          "code": "ext",
+          "label": {
+            "ru": "экстрасистолы",
+            "uz": "ekstrasistolalar"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cv_ac",
+      "type": "choice",
+      "label": {
+        "ru": "Акцент II тона",
+        "uz": "II ton aksenti"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "нет",
+            "uz": "yoʻq"
+          }
+        },
+        {
+          "code": "ao",
+          "label": {
+            "ru": "над аортой",
+            "uz": "aorta ustida"
+          }
+        },
+        {
+          "code": "pa",
+          "label": {
+            "ru": "над лёгочной артерией",
+            "uz": "oʻpka arteriyasi ustida"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cv_mu",
+      "type": "multi",
+      "label": {
+        "ru": "Шумы",
+        "uz": "Shovqinlar"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "нет",
+            "uz": "yoʻq"
+          }
+        },
+        {
+          "code": "sys",
+          "label": {
+            "ru": "систолический",
+            "uz": "sistolik"
+          }
+        },
+        {
+          "code": "dia",
+          "label": {
+            "ru": "диастолический",
+            "uz": "diastolik"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cv_pt",
+      "type": "multi",
+      "label": {
+        "ru": "Точка выслушивания шума",
+        "uz": "Shovqin nuqtasi"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "apex",
+          "label": {
+            "ru": "на верхушке (митральный)",
+            "uz": "choʻqqida (mitral)"
+          }
+        },
+        {
+          "code": "ao",
+          "label": {
+            "ru": "II межреберье справа (аортальный)",
+            "uz": "II qovurgʻa oraligʻi oʻngda (aortal)"
+          }
+        },
+        {
+          "code": "pa",
+          "label": {
+            "ru": "II межреберье слева (лёгочный)",
+            "uz": "II qovurgʻa oraligʻi chapda (oʻpka)"
+          }
+        },
+        {
+          "code": "tri",
+          "label": {
+            "ru": "у основания мечевидного отростка (трикуспидальный)",
+            "uz": "toʻsh suyagi asosida (trikuspidal)"
+          }
+        },
+        {
+          "code": "bot",
+          "label": {
+            "ru": "точка Боткина",
+            "uz": "Botkin nuqtasi"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "sec_gi",
+      "type": "section",
+      "label": {
+        "ru": "Живот",
+        "uz": "Qorin"
+      }
+    },
+    {
+      "code": "gi_soft",
+      "type": "choice",
+      "label": {
+        "ru": "Живот при пальпации",
+        "uz": "Qorin paypaslaganda"
+      },
+      "required": false,
+      "normal": "soft",
+      "options": [
+        {
+          "code": "soft",
+          "label": {
+            "ru": "мягкий",
+            "uz": "yumshoq"
+          }
+        },
+        {
+          "code": "tense",
+          "label": {
+            "ru": "напряжён (мышечная защита)",
+            "uz": "tarang (mushak himoyasi)"
+          }
+        },
+        {
+          "code": "bloat",
+          "label": {
+            "ru": "вздут",
+            "uz": "dam"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Пальпация",
+        "uz": "Palpatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gi_pain",
+      "type": "multi",
+      "label": {
+        "ru": "Болезненность",
+        "uz": "Ogʻriqlilik"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "нет",
+            "uz": "yoʻq"
+          }
+        },
+        {
+          "code": "epi",
+          "label": {
+            "ru": "в эпигастрии",
+            "uz": "epigastriyda"
+          }
+        },
+        {
+          "code": "rhyp",
+          "label": {
+            "ru": "в правом подреберье",
+            "uz": "oʻng qovurgʻa ostida"
+          }
+        },
+        {
+          "code": "rili",
+          "label": {
+            "ru": "в правой подвздошной области",
+            "uz": "oʻng yonboshda"
+          }
+        },
+        {
+          "code": "lili",
+          "label": {
+            "ru": "в левой подвздошной области",
+            "uz": "chap yonboshda"
+          }
+        },
+        {
+          "code": "diff",
+          "label": {
+            "ru": "разлитая",
+            "uz": "tarqoq"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Пальпация",
+        "uz": "Palpatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gi_liv",
+      "type": "choice",
+      "label": {
+        "ru": "Печень",
+        "uz": "Jigar"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "не увеличена",
+            "uz": "kattalashmagan"
+          }
+        },
+        {
+          "code": "big",
+          "label": {
+            "ru": "увеличена",
+            "uz": "kattalashgan"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Пальпация",
+        "uz": "Palpatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gi_sym",
+      "type": "multi",
+      "label": {
+        "ru": "Симптомы раздражения брюшины, Мёрфи",
+        "uz": "Qorin parda va oʻt pufagi simptomlari"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "отрицательные",
+            "uz": "manfiy"
+          }
+        },
+        {
+          "code": "shch",
+          "label": {
+            "ru": "Щёткина–Блюмберга +",
+            "uz": "Shchyotkin–Blyumberg +"
+          }
+        },
+        {
+          "code": "mur",
+          "label": {
+            "ru": "Мёрфи +",
+            "uz": "Myorfi +"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Пальпация",
+        "uz": "Palpatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "gi_pe",
+      "type": "choice",
+      "label": {
+        "ru": "Перистальтика кишечника (аускультация)",
+        "uz": "Ichak peristaltikasi (auskultatsiya)"
+      },
+      "required": false,
+      "normal": "norm",
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "выслушивается",
+            "uz": "eshitiladi"
+          }
+        },
+        {
+          "code": "up",
+          "label": {
+            "ru": "усилена",
+            "uz": "kuchaygan"
+          }
+        },
+        {
+          "code": "down",
+          "label": {
+            "ru": "ослаблена",
+            "uz": "susaygan"
+          }
+        },
+        {
+          "code": "abs",
+          "label": {
+            "ru": "не выслушивается",
+            "uz": "eshitilmaydi"
+          }
+        }
+      ],
+      "hint": {
+        "ru": "Аускультация",
+        "uz": "Auskultatsiya"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

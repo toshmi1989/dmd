@@ -1,0 +1,62 @@
+{
+  "code": "rule.suggest.byc.usthy",
+  "version": 1,
+  "title": {
+    "ru": "УЗИ щитовидной железы — по жалобам",
+    "uz": "Qalqonsimon bez UTT — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.heatint",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.coldint",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "usthy"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: непереносимость жары, непереносимость холода",
+    "uz": "shikoyatlar boʻyicha: issiqqa chidamsizlik, sovuqqa chidamsizlik"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.heatint": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.coldint": "yes",
+        "form.doctor.complaints.heatint": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.heatint": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

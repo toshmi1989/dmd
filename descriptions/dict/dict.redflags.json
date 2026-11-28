@@ -1,0 +1,138 @@
+{
+  "code": "dict.redflags",
+  "version": 1,
+  "title": {
+    "ru": "Красные флаги",
+    "uz": "Xavfli belgilar"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: TRI; 90-exam.js стр. 40 и осн. скрипт стр. 1046 — «беременность» только женщинам 15–49 лет). Основание в dmed/norms не выписано."
+  },
+  "form": "form.nurse.triage",
+  "answers": [
+    {
+      "code": "no",
+      "title": {
+        "ru": "Нет",
+        "uz": "Yoʻq"
+      }
+    },
+    {
+      "code": "yes",
+      "title": {
+        "ru": "Есть",
+        "uz": "Bor"
+      },
+      "level": "danger"
+    },
+    {
+      "code": "na",
+      "title": {
+        "ru": "Не оценено",
+        "uz": "Baholanmagan"
+      }
+    }
+  ],
+  "items": [
+    {
+      "code": "chest",
+      "field": "rf_chest",
+      "title": {
+        "ru": "Боль в груди",
+        "uz": "Koʻkrak qafasida ogʻriq"
+      }
+    },
+    {
+      "code": "dysp",
+      "field": "rf_dysp",
+      "title": {
+        "ru": "Выраженная одышка",
+        "uz": "Kuchli hansirash"
+      }
+    },
+    {
+      "code": "faint",
+      "field": "rf_faint",
+      "title": {
+        "ru": "Потеря сознания",
+        "uz": "Hushdan ketish"
+      }
+    },
+    {
+      "code": "speech",
+      "field": "rf_speech",
+      "title": {
+        "ru": "Внезапное нарушение речи",
+        "uz": "Toʻsatdan nutq buzilishi"
+      }
+    },
+    {
+      "code": "palsy",
+      "field": "rf_palsy",
+      "title": {
+        "ru": "Внезапная слабость / паралич",
+        "uz": "Toʻsatdan kuchsizlik / falaj"
+      }
+    },
+    {
+      "code": "seiz",
+      "field": "rf_seiz",
+      "title": {
+        "ru": "Судороги",
+        "uz": "Talvasa"
+      }
+    },
+    {
+      "code": "bleed",
+      "field": "rf_bleed",
+      "title": {
+        "ru": "Активное кровотечение",
+        "uz": "Faol qon ketishi"
+      }
+    },
+    {
+      "code": "anaph",
+      "field": "rf_anaph",
+      "title": {
+        "ru": "Тяжёлая аллергическая реакция",
+        "uz": "Ogʻir allergik reaksiya"
+      }
+    },
+    {
+      "code": "trauma",
+      "field": "rf_trauma",
+      "title": {
+        "ru": "Тяжёлая травма",
+        "uz": "Ogʻir jarohat"
+      }
+    },
+    {
+      "code": "abd",
+      "field": "rf_abd",
+      "title": {
+        "ru": "Острая сильная боль в животе",
+        "uz": "Qorinda oʻtkir kuchli ogʻriq"
+      }
+    },
+    {
+      "code": "hypo",
+      "field": "rf_hypo",
+      "title": {
+        "ru": "Признаки тяжёлой гипогликемии",
+        "uz": "Ogʻir gipoglikemiya belgilari"
+      }
+    },
+    {
+      "code": "preg",
+      "field": "rf_preg",
+      "title": {
+        "ru": "Опасные признаки при беременности",
+        "uz": "Homiladorlikdagi xavfli belgilar"
+      },
+      "sex": "f",
+      "age_min": 15,
+      "age_max": 49
+    }
+  ]
+}

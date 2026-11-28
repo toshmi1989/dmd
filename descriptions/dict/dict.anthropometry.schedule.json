@@ -1,0 +1,54 @@
+{
+  "code": "dict.anthropometry.schedule",
+  "version": 1,
+  "title": {
+    "ru": "Периодичность антропометрии по возрасту",
+    "uz": "Yosh boʻyicha antropometriya davriyligi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Решение заказчика от 28.11.2026: по ТЗ (docs/03-tz-addenda.md, п. 1), а не по коду Прототипа. Прототип (99-zcare.js, anthPeriod): первые 30 дней — каждые 15 дней; до 12 мес — 1; до 36 мес — 3; до 60 мес — 6; далее 12."
+  },
+  "form": "form.nurse.anthropometry",
+  "items": [
+    {
+      "code": "m0_12",
+      "title": {
+        "ru": "до 1 года — ежемесячно",
+        "uz": "1 yoshgacha — har oyda"
+      },
+      "age_months_from": 0,
+      "age_months_to": 12,
+      "period_months": 1
+    },
+    {
+      "code": "m12_36",
+      "title": {
+        "ru": "от 1 года до 3 лет — раз в 3 месяца",
+        "uz": "1 yoshdan 3 yoshgacha — har 3 oyda"
+      },
+      "age_months_from": 12,
+      "age_months_to": 36,
+      "period_months": 3
+    },
+    {
+      "code": "m36_84",
+      "title": {
+        "ru": "от 3 до 7 лет — раз в 6 месяцев",
+        "uz": "3 yoshdan 7 yoshgacha — har 6 oyda"
+      },
+      "age_months_from": 36,
+      "age_months_to": 84,
+      "period_months": 6
+    },
+    {
+      "code": "m84",
+      "title": {
+        "ru": "с 7 лет — раз в год",
+        "uz": "7 yoshdan — yiliga bir marta"
+      },
+      "age_months_from": 84,
+      "period_months": 12
+    }
+  ]
+}

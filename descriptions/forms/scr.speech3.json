@@ -1,0 +1,93 @@
+{
+  "code": "scr.speech3",
+  "version": 1,
+  "title": {
+    "ru": "Дети 3 лет: развитие речи",
+    "uz": "3 yoshli bolalar: nutq rivojlanishi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Источник опросника не найден; возраст 3 года — из Прототипа."
+  },
+  "applies": {
+    "age_min": 3,
+    "age_max": 3
+  },
+  "fields": [
+    {
+      "code": "d1",
+      "type": "yesno",
+      "label": {
+        "ru": "Задаёт вопросы.",
+        "uz": "Savol beradi."
+      },
+      "normal": "yes",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "d2",
+      "type": "yesno",
+      "label": {
+        "ru": "Использует слова «я» или «мой».",
+        "uz": "«Men» yoki «meniki» soʻzlarini ishlatadi."
+      },
+      "normal": "yes",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ],
+  "result": [
+    {
+      "level": "warn",
+      "when": {
+        "any": [
+          {
+            "field": "d1",
+            "eq": "no"
+          },
+          {
+            "field": "d2",
+            "eq": "no"
+          }
+        ]
+      },
+      "text": {
+        "ru": "Оценка речевого развития (невролог / логопед)",
+        "uz": "Nutq rivojlanishini baholash (nevrolog/logoped)"
+      },
+      "suggest": [
+        {
+          "referral": "neur"
+        }
+      ]
+    },
+    {
+      "level": "ok",
+      "when": {
+        "all": [
+          {
+            "field": "d1",
+            "eq": "yes"
+          },
+          {
+            "field": "d2",
+            "eq": "yes"
+          }
+        ]
+      },
+      "text": {
+        "ru": "Соответствует возрасту",
+        "uz": "Yoshga mos"
+      }
+    }
+  ]
+}

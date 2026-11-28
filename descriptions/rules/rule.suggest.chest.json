@@ -1,0 +1,50 @@
+{
+  "code": "rule.suggest.chest",
+  "version": 1,
+  "title": {
+    "ru": "Боль в груди: ЭКГ и кардиолог",
+    "uz": "Koʻkrak ogʻrigʻi: EKG va kardiolog"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: recs, стр. 906–912), не утверждённый протокол."
+  },
+  "when": {
+    "field": "form.doctor.complaints.chest",
+    "eq": "yes"
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "ecg"
+        },
+        {
+          "referral": "card"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Боль в груди",
+    "uz": "Koʻkrakda ogʻriq"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.chest": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.chest": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

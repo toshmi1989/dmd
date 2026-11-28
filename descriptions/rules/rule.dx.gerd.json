@@ -1,0 +1,41 @@
+{
+  "code": "rule.dx.gerd",
+  "version": 1,
+  "title": {
+    "ru": "K21.9 Гастроэзофагеальная рефлюксная болезнь",
+    "uz": "K21.9 Gastroezofageal reflyuks kasalligi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: dxSuggest, стр. 794–810), не утверждённый протокол. Действие {\"suggest\":[{\"dx\": код}]} — подсказка диагноза; сервер его пока не исполняет."
+  },
+  "when": {
+    "field": "form.doctor.complaints.hburn",
+    "eq": "yes"
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "K21.9"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Изжога",
+    "uz": "Jigʻildon qaynashi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.hburn": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

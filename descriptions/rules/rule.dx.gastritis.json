@@ -1,0 +1,59 @@
+{
+  "code": "rule.dx.gastritis",
+  "version": 1,
+  "title": {
+    "ru": "K29.5 Хронический гастрит",
+    "uz": "K29.5 Surunkali gastrit"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: dxSuggest, стр. 794–810), не утверждённый протокол. Действие {\"suggest\":[{\"dx\": код}]} — подсказка диагноза; сервер его пока не исполняет."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.abd",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.abd_ab_loc",
+        "eq": "epigastric"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "K29.5"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "боль в животе — эпигастрий",
+    "uz": "qorin ogʻrigʻi — epigastriy"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.abd": "yes",
+        "form.doctor.complaints.abd_ab_loc": "epigastric"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.abd": "yes",
+        "form.doctor.complaints.abd_ab_loc": "suprapubic"
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.doctor.complaints.abd": "yes"
+      },
+      "expect": false
+    }
+  ]
+}

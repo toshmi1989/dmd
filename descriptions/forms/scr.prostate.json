@@ -1,0 +1,160 @@
+{
+  "code": "scr.prostate",
+  "version": 1,
+  "title": {
+    "ru": "Риск заболеваний предстательной железы (мужчины 45+)",
+    "uz": "Prostata bezi kasalliklari xavfi (erkaklar 45+)"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст 45+ и правила — допущение Прототипа (BRIEFING, раздел 5); в выписках прил. 6 приказа № 175 такого скрининга нет."
+  },
+  "applies": {
+    "sex": "m",
+    "age_min": 45
+  },
+  "fields": [
+    {
+      "code": "note",
+      "type": "note",
+      "label": {
+        "ru": "Последний ПСА берётся автоматически из лаборатории",
+        "uz": "PSA oxirgi natijasi laboratoriyadan oʻzi olinadi"
+      }
+    },
+    {
+      "code": "p1",
+      "type": "yesno",
+      "label": {
+        "ru": "Встаёте ли ночью помочиться 2 раза и чаще?",
+        "uz": "Kechasi 2 va undan koʻp marta siyishga turasizmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "p2",
+      "type": "yesno",
+      "label": {
+        "ru": "Слабая или прерывистая струя мочи?",
+        "uz": "Siydik oqimi sustmi yoki uzilib-uzilib keladimi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "p3",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли ощущение неполного опорожнения пузыря после мочеиспускания?",
+        "uz": "Siygandan keyin qovuq toʻliq boʻshamagandek tuygʻu bormi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "p4",
+      "type": "yesno",
+      "label": {
+        "ru": "Трудно начать мочеиспускание (нужно натуживаться)?",
+        "uz": "Siyishni boshlash qiyinmi (kuchanish kerakmi)?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "p5",
+      "type": "yesno",
+      "label": {
+        "ru": "Замечали ли кровь в моче или в сперме?",
+        "uz": "Siydikda yoki urugʻda qon koʻrganmisiz?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "p6",
+      "type": "yesno",
+      "label": {
+        "ru": "Был ли рак предстательной железы у отца или брата?",
+        "uz": "Otangiz yoki akangizda/ukangizda prostata saratoni boʻlganmi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "p7",
+      "type": "yesno",
+      "label": {
+        "ru": "Есть ли беспричинные боли в костях, пояснице?",
+        "uz": "Suyaklarda, belda sababsiz ogʻriq bormi?"
+      },
+      "normal": "no",
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ],
+  "result": [
+    {
+      "level": "bad",
+      "when": {
+        "any": [
+          {
+            "field": "p5",
+            "eq": "yes"
+          },
+          {
+            "field": "p7",
+            "eq": "yes"
+          }
+        ]
+      },
+      "text": {
+        "ru": "Тревожные признаки — ПСА и уролог",
+        "uz": "Xavotirli belgilar — PSA va urolog"
+      },
+      "suggest": [
+        {
+          "lab": "lc_psa"
+        },
+        {
+          "referral": "uro"
+        }
+      ]
+    }
+  ]
+}

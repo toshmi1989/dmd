@@ -1,0 +1,151 @@
+{
+  "code": "form.doctor.outcome",
+  "version": 1,
+  "title": {
+    "ru": "Результат приёма",
+    "uz": "Qabul natijasi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: viewEnd, missOf(sign), тексты out1–out4, dangerQ, vstatQ, irrPh, nextVisit). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "out",
+      "type": "choice",
+      "label": {
+        "ru": "Результат приёма",
+        "uz": "Qabul natijasi"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "ambulatory",
+          "label": {
+            "ru": "Амбулаторное лечение",
+            "uz": "Ambulator davolash"
+          }
+        },
+        {
+          "code": "observation",
+          "label": {
+            "ru": "Наблюдение",
+            "uz": "Kuzatuv"
+          }
+        },
+        {
+          "code": "referral",
+          "label": {
+            "ru": "Направление к специалисту",
+            "uz": "Mutaxassisga yoʻllanma"
+          }
+        },
+        {
+          "code": "hospitalization",
+          "label": {
+            "ru": "Госпитализация",
+            "uz": "Gospitalizatsiya"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "danger",
+      "type": "choice",
+      "label": {
+        "ru": "Тревожные признаки разъяснены",
+        "uz": "Xavfli belgilar tushuntirildimi"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не применимо",
+            "uz": "Tegishli emas"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "vstat",
+      "type": "choice",
+      "label": {
+        "ru": "Статус приёма",
+        "uz": "Qabul holati"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "completed",
+          "label": {
+            "ru": "Завершён",
+            "uz": "Yakunlangan"
+          }
+        },
+        {
+          "code": "interrupted",
+          "label": {
+            "ru": "Прерван",
+            "uz": "Uzilgan"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "irr",
+      "type": "text",
+      "label": {
+        "ru": "Причина прерывания",
+        "uz": "Uzilish sababi"
+      },
+      "required": false,
+      "show_if": {
+        "field": "vstat",
+        "eq": "interrupted"
+      },
+      "require_if": {
+        "field": "vstat",
+        "eq": "interrupted"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "next",
+      "type": "date",
+      "label": {
+        "ru": "Дата следующего осмотра",
+        "uz": "Keyingi koʻrik sanasi"
+      },
+      "required": false,
+      "asks": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

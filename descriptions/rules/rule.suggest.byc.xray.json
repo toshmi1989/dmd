@@ -1,0 +1,66 @@
+{
+  "code": "rule.suggest.byc.xray",
+  "version": 1,
+  "title": {
+    "ru": "Рентгенография органов грудной клетки — по жалобам",
+    "uz": "Koʻkrak qafasi rentgenografiyasi — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.cough",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.hemopt",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.pleur",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "xray"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: кашель, кровохарканье, боль при дыхании",
+    "uz": "shikoyatlar boʻyicha: yoʻtal, qon tuflash, nafas olganda ogʻriq"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.pleur": "yes",
+        "form.doctor.complaints.cough": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.cough": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

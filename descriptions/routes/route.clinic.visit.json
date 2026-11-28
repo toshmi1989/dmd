@@ -1,6 +1,6 @@
 {
   "code": "route.clinic.visit",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Визит в поликлинике",
     "uz": "Poliklinikadagi tashrif"
@@ -12,6 +12,10 @@
     "emergency",
     "done"
   ],
+  "cards": {
+    "nurse": "card.nurse",
+    "doctor": "card.doctor"
+  },
   "transitions": [
     {
       "from": "registry",
@@ -27,16 +31,12 @@
         "role.nurse"
       ],
       "require": [
-        "nurse.purpose",
-        "nurse.vit.sys",
-        "nurse.vit.dia",
-        "nurse.vit.hr",
-        "nurse.redflags"
+        "card.complete"
       ],
       "branch": [
         {
           "when": {
-            "field": "nurse.redflags.any",
+            "field": "visit.danger",
             "eq": "yes"
           },
           "to": "emergency"
@@ -54,7 +54,9 @@
         "role.family_doctor"
       ],
       "require": [
-        "doctor.dx"
+        "card.complete",
+        "visit.dx",
+        "visit.signed"
       ]
     }
   ]

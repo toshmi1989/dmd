@@ -1,0 +1,208 @@
+{
+  "code": "scr.cvd",
+  "version": 1,
+  "title": {
+    "ru": "Факторы риска сердечно-сосудистых заболеваний",
+    "uz": "Yurak-qon tomir kasalliklari xavf omillari"
+  },
+  "basis": {
+    "state": "waiting_text",
+    "act": "Приказ МЗ № 175 от 20.06.2025",
+    "ref": "прил. 6, п. 30",
+    "note": "Официальный текст анкеты не получен (dmed/norms/questionnaires/README.md; ТЗ, раздел 16, п. 6). Вопросы — из Прототипа (95-screening.js, QS). Возраст и периодичность — по приказу (с 40 лет, ежегодно); в Прототипе — с 18 лет. Оценка риска Прототипа (cvdRisk) не перенесена: это счёт факторов, а приказ требует степень риска 5/10/20/30/40 %."
+  },
+  "applies": {
+    "age_min": 40,
+    "period_months": 12
+  },
+  "fields": [
+    {
+      "code": "note",
+      "type": "note",
+      "label": {
+        "ru": "Курение, алкоголь, активность, семейный анамнез, АД и ИМТ берутся из карточки факторов риска и измерений",
+        "uz": "Chekish, alkogol, faollik, oilaviy anamnez, AB va TVI — avvalgi kartochkadan va oʻlchovlardan olinadi"
+      }
+    },
+    {
+      "code": "c1",
+      "type": "choice",
+      "label": {
+        "ru": "Есть ли нарушения сердечного ритма (мерцательная аритмия) или другие заболевания сердца?",
+        "uz": "Yurak ritmi buzilishi yoki boshqa yurak kasalliklari bormi?"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "af",
+          "label": {
+            "ru": "Да, мерцательная аритмия",
+            "uz": "Ha, titroq aritmiya"
+          }
+        },
+        {
+          "code": "hd",
+          "label": {
+            "ru": "Да, другие болезни сердца (ишемия, инфаркт, пороки)",
+            "uz": "Ha, boshqa yurak kasalliklari (ishemiya, infarkt, nuqsonlar)"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не знаю",
+            "uz": "Bilmayman"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "c2",
+      "type": "choice",
+      "label": {
+        "ru": "Диагностирован ли сахарный диабет или отмечалось повышение глюкозы в крови?",
+        "uz": "Qandli diabet aniqlanganmi yoki qonda glyukoza oshganmi?"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "dm",
+          "label": {
+            "ru": "Да, установлен диабет",
+            "uz": "Ha, diabet aniqlangan"
+          }
+        },
+        {
+          "code": "pre",
+          "label": {
+            "ru": "Да, предиабет",
+            "uz": "Ha, prediabet"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не знаю / не обследовался в течение года",
+            "uz": "Bilmayman / oxirgi yilda tekshirilmagan"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "c3",
+      "type": "choice",
+      "label": {
+        "ru": "Повышен ли холестерин или принимаете препараты для его снижения (статины)?",
+        "uz": "Xolesterin oshganmi yoki uni tushiruvchi dorilar (statinlar) ichasizmi?"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "hi",
+          "label": {
+            "ru": "Да, общий холестерин > 5,2 ммоль/л",
+            "uz": "Ha, umumiy xolesterin > 5,2 mmol/l"
+          }
+        },
+        {
+          "code": "st",
+          "label": {
+            "ru": "Да, принимаю статины",
+            "uz": "Ha, statin ichaman"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не знаю / не проверял(а) в течение года",
+            "uz": "Bilmayman / oxirgi yilda tekshirmaganman"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "c4",
+      "type": "choice",
+      "label": {
+        "ru": "Каков уровень употребления алкоголя и стресса?",
+        "uz": "Alkogol va stress darajasi qanday?"
+      },
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "al",
+          "label": {
+            "ru": "Регулярное употребление алкоголя в больших количествах",
+            "uz": "Alkogolni muntazam koʻp ichish"
+          }
+        },
+        {
+          "code": "st",
+          "label": {
+            "ru": "Постоянный высокий уровень стресса",
+            "uz": "Doimiy yuqori stress"
+          }
+        },
+        {
+          "code": "both",
+          "label": {
+            "ru": "Присутствуют оба фактора",
+            "uz": "Ikkala omil ham bor"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

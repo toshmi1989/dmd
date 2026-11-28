@@ -1,0 +1,66 @@
+{
+  "code": "rule.suggest.byc.liver",
+  "version": 1,
+  "title": {
+    "ru": "АЛТ, АСТ, билирубин — по жалобам",
+    "uz": "ALT, AST, bilirubin — shikoyatlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js стр. 381–384: BYC), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.nausea",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.itch",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.appet",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "liver"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "по жалобам: тошнота, зуд, снижение аппетита",
+    "uz": "shikoyatlar boʻyicha: koʻngil aynishi, qichishish, ishtaha pasayishi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.nausea": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.appet": "yes",
+        "form.doctor.complaints.nausea": "no"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.nausea": "no"
+      },
+      "expect": false
+    },
+    {
+      "given": {},
+      "expect": false
+    }
+  ]
+}

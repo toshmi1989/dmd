@@ -1,0 +1,133 @@
+{
+  "code": "dict.specialists",
+  "version": 1,
+  "title": {
+    "ru": "Специалисты для направления",
+    "uz": "Yoʻllanma uchun mutaxassislar"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: REFS; 95-screening.js стр. 133 (onc, mamm)). Основание в dmed/norms не выписано."
+  },
+  "items": [
+    {
+      "code": "card",
+      "title": {
+        "ru": "Кардиолог",
+        "uz": "Kardiolog"
+      }
+    },
+    {
+      "code": "endo",
+      "title": {
+        "ru": "Эндокринолог",
+        "uz": "Endokrinolog"
+      }
+    },
+    {
+      "code": "neur",
+      "title": {
+        "ru": "Невролог",
+        "uz": "Nevrolog"
+      }
+    },
+    {
+      "code": "eye",
+      "title": {
+        "ru": "Офтальмолог (глазное дно)",
+        "uz": "Oftalmolog (koʻz tubi)"
+      }
+    },
+    {
+      "code": "ent",
+      "title": {
+        "ru": "ЛОР-врач",
+        "uz": "LOR-shifokor"
+      }
+    },
+    {
+      "code": "gast",
+      "title": {
+        "ru": "Гастроэнтеролог",
+        "uz": "Gastroenterolog"
+      }
+    },
+    {
+      "code": "surg",
+      "title": {
+        "ru": "Хирург",
+        "uz": "Jarroh"
+      }
+    },
+    {
+      "code": "uro",
+      "title": {
+        "ru": "Уролог",
+        "uz": "Urolog"
+      }
+    },
+    {
+      "code": "gyn",
+      "title": {
+        "ru": "Гинеколог",
+        "uz": "Ginekolog"
+      }
+    },
+    {
+      "code": "derm",
+      "title": {
+        "ru": "Дерматолог",
+        "uz": "Dermatolog"
+      }
+    },
+    {
+      "code": "pulm",
+      "title": {
+        "ru": "Пульмонолог",
+        "uz": "Pulmonolog"
+      }
+    },
+    {
+      "code": "neph",
+      "title": {
+        "ru": "Нефролог",
+        "uz": "Nefrolog"
+      }
+    },
+    {
+      "code": "rheum",
+      "title": {
+        "ru": "Ревматолог",
+        "uz": "Revmatolog"
+      }
+    },
+    {
+      "code": "psy",
+      "title": {
+        "ru": "Психотерапевт",
+        "uz": "Psixoterapevt"
+      }
+    },
+    {
+      "code": "foot",
+      "title": {
+        "ru": "Кабинет диабетической стопы",
+        "uz": "Diabetik tovon kabineti"
+      }
+    },
+    {
+      "code": "onc",
+      "title": {
+        "ru": "Онколог",
+        "uz": "Onkolog"
+      }
+    },
+    {
+      "code": "mamm",
+      "title": {
+        "ru": "Маммолог",
+        "uz": "Mammolog"
+      }
+    }
+  ]
+}

@@ -1,0 +1,753 @@
+{
+  "code": "form.nurse.risk",
+  "version": 1,
+  "title": {
+    "ru": "Факторы риска и профилактика",
+    "uz": "Xavf omillari va profilaktika"
+  },
+  "applies": {
+    "period_months": 12
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: NRISK, nBody(risk); 99-zcare.js стр. 29–33 (норма первой), 85–104 (раз в год); 99-zexam2.js стр. 24–38 (без scr, vac, pat; пачка-лет; категория активности)). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "smoke",
+      "type": "choice",
+      "label": {
+        "ru": "Курение",
+        "uz": "Chekish"
+      },
+      "required": false,
+      "normal": "never",
+      "options": [
+        {
+          "code": "never",
+          "label": {
+            "ru": "Никогда",
+            "uz": "Hech qachon"
+          }
+        },
+        {
+          "code": "current",
+          "label": {
+            "ru": "Курит",
+            "uz": "Hozir chekadi"
+          }
+        },
+        {
+          "code": "former",
+          "label": {
+            "ru": "Курил ранее",
+            "uz": "Avval chekkan"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "prod",
+      "type": "choice",
+      "label": {
+        "ru": "Вид табака",
+        "uz": "Tamaki mahsuloti"
+      },
+      "required": false,
+      "show_if": {
+        "field": "smoke",
+        "in": [
+          "current",
+          "former"
+        ]
+      },
+      "options": [
+        {
+          "code": "cigarettes",
+          "label": {
+            "ru": "Сигареты",
+            "uz": "Sigareta"
+          }
+        },
+        {
+          "code": "nasvay",
+          "label": {
+            "ru": "Насвай",
+            "uz": "Nos"
+          }
+        },
+        {
+          "code": "ecig",
+          "label": {
+            "ru": "Электронная сигарета",
+            "uz": "Elektron sigareta"
+          }
+        },
+        {
+          "code": "other",
+          "label": {
+            "ru": "Другое",
+            "uz": "Boshqa"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "cpd",
+      "type": "number",
+      "label": {
+        "ru": "Сигарет в день",
+        "uz": "Kuniga sigareta"
+      },
+      "required": false,
+      "min": 0,
+      "max": 200,
+      "show_if": {
+        "field": "smoke",
+        "in": [
+          "current",
+          "former"
+        ]
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "yrs",
+      "type": "number",
+      "label": {
+        "ru": "Стаж курения",
+        "uz": "Chekish staji"
+      },
+      "unit": "years",
+      "required": false,
+      "min": 0,
+      "max": 100,
+      "show_if": {
+        "field": "smoke",
+        "in": [
+          "current",
+          "former"
+        ]
+      },
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "pack_years",
+      "type": "calc",
+      "label": {
+        "ru": "Пачка-лет",
+        "uz": "Pachka-yil"
+      },
+      "formula": "cpd / 20 * yrs",
+      "show_if": {
+        "field": "smoke",
+        "in": [
+          "current",
+          "former"
+        ]
+      },
+      "hint": {
+        "ru": "= сигарет в день ÷ 20 × стаж (лет)",
+        "uz": "= kuniga sigareta ÷ 20 × staj (yil)"
+      }
+    },
+    {
+      "code": "alco",
+      "type": "choice",
+      "label": {
+        "ru": "Алкоголь",
+        "uz": "Alkogol"
+      },
+      "required": false,
+      "normal": "none",
+      "options": [
+        {
+          "code": "none",
+          "label": {
+            "ru": "Не употребляет",
+            "uz": "Isteʼmol qilmaydi"
+          }
+        },
+        {
+          "code": "current",
+          "label": {
+            "ru": "Употребляет",
+            "uz": "Isteʼmol qiladi"
+          }
+        },
+        {
+          "code": "former",
+          "label": {
+            "ru": "Употреблял ранее",
+            "uz": "Avval isteʼmol qilgan"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "act",
+      "type": "number",
+      "label": {
+        "ru": "Физ. активность",
+        "uz": "Jismoniy faollik"
+      },
+      "unit": "min/week",
+      "required": false,
+      "min": 0,
+      "max": 10080,
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "veg",
+      "type": "choice",
+      "label": {
+        "ru": "Фрукты/овощи ≥5 порций в день (краткий опросник)",
+        "uz": "Meva-sabzavot kuniga ≥5 porsiya (qisqa soʻrovnoma)"
+      },
+      "required": false,
+      "options": [
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "salt",
+      "type": "choice",
+      "label": {
+        "ru": "Избыточное потребление соли",
+        "uz": "Tuzni ortiqcha isteʼmol"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "fcvd",
+      "type": "choice",
+      "label": {
+        "ru": "Семейный анамнез ССЗ (ранние)",
+        "uz": "Oilada YuQT kasalliklari (erta)"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "fdm",
+      "type": "choice",
+      "label": {
+        "ru": "Наследственность по диабету",
+        "uz": "Diabet boʻyicha irsiyat"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "fonc",
+      "type": "choice",
+      "label": {
+        "ru": "Наследственность по онкологии",
+        "uz": "Onkologiya boʻyicha irsiyat"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "mi",
+      "type": "choice",
+      "label": {
+        "ru": "Перенесённый инфаркт",
+        "uz": "Oʻtkazilgan infarkt"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "stroke",
+      "type": "choice",
+      "label": {
+        "ru": "Перенесённый инсульт",
+        "uz": "Oʻtkazilgan insult"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "tia",
+      "type": "choice",
+      "label": {
+        "ru": "ТИА",
+        "uz": "TIA"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "aht",
+      "type": "choice",
+      "label": {
+        "ru": "Приём антигипертензивных",
+        "uz": "Gipotenziv dorilar qabuli"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "ghl",
+      "type": "choice",
+      "label": {
+        "ru": "Приём сахароснижающих",
+        "uz": "Qandni pasaytiruvchi dorilar qabuli"
+      },
+      "required": false,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "adh",
+      "type": "choice",
+      "label": {
+        "ru": "Приверженность лечению",
+        "uz": "Davolanishga rioya"
+      },
+      "required": false,
+      "show_if": {
+        "any": [
+          {
+            "field": "aht",
+            "eq": "yes"
+          },
+          {
+            "field": "ghl",
+            "eq": "yes"
+          }
+        ]
+      },
+      "options": [
+        {
+          "code": "regular",
+          "label": {
+            "ru": "Регулярно",
+            "uz": "Muntazam"
+          }
+        },
+        {
+          "code": "irregular",
+          "label": {
+            "ru": "Нерегулярно",
+            "uz": "Nomuntazam"
+          }
+        },
+        {
+          "code": "not_taking",
+          "label": {
+            "ru": "Не принимает",
+            "uz": "Qabul qilmaydi"
+          }
+        },
+        {
+          "code": "na",
+          "label": {
+            "ru": "Не оценено",
+            "uz": "Baholanmagan"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "adhw",
+      "type": "choice",
+      "label": {
+        "ru": "Причина несоблюдения",
+        "uz": "Rioya qilmaslik sababi"
+      },
+      "required": false,
+      "show_if": {
+        "field": "adh",
+        "in": [
+          "irregular",
+          "not_taking"
+        ]
+      },
+      "options": [
+        {
+          "code": "cost",
+          "label": {
+            "ru": "Цена",
+            "uz": "Narxi"
+          }
+        },
+        {
+          "code": "unavailable",
+          "label": {
+            "ru": "Нет препарата",
+            "uz": "Dori yoʻqligi"
+          }
+        },
+        {
+          "code": "side_effects",
+          "label": {
+            "ru": "Побочные эффекты",
+            "uz": "Nojoʻya taʼsirlar"
+          }
+        },
+        {
+          "code": "forgets",
+          "label": {
+            "ru": "Забывает",
+            "uz": "Unutib qoʻyadi"
+          }
+        },
+        {
+          "code": "other",
+          "label": {
+            "ru": "Другое",
+            "uz": "Boshqa"
+          }
+        }
+      ],
+      "asks": [
+        "role.nurse"
+      ],
+      "sees": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

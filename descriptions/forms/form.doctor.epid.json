@@ -1,0 +1,330 @@
+{
+  "code": "form.doctor.epid",
+  "version": 1,
+  "title": {
+    "ru": "Эпидемиологический анамнез",
+    "uz": "Epidemiologik anamnez"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (90-exam.js: EPI, YN, epiBody, missOf(epi)). Текст формы в dmed/norms не выписан; основание не определено."
+  },
+  "fields": [
+    {
+      "code": "contact",
+      "type": "choice",
+      "label": {
+        "ru": "Контакт с инфекционным больным за 21 день",
+        "uz": "21 kun ichida yuqumli kasal bilan aloqa"
+      },
+      "required": true,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не уточнено",
+            "uz": "Aniqlanmadi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "fever",
+      "type": "choice",
+      "label": {
+        "ru": "Контакт с лихорадящими / кашляющими",
+        "uz": "Isitma/yoʻtal bilan kasallanganlar bilan aloqa"
+      },
+      "required": true,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не уточнено",
+            "uz": "Aniqlanmadi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "travel",
+      "type": "choice",
+      "label": {
+        "ru": "Выезд за 21 день (за пределы города / области, за рубеж)",
+        "uz": "21 kun ichida safar (shahar/viloyat tashqarisiga, xorijga)"
+      },
+      "required": true,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не уточнено",
+            "uz": "Aniqlanmadi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "travelwhere",
+      "type": "text",
+      "label": {
+        "ru": "Куда и когда",
+        "uz": "Qayerga, qachon"
+      },
+      "required": false,
+      "show_if": {
+        "field": "travel",
+        "eq": "yes"
+      },
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "bites",
+      "type": "choice",
+      "label": {
+        "ru": "Укусы клещей, животных, насекомых",
+        "uz": "Kanalar, hayvonlar, hasharotlar chaqqani"
+      },
+      "required": true,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не уточнено",
+            "uz": "Aniqlanmadi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "food",
+      "type": "choice",
+      "label": {
+        "ru": "Подозрительная пища / вода",
+        "uz": "Shubhali ovqat/suv isteʼmol qilish"
+      },
+      "required": true,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не уточнено",
+            "uz": "Aniqlanmadi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "parent",
+      "type": "choice",
+      "label": {
+        "ru": "Парентеральные вмешательства за 6 месяцев (переливание, операция, стоматолог)",
+        "uz": "6 oy ichida parenteral aralashuvlar (qon quyish, operatsiya, stomatolog)"
+      },
+      "required": true,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не уточнено",
+            "uz": "Aniqlanmadi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "group",
+      "type": "choice",
+      "label": {
+        "ru": "Случаи заболевания в коллективе (школа, детсад, работа)",
+        "uz": "Jamoada (maktab, bogʻcha, ish) kasallanishlar"
+      },
+      "required": true,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не уточнено",
+            "uz": "Aniqlanmadi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "tb",
+      "type": "choice",
+      "label": {
+        "ru": "Контакт с больным туберкулёзом",
+        "uz": "Sil bilan kasallangan bilan aloqa"
+      },
+      "required": true,
+      "normal": "no",
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unk",
+          "label": {
+            "ru": "Не уточнено",
+            "uz": "Aniqlanmadi"
+          }
+        }
+      ],
+      "asks": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "code": "note",
+      "type": "text",
+      "label": {
+        "ru": "Дополнительно",
+        "uz": "Qoʻshimcha"
+      },
+      "required": false,
+      "asks": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

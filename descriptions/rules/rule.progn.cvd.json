@@ -1,0 +1,133 @@
+{
+  "code": "rule.progn.cvd",
+  "version": 1,
+  "title": {
+    "ru": "Прогноз: риск сердечно-сосудистых заболеваний при ожирении",
+    "uz": "Prognoz: semizlikda yurak-qon tomir kasalliklari xavfi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js: facts, progn, стр. 118–157; комментарий кода: «NOT a validated scale»), не утверждённый протокол. Уровень «высокий» в Прототипе зависит от числа совпавших причин — формат подсчёт не выражает; правило срабатывает на уровне «внимание». В Прототипе текст называет совпавшие причины — подстановку в текст формат не выражает."
+  },
+  "when": {
+    "all": [
+      {
+        "patient": "age",
+        "gte": 18
+      },
+      {
+        "calc": "bmi",
+        "gte": 30
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.risk.smoke",
+            "eq": "current"
+          },
+          {
+            "field": "scr.cvd.c3",
+            "in": [
+              "hi",
+              "st"
+            ]
+          },
+          {
+            "field": "scr.angina.a1",
+            "eq": "yes"
+          },
+          {
+            "field": "scr.angina.a2",
+            "eq": "yes"
+          },
+          {
+            "field": "scr.angina.a4",
+            "eq": "yes"
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Ожирение + факторы риска: высокий риск сердечно-сосудистых заболеваний",
+        "uz": "Semizlik + xavf omillari: yurak-qon tomir kasalliklari xavfi yuqori"
+      }
+    },
+    {
+      "suggest": [
+        {
+          "lab": "lip"
+        },
+        {
+          "fd": "ecg"
+        }
+      ]
+    },
+    {
+      "education": [
+        "food",
+        "act",
+        "wt",
+        "smoke"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "ИМТ ≥ 30 и хотя бы одно: курение, повышенный холестерин, боль в груди / при нагрузке, одышка",
+    "uz": "TVI ≥ 30 va kamida bittasi: chekadi, xolesterin yuqori, koʻkrakda ogʻriq/yuklamada, hansirash"
+  },
+  "tests": [
+    {
+      "given": {
+        "bmi": 32,
+        "form.nurse.risk.smoke": "current"
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "bmi": 32,
+        "form.nurse.risk.smoke": "former"
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "bmi": 28,
+        "form.nurse.risk.smoke": "current"
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "bmi": 32,
+        "scr.angina.a4": "yes"
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "bmi": 32,
+        "scr.cvd.c3": "st"
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": true
+    }
+  ]
+}

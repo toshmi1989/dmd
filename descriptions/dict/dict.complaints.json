@@ -1,0 +1,1869 @@
+{
+  "code": "dict.complaints",
+  "version": 1,
+  "title": {
+    "ru": "Жалобы по системам с уточнениями",
+    "uz": "Tizimlar boʻyicha shikoyatlar va aniqlashtirishlar"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (осн. скрипт: CSYS, CMAP, FACETS, CFACETS, F_COMMON, NO_COMMON, C2O). Основание в dmed/norms не выписано."
+  },
+  "form": "form.doctor.complaints",
+  "common_facets": [
+    "onset",
+    "dur",
+    "int",
+    "dyn"
+  ],
+  "facets": [
+    {
+      "code": "onset",
+      "title": {
+        "ru": "Начало",
+        "uz": "Boshlanishi"
+      },
+      "options": [
+        {
+          "code": "sudden",
+          "title": {
+            "ru": "Внезапно",
+            "uz": "Nogahoniy"
+          }
+        },
+        {
+          "code": "gradual",
+          "title": {
+            "ru": "Постепенно",
+            "uz": "Asta-sekin"
+          }
+        }
+      ]
+    },
+    {
+      "code": "dur",
+      "title": {
+        "ru": "Длительность",
+        "uz": "Davomiyligi"
+      },
+      "options": [
+        {
+          "code": "d1_3",
+          "title": {
+            "ru": "1–3 дня",
+            "uz": "1–3 kun"
+          }
+        },
+        {
+          "code": "d4_7",
+          "title": {
+            "ru": "4–7 дней",
+            "uz": "4–7 kun"
+          }
+        },
+        {
+          "code": "w1_4",
+          "title": {
+            "ru": "1–4 недели",
+            "uz": "1–4 hafta"
+          }
+        },
+        {
+          "code": "m1_6",
+          "title": {
+            "ru": "1–6 мес.",
+            "uz": "1–6 oy"
+          }
+        },
+        {
+          "code": "m6plus",
+          "title": {
+            "ru": "более 6 мес.",
+            "uz": "6 oydan ortiq"
+          }
+        }
+      ]
+    },
+    {
+      "code": "int",
+      "title": {
+        "ru": "Интенсивность",
+        "uz": "Kuchi"
+      },
+      "options": [
+        {
+          "code": "mild",
+          "title": {
+            "ru": "Слабая",
+            "uz": "Kuchsiz"
+          }
+        },
+        {
+          "code": "moderate",
+          "title": {
+            "ru": "Умеренная",
+            "uz": "Oʻrtacha"
+          }
+        },
+        {
+          "code": "severe",
+          "title": {
+            "ru": "Сильная",
+            "uz": "Kuchli"
+          }
+        }
+      ]
+    },
+    {
+      "code": "dyn",
+      "title": {
+        "ru": "Динамика",
+        "uz": "Dinamika"
+      },
+      "options": [
+        {
+          "code": "worse",
+          "title": {
+            "ru": "Нарастает",
+            "uz": "Kuchaymoqda"
+          }
+        },
+        {
+          "code": "same",
+          "title": {
+            "ru": "Без изменений",
+            "uz": "Oʻzgarishsiz"
+          }
+        },
+        {
+          "code": "better",
+          "title": {
+            "ru": "Уменьшается",
+            "uz": "Kamaymoqda"
+          }
+        }
+      ]
+    },
+    {
+      "code": "cough_t",
+      "title": {
+        "ru": "Характер кашля",
+        "uz": "Yoʻtal turi"
+      },
+      "options": [
+        {
+          "code": "dry",
+          "title": {
+            "ru": "Сухой",
+            "uz": "Quruq"
+          }
+        },
+        {
+          "code": "wet",
+          "title": {
+            "ru": "С мокротой",
+            "uz": "Balgʻamli"
+          }
+        }
+      ]
+    },
+    {
+      "code": "sput",
+      "title": {
+        "ru": "Мокрота",
+        "uz": "Balgʻam"
+      },
+      "options": [
+        {
+          "code": "mucous",
+          "title": {
+            "ru": "Слизистая",
+            "uz": "Shilliq"
+          }
+        },
+        {
+          "code": "purulent",
+          "title": {
+            "ru": "Гнойная",
+            "uz": "Yiringli"
+          }
+        },
+        {
+          "code": "bloody",
+          "title": {
+            "ru": "С кровью",
+            "uz": "Qon aralash"
+          }
+        }
+      ],
+      "depends_on": {
+        "facet": "cough_t",
+        "option": "wet"
+      }
+    },
+    {
+      "code": "temp",
+      "title": {
+        "ru": "Температура",
+        "uz": "Harorat"
+      },
+      "options": [
+        {
+          "code": "t37_38",
+          "title": {
+            "ru": "37–38 °C",
+            "uz": "37–38 °C"
+          }
+        },
+        {
+          "code": "t38_39",
+          "title": {
+            "ru": "38–39 °C",
+            "uz": "38–39 °C"
+          }
+        },
+        {
+          "code": "t39plus",
+          "title": {
+            "ru": "выше 39 °C",
+            "uz": "39 °C dan yuqori"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ha_loc",
+      "title": {
+        "ru": "Локализация",
+        "uz": "Joylashuvi"
+      },
+      "options": [
+        {
+          "code": "occipital",
+          "title": {
+            "ru": "Затылок",
+            "uz": "Ensa"
+          }
+        },
+        {
+          "code": "frontal",
+          "title": {
+            "ru": "Лоб",
+            "uz": "Peshona"
+          }
+        },
+        {
+          "code": "temporal",
+          "title": {
+            "ru": "Виски",
+            "uz": "Chakka"
+          }
+        },
+        {
+          "code": "diffuse",
+          "title": {
+            "ru": "Диффузная",
+            "uz": "Tarqoq"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ha_tr",
+      "title": {
+        "ru": "Связь",
+        "uz": "Paydo boʻlishi"
+      },
+      "options": [
+        {
+          "code": "bp",
+          "title": {
+            "ru": "При повышении АД",
+            "uz": "AB koʻtarilganda"
+          }
+        },
+        {
+          "code": "stress",
+          "title": {
+            "ru": "При стрессе",
+            "uz": "Stressda"
+          }
+        },
+        {
+          "code": "morning",
+          "title": {
+            "ru": "По утрам",
+            "uz": "Ertalab"
+          }
+        },
+        {
+          "code": "none",
+          "title": {
+            "ru": "Без связи",
+            "uz": "Bogʻliqlik yoʻq"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ch_ch",
+      "title": {
+        "ru": "Характер",
+        "uz": "Xususiyati"
+      },
+      "options": [
+        {
+          "code": "pressing",
+          "title": {
+            "ru": "Давящая",
+            "uz": "Siquvchi"
+          }
+        },
+        {
+          "code": "stabbing",
+          "title": {
+            "ru": "Колющая",
+            "uz": "Sanchuvchi"
+          }
+        },
+        {
+          "code": "burning",
+          "title": {
+            "ru": "Жгучая",
+            "uz": "Kuydiruvchi"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ch_tr",
+      "title": {
+        "ru": "Возникает",
+        "uz": "Yuzaga kelishi"
+      },
+      "options": [
+        {
+          "code": "exertion",
+          "title": {
+            "ru": "При нагрузке",
+            "uz": "Yuklamada"
+          }
+        },
+        {
+          "code": "rest",
+          "title": {
+            "ru": "В покое",
+            "uz": "Tinch holatda"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ch_irr",
+      "title": {
+        "ru": "Иррадиация",
+        "uz": "Irradiatsiya"
+      },
+      "options": [
+        {
+          "code": "left_arm",
+          "title": {
+            "ru": "В левую руку",
+            "uz": "Chap qoʻlga"
+          }
+        },
+        {
+          "code": "jaw",
+          "title": {
+            "ru": "В челюсть",
+            "uz": "Jagʻga"
+          }
+        },
+        {
+          "code": "none",
+          "title": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ch_len",
+      "title": {
+        "ru": "Длительность приступа",
+        "uz": "Xuruj davomiyligi"
+      },
+      "options": [
+        {
+          "code": "lt5",
+          "title": {
+            "ru": "до 5 мин",
+            "uz": "5 daqiqagacha"
+          }
+        },
+        {
+          "code": "m5_20",
+          "title": {
+            "ru": "5–20 мин",
+            "uz": "5–20 daqiqa"
+          }
+        },
+        {
+          "code": "gt20",
+          "title": {
+            "ru": "более 20 мин",
+            "uz": "20 daqiqadan ortiq"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ab_loc",
+      "title": {
+        "ru": "Локализация",
+        "uz": "Joylashuvi"
+      },
+      "options": [
+        {
+          "code": "epigastric",
+          "title": {
+            "ru": "Эпигастрий",
+            "uz": "Epigastriy"
+          }
+        },
+        {
+          "code": "right_hypochondrium",
+          "title": {
+            "ru": "Правое подреберье",
+            "uz": "Oʻng qovurgʻa osti"
+          }
+        },
+        {
+          "code": "left_hypochondrium",
+          "title": {
+            "ru": "Левое подреберье",
+            "uz": "Chap qovurgʻa osti"
+          }
+        },
+        {
+          "code": "periumbilical",
+          "title": {
+            "ru": "Околопупочная",
+            "uz": "Kindik atrofi"
+          }
+        },
+        {
+          "code": "right_iliac",
+          "title": {
+            "ru": "Правая подвздошная",
+            "uz": "Oʻng yonbosh"
+          }
+        },
+        {
+          "code": "left_iliac",
+          "title": {
+            "ru": "Левая подвздошная",
+            "uz": "Chap yonbosh"
+          }
+        },
+        {
+          "code": "suprapubic",
+          "title": {
+            "ru": "Надлобковая",
+            "uz": "Qov usti"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ab_tr",
+      "title": {
+        "ru": "Связь с едой",
+        "uz": "Ovqat bilan bogʻliqligi"
+      },
+      "options": [
+        {
+          "code": "after_meal",
+          "title": {
+            "ru": "После еды",
+            "uz": "Ovqatdan keyin"
+          }
+        },
+        {
+          "code": "fasting",
+          "title": {
+            "ru": "Натощак",
+            "uz": "Och qoringa"
+          }
+        },
+        {
+          "code": "unrelated",
+          "title": {
+            "ru": "Не связана",
+            "uz": "Bogʻliq emas"
+          }
+        }
+      ]
+    },
+    {
+      "code": "dy_tr",
+      "title": {
+        "ru": "Возникает",
+        "uz": "Yuzaga kelishi"
+      },
+      "options": [
+        {
+          "code": "exertion",
+          "title": {
+            "ru": "При нагрузке",
+            "uz": "Yuklamada"
+          }
+        },
+        {
+          "code": "rest",
+          "title": {
+            "ru": "В покое",
+            "uz": "Tinch holatda"
+          }
+        },
+        {
+          "code": "night",
+          "title": {
+            "ru": "Ночью",
+            "uz": "Kechasi"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ed_loc",
+      "title": {
+        "ru": "Локализация",
+        "uz": "Joylashuvi"
+      },
+      "options": [
+        {
+          "code": "legs",
+          "title": {
+            "ru": "На ногах",
+            "uz": "Oyoqlarda"
+          }
+        },
+        {
+          "code": "face",
+          "title": {
+            "ru": "На лице",
+            "uz": "Yuzda"
+          }
+        },
+        {
+          "code": "generalized",
+          "title": {
+            "ru": "Распространённые",
+            "uz": "Tarqoq"
+          }
+        }
+      ]
+    },
+    {
+      "code": "j_loc",
+      "title": {
+        "ru": "Локализация",
+        "uz": "Joylashuvi"
+      },
+      "options": [
+        {
+          "code": "knees",
+          "title": {
+            "ru": "Колени",
+            "uz": "Tizza"
+          }
+        },
+        {
+          "code": "hips",
+          "title": {
+            "ru": "Тазобедренные",
+            "uz": "Tos-son"
+          }
+        },
+        {
+          "code": "hands",
+          "title": {
+            "ru": "Суставы кистей",
+            "uz": "Qoʻl boʻgʻimlari"
+          }
+        },
+        {
+          "code": "shoulders",
+          "title": {
+            "ru": "Плечевые",
+            "uz": "Yelka"
+          }
+        },
+        {
+          "code": "multiple",
+          "title": {
+            "ru": "Множественные",
+            "uz": "Koʻp boʻgʻimli"
+          }
+        }
+      ]
+    },
+    {
+      "code": "b_loc",
+      "title": {
+        "ru": "Отдел",
+        "uz": "Boʻlimi"
+      },
+      "options": [
+        {
+          "code": "cervical",
+          "title": {
+            "ru": "Шейный",
+            "uz": "Boʻyin"
+          }
+        },
+        {
+          "code": "thoracic",
+          "title": {
+            "ru": "Грудной",
+            "uz": "Koʻkrak"
+          }
+        },
+        {
+          "code": "lumbar",
+          "title": {
+            "ru": "Поясничный",
+            "uz": "Bel"
+          }
+        }
+      ]
+    },
+    {
+      "code": "b_irr",
+      "title": {
+        "ru": "Иррадиация",
+        "uz": "Irradiatsiya"
+      },
+      "options": [
+        {
+          "code": "leg",
+          "title": {
+            "ru": "В ногу",
+            "uz": "Oyoqqa"
+          }
+        },
+        {
+          "code": "none",
+          "title": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        }
+      ]
+    },
+    {
+      "code": "side",
+      "title": {
+        "ru": "Сторона",
+        "uz": "Tomoni"
+      },
+      "options": [
+        {
+          "code": "right",
+          "title": {
+            "ru": "Справа",
+            "uz": "Oʻng"
+          }
+        },
+        {
+          "code": "left",
+          "title": {
+            "ru": "Слева",
+            "uz": "Chap"
+          }
+        },
+        {
+          "code": "both",
+          "title": {
+            "ru": "С двух сторон",
+            "uz": "Ikki tomonlama"
+          }
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "code": "gen",
+      "title": {
+        "ru": "Общие",
+        "uz": "Umumiy"
+      },
+      "objective_systems": [
+        "skin",
+        "lymph"
+      ],
+      "complaints": [
+        {
+          "code": "weak",
+          "title": {
+            "ru": "Слабость",
+            "uz": "Holsizlik"
+          },
+          "field": "weak",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "fatigue",
+          "title": {
+            "ru": "Быстрая утомляемость",
+            "uz": "Tez charchash"
+          },
+          "field": "fatigue",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "fever",
+          "title": {
+            "ru": "Повышение температуры",
+            "uz": "Isitma"
+          },
+          "field": "fever",
+          "facets": [
+            "temp",
+            "onset",
+            "dur",
+            "dyn"
+          ]
+        },
+        {
+          "code": "chills",
+          "title": {
+            "ru": "Озноб",
+            "uz": "Qaltirash"
+          },
+          "field": "chills",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "sweat",
+          "title": {
+            "ru": "Потливость",
+            "uz": "Terlash"
+          },
+          "field": "sweat",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "wloss",
+          "title": {
+            "ru": "Снижение веса",
+            "uz": "Vazn kamayishi"
+          },
+          "field": "wloss",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "wgain",
+          "title": {
+            "ru": "Увеличение веса",
+            "uz": "Vazn ortishi"
+          },
+          "field": "wgain",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "cv",
+      "title": {
+        "ru": "Сердечно-сосудистые",
+        "uz": "Yurak-qon tomir"
+      },
+      "objective_systems": [
+        "cv",
+        "skin"
+      ],
+      "complaints": [
+        {
+          "code": "chest",
+          "title": {
+            "ru": "Боль в груди",
+            "uz": "Koʻkrakda ogʻriq"
+          },
+          "field": "chest",
+          "facets": [
+            "ch_ch",
+            "ch_tr",
+            "ch_irr",
+            "ch_len",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "palp",
+          "title": {
+            "ru": "Сердцебиение",
+            "uz": "Yurak urishi"
+          },
+          "field": "palp",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "interm",
+          "title": {
+            "ru": "Перебои в работе сердца",
+            "uz": "Yurak ishida uzilishlar"
+          },
+          "field": "interm",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "bphigh",
+          "title": {
+            "ru": "Повышение АД",
+            "uz": "AB koʻtarilishi"
+          },
+          "field": "bphigh",
+          "facets": [
+            "onset",
+            "dur",
+            "dyn"
+          ]
+        },
+        {
+          "code": "bplow",
+          "title": {
+            "ru": "Понижение АД",
+            "uz": "AB pasayishi"
+          },
+          "field": "bplow",
+          "facets": [
+            "onset",
+            "dur",
+            "dyn"
+          ]
+        },
+        {
+          "code": "edema",
+          "title": {
+            "ru": "Отёки",
+            "uz": "Shishlar"
+          },
+          "field": "edema",
+          "facets": [
+            "ed_loc",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "faint",
+          "title": {
+            "ru": "Обморок",
+            "uz": "Hushdan ketish"
+          },
+          "field": "faint",
+          "facets": [
+            "onset",
+            "dur"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "resp",
+      "title": {
+        "ru": "Дыхание",
+        "uz": "Nafas"
+      },
+      "objective_systems": [
+        "resp",
+        "ent"
+      ],
+      "complaints": [
+        {
+          "code": "cough",
+          "title": {
+            "ru": "Кашель",
+            "uz": "Yoʻtal"
+          },
+          "field": "cough",
+          "facets": [
+            "cough_t",
+            "sput",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "dysp",
+          "title": {
+            "ru": "Одышка",
+            "uz": "Nafas qisilishi"
+          },
+          "field": "dysp",
+          "facets": [
+            "dy_tr",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "asthma",
+          "title": {
+            "ru": "Приступы удушья",
+            "uz": "Boʻgʻilish xurujlari"
+          },
+          "field": "asthma",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "hemopt",
+          "title": {
+            "ru": "Кровохарканье",
+            "uz": "Qon tuflash"
+          },
+          "field": "hemopt",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "pleur",
+          "title": {
+            "ru": "Боль при дыхании",
+            "uz": "Nafas olganda ogʻriq"
+          },
+          "field": "pleur",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "neuro",
+      "title": {
+        "ru": "Нервная система",
+        "uz": "Asab tizimi"
+      },
+      "objective_systems": [
+        "neuro"
+      ],
+      "complaints": [
+        {
+          "code": "headache",
+          "title": {
+            "ru": "Головная боль",
+            "uz": "Bosh ogʻrigʻi"
+          },
+          "field": "headache",
+          "facets": [
+            "ha_loc",
+            "ha_tr",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "dizzy",
+          "title": {
+            "ru": "Головокружение",
+            "uz": "Bosh aylanishi"
+          },
+          "field": "dizzy",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "sleep",
+          "title": {
+            "ru": "Нарушение сна",
+            "uz": "Uyqu buzilishi"
+          },
+          "field": "sleep",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "numb",
+          "title": {
+            "ru": "Онемение",
+            "uz": "Uvishish"
+          },
+          "field": "numb",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "limbw",
+          "title": {
+            "ru": "Слабость в конечностях",
+            "uz": "Qoʻl-oyoq holsizligi"
+          },
+          "field": "limbw",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "speech",
+          "title": {
+            "ru": "Нарушение речи",
+            "uz": "Nutq buzilishi"
+          },
+          "field": "speech",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "balance",
+          "title": {
+            "ru": "Нарушение равновесия",
+            "uz": "Muvozanat buzilishi"
+          },
+          "field": "balance",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "gi",
+      "title": {
+        "ru": "Пищеварение",
+        "uz": "Hazm"
+      },
+      "objective_systems": [
+        "gi"
+      ],
+      "complaints": [
+        {
+          "code": "abd",
+          "title": {
+            "ru": "Боль в животе",
+            "uz": "Qorin ogʻrigʻi"
+          },
+          "field": "abd",
+          "facets": [
+            "ab_loc",
+            "ab_tr",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "nausea",
+          "title": {
+            "ru": "Тошнота",
+            "uz": "Koʻngil aynishi"
+          },
+          "field": "nausea",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "vomit",
+          "title": {
+            "ru": "Рвота",
+            "uz": "Qusish"
+          },
+          "field": "vomit",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "hburn",
+          "title": {
+            "ru": "Изжога",
+            "uz": "Jigʻildon qaynashi"
+          },
+          "field": "hburn",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "bloat",
+          "title": {
+            "ru": "Вздутие живота",
+            "uz": "Qorin dam boʻlishi"
+          },
+          "field": "bloat",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "constip",
+          "title": {
+            "ru": "Запор",
+            "uz": "Qabziyat"
+          },
+          "field": "constip",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "diarr",
+          "title": {
+            "ru": "Диарея",
+            "uz": "Ich ketishi"
+          },
+          "field": "diarr",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "bloodst",
+          "title": {
+            "ru": "Кровь в стуле",
+            "uz": "Axlatda qon"
+          },
+          "field": "bloodst",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "appet",
+          "title": {
+            "ru": "Снижение аппетита",
+            "uz": "Ishtaha pasayishi"
+          },
+          "field": "appet",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "uro",
+      "title": {
+        "ru": "Мочевыделение",
+        "uz": "Siydik ajratish"
+      },
+      "objective_systems": [
+        "uro"
+      ],
+      "complaints": [
+        {
+          "code": "dysur",
+          "title": {
+            "ru": "Болезненное мочеиспускание",
+            "uz": "Ogʻriqli siyish"
+          },
+          "field": "dysur",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "freq",
+          "title": {
+            "ru": "Учащённое мочеиспускание",
+            "uz": "Tez-tez siyish"
+          },
+          "field": "freq",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "lowback",
+          "title": {
+            "ru": "Боль в пояснице",
+            "uz": "Bel sohasida ogʻriq"
+          },
+          "field": "lowback",
+          "facets": [
+            "side",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "hemat",
+          "title": {
+            "ru": "Кровь в моче",
+            "uz": "Siydikda qon"
+          },
+          "field": "hemat",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "incont",
+          "title": {
+            "ru": "Недержание мочи",
+            "uz": "Siydik tutolmaslik"
+          },
+          "field": "incont",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "endo",
+      "title": {
+        "ru": "Эндокринные",
+        "uz": "Endokrin"
+      },
+      "objective_systems": [
+        "endo"
+      ],
+      "complaints": [
+        {
+          "code": "thirst",
+          "title": {
+            "ru": "Жажда",
+            "uz": "Chanqoqlik"
+          },
+          "field": "thirst",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "drym",
+          "title": {
+            "ru": "Сухость во рту",
+            "uz": "Ogʻiz qurishi"
+          },
+          "field": "drym",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "polyur",
+          "title": {
+            "ru": "Полиурия",
+            "uz": "Koʻp siyish (poliuriya)"
+          },
+          "field": "polyur",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "heatint",
+          "title": {
+            "ru": "Непереносимость жары",
+            "uz": "Issiqqa chidamsizlik"
+          },
+          "field": "heatint",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "coldint",
+          "title": {
+            "ru": "Непереносимость холода",
+            "uz": "Sovuqqa chidamsizlik"
+          },
+          "field": "coldint",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "msk",
+      "title": {
+        "ru": "Опорно-двигательные",
+        "uz": "Tayanch-harakat"
+      },
+      "objective_systems": [
+        "msk",
+        "neuro"
+      ],
+      "complaints": [
+        {
+          "code": "joint",
+          "title": {
+            "ru": "Боль в суставах",
+            "uz": "Boʻgʻimlardagi ogʻriq"
+          },
+          "field": "joint",
+          "facets": [
+            "j_loc",
+            "side",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "back",
+          "title": {
+            "ru": "Боль в спине",
+            "uz": "Umurtqadagi ogʻriq"
+          },
+          "field": "back",
+          "facets": [
+            "b_loc",
+            "b_irr",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "myalg",
+          "title": {
+            "ru": "Боль в мышцах",
+            "uz": "Mushak ogʻrigʻi"
+          },
+          "field": "myalg",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "stiff",
+          "title": {
+            "ru": "Утренняя скованность",
+            "uz": "Ertalabki qotish"
+          },
+          "field": "stiff",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "jswell",
+          "title": {
+            "ru": "Отёк сустава",
+            "uz": "Boʻgʻim shishishi"
+          },
+          "field": "jswell",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "skin",
+      "title": {
+        "ru": "Кожа",
+        "uz": "Teri"
+      },
+      "objective_systems": [
+        "skin"
+      ],
+      "complaints": [
+        {
+          "code": "rash",
+          "title": {
+            "ru": "Сыпь",
+            "uz": "Toshma"
+          },
+          "field": "rash",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "itch",
+          "title": {
+            "ru": "Зуд",
+            "uz": "Qichishish"
+          },
+          "field": "itch",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "ulcer",
+          "title": {
+            "ru": "Язва, рана",
+            "uz": "Yara"
+          },
+          "field": "ulcer",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "hairl",
+          "title": {
+            "ru": "Выпадение волос",
+            "uz": "Soch toʻkilishi"
+          },
+          "field": "hairl",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ent",
+      "title": {
+        "ru": "ЛОР",
+        "uz": "LOR"
+      },
+      "objective_systems": [
+        "ent",
+        "lymph"
+      ],
+      "complaints": [
+        {
+          "code": "throat",
+          "title": {
+            "ru": "Боль в горле",
+            "uz": "Tomoq ogʻrigʻi"
+          },
+          "field": "throat",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "nasal",
+          "title": {
+            "ru": "Заложенность носа",
+            "uz": "Burun bitishi"
+          },
+          "field": "nasal",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "rhin",
+          "title": {
+            "ru": "Насморк",
+            "uz": "Burun oqishi"
+          },
+          "field": "rhin",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "earp",
+          "title": {
+            "ru": "Боль в ухе",
+            "uz": "Quloq ogʻrigʻi"
+          },
+          "field": "earp",
+          "facets": [
+            "side",
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "hearl",
+          "title": {
+            "ru": "Снижение слуха",
+            "uz": "Eshitish pasayishi"
+          },
+          "field": "hearl",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "hoarse",
+          "title": {
+            "ru": "Осиплость голоса",
+            "uz": "Ovoz boʻgʻilishi"
+          },
+          "field": "hoarse",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "eye",
+      "title": {
+        "ru": "Зрение",
+        "uz": "Koʻrish"
+      },
+      "objective_systems": [
+        "eye"
+      ],
+      "complaints": [
+        {
+          "code": "vision",
+          "title": {
+            "ru": "Снижение зрения",
+            "uz": "Koʻrish pasayishi"
+          },
+          "field": "vision",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "redeye",
+          "title": {
+            "ru": "Покраснение глаз",
+            "uz": "Koʻz qizarishi"
+          },
+          "field": "redeye",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "eyep",
+          "title": {
+            "ru": "Боль в глазах",
+            "uz": "Koʻzdagi ogʻriq"
+          },
+          "field": "eyep",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "psy",
+      "title": {
+        "ru": "Психическое состояние",
+        "uz": "Ruhiy holat"
+      },
+      "objective_systems": [
+        "psy"
+      ],
+      "complaints": [
+        {
+          "code": "anx",
+          "title": {
+            "ru": "Тревожность",
+            "uz": "Xavotirlik"
+          },
+          "field": "anx",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "mood",
+          "title": {
+            "ru": "Сниженное настроение",
+            "uz": "Kayfiyat pasayishi"
+          },
+          "field": "mood",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "irrit",
+          "title": {
+            "ru": "Раздражительность",
+            "uz": "Jahldorlik"
+          },
+          "field": "irrit",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "memory",
+          "title": {
+            "ru": "Снижение памяти",
+            "uz": "Xotira pasayishi"
+          },
+          "field": "memory",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "repro",
+      "title": {
+        "ru": "Репродуктивные",
+        "uz": "Reproduktiv"
+      },
+      "sex": "f",
+      "objective_systems": [
+        "gi"
+      ],
+      "complaints": [
+        {
+          "code": "cycle",
+          "title": {
+            "ru": "Нарушение цикла",
+            "uz": "Hayz sikli buzilishi"
+          },
+          "field": "cycle",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "lowabd",
+          "title": {
+            "ru": "Боль внизу живота",
+            "uz": "Qorin pastida ogʻriq"
+          },
+          "field": "lowabd",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "disch",
+          "title": {
+            "ru": "Патологические выделения",
+            "uz": "Patologik ajralmalar"
+          },
+          "field": "disch",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        },
+        {
+          "code": "bleed",
+          "title": {
+            "ru": "Аномальное кровотечение",
+            "uz": "Gʻayriodatiy qon ketish"
+          },
+          "field": "bleed",
+          "facets": [
+            "onset",
+            "dur",
+            "int",
+            "dyn"
+          ]
+        }
+      ]
+    }
+  ]
+}

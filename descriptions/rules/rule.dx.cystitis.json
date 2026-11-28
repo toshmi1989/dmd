@@ -1,0 +1,51 @@
+{
+  "code": "rule.dx.cystitis",
+  "version": 1,
+  "title": {
+    "ru": "N30.0 Острый цистит",
+    "uz": "N30.0 Oʻtkir sistit"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: dxSuggest, стр. 794–810), не утверждённый протокол. Действие {\"suggest\":[{\"dx\": код}]} — подсказка диагноза; сервер его пока не исполняет."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.dysur",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.freq",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "N30.0"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "болезненное мочеиспускание, учащённое мочеиспускание",
+    "uz": "ogʻriqli siyish, tez-tez siyish"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.freq": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.dysur": "no"
+      },
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "code": "rule.suggest.exam.rhythm",
+  "version": 1,
+  "title": {
+    "ru": "Сердце: нарушение ритма — ЭКГ, Холтер",
+    "uz": "Yurak: ritm buzilishi — EKG, Xolter"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zausc.js стр. 143–146), не утверждённый протокол."
+  },
+  "when": {
+    "field": "form.doctor.physical.cv_rh",
+    "in": [
+      "irr",
+      "ext"
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "ecg"
+        },
+        {
+          "fd": "holter"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "осмотр: нарушение ритма",
+    "uz": "koʻrik: ritm buzilishi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.physical.cv_rh": "irr"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.cv_rh": "ext"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.cv_rh": "reg"
+      },
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "code": "rule.progn.mets",
+  "version": 1,
+  "title": {
+    "ru": "Прогноз: признаки метаболического синдрома",
+    "uz": "Prognoz: metabolik sindrom belgilari"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zcare.js: facts, progn, стр. 118–157; комментарий кода: «NOT a validated scale»), не утверждённый протокол. Уровень «высокий» в Прототипе зависит от числа совпавших причин — формат подсчёт не выражает; правило срабатывает на уровне «внимание»."
+  },
+  "when": {
+    "all": [
+      {
+        "patient": "age",
+        "gte": 18
+      },
+      {
+        "any": [
+          {
+            "all": [
+              {
+                "patient": "sex",
+                "eq": "f"
+              },
+              {
+                "field": "form.nurse.anthropometry.waist",
+                "gt": 80
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "patient": "sex",
+                "eq": "m"
+              },
+              {
+                "field": "form.nurse.anthropometry.waist",
+                "gt": 94
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.sys",
+            "gte": 130
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "gte": 85
+          },
+          {
+            "all": [
+              {
+                "field": "form.nurse.glucose.gc",
+                "eq": "fast"
+              },
+              {
+                "field": "form.nurse.glucose.glu",
+                "gte": 5.6
+              }
+            ]
+          },
+          {
+            "field": "scr.cvd.c3",
+            "in": [
+              "hi",
+              "st"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Признаки метаболического синдрома",
+        "uz": "Metabolik sindrom belgilari"
+      }
+    },
+    {
+      "suggest": [
+        {
+          "lab": "lip"
+        },
+        {
+          "lab": "glu"
+        }
+      ]
+    },
+    {
+      "education": [
+        "food",
+        "act",
+        "wt"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "талия > 80 (ж) / > 94 (м) и хотя бы одно: АД ≥ 130/85, глюкоза натощак ≥ 5,6, холестерин",
+    "uz": "bel aylanasi > 80 (ayol) / > 94 (erkak) va kamida bittasi: AB ≥ 130/85, glyukoza ≥ 5,6, xolesterin"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.nurse.anthropometry.waist": 96,
+        "form.nurse.vitals.sys": 135
+      },
+      "patient": {
+        "sex": "m",
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.anthropometry.waist": 90,
+        "form.nurse.vitals.sys": 135
+      },
+      "patient": {
+        "sex": "m",
+        "age": 50
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.anthropometry.waist": 90,
+        "form.nurse.vitals.sys": 135
+      },
+      "patient": {
+        "sex": "f",
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.anthropometry.waist": 96,
+        "form.nurse.vitals.sys": 120,
+        "form.nurse.vitals.dia": 80
+      },
+      "patient": {
+        "sex": "m",
+        "age": 50
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.anthropometry.waist": 96,
+        "form.nurse.glucose.glu": 5.8,
+        "form.nurse.glucose.gc": "fast"
+      },
+      "patient": {
+        "sex": "m",
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.anthropometry.waist": 96,
+        "scr.cvd.c3": "hi"
+      },
+      "patient": {
+        "sex": "m",
+        "age": 50
+      },
+      "expect": true
+    }
+  ]
+}

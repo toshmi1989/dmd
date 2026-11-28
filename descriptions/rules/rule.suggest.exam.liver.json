@@ -1,0 +1,46 @@
+{
+  "code": "rule.suggest.exam.liver",
+  "version": 1,
+  "title": {
+    "ru": "Живот: гепатомегалия — УЗИ, печёночные пробы",
+    "uz": "Qorin: jigar kattalashgan — UTT, jigar sinamalari"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (99-zausc.js стр. 143–146), не утверждённый протокол. Часть условия Прототипа опирается на поле с несколькими ответами (болезненность живота → УЗИ) и форматом не выражается — перенесена только часть по полям с одним ответом."
+  },
+  "when": {
+    "field": "form.doctor.physical.gi_liv",
+    "eq": "big"
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "usabd"
+        },
+        {
+          "lab": "liver"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "осмотр: гепатомегалия",
+    "uz": "koʻrik: jigar kattalashgan"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.physical.gi_liv": "big"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.gi_liv": "norm"
+      },
+      "expect": false
+    }
+  ]
+}

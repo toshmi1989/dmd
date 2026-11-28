@@ -1,0 +1,64 @@
+{
+  "code": "rule.suggest.rhythm",
+  "version": 1,
+  "title": {
+    "ru": "Сердцебиение, перебои: ЭКГ, Холтер, ТТГ",
+    "uz": "Yurak urishi, uzilishlar: EKG, Xolter, TTG"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (осн. скрипт: recs, стр. 906–912), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.complaints.palp",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.interm",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "ecg"
+        },
+        {
+          "fd": "holter"
+        },
+        {
+          "lab": "tsh"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "нарушения ритма в жалобах; исключить тиреотоксикоз",
+    "uz": "shikoyatlarda ritm buzilishi; tireotoksikozni istisno qilish"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.palp": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.interm": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.palp": "no",
+        "form.doctor.complaints.interm": "no"
+      },
+      "expect": false
+    }
+  ]
+}
