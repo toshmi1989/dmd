@@ -16,7 +16,7 @@ def record(db: Session, event: events.Event, actor: events.Actor) -> None:
 
 def find(db: Session, *, type_prefix: str | None = None, obj: str | None = None, account_id: str | None = None,
          node_ids: list[str] | None = None, limit: int = 100) -> list[AuditEvent]:
-    q = select(AuditEvent).order_by(AuditEvent.ts.desc(), AuditEvent.id).limit(min(limit, 500))
+    q = select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(min(limit, 500))
     if type_prefix:
         q = q.where(AuditEvent.type.startswith(type_prefix))
     if obj:

@@ -1,0 +1,30 @@
+# Одна среда на одном сервере. Боевая и песочница (ТЗ 3.4) — два экземпляра этого файла с разными .env и именами проекта:
+#   docker compose -p dmd-prod --env-file prod.env up -d
+#   docker compose -p dmd-sandbox --env-file sandbox.env up -d
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dmd
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в .env}
+      POSTGRES_DB: dmd
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dmd"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+  app:
+    build: .
+    environment:
+      DMD_DATABASE_URL: postgresql+psycopg://dmd:${DB_PASSWORD}@db:5432/dmd
+      DMD_COOKIE_SECURE: ${COOKIE_SECURE:-1}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"   # наружу — только через обратный прокси с HTTPS
+    restart: unless-stopped
+volumes:
+  dbdata:

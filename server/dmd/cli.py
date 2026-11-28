@@ -4,7 +4,7 @@ import getpass
 import sys
 
 from dmd.core.config import settings
-from dmd.core.db import create_schema, session_scope
+from dmd.core.db import session_scope
 from dmd.core.events import Actor
 from dmd.modules.audit import service as _audit  # noqa: F401
 from dmd.modules.identity import service as identity
@@ -14,15 +14,21 @@ from dmd.modules.registry import service as registry
 def main() -> None:
     ap = argparse.ArgumentParser(prog="dmd")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("init-db", help="создать схемы и таблицы")
+    sub.add_parser("init-db", help="создать или обновить схему базы (миграции)")
     sub.add_parser("load-descriptions", help="опубликовать описания из каталога descriptions/")
     adm = sub.add_parser("create-admin", help="создать первого администратора Платформы")
     adm.add_argument("login")
     adm.add_argument("--name", default="Администратор Платформы")
     args = ap.parse_args()
     if args.cmd == "init-db":
-        create_schema()
-        print("Схемы и таблицы созданы.")
+        from pathlib import Path
+
+        from alembic import command
+        from alembic.config import Config
+        cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+        cfg.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "migrations"))
+        command.upgrade(cfg, "head")
+        print("База приведена к последней версии схемы.")
     elif args.cmd == "load-descriptions":
         with session_scope() as db:
             out = registry.load_dir(db, Actor.system(), settings.descriptions_dir)

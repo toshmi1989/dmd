@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, String
+from sqlalchemy import BigInteger, DateTime, Identity, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,6 +12,7 @@ class AuditEvent(Base):
     __tablename__ = "event"
     __table_args__ = {"schema": "audit"}
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True)   # порядок записи: у событий одной транзакции время совпадает
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     type: Mapped[str] = mapped_column(String(80), index=True)
     actor_account_id: Mapped[str | None] = mapped_column(String(36), index=True)
