@@ -67,7 +67,7 @@ SCHEMAS["card"] = {"type": "object", "required": ["code", "version", "title", "r
     "steps": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False, "properties": {
         "code": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT,
         "forms": {"type": "array", "items": {"type": "string"}}, "select": {"type": "object", "required": ["prefix"], "additionalProperties": False, "properties": {"prefix": {"type": "string"}}},
-        "readonly": {"type": "boolean"}, "period_dict": {"type": "string"}, "block": {"enum": ["dx", "plan", "sign", "attention", "advice", "education"]}}}}}}
+        "readonly": {"type": "boolean"}, "period_dict": {"type": "string"}, "block": {"enum": ["dx", "plan", "rx", "sign", "attention", "advice", "education"]}}}}}}
 NUM = {"type": "number", "minimum": 0}
 NORM_RULE = {"type": "object", "required": ["type"], "additionalProperties": False, "properties": {
     "type": {"enum": ["per_institution", "per_population", "fixed", "per_equipped_room", "per_beds", "per_area", "per_10000", "by_doctor_rate", "round_the_clock", "manual"]},

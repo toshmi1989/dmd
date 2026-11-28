@@ -1,6 +1,6 @@
 {
   "code": "card.doctor",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Осмотр врача",
     "uz": "Shifokor koʻrigi"
@@ -126,6 +126,14 @@
         "uz": "Reja va tayinlovlar"
       },
       "block": "plan"
+    },
+    {
+      "code": "rx",
+      "title": {
+        "ru": "Рецепты",
+        "uz": "Retseptlar"
+      },
+      "block": "rx"
     },
     {
       "code": "outcome",

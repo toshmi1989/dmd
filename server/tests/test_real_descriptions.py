@@ -73,7 +73,7 @@ def walk(c, p, expect_screening):
             assert fill(nurse, v["id"], item) == "done", item["code"]
     assert nurse.post(f"/api/visits/{v['id']}/move", to="doctor")["stage"] == "doctor"
     card = doctor.get(f"/api/visits/{v['id']}/card")
-    assert [s["code"] for s in card["steps"]] == ["attention", "nurse", "screening", "complaints", "morbi", "vitae", "epid", "objective", "physical", "dx", "plan", "outcome", "sign"]
+    assert [s["code"] for s in card["steps"]] == ["attention", "nurse", "screening", "complaints", "morbi", "vitae", "epid", "objective", "physical", "dx", "plan", "rx", "outcome", "sign"]
     for s in card["steps"]:
         for item in s["forms"] if not s["readonly"] else []:
             assert fill(doctor, v["id"], item) == "done", item["code"]
