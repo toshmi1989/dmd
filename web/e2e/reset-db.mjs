@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SERVER_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'server');
+// E2E_SERVER_DIR — serverning boshqa nusxasi (masalan, toza git holati) bilan sinash uchun; odatda — repodagi server/.
+export const SERVER_DIR = process.env.E2E_SERVER_DIR ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'server');
 export const DB_URL = process.env.DMD_DATABASE_URL ?? 'postgresql+psycopg://dmd:dmd@127.0.0.1:5432/dmd_dev';
 export const serverEnv = () => ({ ...process.env, DMD_DATABASE_URL: DB_URL, DMD_COOKIE_SECURE: '0' });
 

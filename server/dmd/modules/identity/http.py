@@ -24,7 +24,7 @@ class LoginIn(BaseModel):
 
 
 @router.post("/auth/login")
-def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db, scope="function")):
     ip = request.client.host if request.client else None
     try:
         token, out = service.login(db, login=body.login, password=body.password, code=body.code, remember=body.remember, ip=ip)
@@ -37,14 +37,14 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
 
 
 @router.post("/auth/logout")
-def logout(response: Response, p: Principal = Depends(session_only), db: Session = Depends(get_db)):
+def logout(response: Response, p: Principal = Depends(session_only), db: Session = Depends(get_db, scope="function")):
     service.logout(db, p)
     response.delete_cookie(COOKIE, path="/")
     return {"status": "ok"}
 
 
 @router.get("/auth/me")
-def me(p: Principal = Depends(session_only), db: Session = Depends(get_db)):
+def me(p: Principal = Depends(session_only), db: Session = Depends(get_db, scope="function")):
     """Кто вошёл и какие у него рабочие места. Рабочее место определяется ролью должности (ТЗ 4.1)."""
     workplaces = []
     for g, r in p.grants:
@@ -64,7 +64,7 @@ class CodeIn(BaseModel):
 
 
 @router.post("/auth/2fa/confirm")
-def confirm_2fa(body: CodeIn, p: Principal = Depends(session_only), db: Session = Depends(get_db)):
+def confirm_2fa(body: CodeIn, p: Principal = Depends(session_only), db: Session = Depends(get_db, scope="function")):
     service.confirm_2fa(db, p, body.code)
     return {"status": "ok"}
 
@@ -75,13 +75,13 @@ class PasswordIn(BaseModel):
 
 
 @router.post("/auth/password")
-def change_password(body: PasswordIn, p: Principal = Depends(session_only), db: Session = Depends(get_db)):
+def change_password(body: PasswordIn, p: Principal = Depends(session_only), db: Session = Depends(get_db, scope="function")):
     service.change_password(db, p, body.old, body.new)
     return {"status": "ok"}
 
 
 @router.post("/accounts/{account_id}/reset-password")
-def reset_password(account_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def reset_password(account_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Сброс пароля — в пределах своей области: во всех узлах, где у учётной записи есть роль, у сбрасывающего должно быть право."""
     nodes = service.account_nodes(db, account_id)
     if not nodes or not all(service.can(db, p, "account.reset_password", n) for n in nodes):
@@ -91,7 +91,7 @@ def reset_password(account_id: str, request: Request, p: Principal = Depends(aut
 
 
 @router.get("/login-log")
-def login_log(limit: int = 100, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def login_log(limit: int = 100, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     service.require(db, p, "audit.read", None)
     rows = db.scalars(select(LoginLog).order_by(LoginLog.ts.desc()).limit(min(limit, 500)))
     return [{"ts": r.ts, "login": r.login, "ip": r.ip, "ok": r.ok, "reason": r.reason} for r in rows]

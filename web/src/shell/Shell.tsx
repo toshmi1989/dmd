@@ -8,6 +8,7 @@ import { Appointments } from '../sections/Appointments';
 import { Audit } from '../sections/Audit';
 import { Descriptions } from '../sections/Descriptions';
 import { Later } from '../sections/Later';
+import { Norms } from '../sections/Norms';
 import { Officials } from '../sections/Officials';
 import { Persons } from '../sections/Persons';
 import { Structure } from '../sections/Structure';
@@ -26,6 +27,7 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   appointments: { view: Appointments },
   audit: { wide: true, view: Audit },
   descriptions: { wide: true, view: Descriptions },
+  norms: { wide: true, view: Norms },
 };
 
 const WP_KEY = 'dmd.workplace';

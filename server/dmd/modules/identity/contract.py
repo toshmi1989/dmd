@@ -21,7 +21,7 @@ COOKIE = "sid"
 __all__ = ["Principal", "auth", "session_only", "require", "can", "scope_nodes", "actor", "account_of_person", "account_labels", "role_exists", "roles_at", "COOKIE"]
 
 
-def session_only(request: Request, db: Session = Depends(get_db)) -> Principal:
+def session_only(request: Request, db: Session = Depends(get_db, scope="function")) -> Principal:
     """Вошедший пользователь, даже если ему ещё нужно сменить пароль или подключить второй фактор."""
     if request.method not in ("GET", "HEAD") and request.headers.get("x-requested-with") != "dmd":
         # Защита от подделки запросов с чужого сайта: изменяющий запрос обязан нести заголовок, который чужой сайт поставить не может.

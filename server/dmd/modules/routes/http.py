@@ -21,5 +21,5 @@ class CheckIn(BaseModel):
 
 
 @router.post("/{code}/check")
-def check(code: str, body: CheckIn, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def check(code: str, body: CheckIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return engine.check(registry.published(db, code), frm=body.frm, to=body.to, role=body.role, data=body.data)

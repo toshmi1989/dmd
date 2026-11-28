@@ -35,3 +35,8 @@ p.field--action { display: block; align-content: center; }
 .tree button .tag { margin-left: auto; }
 .list-row[aria-current="true"] { background: var(--color-accent-soft); }
 .q-text .mono { font-size: var(--text-md); }
+
+/* Shtat meʼyorlari tahrirchisi */
+.tree .tree__two { flex-direction: column; align-items: flex-start; gap: 0; padding-block: var(--sp-2); }
+.plain-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.changed { background: var(--color-highlight); color: inherit; padding: 0 var(--sp-1); border-radius: var(--radius-sm); }

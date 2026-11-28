@@ -40,7 +40,7 @@ class VisitIn(BaseModel):
 
 
 @router.post("", status_code=201)
-def create(body: VisitIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def create(body: VisitIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     node = patients.info(db, body.patient_id)["node_id"]
     require(db, p, "visits.create", node)
     route = service.registry.published(db, service.ROUTE)
@@ -49,23 +49,23 @@ def create(body: VisitIn, request: Request, p: Principal = Depends(auth), db: Se
 
 
 @router.get("/queue")
-def queue(p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def queue(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     nodes = scope_nodes(db, p, "visits.work")
     return service.queue(db, nodes, [r.code for _, r in p.grants])
 
 
 @router.get("/{visit_id}")
-def get(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def get(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return _summary(db, _visit(db, p, visit_id))
 
 
 @router.get("/{visit_id}/history")
-def history(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def history(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.history(db, _visit(db, p, visit_id))
 
 
 @router.post("/{visit_id}/history/seen")
-def history_seen(visit_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def history_seen(visit_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     _role(db, p, v)
     service.mark_history_seen(db, actor(request, p), v)
@@ -73,7 +73,7 @@ def history_seen(visit_id: str, request: Request, p: Principal = Depends(auth), 
 
 
 @router.get("/{visit_id}/card")
-def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Карточка визита для роли пользователя: шаги и формы, положенные этому пациенту; данные другой роли — только для просмотра."""
     v = _visit(db, p, visit_id)
     role = _role(db, p, v)
@@ -94,7 +94,7 @@ class FormIn(BaseModel):
 
 
 @router.put("/{visit_id}/forms/{form_code}")
-def save_form(visit_id: str, form_code: str, body: FormIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def save_form(visit_id: str, form_code: str, body: FormIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     return service.save_form(db, actor(request, p), v, _role(db, p, v), form_code, body.answers, finish=body.finish, refused=body.refused)
 
@@ -104,14 +104,14 @@ class MoveIn(BaseModel):
 
 
 @router.post("/{visit_id}/move")
-def move(visit_id: str, body: MoveIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def move(visit_id: str, body: MoveIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     res = service.move(db, actor(request, p), v, _role(db, p, v), body.to)
     return {"stage": v.stage, "urgent": v.urgent, "branched": res["branched"]}
 
 
 @router.get("/{visit_id}/dx/search")
-def dx_search(visit_id: str, q: str = "", p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def dx_search(visit_id: str, q: str = "", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.dx_search(db, _visit(db, p, visit_id), q)
 
 
@@ -120,7 +120,7 @@ class DxIn(BaseModel):
 
 
 @router.post("/{visit_id}/dx", status_code=201)
-def dx_add(visit_id: str, body: DxIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def dx_add(visit_id: str, body: DxIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     _role(db, p, v)
     d = service.dx_add(db, actor(request, p), v, body.code)
@@ -128,7 +128,7 @@ def dx_add(visit_id: str, body: DxIn, request: Request, p: Principal = Depends(a
 
 
 @router.delete("/{visit_id}/dx/{code}")
-def dx_remove(visit_id: str, code: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def dx_remove(visit_id: str, code: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     _role(db, p, v)
     service.dx_remove(db, v, code)
@@ -136,7 +136,7 @@ def dx_remove(visit_id: str, code: str, p: Principal = Depends(auth), db: Sessio
 
 
 @router.get("/{visit_id}/suggestions")
-def suggestions(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def suggestions(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.suggestions(db, _visit(db, p, visit_id))
 
 
@@ -150,7 +150,7 @@ class OrdersIn(BaseModel):
 
 
 @router.put("/{visit_id}/orders")
-def set_orders(visit_id: str, body: OrdersIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def set_orders(visit_id: str, body: OrdersIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     _role(db, p, v)
     rows = service.set_orders(db, actor(request, p), v, [x.model_dump() for x in body.items])
@@ -158,7 +158,7 @@ def set_orders(visit_id: str, body: OrdersIn, request: Request, p: Principal = D
 
 
 @router.post("/{visit_id}/sign")
-def sign(visit_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def sign(visit_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id, "visits.sign")
     doc = service.sign(db, actor(request, p), v, _role(db, p, v), p.account.display_name)
     return {"document_id": doc["id"], "sha256": doc["sha256"], "signature": doc["signature"], "signed_at": doc["signed_at"], "stage": v.stage}

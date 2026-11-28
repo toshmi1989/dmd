@@ -11,7 +11,7 @@ export type Workplace = {
   workplace: { code: string; title: Title; sections: Section[] } | null;
 };
 export type Pending = 'enroll_2fa' | 'change_password' | null;
-export type Me = { account: { id: string; login: string; display_name: string }; pending: Pending; workplaces: Workplace[] };
+export type Me = { account: { id: string; login: string; display_name: string }; pending: Pending; workplaces: Workplace[]; totp_secret?: string; totp_uri?: string };
 export type LoginOut = { status: 'ok' | 'enroll_2fa' | 'change_password'; totp_secret?: string; totp_uri?: string };
 
 export type OrgNode = { id: string; parent_id: string | null; type: string; name: string; status: 'active' | 'suspended' | 'archived'; params: Record<string, unknown> };
@@ -46,3 +46,14 @@ export type TempPassword = { login: string; temporary_password: string };
 export type AuditEvent = { id: string; ts: string; type: string; actor_account_id: string | null; actor: { login: string; display_name: string } | null; actor_ip: string | null; node_id: string | null; obj: string | null; payload: unknown };
 export type DescriptionRow = { code: string; kind: string; version: number; status: string; sha256: string; source: string | null; published_at: string | null };
 export type DescriptionDetail = { content: unknown; history: DescriptionRow[] };
+
+/* Shtat meʼyorlari (dict.staff.norms) */
+export type NormPost = { post: string; title: { uz?: string; ru?: string }; role?: string; rule: Rule; basis?: string; note?: string; combined_with?: string };
+export type NormSet = { rounding: string; teams?: boolean; posts: NormPost[] };
+export type Rounding = { mode: string; threshold?: number; step?: number };
+export type Norms = { version: number; rounding: Record<string, Rounding>; sets: Record<string, NormSet>; [k: string]: unknown };
+export type NormChange = { set: string | null; post: string; kind: 'added' | 'removed' | 'changed'; from?: Rule; to?: Rule };
+export type NormCalc = { supported: boolean; rows: ProposalRow[] };
+export type NormCheck = { errors: string[]; changes: NormChange[]; preview: { before: NormCalc; after: NormCalc } | null; next_version: number };
+export type NormHistory = { version: number; status: string; published_at: string | null; source: string | null; author: { login: string; display_name: string } | null };
+export type NormsOut = { content: Norms; history: NormHistory[] };

@@ -13,12 +13,12 @@ _out = lambda n: {"id": n.id, "parent_id": n.parent_id, "type": n.type, "name": 
 
 
 @router.get("/types")
-def types(p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def types(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.node_types(db)
 
 
 @router.get("/tree")
-def tree(p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def tree(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Дерево в пределах области пользователя: руководитель видит свой район, а не чужой."""
     return [_out(n) for n in service.tree(db, scope_nodes(db, p, "org.view"))]
 
@@ -31,7 +31,7 @@ class NodeIn(BaseModel):
 
 
 @router.post("/nodes", status_code=201)
-def create(body: NodeIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def create(body: NodeIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "org.manage", body.parent_id)
     return _out(service.create(db, actor(request, p), parent_id=body.parent_id, type=body.type, name=body.name, params=body.params))
 
@@ -43,7 +43,7 @@ class NodePatch(BaseModel):
 
 
 @router.patch("/nodes/{node_id}")
-def update(node_id: str, body: NodePatch, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def update(node_id: str, body: NodePatch, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "org.manage", node_id)
     if body.parent_id:
         require(db, p, "org.manage", body.parent_id)
@@ -56,7 +56,7 @@ def _dependents(db: Session, node_id: str) -> dict:
 
 
 @router.get("/nodes/{node_id}/dependents")
-def dependents(node_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def dependents(node_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "org.view", node_id)
     return _dependents(db, node_id)
 
@@ -66,7 +66,7 @@ class StatusIn(BaseModel):
 
 
 @router.post("/nodes/{node_id}/status")
-def set_status(node_id: str, body: StatusIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def set_status(node_id: str, body: StatusIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "org.manage", node_id)
     if body.status not in ("active", "suspended", "archived"):
         from dmd.core.errors import DomainError

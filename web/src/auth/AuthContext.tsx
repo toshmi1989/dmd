@@ -44,7 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const me = await get<Me>('/api/auth/me');
       const prev = current.current;
       if (prev.phase === 'ready' && prev.me.account.id !== me.account.id) qc.clear();   // boshqa xodim kirdi — oldingi maʼlumot koʻrinmasin
-      if (me.pending) setState({ phase: 'pending', me });
+      if (me.pending) {
+        // Ulash qadamida sahifa yangilansa ham maxfiy kalit serverdan qayta olinadi — qayta kirish shart emas.
+        if (me.pending === 'enroll_2fa' && me.totp_secret) setEnroll({ secret: me.totp_secret, uri: me.totp_uri ?? '' });
+        setState({ phase: 'pending', me });
+      }
       else {
         typed.current = '';
         setEnroll(null);

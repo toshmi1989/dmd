@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 /* Harakat: davomiylik va egri chiziq — faqat tokenlardan (design/js/ui.js dagi UI.dur, UI.flip bilan bir xil). */
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -34,4 +34,14 @@ export function useFlip(root: RefObject<HTMLElement | null>, signature: string):
     }
     before.current = next;
   }, [root, signature]);
+}
+
+/** Kechiktirilgan qiymat: kiritish toʻxtagach yangilanadi (muddat — --dur-screen tokeni). */
+export function useDebounced<T>(value: T): T {
+  const [late, setLate] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setLate(value), dur('--dur-screen'));
+    return () => window.clearTimeout(id);
+  }, [value]);
+  return late;
 }

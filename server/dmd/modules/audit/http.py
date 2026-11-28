@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api/audit", tags=["audit"])
 
 @router.get("")
 def list_events(type: str | None = None, obj: str | None = None, account_id: str | None = None, limit: int = 100,
-                p: Principal = Depends(auth), db: Session = Depends(get_db)):
+                p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Журнал действий. Видны события узлов, на которые у пользователя есть право audit.read."""
     nodes = scope_nodes(db, p, "audit.read")   # None — вся платформа
     rows = service.find(db, type_prefix=type, obj=obj, account_id=account_id, node_ids=nodes, limit=limit)

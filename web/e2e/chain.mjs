@@ -51,6 +51,8 @@ let steps = 0;
 const ok = msg => { steps++; console.log(`  ✓ ${msg}`); };
 function assert(cond, msg) { if (!cond) throw new Error(`KUTILGAN: ${msg}`); }
 
+let failPage = null;
+const lastApi = [];
 async function main() {
   if (!existsSync(DIST)) throw new Error('web/dist yoʻq: avval npm run build');
   try { await fetch(`${BASE}/healthz`); throw new Error(`${PORT}-port band: boshqa server ishlab turibdi`); } catch (e) { if (String(e.message).includes('band')) throw e; }
@@ -61,6 +63,8 @@ async function main() {
     await waitHealth(server);
     const context = await browser.newContext({ locale: 'uz-UZ', viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
+    failPage = page;
+    page.on('response', r => { if (r.url().includes('/api/')) { lastApi.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); if (lastApi.length > 8) lastApi.shift(); } });
     page.setDefaultTimeout(10_000);
 
     /* Konsol: xato boʻlmasligi kerak. Kutilgan 401 javoblari brauzer tomonidan «Failed to load resource» deb yoziladi —
@@ -118,7 +122,12 @@ async function main() {
     await login(ADMIN.login, ADMIN.password);
     await page.getByRole('heading', { name: 'Ikkinchi omilni ulash' }).waitFor();
     await shot('01-enroll');
+    const shown = (await text('#totp-secret')).trim();
+    // Ulash qadamida sahifa yangilansa, maxfiy kalit /api/auth/me dan qayta olinadi — qayta kirish soʻralmaydi.
+    await page.reload();
+    await page.getByRole('heading', { name: 'Ikkinchi omilni ulash' }).waitFor();
     const secret = (await text('#totp-secret')).trim();
+    assert(secret === shown, 'sahifa yangilangach maxfiy kalit oʻsha');
     assert(/^[A-Z2-7]{16,}$/.test(secret), 'maxfiy kalit ekranda matn sifatida');
     assert((await text('#totp-uri')).startsWith('otpauth://totp/'), 'otpauth havolasi ekranda matn sifatida');
     await page.locator('#code').fill(totp(secret));
@@ -276,16 +285,85 @@ async function main() {
     await page.locator('#audit-type').fill('staff.assignment');
     await page.locator('#audit-table').getByText('staff.assignment.approved').first().waitFor();
     await shot('12-audit');
-    assert(await page.locator('#audit-table').getByText('org.node.created').count() === 0, 'jurnal tur boshlanishi boʻyicha filtrlanadi');
+    await page.locator('#audit-table').getByText('org.node.created').first().waitFor({ state: 'detached' });   // jurnal tur boshlanishi boʻyicha filtrlanadi
     await nav('Tavsiflar');
     await page.locator('#descriptions-table').getByRole('button', { name: 'wp.family_doctor' }).click();
     await page.locator('#description-content').getByText('"visit"').first().waitFor();
     await shot('13-descriptions');
     ok('ikkinchi omil kodi bilan kirish, jurnal filtri va tavsif tarkibi ishlaydi');
+
+    console.log('7. Administrator: shtat meʼyorlari — shifoxona toʻplami, sinov hisobi, nashr va qaytarish');
+    await nav('Shtat meʼyorlari');
+    const liveVersion = Number(await page.locator('#norms-history li[data-version]').first().getAttribute('data-version'));
+    await page.locator('[data-set=hospital]').filter({ hasText: 'meʼyor kiritilmagan' }).click();
+    await page.getByText('Markaziy shifoxona — meʼyor kiritilmagan').waitFor();
+    assert(await page.locator('#draft-line').count() === 0, 'oʻzgarishsiz qoralama yoʻq');
+    assert((await page.locator('#primary').getAttribute('aria-disabled')) === 'true', 'oʻzgarishsiz nashr tugmasi faol emas');
+    await page.locator('#set-rounding').selectOption('hospital');
+    await page.locator('#set-add').click();
+    const addPost = async (code, uz, type, fill) => {
+      await page.locator('#post-add').click();
+      await page.locator('#post-code').fill(code);
+      await page.locator('#post-title-uz').fill(uz);
+      await page.locator('#post-title-ru').fill(uz);
+      await page.locator('#rule-type').selectOption(type);
+      await fill();
+    };
+    await addPost('chief', 'Bosh shifokor', 'per_institution', async () => { await page.locator('#rule-n').fill('1'); });
+    await addPost('surgeon', 'Jarroh', 'per_beds', async () => {
+      // Majburiy parametr hali yoʻq: server xatosi shu qator yonida koʻrinadi, nashr tugmasi sababini aytadi.
+      await page.locator('#rule-profile').fill('surgery');
+      await page.locator('#rule-per').fill('20');
+    });
+    await page.locator('#norms-table tr[data-post=surgeon]').getByText('20 oʻringa 1').waitFor();
+    // Majburiy parametrsiz qator: server xatosi shu qator yonida, nashr tugmasi sababini aytadi; qatorni olib tashlash qaytariladi.
+    await addPost('extra', 'Qoʻshimcha', 'per_population', async () => {});
+    await page.locator('#norms-table [data-norm-error]').getByText('Texnik tafsilot:').waitFor();
+    await page.locator('.btn-why').filter({ hasText: 'xato tuzatilmagan' }).waitFor();
+    await page.locator('#norms-table tr[data-post=extra]').getByRole('button', { name: 'Olib tashlash' }).click();
+    await page.locator('.toast').filter({ hasText: 'Qoʻshimcha olib tashlandi' }).getByRole('button', { name: 'Bekor qilish' }).click();
+    await page.locator('#norms-table tr[data-post=extra]').waitFor();
+    await page.locator('#norms-table tr[data-post=extra]').getByRole('button', { name: 'Olib tashlash' }).click();
+    await page.locator('#norms-table tr[data-post=extra]').waitFor({ state: 'detached' });
+    await page.locator('#draft-line').getByText('Qoralama: 2 ta oʻzgarish').waitFor();
+    await page.locator('#norms-changes').getByText('Markaziy shifoxona: Jarroh').waitFor();
+    await page.locator('#sample-beds-surgery').fill('45');
+    await page.locator('#preview tr[data-post=surgeon] mark').filter({ hasText: '2,25' }).waitFor();
+    assert((await page.locator('#preview tr[data-post=chief] td').nth(2).innerText()).trim() === '1', 'sinov hisobi: bosh shifokor — 1');
+    await shot('14-norms-draft');
+    // Qoralama brauzerda yashaydi: sahifa yangilansa ham joyida, serverda esa hali eski versiya.
+    await page.reload();
+    await page.locator('#draft-line').getByText('Qoralama: 2 ta oʻzgarish').waitFor();
+    await page.locator('[data-set=hospital]').click();
+    await page.locator('#norms-table tr[data-post=surgeon]').waitFor();
+    await page.locator('.btn-why').filter({ hasText: 'asos yozilmagan' }).waitFor();
+    await page.locator('#norms-basis').fill('SSV 186-son buyrugʻi, 2-ilova (sinov)');
+    await page.locator('#primary').filter({ hasText: `${liveVersion + 1}-versiyani nashr qilish` }).and(page.locator(':not([aria-disabled])')).waitFor();
+    await onePrimary();
+    await page.locator('#primary').click();
+    await page.locator('#norms-published').filter({ hasText: `${liveVersion + 1}-versiya nashr qilindi` }).waitFor();
+    await page.locator(`#norms-history li[data-version="${liveVersion + 1}"]`).getByText('Amalda').waitFor();
+    assert(await page.locator('#draft-line').count() === 0, 'nashrdan keyin qoralama yoʻq');
+    await page.locator('[data-set=hospital]').filter({ hasText: '2 ta lavozim' }).waitFor();
+    await shot('15-norms-published');
+    const old = page.locator(`#norms-history li[data-version="${liveVersion}"]`);
+    await old.getByRole('button', { name: 'Shu versiyaga qaytarish' }).click();
+    assert((await page.locator('#rollback-yes').getAttribute('aria-disabled')) === 'true', 'sababsiz qaytarish tugmasi faol emas');
+    await page.locator('#rollback-reason').fill('Sinov: kiritish xatosi');
+    await page.locator('#rollback-yes').click();
+    await page.locator(`#norms-history li[data-version="${liveVersion + 2}"]`).getByText('Amalda').waitFor();
+    await page.locator(`#norms-history li[data-version="${liveVersion + 2}"]`).getByText(`${liveVersion}-versiyaga qaytarilgan`).waitFor();
+    await page.locator('[data-set=hospital]').filter({ hasText: 'meʼyor kiritilmagan' }).waitFor();
+    await shot('16-norms-rollback');
+    ok(`shifoxona meʼyorlari kiritildi (sinov hisobi 2,25), ${liveVersion + 1}-versiya nashr qilindi, keyin ${liveVersion}-versiyaga qaytarildi`);
     await logout();
     noErrors();
 
     console.log(`\nOK: zanjir toʻliq oʻtdi — ${steps} qadam, konsolda xato yoʻq`);
+  } catch (e) {
+    // Xato boʻlsa — ekranda nima turgani (birinchi qatorlar) va oxirgi API javoblari chiqariladi.
+    if (failPage) console.error(`\nEKRAN: ${(await failPage.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 600)}\nAPI: ${lastApi.join(' | ')}`);
+    throw e;
   } finally {
     await browser.close();
     server.kill('SIGTERM');

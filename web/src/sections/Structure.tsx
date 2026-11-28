@@ -35,6 +35,7 @@ export function normText(rule: Rule): string {
     case 'manual': parts.push(t('norm.manual')); break;
     default: parts.push(t('norm.other'));
   }
+  if (rule.type === 'per_beds' && rule.profile) parts.push(t('norm.profile', { p: rule.profile }));
   if (rule.with_attached) parts.push(t('norm.withAttached'));
   if (rule.if_population_gt != null) parts.push(t('norm.ifPopulationGt', { n: n(rule.if_population_gt) }));
   if (rule.if_building) parts.push(t('norm.ifBuilding'));

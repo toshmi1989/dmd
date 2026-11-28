@@ -5,3 +5,6 @@ export function remember(key: string, value: string): void {
 export function recall(key: string): string | null {
   try { return window.localStorage.getItem(key); } catch { return null; }
 }
+export function forget(key: string): void {
+  try { window.localStorage.removeItem(key); } catch { /* oʻchirilmasa ham ilova ishlayveradi */ }
+}

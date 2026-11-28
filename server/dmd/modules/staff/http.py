@@ -23,7 +23,7 @@ def _assignment(db, a, pos, person, me: str | None = None) -> dict:
 
 
 @router.get("/nodes/{node_id}")
-def node_staff(node_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def node_staff(node_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Штат узла: должности, занятость ставок (свободна / предложен кандидат / занята), предложение расчёта и версии."""
     require(db, p, "staff.view", node_id)
     prop = service.proposal(db, node_id)
@@ -50,7 +50,7 @@ class PlanIn(BaseModel):
 
 
 @router.put("/nodes/{node_id}/positions")
-def save_positions(node_id: str, body: PlanIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def save_positions(node_id: str, body: PlanIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "staff.manage", node_id)
     ver = service.save_positions(db, actor(request, p), node_id, [x.model_dump() for x in body.positions], body.effective_from)
     return {"version": ver.number, "effective_from": ver.effective_from}
@@ -65,14 +65,14 @@ class PersonIn(BaseModel):
 
 
 @router.post("/persons", status_code=201)
-def create_person(body: PersonIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def create_person(body: PersonIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     scope_nodes(db, p, "staff.person")   # право должно быть хотя бы где-то
     person = service.create_person(db, actor(request, p), **body.model_dump())
     return {"id": person.id, "full_name": person.full_name}
 
 
 @router.get("/persons")
-def persons(q: str = "", p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def persons(q: str = "", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     rows = service.persons(db, scope_nodes(db, p, "staff.person"), p.account.id, q)
     return {"items": [{"id": x.id, "full_name": x.full_name, "ident": x.ident, "specialty": x.specialty, "category": x.category} for x in rows[:50]], "more": len(rows) > 50}
 
@@ -85,7 +85,7 @@ class ProposeIn(BaseModel):
 
 
 @router.post("/assignments", status_code=201)
-def propose(body: ProposeIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def propose(body: ProposeIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     pos = service._position(db, body.position_id)
     require(db, p, "staff.propose", pos.node_id)
     a = service.propose(db, actor(request, p), position_id=body.position_id, person_id=body.person_id, start_date=body.start_date, kind=body.kind)
@@ -93,7 +93,7 @@ def propose(body: ProposeIn, request: Request, p: Principal = Depends(auth), db:
 
 
 @router.get("/assignments")
-def list_assignments(status: str | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def list_assignments(status: str | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return [_assignment(db, *row, me=p.account.id) for row in service.assignments(db, scope_nodes(db, p, "staff.view"), status)]
 
 
@@ -102,7 +102,7 @@ def _node_of(db: Session, assignment_id: str) -> str:
 
 
 @router.post("/assignments/{assignment_id}/approve")
-def approve(assignment_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def approve(assignment_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "staff.approve", _node_of(db, assignment_id))
     a = service.approve(db, actor(request, p), assignment_id)
     return {"id": a.id, "status": a.status, "account": account_of_person(db, a.person_id)}
@@ -113,7 +113,7 @@ class ReasonIn(BaseModel):
 
 
 @router.post("/assignments/{assignment_id}/reject")
-def reject(assignment_id: str, body: ReasonIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def reject(assignment_id: str, body: ReasonIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "staff.approve", _node_of(db, assignment_id))
     a = service.reject(db, actor(request, p), assignment_id, body.reason)
     return {"id": a.id, "status": a.status}
@@ -125,21 +125,21 @@ class EndIn(BaseModel):
 
 
 @router.post("/assignments/{assignment_id}/end")
-def propose_end(assignment_id: str, body: EndIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def propose_end(assignment_id: str, body: EndIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "staff.propose", _node_of(db, assignment_id))
     a = service.propose_end(db, actor(request, p), assignment_id, body.end_date, body.reason)
     return {"id": a.id, "status": a.status}
 
 
 @router.post("/assignments/{assignment_id}/approve-end")
-def approve_end(assignment_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def approve_end(assignment_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "staff.approve", _node_of(db, assignment_id))
     a = service.approve_end(db, actor(request, p), assignment_id)
     return {"id": a.id, "status": a.status}
 
 
 @router.get("/norms")
-def get_norms(p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def get_norms(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Действующие нормативы и история версий."""
     require(db, p, "staff.norms", None)
     hist = registry.history(db, service.NORMS)
@@ -154,7 +154,7 @@ class NormsIn(BaseModel):
 
 
 @router.post("/norms/check")
-def check_norms(body: NormsIn, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def check_norms(body: NormsIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Проверка черновика: ошибки, что изменится, пробный расчёт. Ничего не сохраняет (ТЗ, принцип 2)."""
     require(db, p, "staff.norms", None)
     current = registry.published(db, service.NORMS)
@@ -169,7 +169,7 @@ def check_norms(body: NormsIn, p: Principal = Depends(auth), db: Session = Depen
 
 
 @router.post("/norms/publish")
-def publish_norms(body: NormsIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def publish_norms(body: NormsIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "staff.norms", None)
     return service.norms_publish(db, actor(request, p), body.content, body.comment, lambda code: role_exists(db, code))
 
@@ -180,7 +180,7 @@ class RollbackIn(BaseModel):
 
 
 @router.post("/norms/rollback")
-def rollback_norms(body: RollbackIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def rollback_norms(body: RollbackIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "staff.norms", None)
     return service.norms_rollback(db, actor(request, p), body.version, body.comment, lambda code: role_exists(db, code))
 
@@ -197,7 +197,7 @@ OFFICIALS = {"head": ("dept_head", {"ru": "Начальник отдела зд�
 
 
 @router.post("/officials", status_code=201)
-def appoint_official(body: OfficialIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def appoint_official(body: OfficialIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Администратор Платформы создаёт руководителя отдела и его службу персонала (ТЗ 5.1)."""
     require(db, p, "staff.appoint_direct", body.node_id)
     if body.kind not in OFFICIALS:

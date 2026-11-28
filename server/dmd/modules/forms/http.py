@@ -21,6 +21,6 @@ class RunIn(BaseModel):
 
 
 @router.post("/{code}/run")
-def run(code: str, body: RunIn, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+def run(code: str, body: RunIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     form = registry.version(db, code, body.version) if body.version else registry.published(db, code)
     return {"applies": engine.applies(form, body.patient), **engine.run(form, body.answers, body.patient, body.role)}
