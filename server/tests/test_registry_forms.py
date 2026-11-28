@@ -39,7 +39,7 @@ def test_every_description_file_is_valid_and_published(admin):
 
 
 def test_rule_tests_inside_descriptions_pass():
-    rule = load("rules/rule.dm2_risk.json")
+    rule = load("stage2/rule.dm2_risk.json")
     for t in rule["tests"]:
         assert forms.evaluate(rule["when"], t["given"]) is t["expect"]
 
@@ -48,21 +48,22 @@ def test_versions_are_immutable_and_must_be_raised():
     with session_scope() as db:
         assert registry.publish(db, Actor.system(), ANGINA, "x")[1] is False          # то же содержимое — версия не создаётся
         changed = copy.deepcopy(ANGINA)
+        base = ANGINA["version"]
         changed["applies"]["age_min"] = 40
         with pytest.raises(Conflict) as e:
             registry.publish(db, Actor.system(), changed, "x")                        # изменено, а версия не повышена
         assert e.value.code == "registry.version_not_raised"
-        changed["version"] = 2
+        changed["version"] = base + 1
         assert registry.publish(db, Actor.system(), changed, "x")[1] is True
         assert registry.published(db, "scr.angina")["applies"]["age_min"] == 40
-        assert registry.version(db, "scr.angina", 1)["applies"]["age_min"] == 18      # старая версия читается: по ней заполнены старые карты
+        assert registry.version(db, "scr.angina", base)["applies"]["age_min"] == 18      # старая версия читается: по ней заполнены старые карты
         assert [r.status for r in registry.history(db, "scr.angina")] == ["published", "superseded"]
 
 
 def test_broken_links_are_rejected_with_explanation():
     """Зачаток валидатора связок (ТЗ, принцип 3): условие не может ссылаться на несуществующее поле."""
     bad = copy.deepcopy(ANGINA)
-    bad["version"] = 2
+    bad["version"] = ANGINA["version"] + 1
     bad["fields"] = [f for f in bad["fields"] if f["code"] != "a4"]
     with session_scope() as db, pytest.raises(DomainError) as e:
         registry.publish(db, Actor.system(), bad, "x")
@@ -78,15 +79,17 @@ def test_form_dependent_questions_and_result():
     s = forms.run(ANGINA, {}, adult)
     assert s["visible"] == ["a1", "a4"] and s["missing"] == ["a1", "a4"] and not s["complete"]
     s = forms.run(ANGINA, {"a1": "no", "a4": "no"}, adult)
-    assert s["complete"] and s["results"] == [] and s["abnormal"] == []
+    assert s["complete"] and [r["level"] for r in s["results"]] == ["ok"] and s["abnormal"] == []
     s = forms.run(ANGINA, {"a1": "yes", "a4": "no"}, adult)
     assert s["visible"] == ["a1", "a4", "a2", "a3"] and s["missing"] == ["a2", "a3"]
     s = forms.run(ANGINA, {"a1": "yes", "a4": "no", "a2": "yes", "a3": "yes"}, adult)
-    assert s["results"][0]["level"] == "bad" and s["suggest"] == [{"lab": "ecg"}, {"referral": "cardiologist"}]
+    assert [r["level"] for r in s["results"]] == ["bad"] and s["suggest"] == [{"fd": "ecg"}, {"referral": "card"}]      # срабатывает первое подходящее
+    assert forms.run(ANGINA, {"a1": "no", "a4": "yes", "a2": "no", "a3": "no"}, adult)["results"][0]["text"]["ru"] == "Одышка — требуется оценка"
+    assert forms.run(ANGINA, {"a1": "yes", "a4": "no", "a2": "no", "a3": "no"}, adult)["results"][0]["text"]["ru"] == "Частично положительный — оценка врача"
     assert s["abnormal"] == ["a1", "a2", "a3"]
     # Ответ на вопрос, который перестал показываться, не влияет на результат.
     s = forms.run(ANGINA, {"a1": "no", "a4": "no", "a2": "yes", "a3": "yes"}, adult)
-    assert s["complete"] and s["results"] == []
+    assert s["complete"] and [r["level"] for r in s["results"]] == ["ok"]
     assert forms.run(ANGINA, {"a1": "maybe", "a4": "no"}, adult)["invalid"] == ["a1"]
 
 
@@ -98,8 +101,8 @@ def test_form_applies_by_sex_and_age():
 
 
 def test_form_is_executed_through_api_by_version(admin):
-    out = admin.post("/api/forms/scr.angina/run", answers={"a1": "yes", "a4": "yes", "a2": "yes", "a3": "yes"}, patient={"sex": "f", "age": 58}, version=1)
-    assert out["applies"] and out["version"] == 1 and out["results"][0]["text"]["uz"] == "Tipik stenokardiyaga shubha"
+    out = admin.post("/api/forms/scr.angina/run", answers={"a1": "yes", "a4": "yes", "a2": "yes", "a3": "yes"}, patient={"sex": "f", "age": 58}, version=ANGINA["version"])
+    assert out["applies"] and out["version"] == ANGINA["version"] and out["results"][0]["text"]["uz"] == "Ijobiy: tipik stenokardiya gumoni"
     assert admin.post("/api/forms/scr.none/run", 404, role="x")["code"] == "registry.not_found"
 
 

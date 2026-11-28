@@ -10,6 +10,7 @@ OPS = {
     "gt": lambda a, b: a is not None and a > b, "gte": lambda a, b: a is not None and a >= b,
     "lt": lambda a, b: a is not None and a < b, "lte": lambda a, b: a is not None and a <= b,
     "in": lambda a, b: a in b,
+    "contains": lambda a, b: isinstance(a, list) and b in a,      # «среди выбранных» — для полей с несколькими ответами
 }
 
 
@@ -29,6 +30,10 @@ def evaluate(cond: dict, values: dict[str, Any], patient: dict[str, Any] | None 
         return any(evaluate(c, values, patient) for c in cond["any"])
     if "not" in cond:
         return not evaluate(cond["not"], values, patient)
+    if "count" in cond:      # «не менее N из»: сколько условий выполнено
+        n = sum(1 for c in cond["count"] if evaluate(c, values, patient))
+        op = next(k for k in cond if k in OPS)
+        return OPS[op](n, cond[op])
     if "field" in cond:
         left = values.get(cond["field"])
     elif "calc" in cond:
@@ -50,7 +55,11 @@ def applies(form: dict, patient: dict) -> bool:
     a = form.get("applies") or {}
     if "sex" in a and patient.get("sex") != a["sex"]:
         return False
+    if "pregnant" in a and bool(patient.get("pregnant")) != a["pregnant"]:
+        return False
     age = patient.get("age")
+    if "ages" in a:
+        return age in a["ages"]
     if age is None:
         return "age_min" not in a and "age_max" not in a
     return a.get("age_min", age) <= age <= a.get("age_max", age)
@@ -86,10 +95,13 @@ def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = No
             invalid.append(code)
         elif f["type"] == "choice" and v not in [o["code"] for o in f["options"]]:
             invalid.append(code)
+        elif f["type"] == "multi" and (not isinstance(v, list) or any(x not in [o["code"] for o in f["options"]] for x in v)):
+            invalid.append(code)
         elif f["type"] == "number" and (not isinstance(v, (int, float)) or isinstance(v, bool) or v < f.get("min", v) or v > f.get("max", v)):
             invalid.append(code)
     abnormal = [f["code"] for f in form["fields"] if f["code"] in values and "normal" in f and values[f["code"]] != f["normal"]]
-    results = [r for r in form.get("result", []) if evaluate(r["when"], values, patient)] if not missing and not invalid else []
+    # Правила результата идут по порядку, срабатывает первое подходящее (так считает Прототип: «положительный», иначе «частично», иначе «отрицательный»).
+    results = [r for r in form.get("result", []) if evaluate(r["when"], values, patient)][:1] if not missing and not invalid else []
     return {"form": form["code"], "version": form["version"], "visible": visible, "missing": missing, "invalid": invalid, "abnormal": abnormal,
             "complete": not missing and not invalid,
             "results": [{"level": r["level"], "text": r["text"]} for r in results],

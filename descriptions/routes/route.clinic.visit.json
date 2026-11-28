@@ -1,6 +1,6 @@
 {
   "code": "route.clinic.visit",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Визит в поликлинике",
     "uz": "Poliklinikadagi tashrif"
@@ -14,7 +14,8 @@
   ],
   "cards": {
     "nurse": "card.nurse",
-    "doctor": "card.doctor"
+    "doctor": "card.doctor",
+    "emergency": "card.emergency"
   },
   "transitions": [
     {
@@ -55,6 +56,17 @@
       ],
       "require": [
         "card.complete",
+        "visit.dx",
+        "visit.signed"
+      ]
+    },
+    {
+      "from": "emergency",
+      "to": "done",
+      "who": [
+        "role.family_doctor"
+      ],
+      "require": [
         "visit.dx",
         "visit.signed"
       ]

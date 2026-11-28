@@ -191,6 +191,113 @@
         "age": 44
       },
       "expect": false
+    },
+    {
+      "cond": {
+        "field": "m",
+        "contains": "wheeze"
+      },
+      "values": {
+        "m": [
+          "dull",
+          "wheeze"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "field": "m",
+        "contains": "wheeze"
+      },
+      "values": {
+        "m": [
+          "dull"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "cond": {
+        "field": "m",
+        "contains": "wheeze"
+      },
+      "values": {
+        "m": "wheeze"
+      },
+      "expect": false
+    },
+    {
+      "cond": {
+        "field": "m",
+        "contains": "wheeze"
+      },
+      "values": {},
+      "expect": false
+    },
+    {
+      "cond": {
+        "count": [
+          {
+            "field": "a",
+            "eq": "yes"
+          },
+          {
+            "field": "b",
+            "eq": "yes"
+          },
+          {
+            "field": "c",
+            "eq": "yes"
+          }
+        ],
+        "gte": 2
+      },
+      "values": {
+        "a": "yes",
+        "c": "yes"
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "count": [
+          {
+            "field": "a",
+            "eq": "yes"
+          },
+          {
+            "field": "b",
+            "eq": "yes"
+          },
+          {
+            "field": "c",
+            "eq": "yes"
+          }
+        ],
+        "gte": 2
+      },
+      "values": {
+        "a": "yes"
+      },
+      "expect": false
+    },
+    {
+      "cond": {
+        "count": [
+          {
+            "field": "a",
+            "eq": "yes"
+          },
+          {
+            "field": "b",
+            "eq": "yes"
+          }
+        ],
+        "eq": 0
+      },
+      "values": {},
+      "expect": true
     }
   ]
 }

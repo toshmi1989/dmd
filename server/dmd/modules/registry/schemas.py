@@ -1,13 +1,15 @@
 """JSON Schema видов описаний. Формат формы, правила и перехода — Приложение А ТЗ. Описание, не прошедшее схему, не публикуется."""
 
 TEXT = {"type": "object", "properties": {"uz": {"type": "string"}, "ru": {"type": "string"}}, "minProperties": 1, "additionalProperties": False}
-LEAF_OPS = ["eq", "ne", "gt", "gte", "lt", "lte", "in"]
+LEAF_OPS = ["eq", "ne", "gt", "gte", "lt", "lte", "in", "contains"]
 CONDITION = {
     "$id": "condition", "type": "object",
     "oneOf": [
         {"required": ["all"], "properties": {"all": {"type": "array", "items": {"$ref": "condition"}, "minItems": 1}}, "additionalProperties": False},
         {"required": ["any"], "properties": {"any": {"type": "array", "items": {"$ref": "condition"}, "minItems": 1}}, "additionalProperties": False},
         {"required": ["not"], "properties": {"not": {"$ref": "condition"}}, "additionalProperties": False},
+        # Подсчёт выполненных условий: «не менее N из» (результаты опросников по приказу).
+        {"required": ["count"], "properties": {"count": {"type": "array", "items": {"$ref": "condition"}, "minItems": 1}, **{op: {"type": "number"} for op in ("eq", "gt", "gte", "lt", "lte")}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
         {"required": ["field"], "properties": {"field": {"type": "string"}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
         {"required": ["calc"], "properties": {"calc": {"type": "string"}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
         {"required": ["patient"], "properties": {"patient": {"enum": ["sex", "age", "age_months"]}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
@@ -33,7 +35,8 @@ FIELD = {
 SCHEMAS = {
     "form": {"type": "object", "required": ["code", "version", "title", "fields"], "additionalProperties": False, "properties": {
         **HEAD, "applies": {"type": "object", "additionalProperties": False, "properties": {
-            "sex": {"enum": ["f", "m"]}, "age_min": {"type": "number"}, "age_max": {"type": "number"}, "period_months": {"type": "number"}}},
+            "sex": {"enum": ["f", "m"]}, "age_min": {"type": "number"}, "age_max": {"type": "number"}, "period_months": {"type": "number"},
+            "ages": {"type": "array", "items": {"type": "integer"}, "minItems": 1}, "pregnant": {"type": "boolean"}}},
         "fields": {"type": "array", "minItems": 1, "items": FIELD},
         "result": {"type": "array", "items": {"type": "object", "required": ["level", "when", "text"], "additionalProperties": False, "properties": {
             "level": {"enum": ["ok", "warn", "bad"]}, "when": {"$ref": "condition"}, "text": TEXT,

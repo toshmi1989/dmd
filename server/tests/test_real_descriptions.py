@@ -1,0 +1,117 @@
+"""Боевой каталог описаний: содержание, перенесённое из Прототипа, исполняется от записи до подписи (критерий этапа 2).
+
+Ответы подставляются автоматически: норма, где она задана, иначе первый вариант или допустимое число. Тест проверяет исполнимость
+и состав карточки по полу и возрасту, а не клиническую верность содержания.
+"""
+import json
+from pathlib import Path
+
+import pytest
+from conftest import REAL
+from test_visit import clinic, patient, steps  # noqa: F401
+
+from dmd.modules.forms import engine
+from dmd.modules.registry import service as registry
+
+pytestmark = pytest.mark.real_descriptions
+FILES = [p for p in sorted(REAL.rglob("*.json")) if "vectors" not in p.parts]
+
+
+def test_every_real_description_is_valid():
+    for p in FILES:
+        assert registry.validate(json.loads(p.read_text(encoding="utf-8"))) == [], p.name
+    assert len(FILES) > 100
+
+
+def test_rules_pass_their_own_examples():
+    n = 0
+    for p in FILES:
+        c = json.loads(p.read_text(encoding="utf-8"))
+        for t in c.get("tests", []) if c["code"].startswith("rule.") else []:
+            assert engine.evaluate(c["when"], t["given"], t.get("patient")) is t["expect"], (c["code"], t)
+            n += 1
+    assert n > 100
+
+
+def answer(field):
+    t = field["type"]
+    if t == "yesno":
+        return field.get("normal", "no")
+    if t == "choice":
+        return field.get("normal") or field["options"][0]["code"]
+    if t == "multi":
+        return [field["options"][0]["code"]]
+    if t == "number":
+        lo, hi = field.get("min", 1), field.get("max", 100)
+        return round((lo + hi) / 2) if (hi - lo) >= 2 else lo
+    if t == "date":
+        return "2026-11-28"
+    return "matn"
+
+
+def fill(api, vid, item):
+    """Заполняет форму так, как это делал бы клиент: сохранил — получил, чего не хватает, — дополнил."""
+    fields, answers = {f["code"]: f for f in item["form"]["fields"]}, dict(item["answers"])
+    for _ in range(40):
+        run = api.put(f"/api/visits/{vid}/forms/{item['code']}", answers=answers)["run"]
+        if run["complete"]:
+            return api.put(f"/api/visits/{vid}/forms/{item['code']}", answers=answers, finish=True)["state"]
+        for code in run["missing"]:
+            answers[code] = answer(fields[code])
+    raise AssertionError(f"{item['code']}: форма не заполняется: {run['missing'][:5]}")
+
+
+def walk(c, p, expect_screening):
+    reg, nurse, doctor = c["reg"], c["nurse"], c["doctor"]
+    v = reg.post("/api/visits", 201, patient_id=p["id"], purpose="Profilaktik koʻrik")
+    card = nurse.get(f"/api/visits/{v['id']}/card")
+    st = steps(card)
+    assert list(st) == ["purpose", "vitals", "anthropometry", "triage", "glucose", "risk", "screening"]
+    assert {f["code"] for f in st["screening"]["forms"]} == expect_screening, p["full_name"]
+    for s in card["steps"]:
+        for item in s["forms"]:
+            assert fill(nurse, v["id"], item) == "done", item["code"]
+    assert nurse.post(f"/api/visits/{v['id']}/move", to="doctor")["stage"] == "doctor"
+    card = doctor.get(f"/api/visits/{v['id']}/card")
+    assert [s["code"] for s in card["steps"]] == ["attention", "nurse", "screening", "complaints", "morbi", "vitae", "epid", "objective", "physical", "dx", "plan", "outcome", "sign"]
+    for s in card["steps"]:
+        for item in s["forms"] if not s["readonly"] else []:
+            assert fill(doctor, v["id"], item) == "done", item["code"]
+    found = [x for x in doctor.get(f"/api/visits/{v['id']}/dx/search?q=I10") if x["allowed"]]
+    doctor.post(f"/api/visits/{v['id']}/dx", 201, code=found[0]["code"])
+    sugg = doctor.get(f"/api/visits/{v['id']}/suggestions")
+    assert all(s["reasons"] and s["title"] for s in sugg)                       # предложение всегда с причиной
+    doctor.put(f"/api/visits/{v['id']}/orders", items=[{"kind": s["kind"], "code": s["code"]} for s in sugg])
+    done = doctor.post(f"/api/visits/{v['id']}/sign")
+    assert done["stage"] == "done" and done["signature"]["trial"] is True
+    return {s["code"]: [r["kind"] for r in s["reasons"]] for s in sugg}
+
+
+def test_visit_on_the_transferred_content_by_sex_and_age(clinic):  # noqa: F811
+    """Сквозной сценарий «запись → медсестра → врач → подпись» на описаниях из Прототипа; состав опросников — по приказу № 175."""
+    cases = [
+        ("Ayol 58", "f", "1968-05-10", {"scr.angina", "scr.cvd", "scr.breast", "scr.gyn"}),
+        ("Erkak 45", "m", "1981-05-10", {"scr.angina", "scr.cvd", "scr.prostate"}),
+        ("Erkak 39", "m", "1987-05-10", {"scr.angina"}),
+        ("Bola 3", "m", "2023-05-10", {"scr.helminth", "scr.onc", "scr.speech3"}),
+    ]
+    out = {}
+    for name, sex, birth, expect in cases:
+        out[name] = walk(clinic, patient(clinic, name, sex, birth), expect)
+    # Исследования по полу и возрасту приходят из программ приказа с пометкой «скрининг».
+    assert any("screening" in kinds for kinds in out["Ayol 58"].values()), out["Ayol 58"]
+
+
+def test_red_flag_goes_the_emergency_path_on_real_content(clinic):  # noqa: F811
+    reg, nurse, doctor = clinic["reg"], clinic["nurse"], clinic["doctor"]
+    v = reg.post("/api/visits", 201, patient_id=patient(clinic)["id"])
+    for s in nurse.get(f"/api/visits/{v['id']}/card")["steps"]:
+        for item in s["forms"]:
+            if item["code"] == "form.nurse.triage":
+                item = {**item, "answers": {"rf_chest": "yes"}}
+            fill(nurse, v["id"], item)
+    assert nurse.post(f"/api/visits/{v['id']}/move", to="doctor") == {"stage": "emergency", "urgent": True, "branched": True}
+    card = doctor.get(f"/api/visits/{v['id']}/card")
+    assert card["danger"][0]["field"] == "rf_chest" and card["visit"]["urgent"]
+    doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
+    assert doctor.post(f"/api/visits/{v['id']}/sign")["stage"] == "done"

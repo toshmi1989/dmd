@@ -47,6 +47,8 @@ def _refs_in(cond: dict) -> list[str]:
         return [r for c in cond.get("all", cond.get("any")) for r in _refs_in(c)]
     if "not" in cond:
         return _refs_in(cond["not"])
+    if "count" in cond:
+        return [r for c in cond["count"] for r in _refs_in(c)]
     return [cond["field"]] if "field" in cond else []
 
 
@@ -61,6 +63,14 @@ def _check_form(form: dict) -> list[str]:
         for ref in _refs_in(cond):
             if ref not in fields:
                 errs.append(f"{where}: условие ссылается на поле «{ref}», которого нет в форме")
+    # Условие показа ссылается только на поля выше: исполнитель идёт сверху вниз, и скрытый вопрос не должен влиять на следующие.
+    seen: set[str] = set()
+    for f in form["fields"]:
+        for k in ("show_if", "require_if"):
+            for ref in _refs_in(f.get(k, {})) if k in f else []:
+                if ref in fields and ref not in seen and ref != f["code"]:
+                    errs.append(f"поле {f['code']}: условие ссылается на поле «{ref}», которое стоит ниже — переставьте его выше")
+        seen.add(f["code"])
     for f in form["fields"]:
         if f["type"] in ("choice", "multi") and not f.get("options"):
             errs.append(f"поле {f['code']}: у поля выбора нет вариантов")

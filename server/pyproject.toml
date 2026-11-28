@@ -17,6 +17,7 @@ include = ["dmd*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["real_descriptions: тест идёт на боевом каталоге описаний"]
 
 # Границы модулей (ТЗ 3.2, п. 4): модуль видит у соседа только contract.py.
 [tool.importlinter]

@@ -7,7 +7,7 @@ export type Json = null | boolean | number | string | Json[] | { [k: string]: Js
 export type Values = Record<string, Json | undefined>;
 export type Cond = { [k: string]: Json };
 
-const OP_NAMES = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in'] as const;
+const OP_NAMES = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in', 'contains'] as const;
 type Op = (typeof OP_NAMES)[number];
 
 /** Python TypeError o‘rniga. */
@@ -76,6 +76,7 @@ const OPS: Record<Op, (a: unknown, b: unknown) => boolean> = {
   lt: (a, b) => a != null && pyCmp(a, b) < 0,
   lte: (a, b) => a != null && pyCmp(a, b) <= 0,
   in: (a, b) => pyIn(a, b),
+  contains: (a, b) => Array.isArray(a) && a.some(x => pyEq(x, b)), // «tanlanganlar orasida» — bir nechta javobli maydon uchun
 };
 
 /** Python truthiness. */
@@ -113,6 +114,11 @@ export function evaluate(cond: Cond, values: Values, patient?: Values | null): b
   if (has(cond, 'all')) return (cond['all'] as Cond[]).every(c => evaluate(c, values, patient));
   if (has(cond, 'any')) return (cond['any'] as Cond[]).some(c => evaluate(c, values, patient));
   if (has(cond, 'not')) return !evaluate(cond['not'] as Cond, values, patient);
+  if (has(cond, 'count')) { // «kamida N tasi»: nechta shart bajarilgan
+    const n = (cond['count'] as Cond[]).filter(c => evaluate(c, values, patient)).length;
+    const cop = OP_NAMES.find(k => has(cond, k))!;
+    return OPS[cop](n, cond[cop]);
+  }
   let left: Json | undefined;
   if (has(cond, 'field')) {
     left = values[cond['field'] as string];

@@ -13,7 +13,7 @@ REAL = Path(__file__).resolve().parents[2] / "descriptions"
 _dir = Path(tempfile.mkdtemp(prefix="dmd-descriptions-"))
 for sub in ("roles", "workplaces", "vectors"):
     shutil.copytree(REAL / sub, _dir / sub)
-for rel in ("dict/dict.org.node_types.json", "dict/dict.staff.norms.json", "forms/scr.angina.json", "rules/rule.dm2_risk.json"):
+for rel in ("dict/dict.org.node_types.json", "dict/dict.staff.norms.json", "forms/scr.angina.json"):
     (_dir / rel).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(REAL / rel, _dir / rel)
 shutil.copytree(Path(__file__).parent / "fixtures" / "descriptions", _dir / "stage2")
@@ -40,7 +40,7 @@ T0 = datetime(2026, 11, 28, 8, 0, tzinfo=timezone.utc)
 
 
 @pytest.fixture(autouse=True)
-def fresh_db():
+def fresh_db(request):
     """Каждый тест — на чистой базе с загруженными описаниями и первым администратором."""
     with engine.begin() as conn:
         for s in SCHEMAS:
@@ -48,7 +48,8 @@ def fresh_db():
     create_schema()
     clock.set_now(T0)
     with session_scope() as db:
-        registry.load_dir(db, Actor.system(), settings.descriptions_dir)
+        # Тест с меткой real_descriptions идёт на боевом каталоге описаний — на содержании, перенесённом из Прототипа.
+        registry.load_dir(db, Actor.system(), REAL if request.node.get_closest_marker("real_descriptions") else settings.descriptions_dir)
         identity.create_platform_admin(db, "admin", ADMIN_PASSWORD, "Администратор Платформы")
     yield
     clock.set_now(None)

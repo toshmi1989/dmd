@@ -361,7 +361,7 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
         if row.state == "refused":
             continue
         form = registry.version(db, code, row.form_version)
-        for res, src in zip(forms.run(form, row.answers, pat)["results"], [r for r in form.get("result", []) if forms.evaluate(r["when"], row.answers, pat)]):
+        for res, src in zip(forms.run(form, row.answers, pat)["results"], [r for r in form.get("result", []) if forms.evaluate(r["when"], row.answers, pat)][:1]):
             for s in src.get("suggest", []):
                 add(s, {"kind": "form", "source": code, "text": res["text"]})
     for rule in sorted(registry.published_by_prefix(db, "rule."), key=lambda r: r["code"]):

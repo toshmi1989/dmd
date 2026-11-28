@@ -1,6 +1,6 @@
 {
   "code": "scr.angina",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Скрининг стенокардии (ИБС)",
     "uz": "Stenokardiya (YuIK) skriningi"
@@ -118,17 +118,80 @@
         ]
       },
       "text": {
-        "ru": "Подозрение на типичную стенокардию",
-        "uz": "Tipik stenokardiyaga shubha"
+        "ru": "Положительный: подозрение на типичную стенокардию",
+        "uz": "Ijobiy: tipik stenokardiya gumoni"
       },
       "suggest": [
         {
-          "lab": "ecg"
+          "fd": "ecg"
         },
         {
-          "referral": "cardiologist"
+          "referral": "card"
         }
       ]
+    },
+    {
+      "level": "warn",
+      "when": {
+        "field": "a4",
+        "eq": "yes"
+      },
+      "text": {
+        "ru": "Одышка — требуется оценка",
+        "uz": "Hansirash — baholash kerak"
+      },
+      "suggest": [
+        {
+          "fd": "ecg"
+        }
+      ]
+    },
+    {
+      "level": "warn",
+      "when": {
+        "any": [
+          {
+            "field": "a1",
+            "eq": "yes"
+          },
+          {
+            "field": "a2",
+            "eq": "yes"
+          },
+          {
+            "field": "a3",
+            "eq": "yes"
+          }
+        ]
+      },
+      "text": {
+        "ru": "Частично положительный — оценка врача",
+        "uz": "Qisman ijobiy — shifokor bahosi"
+      },
+      "suggest": [
+        {
+          "fd": "ecg"
+        }
+      ]
+    },
+    {
+      "level": "ok",
+      "when": {
+        "all": [
+          {
+            "field": "a1",
+            "eq": "no"
+          },
+          {
+            "field": "a4",
+            "eq": "no"
+          }
+        ]
+      },
+      "text": {
+        "ru": "Отрицательный",
+        "uz": "Salbiy"
+      }
     }
   ]
 }
