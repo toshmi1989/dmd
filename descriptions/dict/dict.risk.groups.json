@@ -1,6 +1,6 @@
 {
   "code": "dict.risk.groups",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Группы риска взрослых",
     "uz": "Kattalarning xavf guruhlari"
@@ -112,5 +112,52 @@
         }
       }
     ]
-  }
+  },
+  "rules_note": "Условия ниже — толкование исполнителем текстовых критериев п. 24 (что считать «риском развития»): подтвердить у клиницистов. Группа 4 (декомпенсация, посторонний уход) по данным визита не определяется — её ставит врач. «Часто болеющие» не определяются: в визите нет таких данных.",
+  "rules": [
+    {
+      "group": 3,
+      "when": {
+        "patient": "chronic_count",
+        "gte": 1
+      },
+      "reason": {
+        "ru": "Есть хроническое заболевание на учёте",
+        "uz": "Hisobda surunkali kasallik bor"
+      }
+    },
+    {
+      "group": 2,
+      "when": {
+        "calc": "bmi",
+        "gte": 25
+      },
+      "reason": {
+        "ru": "Избыточный вес (ИМТ ≥ 25)",
+        "uz": "Ortiqcha vazn (TVI ≥ 25)"
+      }
+    },
+    {
+      "group": 2,
+      "when": {
+        "field": "form.nurse.risk.smoke",
+        "eq": "current"
+      },
+      "reason": {
+        "ru": "Курит",
+        "uz": "Chekadi"
+      }
+    },
+    {
+      "group": 2,
+      "when": {
+        "field": "form.nurse.risk.alco",
+        "eq": "current"
+      },
+      "reason": {
+        "ru": "Употребляет алкоголь",
+        "uz": "Alkogol isteʼmol qiladi"
+      }
+    }
+  ]
 }

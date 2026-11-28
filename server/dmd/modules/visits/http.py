@@ -173,6 +173,23 @@ def set_orders(visit_id: str, body: OrdersIn, request: Request, p: Principal = D
     return service.orders_out(db, v.id)
 
 
+@router.get("/{visit_id}/risk-group")
+def risk_group(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.risk_group(db, _visit(db, p, visit_id))
+
+
+class GroupIn(BaseModel):
+    group: int
+
+
+@router.put("/{visit_id}/risk-group")
+def confirm_risk_group(visit_id: str, body: GroupIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Группу подтверждает или меняет врач (ТЗ, Б.2, строка 28)."""
+    v = _visit(db, p, visit_id, "visits.sign")
+    _role(db, p, v)
+    return service.confirm_risk_group(db, actor(request, p), v, body.group)
+
+
 class RxIn(BaseModel):
     code: str
     dose: str | None = None

@@ -218,3 +218,37 @@ def test_prescription_in_pharmaceutical_latin_and_visit_record_text(clinic):  # 
     assert content["text"]["ru"][0] == {"title": "Цель визита", "lines": ["Bosh ogʻrigʻi"]}
     # Данные медсестры доходят до записи (аудит Прототипа): в тексте есть раздел ЖВП с измерениями.
     assert any("mm" in ln or "/min" in ln for s in text for ln in s["lines"])
+
+
+def test_risk_group_is_proposed_by_the_order_and_confirmed_by_the_doctor(clinic):  # noqa: F811
+    """Группа риска: предложение с основаниями, подтверждает врач. По приказу избыточный вес — группа 2 (Прототип ставил 3 при ИМТ ≥ 30)."""
+    reg, nurse, doctor = clinic["reg"], clinic["nurse"], clinic["doctor"]
+
+    def start(name, birth, anth, risk, **kw):
+        p = patient(clinic, name, "m", birth, **kw)
+        v = reg.post("/api/visits", 201, patient_id=p["id"])
+        nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.anthropometry", answers=anth)
+        nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.risk", answers=risk)
+        return v, nurse.get(f"/api/visits/{v['id']}/risk-group")
+
+    _, g = start("Sogʻlom", "1990-01-01", {"height": 180, "weight": 75}, {"smoke": "never", "alco": "none"})
+    assert g["proposed"] == 1 and g["reasons"] == [] and g["basis"]["ref"] == "прил. 6, п. 24"
+    _, g = start("Semiz", "1991-01-01", {"height": 170, "weight": 95}, {"smoke": "current", "alco": "none"})
+    assert g["proposed"] == 2 and [r["text"]["ru"] for r in g["reasons"]] == ["Избыточный вес (ИМТ ≥ 25)", "Курит"]       # ИМТ 32,9 — группа 2, не 3
+    v, g = start("Surunkali", "1960-01-01", {"height": 170, "weight": 70}, {"smoke": "never", "alco": "none"}, chronic=["I10"])
+    assert g["proposed"] == 3 and g["confirmed"] is None
+    nurse.put(f"/api/visits/{v['id']}/risk-group", 403, group=3)                       # подтверждает врач
+    for s in nurse.get(f"/api/visits/{v['id']}/card")["steps"]:
+        for item in s["forms"]:
+            fill(nurse, v["id"], item)
+    nurse.post(f"/api/visits/{v['id']}/move", to="doctor")
+    assert doctor.put(f"/api/visits/{v['id']}/risk-group", 400, group=7)["code"] == "visits.bad_risk_group"
+    assert doctor.put(f"/api/visits/{v['id']}/risk-group", group=4)["confirmed"] == 4       # врач вправе изменить: декомпенсацию видит только он
+    for s in doctor.get(f"/api/visits/{v['id']}/card")["steps"]:
+        for item in s["forms"] if not s["readonly"] else []:
+            fill(doctor, v["id"], item)
+    doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
+    doctor.post(f"/api/visits/{v['id']}/sign")
+    assert reg.get(f"/api/patients/{v['patient']['id']}")["risk_group"] == 4
+    e = clinic["admin"].get("/api/audit?type=visits.risk_group_confirmed")[0]["payload"]
+    assert e == {"group": 4, "proposed": 3, "changed": True}

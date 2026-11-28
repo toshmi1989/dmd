@@ -12,7 +12,7 @@ CONDITION = {
         {"required": ["count"], "properties": {"count": {"type": "array", "items": {"$ref": "condition"}, "minItems": 1}, **{op: {"type": "number"} for op in ("eq", "gt", "gte", "lt", "lte")}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
         {"required": ["field"], "properties": {"field": {"type": "string"}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
         {"required": ["calc"], "properties": {"calc": {"type": "string"}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
-        {"required": ["patient"], "properties": {"patient": {"enum": ["sex", "age", "age_months"]}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
+        {"required": ["patient"], "properties": {"patient": {"enum": ["sex", "age", "age_months", "pregnant", "chronic_count"]}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
     ],
 }
 HEAD = {"code": {"type": "string", "pattern": r"^[a-z][a-z0-9_.]*$"}, "version": {"type": "integer", "minimum": 1},

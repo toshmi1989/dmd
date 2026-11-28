@@ -18,7 +18,7 @@ def age_months(birth: date, today: date | None = None) -> int:
 def context(p: Patient) -> dict:
     """Что о пациенте видят условия форм и правил: пол, возраст, состояния (ТЗ 7.1 Б)."""
     m = age_months(p.birth_date)
-    return {"sex": p.sex, "age": m // 12, "age_months": m, "pregnant": p.pregnant, "chronic": list(p.chronic)}
+    return {"sex": p.sex, "age": m // 12, "age_months": m, "pregnant": p.pregnant, "chronic": list(p.chronic), "chronic_count": len(p.chronic)}
 
 
 def get(db: Session, patient_id: str) -> Patient:

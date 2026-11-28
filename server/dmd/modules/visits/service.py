@@ -536,6 +536,29 @@ def set_orders(db: Session, actor: events.Actor, v: Visit, items: list[dict], ed
     return orders(db, v.id)
 
 
+# ── Группа риска 1–4 (ТЗ, Б.1, строка 12; приказ № 175, прил. 6, п. 24) ──
+
+def risk_group(db: Session, v: Visit) -> dict:
+    """Предложение группы риска с основаниями. Предварительно — у медсестры; подтверждает или меняет врач."""
+    d, pat, vals = registry.published(db, "dict.risk.groups"), patients.info(db, v.patient_id), values(db, v)
+    hits = [r for r in d.get("rules", []) if forms.evaluate(r["when"], vals, pat)]
+    proposed = max([r["group"] for r in hits], default=1)
+    return {"proposed": proposed, "reasons": [{"group": r["group"], "text": r["reason"]} for r in hits if r["group"] == proposed],
+            "groups": [{"number": g["number"], "title": g["title"], "criteria": g.get("criteria"), "follow_up": g.get("follow_up")} for g in d["items"]],
+            "confirmed": v.risk_group, "previous": pat["risk_group"], "basis": {k: d["basis"].get(k) for k in ("act", "ref", "state")}, "adult": pat["age"] >= 18}
+
+
+def confirm_risk_group(db: Session, actor: events.Actor, v: Visit, group: int) -> dict:
+    _editable(v)
+    if group not in [g["number"] for g in registry.published(db, "dict.risk.groups")["items"]]:
+        raise DomainError("visits.bad_risk_group", "Группа риска — от 1 до 4.")
+    proposed = risk_group(db, v)["proposed"]
+    v.risk_group = group
+    db.flush()
+    events.publish(db, events.Event("visits.risk_group_confirmed", {"group": group, "proposed": proposed, "changed": group != proposed}, v.node_id, f"visit:{v.id}"), actor)
+    return risk_group(db, v)
+
+
 # ── Рецепт по МНН на фармацевтической латыни (ТЗ, Б.2, строка 32) ──
 
 def lat_gen(nom: str) -> str:
@@ -694,11 +717,14 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         "dx": [{"code": d.code, "title": d.title} for d in dxs],
         "orders": orders_out(db, v.id),
         "rx": rx_out(db, v.id),
+        "risk_group": v.risk_group,
         "attention": attention(db, v),
     }
     content["text"] = {lang: record_text(content, lang) for lang in ("uz", "ru")}
     doc = documents.sign(db, actor, kind="visit_record", patient_id=v.patient_id, visit_id=v.id, node_id=v.node_id, content=content, signer_name=signer_name)
     v.document_id = doc["id"]
+    if v.risk_group:
+        patients.set_risk_group(db, v.patient_id, v.risk_group)      # подтверждённая группа становится группой пациента
     db.flush()
     final = next(t["to"] for t in route_of(db, v)["transitions"] if t["from"] == v.stage and role in t["who"])
     move(db, actor, v, role, final)

@@ -26,6 +26,7 @@ class Visit(Base):
     created_by: Mapped[str | None] = mapped_column(String(36))
     history_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     history_seen_by: Mapped[str | None] = mapped_column(String(36))
+    risk_group: Mapped[int | None] = mapped_column(Integer)                 # подтверждённая врачом группа риска этого визита
     document_id: Mapped[str | None] = mapped_column(String(36))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

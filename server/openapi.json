@@ -2132,6 +2132,95 @@
     }
    }
   },
+  "/api/visits/{visit_id}/risk-group": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Risk Group",
+    "operationId": "risk_group_api_visits__visit_id__risk_group_get",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Confirm Risk Group",
+    "description": "Группу подтверждает или меняет врач (ТЗ, Б.2, строка 28).",
+    "operationId": "confirm_risk_group_api_visits__visit_id__risk_group_put",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GroupIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/visits/{visit_id}/rx/catalog": {
    "get": {
     "tags": [
@@ -2377,6 +2466,19 @@
     },
     "type": "object",
     "title": "FormIn"
+   },
+   "GroupIn": {
+    "properties": {
+     "group": {
+      "type": "integer",
+      "title": "Group"
+     }
+    },
+    "type": "object",
+    "required": [
+     "group"
+    ],
+    "title": "GroupIn"
    },
    "HTTPValidationError": {
     "properties": {
