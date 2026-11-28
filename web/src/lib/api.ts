@@ -1,0 +1,50 @@
+import { t, tMaybe } from '../i18n';
+
+/* Server bilan aloqa. Sessiya — HttpOnly cookie «sid»; oʻzgartiruvchi soʻrov xizmat sarlavhasini olib boradi.
+   Xato javobi {code, message, details}: message rus tilida, shuning uchun ekranga hech qachon chiqmaydi —
+   matn mijozda code boʻyicha tanlanadi. */
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, public details: Record<string, unknown> = {}) {
+    super(code);
+  }
+}
+
+type Listener = () => void;
+let onUnauthorized: Listener = () => {};
+export const setUnauthorizedHandler = (fn: Listener) => { onUnauthorized = fn; };
+
+export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (method !== 'GET') headers['x-requested-with'] = 'dmd';
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  let r: Response;
+  try {
+    r = await fetch(url, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, 'net.offline');
+  }
+  if (r.ok) return (r.status === 204 ? null : await r.json()) as T;
+  let code = `http.${r.status}`, details: Record<string, unknown> = {};
+  try {
+    const j = (await r.json()) as { code?: unknown; details?: unknown };
+    if (typeof j.code === 'string') code = j.code;
+    if (j.details && typeof j.details === 'object') details = j.details as Record<string, unknown>;
+  } catch { /* javob JSON emas — holat kodi yetarli */ }
+  // Kirish soʻrovining 401 javobi — notoʻgʻri parol, sessiya tugashi emas.
+  if (r.status === 401 && url !== '/api/auth/login') onUnauthorized();
+  throw new ApiError(r.status, code, details);
+}
+
+export const get = <T>(url: string) => api<T>('GET', url);
+export const post = <T>(url: string, body: unknown = {}) => api<T>('POST', url, body);
+export const put = <T>(url: string, body: unknown) => api<T>('PUT', url, body);
+export const patch = <T>(url: string, body: unknown) => api<T>('PATCH', url, body);
+
+export const errorCode = (e: unknown): string => (e instanceof ApiError ? e.code : 'client.unexpected');
+
+/** Xato matni: kod boʻyicha oʻzbekcha; nomaʼlum kod — umumiy matn va kodning oʻzi. */
+export function errorText(e: unknown): string {
+  const code = errorCode(e);
+  return tMaybe(`err.${code}`) ?? (e instanceof ApiError && e.status === 403 ? t('err.forbidden', { code }) : t('err.unknown', { code }));
+}

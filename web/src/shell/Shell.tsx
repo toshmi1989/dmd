@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react';
+import { NavLink, Navigate, useParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { loc, t } from '../i18n';
+import { recall, remember } from '../lib/storage';
+import type { Me, Workplace } from '../lib/types';
+import { Appointments } from '../sections/Appointments';
+import { Audit } from '../sections/Audit';
+import { Descriptions } from '../sections/Descriptions';
+import { Later } from '../sections/Later';
+import { Officials } from '../sections/Officials';
+import { Persons } from '../sections/Persons';
+import { Structure } from '../sections/Structure';
+import { Vacancies } from '../sections/Vacancies';
+import { Icon, isIcon } from '../ui/Icon';
+import { Btn, Empty, Select } from '../ui/kit';
+
+/* B. Qobiq: chapda — ish joyining boʻlimlari (ish joyi lavozim roli bilan belgilanadi), oʻngda — boʻlim ekrani.
+   Mijoz faqat ish joyida sanalgan boʻlimlarni koʻrsatadi; ruxsatni baribir server tekshiradi. */
+
+const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) => JSX.Element }> = {
+  structure: { wide: true, view: Structure },
+  officials: { view: Officials },
+  persons: { wide: true, view: Persons },
+  vacancies: { wide: true, view: Vacancies },
+  appointments: { view: Appointments },
+  audit: { wide: true, view: Audit },
+  descriptions: { wide: true, view: Descriptions },
+};
+
+const WP_KEY = 'dmd.workplace';
+
+export function Shell({ me }: { me: Me }) {
+  const { logout } = useAuth();
+  const { code } = useParams();
+  const usable = me.workplaces.filter(w => w.workplace);
+  const [grant, setGrant] = useState<string>(() => {
+    const saved = recall(`${WP_KEY}.${me.account.id}`);
+    return usable.find(w => w.grant_id === saved)?.grant_id ?? usable[0]?.grant_id ?? '';
+  });
+  const wp = usable.find(w => w.grant_id === grant) ?? usable[0];
+  const sections = wp?.workplace?.sections ?? [];
+  const current = sections.find(s => s.code === code);
+  useEffect(() => { document.title = current ? `${loc(current.title)} — ${t('app.name')}` : t('app.name'); }, [current]);
+
+  const first = sections[0];
+  if (wp && first && !current) return <Navigate to={`/s/${first.code}`} replace />;
+  const known = current ? SECTIONS[current.code] : undefined;
+  const View = known?.view;
+
+  return (
+    <div className="shell">
+      <aside className="side">
+        <div className="brand"><span className="brand__mark"><Icon name="heart" /></span><span>{t('app.name')}</span></div>
+        {wp && <div className="stack stack--tight side__wp">
+          {usable.length > 1
+            ? <Select id="workplace" label={t('shell.workplace')} value={wp.grant_id} onChange={v => { setGrant(v); remember(`${WP_KEY}.${me.account.id}`, v); }}
+                options={usable.map(w => ({ v: w.grant_id, l: [loc(w.workplace?.title), w.node?.name].filter(Boolean).join(' — ') }))} />
+            : <><p className="label-caps">{t('shell.workplace')}</p><p className="strong" id="workplace-title">{loc(wp.workplace?.title)}</p></>}
+        </div>}
+        <nav className="side__nav" aria-label={t('nav.label')}>
+          {sections.map(s => (
+            <NavLink key={s.code} to={`/s/${s.code}`}><Icon name={isIcon(s.icon) ? s.icon : 'doc'} /><span>{loc(s.title)}</span></NavLink>
+          ))}
+        </nav>
+        <div className="side__user">
+          <p className="strong" id="user-name">{me.account.display_name}</p>
+          {wp && <p className="small muted">{loc(wp.role_title)}{wp.node ? ` · ${wp.node.name}` : ''}</p>}
+          <Btn level="text" icon="lock" id="logout" onClick={() => void logout()}>{t('common.logout')}</Btn>
+        </div>
+      </aside>
+      <main className="main">
+        <div className={`page${known?.wide ? ' page--wide' : ''} screen-enter`} key={`${wp?.grant_id}:${current?.code}`}>
+          {!wp || !first
+            ? <><h1>{t('shell.noWorkplaceTitle')}</h1><Empty icon="lock" title={t('shell.noWorkplaceTitle')} text={t('shell.noWorkplaceText')} /></>
+            : current && (View ? <View wp={wp} /> : <Later title={loc(current.title)} />)}
+        </div>
+      </main>
+    </div>
+  );
+}

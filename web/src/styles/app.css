@@ -1,0 +1,37 @@
+/* Platforma mijozi — dizayn-tizimga qoʻshimcha qoidalar. Faqat tokenlar: rang, px va vaqt literallari yozilmaydi
+   (px faqat @media shartida). Tekshiruv: npm run check:tokens. */
+
+#root, .app-root { height: 100%; }
+[hidden] { display: none !important; }
+
+/* Kirish ekrani: tor ustun, oʻrtada */
+.auth { max-width: calc(var(--w-phone) + var(--sp-12)); padding-top: var(--sp-12); }
+.steps { margin: 0; padding-left: var(--sp-5); }
+.secret { margin-top: var(--sp-2); }
+
+/* Kod, kalit, login — bir xil kenglikdagi shrift; uzun qiymat qatorga sigʻmasa boʻlinadi */
+.mono { font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas, monospace; font-size: var(--text-sm); }
+.wrap { overflow-wrap: anywhere; word-break: break-all; }
+.nowrap { white-space: nowrap; }
+.code { margin: 0; overflow: auto; max-height: calc(var(--h-phone) - var(--sp-12)); font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas, monospace; font-size: var(--text-sm); line-height: var(--leading-normal); white-space: pre; }
+
+/* Qobiq: ish joyi nomi; tor ekranda foydalanuvchi bloki yashirinmaydi — «Chiqish» doim yetib boriladigan boʻlsin */
+.side__wp { min-width: 0; }
+.side__nav a span { min-width: 0; }
+@media (max-width: 900px) {
+  .side .side__user { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: 0; margin-left: auto; }
+}
+
+/* Maydonlar */
+.select { appearance: auto; }
+.field--action { padding-top: calc(var(--text-md) * var(--leading-normal) + var(--sp-2)); min-height: calc(var(--control-h) + var(--text-md) * var(--leading-normal) + var(--sp-2)); display: flex; align-items: center; }
+p.field--action { display: block; align-content: center; }
+.field__static { min-height: var(--control-h); }
+.input--rate { width: var(--w-field-num); text-align: right; }
+.search--full { max-width: none; }
+.seg label { text-align: left; }
+
+/* Daraxt va roʻyxatlarda tanlangan qator */
+.tree button .tag { margin-left: auto; }
+.list-row[aria-current="true"] { background: var(--color-accent-soft); }
+.q-text .mono { font-size: var(--text-md); }

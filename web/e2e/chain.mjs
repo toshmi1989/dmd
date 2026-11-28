@@ -1,0 +1,288 @@
+/* E2E: 1-bosqich qabul mezoni — 5.1 zanjiri brauzerda boshidan oxirigacha (server/tests/test_chain.py ning ekrandagi varianti).
+   Administrator → viloyat, tuman, rahbar va kadrlar xizmati → rahbar poliklinika va shtatni yaratadi → kadrlar nomzod taklif qiladi →
+   rahbar tasdiqlaydi → shifokor kiradi va oʻz ish joyini koʻradi. Konsolda xato boʻlmasligi kerak.
+   Ishga tushirish: npm run e2e   (PostgreSQL ishlab turishi kerak; baza — faqat dmd_dev). Barcha ismlar toʻqima. */
+import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { resetDb, SERVER_DIR, serverEnv } from './reset-db.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const PORT = Number(process.env.E2E_PORT ?? 8765);
+const BASE = `http://127.0.0.1:${PORT}`;
+const ADMIN = { login: 'admin', password: 'Admin-parol-2026' };
+const NEW_PASSWORD = 'Yangi-parol-2026';
+const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'index.html');
+
+/* ── RFC 6238 (TOTP, HMAC-SHA1, 30 soniya, 6 raqam) ── */
+function base32(s) {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const c of s.replace(/=+$/, '').toUpperCase()) { const v = abc.indexOf(c); if (v < 0) throw new Error('base32'); bits += v.toString(2).padStart(5, '0'); }
+  return Buffer.from((bits.match(/.{8}/g) ?? []).map(b => parseInt(b, 2)));
+}
+function totp(secret, at = Date.now()) {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)));
+  const h = createHmac('sha1', base32(secret)).update(counter).digest();
+  const o = h[h.length - 1] & 0x0f;
+  const n = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return String(n % 1_000_000).padStart(6, '0');
+}
+// RFC 6238, B ilova: sinov vektori (SHA-1, T = 59 s → 94287082; 6 raqam — 287082).
+if (totp('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59_000) !== '287082') throw new Error('TOTP: RFC 6238 vektori oʻtmadi');
+
+/* ── Server ── */
+async function waitHealth(proc) {
+  for (let i = 0; i < 100; i++) {
+    if (proc.exitCode != null) throw new Error('server ishga tushmadi');
+    try { if ((await fetch(`${BASE}/healthz`)).ok) return; } catch { /* hali koʻtarilmagan */ }
+    await new Promise(r => setTimeout(r, 200));
+  }
+  throw new Error('server javob bermadi');
+}
+
+let steps = 0;
+const ok = msg => { steps++; console.log(`  ✓ ${msg}`); };
+function assert(cond, msg) { if (!cond) throw new Error(`KUTILGAN: ${msg}`); }
+
+async function main() {
+  if (!existsSync(DIST)) throw new Error('web/dist yoʻq: avval npm run build');
+  try { await fetch(`${BASE}/healthz`); throw new Error(`${PORT}-port band: boshqa server ishlab turibdi`); } catch (e) { if (String(e.message).includes('band')) throw e; }
+  resetDb(ADMIN.login, ADMIN.password);
+  const server = spawn('python3', ['-m', 'uvicorn', 'dmd.main:app', '--port', String(PORT), '--log-level', 'warning'], { cwd: SERVER_DIR, env: serverEnv(), stdio: ['ignore', 'inherit', 'inherit'] });
+  const browser = await chromium.launch();
+  try {
+    await waitHealth(server);
+    const context = await browser.newContext({ locale: 'uz-UZ', viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
+
+    /* Konsol: xato boʻlmasligi kerak. Kutilgan 401 javoblari brauzer tomonidan «Failed to load resource» deb yoziladi —
+       ular aniq sanab oʻtilgan: sessiyasiz /api/auth/me, kod soʻralgan /api/auth/login, va ataylab uzilgan sessiya. */
+    const errors = [];
+    let allow401 = false;
+    page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+    page.on('console', m => {
+      if (m.type() !== 'error') return;
+      const url = m.location().url ?? '';
+      const is401 = /status of 401/.test(m.text());
+      if (is401 && (/\/api\/auth\/(me|login)$/.test(url) || allow401)) return;
+      errors.push(`console: ${m.text()} (${url})`);
+    });
+    const noErrors = () => assert(errors.length === 0, `konsolda xato yoʻq, lekin: ${errors.join(' | ')}`);
+
+    // E2E_SHOTS=<papka> berilsa, asosiy ekranlarning rasmi saqlanadi (koʻz bilan tekshirish uchun).
+    const shot = async name => { if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${name}.png`), fullPage: true }); };
+    const text = sel => page.locator(sel).first().innerText();
+    const onePrimary = async () => { const n = await page.locator('[data-primary]:visible').count(); assert(n === 1, `ekranda bitta asosiy tugma, topildi: ${n}`); };
+    const nav = async name => { await page.locator('.side__nav').getByRole('link', { name, exact: true }).click(); await page.locator('.page h1').filter({ hasText: name }).waitFor(); };
+    const workplace = async title => { await page.locator('#workplace-title').filter({ hasText: title }).waitFor(); };
+    const logout = async () => { await page.locator('#logout').click(); await page.getByRole('heading', { name: 'Tizimga kirish' }).waitFor(); };
+    async function login(user, password) {
+      await page.goto(`${BASE}/#/login`);
+      await page.locator('#login').fill(user);
+      await page.locator('#password').fill(password);
+      await onePrimary();
+      await page.locator('#auth-primary').click();
+    }
+    async function changePassword(next) {
+      await page.getByRole('heading', { name: 'Parolni almashtirish' }).waitFor();
+      await page.locator('#new').fill(next);
+      await page.locator('#again').fill(next);
+      await onePrimary();
+      await page.locator('#auth-primary').click();
+    }
+    /** Vaqtinchalik parol: tugma → joyida tasdiqlash → login va parol bir marta koʻrsatiladi. */
+    async function issueTemp(scope) {
+      await scope.getByRole('button', { name: 'Vaqtinchalik parol berish' }).click();
+      await scope.getByRole('button', { name: 'Ha, parol berish' }).click();
+      const card = scope.locator('.card--ok[data-temp-for]');
+      await card.waitFor();
+      return { login: await card.locator('[data-temp=login]').innerText(), password: await card.locator('[data-temp=password]').innerText() };
+    }
+    const createNode = async (name, fill) => {
+      await page.locator('#node-name').fill(name);
+      if (fill) await fill();
+      await page.locator('#node-create').click();
+      await page.locator('#node-title').filter({ hasText: name }).waitFor();
+    };
+    const staffRow = post => page.locator(`#staff-table tr[data-post=${post}]`);
+
+    console.log('1. Administrator: ikkinchi omil, tuzilma, rahbar va kadrlar xizmati');
+    await login(ADMIN.login, ADMIN.password);
+    await page.getByRole('heading', { name: 'Ikkinchi omilni ulash' }).waitFor();
+    await shot('01-enroll');
+    const secret = (await text('#totp-secret')).trim();
+    assert(/^[A-Z2-7]{16,}$/.test(secret), 'maxfiy kalit ekranda matn sifatida');
+    assert((await text('#totp-uri')).startsWith('otpauth://totp/'), 'otpauth havolasi ekranda matn sifatida');
+    await page.locator('#code').fill(totp(secret));
+    await onePrimary();
+    await page.locator('#auth-primary').click();
+    await workplace('Platforma administratori');
+    ok('administrator ikkinchi omilni uladi va ish joyiga kirdi');
+
+    await page.getByText('Tuzilma hali yaratilmagan').waitFor();
+    await shot('02-tree-empty');
+    await onePrimary();
+    await createNode('Namuna viloyati');
+    await page.locator('#add-child').click();
+    await createNode('Namuna tumani');
+    ok('viloyat → tuman yaratildi');
+
+    await nav('Rahbarlar va kadrlar xizmati');
+    const temps = {};
+    for (const [kind, label, name, ident] of [['head', "Boʻlim boshligʻi", 'Ismoilov Rustam', '30101900000001'], ['hr', 'Kadrlar xizmati mutaxassisi', 'Qodirova Malika', '40101900000002']]) {
+      await page.locator('.seg label').filter({ hasText: label }).click();
+      await page.locator('#full-name').fill(name);
+      await page.locator('#ident').fill(ident);
+      await onePrimary();
+      await page.locator('#primary').click();
+      const card = page.locator(`[data-official="${name}"]`);
+      await card.waitFor();
+      temps[kind] = await issueTemp(card);
+      assert(temps[kind].login && temps[kind].password.length >= 10, `${kind}: login va vaqtinchalik parol koʻrsatildi`);
+    }
+    await shot('03-officials');
+    ok(`rahbar (${temps.head.login}) va kadrlar xizmati (${temps.hr.login}) tayinlandi, vaqtinchalik parollar berildi`);
+    await logout();
+    noErrors();
+
+    console.log('2. Rahbar: parolni almashtiradi, 2-tur poliklinika va shtat');
+    await login(temps.head.login, temps.head.password);
+    await changePassword(NEW_PASSWORD);
+    await workplace('Boʻlim boshligʻi');
+    await page.locator('#node-title').filter({ hasText: 'Namuna tumani' }).waitFor();
+    await page.locator('#add-child').click();
+    await createNode('1-son oilaviy poliklinika', async () => {
+      await page.locator('#node-type').selectOption({ label: '2-tur oilaviy poliklinika' });
+      await page.locator('#node-pop').fill('24000');
+    });
+    await staffRow('family_doctor').waitFor();
+    await shot('04-staff-proposal');
+    assert((await text('#teams')).trim() === '8', 'brigadalar: 24 000 / 3 000 = 8');
+    assert((await staffRow('family_doctor').locator('td').nth(2).innerText()).trim() === '8', 'oilaviy shifokor: meʼyor boʻyicha 8');
+    assert((await staffRow('family_doctor').locator('td').nth(1).innerText()).replace(/\s/g, ' ').includes('3 000 kishiga 1'), 'meʼyor matni qoidadan tuzilgan');
+    await onePrimary();
+    assert((await text('#primary')).includes('taklifni qoʻllash'), 'asosiy tugma — taklifni qoʻllash');
+    await page.locator('#primary').click();
+    await staffRow('family_doctor').getByText('8 boʻsh').waitFor();
+    await shot('05-staff-applied');
+    assert((await text('#staff-version')).includes('1-versiya'), 'shtatning 1-versiyasi saqlandi');
+    assert(await staffRow('family_doctor').locator('input').inputValue() === '8', 'tasdiqlangan stavkalar: 8');
+    ok('2-tur oilaviy poliklinika (24 000 kishi) yaratildi, taklif qilingan shtat qoʻllandi');
+    await logout();
+    noErrors();
+
+    console.log('3. Kadrlar xizmati: xodim kartasi va nomzod taklifi');
+    await login(temps.hr.login, temps.hr.password);
+    await changePassword(NEW_PASSWORD);
+    await workplace('Kadrlar xizmati');
+    await page.locator('#persons-table').getByText('Qodirova Malika').waitFor();
+    await page.locator('#person-name').fill('Aliyev Bobur');
+    await page.locator('#person-ident').fill('30505800000003');
+    await page.locator('#person-specialty').fill('Oilaviy shifokor');
+
+    // Sessiya ish paytida tugaydi: kirish oynasi ochiladi, tugallanmagan kiritish yoʻqolmaydi.
+    const cookies = await context.cookies();
+    await context.clearCookies();
+    allow401 = true;
+    await page.locator('#person-search').fill('Ali');
+    await page.getByText('Sessiya tugadi').waitFor();
+    await shot('06-expired');
+    await page.locator('#login').fill(temps.hr.login);
+    await page.locator('#password').fill(NEW_PASSWORD);
+    await onePrimary();
+    await page.locator('#auth-primary').click();
+    await page.locator('#person-name').waitFor({ state: 'visible' });
+    allow401 = false;
+    assert(cookies.some(c => c.name === 'sid' && c.httpOnly), 'sessiya cookie — HttpOnly');
+    assert(await page.locator('#person-name').inputValue() === 'Aliyev Bobur', 'sessiya tugagach kiritilgan narsa saqlangan');
+    await page.locator('#person-search').fill('');
+    ok('sessiya uzilganda kirish oynasi ochildi, qayta kirgach kiritilgan maʼlumot joyida');
+
+    await onePrimary();
+    await page.locator('#primary').click();
+    await page.locator('#persons-table').getByText('Aliyev Bobur').waitFor();
+    await nav('Boʻsh stavkalar va arizalar');
+    await page.locator('#vacancies-table tr[data-post=family_doctor]').getByRole('button', { name: 'Nomzod taklif qilish' }).click();
+    await page.locator('#vac-search').fill('Aliyev');
+    await page.locator('.seg label').filter({ hasText: 'Aliyev Bobur' }).click();
+    await shot('07-propose');
+    await onePrimary();
+    await page.locator('#primary').click();
+    await page.locator('[data-request="Aliyev Bobur"]').getByText('Rahbar tasdigʻini kutmoqda').waitFor();
+    await page.locator('#vacancies-table tr[data-post=family_doctor]').getByText('1 nomzod').waitFor();
+    await shot('08-vacancies');
+    ok('xodim kartasi yaratildi, oilaviy shifokor lavozimiga taklif qilindi');
+    await logout();
+    noErrors();
+
+    console.log('4. Rahbar: tayinlashni tasdiqlaydi, vaqtinchalik parol beradi');
+    await login(temps.head.login, NEW_PASSWORD);
+    await workplace('Boʻlim boshligʻi');
+    await nav('Tayinlashlar');
+    await page.locator('[data-request="Aliyev Bobur"]').waitFor();
+    await shot('09-appointments');
+    await onePrimary();
+    assert((await text('#primary')).trim() === 'Tayinlashni tasdiqlash', 'asosiy tugma amalni aytadi');
+    await page.locator('#primary').click();
+    const approved = page.locator('[data-approved="Aliyev Bobur"]');
+    await approved.waitFor();
+    const doctor = await issueTemp(approved);
+    await shot('10-approved');
+    await page.getByText('Koʻrib chiqiladigan ariza yoʻq').waitFor();
+    await nav('Tuzilma va shtat');
+    await page.locator('.tree').getByRole('button', { name: '1-son oilaviy poliklinika' }).click();
+    await staffRow('family_doctor').getByText('1 band').waitFor();
+    await staffRow('family_doctor').getByText('7 boʻsh').waitFor();
+    ok(`tayinlash tasdiqlandi, hisob yozuvi yoqildi (${doctor.login}), stavka band`);
+    await logout();
+    noErrors();
+
+    console.log('5. Shifokor: birinchi kirish va ish joyi');
+    await login(doctor.login, doctor.password);
+    await changePassword(NEW_PASSWORD);
+    await workplace('Oilaviy shifokor');
+    const links = await page.locator('.side__nav a').allInnerTexts();
+    assert(links[0]?.trim() === 'Qabul', `birinchi boʻlim — «Qabul», topildi: ${links.join(', ')}`);
+    await page.locator('.page h1').filter({ hasText: 'Qabul' }).waitFor();
+    await page.getByText('Bu boʻlim keyingi bosqichda ishga tushadi').waitFor();
+    await shot('11-doctor');
+    assert(await page.locator('#user-name').innerText() === 'Aliyev Bobur', 'foydalanuvchi nomi koʻrinadi');
+    ok('shifokor parolni almashtirdi va «Oilaviy shifokor» ish joyiga, «Qabul» boʻlimiga tushdi');
+    await logout();
+    noErrors();
+
+    console.log('6. Administrator: kod bilan qayta kirish, jurnal va tavsiflar');
+    await login(ADMIN.login, ADMIN.password);
+    await page.locator('#code').waitFor();
+    await page.locator('#code').fill(totp(secret));
+    await page.locator('#auth-primary').click();
+    await workplace('Platforma administratori');
+    await nav('Amallar jurnali');
+    await page.locator('#audit-type').fill('staff.assignment');
+    await page.locator('#audit-table').getByText('staff.assignment.approved').first().waitFor();
+    await shot('12-audit');
+    assert(await page.locator('#audit-table').getByText('org.node.created').count() === 0, 'jurnal tur boshlanishi boʻyicha filtrlanadi');
+    await nav('Tavsiflar');
+    await page.locator('#descriptions-table').getByRole('button', { name: 'wp.family_doctor' }).click();
+    await page.locator('#description-content').getByText('"visit"').first().waitFor();
+    await shot('13-descriptions');
+    ok('ikkinchi omil kodi bilan kirish, jurnal filtri va tavsif tarkibi ishlaydi');
+    await logout();
+    noErrors();
+
+    console.log(`\nOK: zanjir toʻliq oʻtdi — ${steps} qadam, konsolda xato yoʻq`);
+  } finally {
+    await browser.close();
+    server.kill('SIGTERM');
+  }
+}
+
+main().catch(e => { console.error(`\nXATO: ${e.stack ?? e}`); process.exit(1); });
