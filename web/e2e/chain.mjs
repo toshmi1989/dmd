@@ -232,7 +232,22 @@ async function main() {
     await page.locator('[data-request="Aliyev Bobur"]').getByText('Rahbar tasdigʻini kutmoqda').waitFor();
     await page.locator('#vacancies-table tr[data-post=family_doctor]').getByText('1 nomzod').waitFor();
     await shot('08-vacancies');
-    ok('xodim kartasi yaratildi, oilaviy shifokor lavozimiga taklif qilindi');
+    // 2-bosqich uchun: registratura va hamshira ham shu zanjir bilan (karta → taklif → tasdiq).
+    const STAFF = [['reg', 'Tosheva Nodira', '40505800000011', 'registry_nurse'], ['nurse', 'Sodiqova Nargiza', '40505800000012', 'practice_nurse']];
+    for (const [, name, ident, post] of STAFF) {
+      await nav('Xodimlar');
+      await page.locator('#person-name').fill(name);
+      await page.locator('#person-ident').fill(ident);
+      await page.locator('#primary').click();
+      await page.locator('#persons-table').getByText(name).waitFor();
+      await nav('Boʻsh stavkalar va arizalar');
+      await page.locator(`#vacancies-table tr[data-post=${post}]`).getByRole('button', { name: 'Nomzod taklif qilish' }).click();
+      await page.locator('#vac-search').fill(name.split(' ')[0]);
+      await page.locator('.seg label').filter({ hasText: name }).click();
+      await page.locator('#primary').click();
+      await page.locator(`[data-request="${name}"]`).getByText('Rahbar tasdigʻini kutmoqda').waitFor();
+    }
+    ok('xodim kartalari yaratildi; shifokor, registratura va hamshira lavozimlariga taklif qilindi');
     await logout();
     noErrors();
 
@@ -247,11 +262,18 @@ async function main() {
     await shot('09-appointments');
     await onePrimary();
     assert((await text('#primary')).trim() === 'Tayinlashni tasdiqlash', 'asosiy tugma amalni aytadi');
-    await page.locator('#primary').click();
+    await page.locator('[data-request="Aliyev Bobur"]').getByRole('button', { name: 'Tayinlashni tasdiqlash' }).click();
     const approved = page.locator('[data-approved="Aliyev Bobur"]');
     await approved.waitFor();
     const doctor = await issueTemp(approved);
     await shot('10-approved');
+    const staff = {};
+    for (const [key, name] of STAFF) {
+      await page.locator(`[data-request="${name}"]`).getByRole('button', { name: 'Tayinlashni tasdiqlash' }).click();
+      const done = page.locator(`[data-approved="${name}"]`);
+      await done.waitFor();
+      staff[key] = await issueTemp(done);
+    }
     await page.getByText('Koʻrib chiqiladigan ariza yoʻq').waitFor();
     await nav('Tuzilma va shtat');
     await page.locator('.tree').getByRole('button', { name: '1-son oilaviy poliklinika' }).click();
@@ -267,11 +289,13 @@ async function main() {
     await workplace('Oilaviy shifokor');
     const links = await page.locator('.side__nav a').allInnerTexts();
     assert(links[0]?.trim() === 'Qabul', `birinchi boʻlim — «Qabul», topildi: ${links.join(', ')}`);
-    await page.locator('.page h1').filter({ hasText: 'Qabul' }).waitFor();
+    await page.locator('.page h1').filter({ hasText: 'Navbat' }).waitFor();
+    await page.getByText('Navbat boʻsh').waitFor();
+    await page.locator('.side__nav').getByRole('link', { name: 'Hisobotlar', exact: true }).click();
     await page.getByText('Bu boʻlim keyingi bosqichda ishga tushadi').waitFor();
     await shot('11-doctor');
     assert(await page.locator('#user-name').innerText() === 'Aliyev Bobur', 'foydalanuvchi nomi koʻrinadi');
-    ok('shifokor parolni almashtirdi va «Oilaviy shifokor» ish joyiga, «Qabul» boʻlimiga tushdi');
+    ok('shifokor parolni almashtirdi va «Oilaviy shifokor» ish joyiga, «Qabul» boʻlimiga (navbat) tushdi');
     await logout();
     noErrors();
 
@@ -356,6 +380,321 @@ async function main() {
     await page.locator('[data-set=hospital]').filter({ hasText: 'meʼyor kiritilmagan' }).waitFor();
     await shot('16-norms-rollback');
     ok(`shifoxona meʼyorlari kiritildi (sinov hisobi 2,25), ${liveVersion + 1}-versiya nashr qilindi, keyin ${liveVersion}-versiyaga qaytarildi`);
+    await logout();
+    noErrors();
+
+    /* ───────── 2-bosqich: registratura → hamshira → shifokor → imzo; haqiqiy tavsiflarda ───────── */
+    const PATIENT = 'Karimova Dilnoza';
+    const openStep = () => page.locator('#steps .step[data-state=open]:visible');
+    const mismatches = async () => Number(await page.locator('[data-visit-card]:visible').getAttribute('data-run-mismatch'));
+    /** Ochiq qadamdagi toʻldirilmagan majburiy maydonlar: tanlovda birinchi variant (meʼyor), son, sana yoki matn. */
+    async function answerMissing(scope) {
+      for (let guard = 0; guard < 120; guard++) {
+        const m = scope.locator('[data-missing]').first();
+        if (!(await m.count())) return;
+        const field = await m.getAttribute('data-field');
+        const option = m.locator('.seg label').first();
+        if (await option.count()) await option.click();
+        else {
+          const input = m.locator('input').first();
+          await input.fill((await input.getAttribute('type')) === 'date' ? '2026-11-01' : (await input.getAttribute('inputmode')) === 'decimal' ? '5' : 'Sinov matni');
+        }
+        await scope.locator(`[data-field="${field}"]:not([data-missing])`).first().waitFor();
+      }
+      throw new Error('majburiy maydonlar tugamadi');
+    }
+    /** Kartani qadam-baqadam oʻtadi; special[qadam] berilsa — oʻsha qadam maxsus toʻldiriladi (true qaytarsa — toʻxtaydi). */
+    async function passSteps(special = {}) {
+      for (let guard = 0; guard < 30; guard++) {
+        const step = openStep();
+        if (!(await step.count())) return;
+        const key = await step.getAttribute('data-key');
+        if (special[key] && (await special[key](step)) === true) return;
+        if (!(await step.locator('[data-block]').count())) {
+          await answerMissing(step);
+          await onePrimary();
+          await step.locator('#primary').click();
+        }
+        await page.locator(`#steps .step[data-key="${key}"][data-state=done]:visible`).waitFor();
+      }
+      throw new Error('qadamlar tugamadi');
+    }
+    async function firstLogin(acc, title) { await login(acc.login, acc.password); await changePassword(NEW_PASSWORD); await workplace(title); }
+    async function book(purpose) {
+      await page.locator('#patient-search').fill('Karimova');
+      await page.locator(`#patients [data-patient="${PATIENT}"]`).getByRole('button', { name: 'Qabulga yozish' }).click();
+      await page.locator('#book-purpose').fill(purpose);
+      await onePrimary();
+      await page.locator('#primary').click();
+      await page.locator('.toast').filter({ hasText: 'qabulga yozildi' }).waitFor();
+    }
+    async function nurseVisit(first) {
+      await page.locator(`#waiting [data-patient="${PATIENT}"]`).waitFor();
+      assert((await text('#c-wait')).trim() === '1', 'navbat hisoblagichi: 1 bemor kutmoqda');
+      await onePrimary();
+      assert((await text('#primary')).includes('Karimova Dilnoza'), 'navbatdagi asosiy tugma bemorni ataydi');
+      await page.locator('#primary').click();
+      await page.locator('[data-visit-card="card.nurse"]').waitFor();
+      assert((await text('.phead')).includes('58 yosh') && (await text('.phead')).includes('Ayol'), 'bemor sarlavhasi: yosh va jins');
+      const keys = await page.locator('#steps .step').evaluateAll(els => els.map(e => e.dataset.key));
+      assert(keys.join() === 'purpose,vitals,anthropometry,triage,glucose,risk,screening', `hamshira kartasi qadamlari: ${keys.join()}`);
+      await passSteps({
+        vitals: async step => {
+          for (const [code, v] of [['sys', '162'], ['dia', '98'], ['hr', '80']]) await step.locator(`[data-field=${code}] input`).fill(v);
+          assert(await step.locator('[data-field=sys] input').inputValue() === '162', 'son maydoni qiymatni qabul qildi');
+          await step.locator('[data-field=sys] input').fill('999');     // eng katta qiymatdan ortigʻi kiritilmaydi
+          assert(await step.locator('[data-field=sys] input').inputValue() !== '999', 'oraliqdan tashqari son kiritilmaydi');
+          await step.locator('[data-field=sys] input').fill('162');
+          // Qoralama oʻzi saqlanadi; server oʻlchovni yosh boʻyicha meʼyor bilan baholaydi — belgi maydon yonida.
+          await page.locator('#autosave').getByText('Qoralama saqlandi').waitFor();
+          await step.locator('[data-field=sys] [data-flag-level]').waitFor();
+          if (first) await shot('17-nurse-vitals');
+        },
+        screening: async step => {
+          const forms = await step.locator('[data-form-box]').evaluateAll(els => els.map(e => e.dataset.formBox));
+          assert(forms.join() === 'scr.angina,scr.breast,scr.cvd,scr.gyn', `58 yoshli ayol uchun soʻrovnomalar: ${forms.join()}`);
+          // Bogʻliq savol: «Ha» — aniqlashtiruvchi savollar darhol paydo boʻladi (mijozdagi ijrochi); «Yoʻq» — yoʻqoladi.
+          const angina = step.locator('[data-form-box="scr.angina"]');
+          await angina.locator('[data-field=a1] .seg label').filter({ hasText: 'Ha' }).click();
+          await angina.locator('[data-field=a2]').waitFor();
+          await angina.locator('[data-field=a1] .seg label').filter({ hasText: 'Yoʻq' }).click();
+          await angina.locator('[data-field=a2]').waitFor({ state: 'detached' });
+          await angina.locator('[data-field=a4] .seg label').filter({ hasText: 'Yoʻq' }).click();
+          if (first) await shot('18-nurse-screening');
+        },
+      });
+      assert(await mismatches() === 0, 'mijoz va server shakl hisobi bir xil (hamshira kartasi)');
+      await onePrimary();
+      assert((await text('#primary')).trim() === 'Shifokorga yuborish', 'hamma qadam tayyor — asosiy tugma «Shifokorga yuborish»');
+      await page.locator('#primary').click();
+      await page.locator('.toast').filter({ hasText: 'shifokorga yuborildi' }).waitFor();
+      await page.getByText('Navbat boʻsh').waitFor();
+    }
+
+    console.log('8. Registratura: bemorni roʻyxatga olish va qabulga yozish');
+    await firstLogin(staff.reg, 'Ish joyi');
+    await page.locator('.page h1').filter({ hasText: 'Registratura' }).waitFor();
+    await page.locator('#patient-name').fill(PATIENT);
+    await page.locator('.seg label').filter({ hasText: 'Ayol' }).click();
+    await page.locator('#patient-birth').fill('1968-05-10');
+    await onePrimary();
+    await page.locator('#primary').click();
+    await page.locator('#book-purpose').fill('Profilaktik koʻrik');
+    await onePrimary();
+    await shot('16-registry');
+    await page.locator('#primary').click();
+    await page.locator('.toast').filter({ hasText: 'qabulga yozildi' }).waitFor();
+    ok('bemor (ayol, 10.05.1968) roʻyxatga olindi va qabulga yozildi');
+    await logout();
+    noErrors();
+    console.log('9. Hamshira: navbat, karta haqiqiy tavsiflarda, shifokorga yuborish');
+    await firstLogin(staff.nurse, 'Shifokorgacha koʻrik');
+    await nurseVisit(true);
+    ok('hamshira kartani toʻldirdi (QB 162/98 — belgi maydon yonida), bemor shifokorga yuborildi');
+    await logout();
+    noErrors();
+
+    console.log('10. Shifokor: tarixsiz bemor — karta darhol; shikoyatlar shakli, tashxis, reja, imzo');
+    await login(doctor.login, NEW_PASSWORD);
+    await workplace('Oilaviy shifokor');
+    await page.locator(`#waiting [data-patient="${PATIENT}"]`).waitFor();
+    const t0 = Date.now();
+    await page.locator('#primary').click();
+    await page.locator('#win [data-visit-card="card.doctor"]').waitFor();
+    await page.locator('#win [data-form="form.doctor.complaints"]').waitFor();
+    const openMs = Date.now() - t0;
+    assert((await text('#attention')).replace(/\s+/g, ' ').includes('162'), 'eʼtibor bering: hamshira oʻlchovi (QB 162) roʻyxat boshida');
+    const dkeys = await page.locator('#steps .step').evaluateAll(els => els.map(e => e.dataset.key));
+    assert(dkeys.join() === 'nurse,screening,complaints,morbi,vitae,epid,objective,physical,dx,plan,outcome,sign', `shifokor kartasi qadamlari: ${dkeys.join()}`);
+    assert((await openStep().getAttribute('data-key')) === 'complaints', 'hamshira qadamlari tayyor holda keladi; birinchi ochiq qadam — shikoyatlar');
+    // «Eʼtibor bering» qatori hamshira qadamiga olib boradi; u yerda qiymatlar maydonsiz koʻrsatiladi.
+    await page.locator('#attention a.list-row').first().click();
+    await page.locator('#steps .step[data-key=nurse][data-state=open] [data-form-read="form.nurse.vitals"]').waitFor();
+    assert(await page.locator('#steps .step[data-key=nurse] input').count() === 0, 'hamshira maʼlumoti shifokorda faqat koʻrish uchun');
+    // Tezlik: 384 maydonli shakl. Qadamni qayta ochish, boʻlimni ochish va javobni bosish — brauzer ichida oʻlchanadi.
+    const perf = await page.evaluate(async () => {
+      const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const q = sel => document.querySelector(sel);
+      const out = {};
+      let t = performance.now();
+      [...document.querySelectorAll('#steps .step[data-key=nurse] .step__body button')].find(b => b.textContent.includes('Qadamni yopish')).click();
+      await frame();
+      out.render = performance.now() - t;
+      if (!q('#win [data-form="form.doctor.complaints"]')) throw new Error('shikoyatlar shakli chizilmadi');
+      out.fieldsCollapsed = document.querySelectorAll('#win [data-form="form.doctor.complaints"] [data-field]').length;
+      t = performance.now();
+      q('#win [data-section=sec_gen] button').click();
+      await frame();
+      out.section = performance.now() - t;
+      const yes = [...document.querySelectorAll('#win [data-section=sec_gen] [data-field=weak] label')].find(l => l.textContent.includes('Ha'));
+      t = performance.now();
+      yes.click();
+      await frame();
+      out.click = performance.now() - t;
+      if (!q('#win [data-field=weak_onset]')) throw new Error('aniqlashtiruvchi savollar paydo boʻlmadi');
+      out.fieldsOpen = document.querySelectorAll('#win [data-form="form.doctor.complaints"] [data-field]').length;
+      return out;
+    });
+    const ms = x => Math.round(x);
+    console.log(`     shikoyatlar shakli (384 maydon): karta ochilishi (soʻrov bilan) ${openMs} ms; qadamni qayta chizish ${ms(perf.render)} ms; boʻlimni ochish ${ms(perf.section)} ms; javobni bosish ${ms(perf.click)} ms; chizilgan maydonlar: yopiq holda ${perf.fieldsCollapsed}, bitta boʻlim ochiq — ${perf.fieldsOpen}`);
+    assert(perf.render < 300 && perf.section < 300 && perf.click < 300, `shikoyatlar shakli sekin: ${JSON.stringify(perf)}`);
+    assert(perf.fieldsCollapsed < 20, 'yopiq boʻlimlarning maydonlari chizilmaydi');
+    await page.locator('#win [data-section=sec_gen]').getByText('1 ta belgilangan').waitFor();
+    const search = page.locator('#win [data-form="form.doctor.complaints"] input[type=search]');
+    await search.fill('yoʻtal');
+    await page.locator('#win [data-form="form.doctor.complaints"] [data-field]').first().waitFor();
+    assert(await page.locator('#win [data-field=weak]').count() === 0, 'qidiruv savollarni filtrlaydi');
+    await search.fill('');
+    await page.locator('#autosave').getByText('Qoralama saqlandi').waitFor();
+    await shot('19-doctor-complaints');
+
+    await passSteps({
+      dx: async step => {
+        await step.locator('#dx-search').fill('N40');
+        await step.locator('#dx-found [data-dx=N40]').getByText('Faqat erkaklar uchun — bemor ayol').waitFor();
+        assert(await step.locator('#dx-found [data-dx=N40] button').count() === 0, 'jinsga toʻgʻri kelmaydigan tashxisni qoʻshib boʻlmaydi');
+        assert((await step.locator('#primary').getAttribute('aria-disabled')) === 'true', 'tashxissiz tasdiqlash tugmasi faol emas');
+        await step.locator('#dx-search').fill('I10');
+        await step.locator('#dx-found [data-dx=I10]').getByRole('button', { name: 'Qoʻshish' }).click();
+        await step.locator('#dx-chosen [data-dx=I10]').waitFor();
+        await onePrimary();
+        await step.locator('#primary').click();
+      },
+      plan: async step => {
+        await step.locator('[data-reason=screening]').filter({ hasText: 'Skrining: ayol, 58 yosh' }).first().waitFor();
+        const n = await step.locator('.suggest').count();
+        assert(n > 0 && await step.locator('.suggest input:checked').count() === 0, 'tavsiyalar oʻzi belgilanmaydi — har biri alohida qabul qilinadi');
+        assert(await step.locator('.suggest [data-reason]').count() >= n, 'har bir tavsiya sababi bilan');
+        await step.locator('#plan-accept').click();
+        assert(await step.locator('.suggest input:checked').count() === n, '«Tavsiya etilganlarni belgilash» hammasini belgiladi');
+        await shot('20-doctor-plan');
+        await onePrimary();
+        await step.locator('#primary').click();
+      },
+      sign: async step => {
+        assert(await mismatches() === 0, 'mijoz va server shakl hisobi bir xil (shifokor kartasi)');
+        await step.locator('.confirm').getByText('I10').waitFor();
+        await onePrimary();
+        await shot('21-doctor-sign');
+        await step.locator('#primary').click();
+        await step.getByText('Tasdiqlaysizmi?').waitFor();
+        await step.locator('#primary-yes').click();
+        return true;
+      },
+    });
+    await page.locator('#signed').getByText('Koʻrik imzolandi').waitFor();
+    await page.locator('#signed').getByText('Sinov imzosi — yuridik kuchga ega emas').waitFor();
+    await onePrimary();
+    await page.locator('#signed #primary').click();
+    await page.getByText('Navbat boʻsh').waitFor();
+    ok('shifokor: karta darhol ochildi, I10 tashxisi, «Skrining: ayol, 58 yosh» sababli tavsiyalar qabul qilindi, koʻrik sinov imzosi bilan imzolandi');
+    await logout();
+    noErrors();
+
+    console.log('11. Ikkinchi tashrif: tarix darvozasi, oynani yigʻish va qaytarish');
+    await login(staff.reg.login, NEW_PASSWORD);
+    await workplace('Ish joyi');
+    await book('Nazorat koʻrigi');
+    await logout();
+    await login(staff.nurse.login, NEW_PASSWORD);
+    await workplace('Shifokorgacha koʻrik');
+    await nurseVisit(false);
+    await logout();
+    await login(doctor.login, NEW_PASSWORD);
+    await workplace('Oilaviy shifokor');
+    await page.setViewportSize({ width: 1280, height: 420 });      // past ekran: tarix oxiri koʻrinmaydi, varaqlash kerak
+    await page.locator(`#waiting [data-patient="${PATIENT}"]`).getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('#hist-full [data-history]').waitFor();
+    assert(await page.locator('#hist-full [data-history]').count() === 1, 'tarixda bitta karta');
+    assert((await text('#hist-full')).includes('I10') && (await text('#hist-full')).includes('Sinov imzosi'), 'tarix kartasi: tashxis va sinov imzosi belgisi');
+    assert(await page.locator('#win').count() === 0, 'tarix koʻrilmaguncha yangi karta ochilmaydi');
+    await page.locator('#dock .btn-why').filter({ hasText: 'yana 1 ta karta' }).waitFor();
+    assert((await page.locator('#dock #primary').getAttribute('aria-disabled')) === 'true', 'karta ochish tugmasi faol emas');
+    await shot('22-history-gate');
+    await page.locator('#hist-full .hist__end').last().scrollIntoViewIfNeeded();
+    await page.locator('#dock #primary:not([aria-disabled])').waitFor();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await onePrimary();
+    await page.locator('#dock #primary').click();
+    await page.locator('#win [data-visit-card="card.doctor"]').waitFor();
+    await page.locator('#win [data-section=sec_gen] button').click();
+    await page.locator('#win [data-field=weak] .seg label').filter({ hasText: 'Ha' }).click();
+    await page.locator('#win [data-field=weak_onset] .seg label').first().click();
+    await page.locator('#win-min').click();
+    await page.locator('#dock-step').filter({ hasText: 'Toʻxtalgan joy: Shikoyatlar' }).waitFor();
+    assert(await page.locator('#win').isHidden(), 'oyna yigʻildi — tarix koʻrinadi');
+    await onePrimary();
+    await shot('23-history-dock');
+    await page.locator('#dock #primary').click();
+    await page.locator('#win [data-field=weak_onset]').waitFor();
+    assert(await page.locator('#win [data-field=weak] input:checked').count() === 1 && await page.locator('#win [data-field=weak_onset] input:checked').count() === 1, 'oyna qaytarilgach kiritilgan javoblar joyida');
+    await page.locator('#win-min').click();
+    ok('ikkinchi tashrif: tarixda bitta karta, oxirigacha varaqlanmaguncha karta ochilmadi; oyna yigʻildi va kiritilgani bilan qaytdi');
+    await logout();
+    noErrors();
+
+    console.log('12. Xavfli belgi: shoshilinch yoʻl');
+    const URGENT = 'Yusupov Sardor';
+    await login(staff.reg.login, NEW_PASSWORD);
+    await workplace('Ish joyi');
+    await page.locator('#patient-name').fill(URGENT);
+    await page.locator('.seg label').filter({ hasText: 'Erkak' }).click();
+    await page.locator('#patient-birth').fill('1981-05-10');
+    await page.locator('#patient-allergies').fill('Penitsillin');
+    await page.locator('#primary').click();
+    await page.locator('#book-purpose').fill('Koʻkrakda ogʻriq');
+    await page.locator('#primary').click();
+    await page.locator('.toast').filter({ hasText: 'qabulga yozildi' }).waitFor();
+    await logout();
+    await login(staff.nurse.login, NEW_PASSWORD);
+    await workplace('Shifokorgacha koʻrik');
+    await page.locator(`#waiting [data-patient="${URGENT}"]`).getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('[data-visit-card="card.nurse"]').waitFor();
+    assert((await text('.phead')).includes('Penitsillin'), 'allergiya bemor sarlavhasida');
+    await passSteps({
+      vitals: async step => { for (const [code, v] of [['sys', '120'], ['dia', '80'], ['hr', '70']]) await step.locator(`[data-field=${code}] input`).fill(v); },
+      triage: async step => {
+        await step.locator('[data-field=rf_chest] .seg label').filter({ hasText: 'Bor' }).click();
+        await page.locator('[role=alert]').filter({ hasText: 'Xavfli belgi: Koʻkrak qafasida ogʻriq' }).waitFor();     // xavfli belgi darhol koʻrinadi
+        assert(await step.locator('[data-field=rf_preg]').count() === 0, 'erkak bemorda homiladorlik savoli yoʻq');
+      },
+      screening: async step => {
+        const forms = await step.locator('[data-form-box]').evaluateAll(els => els.map(e => e.dataset.formBox));
+        assert(forms.join() === 'scr.angina,scr.cvd,scr.prostate', `45 yoshli erkak uchun soʻrovnomalar: ${forms.join()}`);
+        // Bemor bitta soʻrovnomadan bosh tortdi — u toʻldirilgan hisoblanadi.
+        await step.locator('[data-form-box="scr.prostate"]').getByRole('button', { name: 'Bemor javob berishdan bosh tortdi' }).click();
+        await step.locator('[data-form-box="scr.prostate"][data-form-state=refused]').waitFor();
+      },
+    });
+    await page.locator('#primary').click();
+    await page.locator('#moved').getByText('Bemor shoshilinch yoʻlga oʻtdi').waitFor();
+    await onePrimary();
+    await shot('24-branched');
+    await page.locator('#primary').click();
+    await logout();
+    await login(doctor.login, NEW_PASSWORD);
+    await workplace('Oilaviy shifokor');
+    await page.locator(`#waiting [data-patient="${URGENT}"]`).getByText('Shoshilinch').waitFor();
+    assert((await text('#c-urgent')).trim() === '1', 'navbat hisoblagichi: 1 shoshilinch');
+    await page.locator('#primary').click();
+    await page.locator('#win [data-visit-card="card.emergency"]').waitFor();     // shoshilinch yoʻlda tarix darvozasi yoʻq
+    await page.locator('#win [role=alert]').filter({ hasText: 'Xavfli belgi' }).waitFor();
+    await shot('25-emergency');
+    await passSteps({
+      dx: async step => {
+        await step.locator('#dx-search').fill('I20');
+        await step.locator('#dx-found [data-dx]').first().getByRole('button', { name: 'Qoʻshish' }).click();
+        await step.locator('#dx-chosen [data-dx]').first().waitFor();
+        await step.locator('#primary').click();
+      },
+      plan: async step => { await step.locator('#primary').click(); },
+      sign: async step => { await step.locator('#primary').click(); await step.locator('#primary-yes').click(); return true; },
+    });
+    await page.locator('#signed').getByText('Koʻrik imzolandi').waitFor();
+    await page.locator('#signed #primary').click();
+    await page.locator('#waiting').waitFor();
+    await page.locator(`#waiting [data-patient="${URGENT}"]`).waitFor({ state: 'detached' });
+    ok('xavfli belgi: hamshira yuborganda bemor shoshilinch yoʻlga oʻtdi; shifokor shoshilinch kartani tarixsiz ochdi va imzoladi');
     await logout();
     noErrors();
 

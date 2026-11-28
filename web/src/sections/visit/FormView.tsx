@@ -41,9 +41,16 @@ function NumberInput({ id, field, value, low, onChange }: { id: string; field: F
   );
 }
 
-type RowProps = { form: string; field: Field; value: Json | undefined; missing: boolean; invalid: boolean; set: SetAnswer };
+/** Oʻlchov bahosi (server yosh boʻyicha meʼyorlar jadvalidan chiqaradi): belgi + yozuv + meʼyor oraligʻi. */
+export type FieldFlag = { level: 'warn' | 'danger'; text: string };
+type RowProps = { form: string; field: Field; value: Json | undefined; missing: boolean; invalid: boolean; set: SetAnswer; flag?: FieldFlag };
 
-const Row = memo(function Row({ form, field, value, missing, invalid, set }: RowProps) {
+function FlagLine({ flag }: { flag?: FieldFlag }) {
+  if (!flag) return null;
+  return <span className={`field__flag${flag.level === 'danger' ? ' field__flag--danger' : ''} enter`} data-flag-level={flag.level}><Icon name={flag.level === 'danger' ? 'danger' : 'alert'} sm />{flag.text}</span>;
+}
+
+const Row = memo(function Row({ form, field, value, missing, invalid, set, flag }: RowProps) {
   const id = fid(form, field.code);
   const label = loc(field.label);
   const hint = field.hint ? <span className="field__hint">{loc(field.hint)}</span> : null;
@@ -100,6 +107,7 @@ const Row = memo(function Row({ form, field, value, missing, invalid, set }: Row
       <div className="field" data-field={field.code}>
         <span className="field__label">{label}</span>
         <span className="num"><input className="input input--auto" id={id} readOnly tabIndex={-1} aria-label={label} value={numText(value)} />{field.unit && <span className="num__unit">{field.unit}</span>}</span>
+        <FlagLine flag={flag} />
         {hint}
       </div>
     );
@@ -110,21 +118,22 @@ const Row = memo(function Row({ form, field, value, missing, invalid, set }: Row
       {field.type === 'number' ? <NumberInput id={id} field={field} value={value} low={invalid} onChange={change} />
         : field.type === 'date' ? <input className="input input--date" id={id} type="date" value={typeof value === 'string' ? value : ''} onChange={e => change(e.target.value || undefined)} />
         : <input className="input" id={id} autoComplete="off" value={typeof value === 'string' ? value : ''} onChange={e => change(e.target.value || undefined)} />}
+      <FlagLine flag={flag} />
       {hint}
     </label>
   );
 });
 
-type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer };
+type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag> };
 
-export function FormView({ item, answers, run, set }: Props) {
+export function FormView({ item, answers, run, set, flags }: Props) {
   const form = item.form;
   const visible = useMemo(() => new Set(run.visible), [run.visible]);
   const missing = useMemo(() => new Set(run.missing), [run.missing]);
   const invalid = useMemo(() => new Set(run.invalid), [run.invalid]);
   const fields = useMemo(() => form.fields.filter(f => visible.has(f.code)), [form, visible]);
   const row = (f: Field) => (
-    <Row key={f.code} form={item.code} field={f} value={f.type === 'calc' ? calcValue(f, answers) ?? undefined : answers[f.code]} missing={missing.has(f.code)} invalid={invalid.has(f.code)} set={set} />
+    <Row key={f.code} form={item.code} field={f} value={f.type === 'calc' ? calcValue(f, answers) ?? undefined : answers[f.code]} missing={missing.has(f.code)} invalid={invalid.has(f.code)} set={set} flag={flags?.get(f.code)} />
   );
   if (form.fields.length <= BIG || !form.fields.some(f => f.type === 'section')) return <div className="stack form" data-form={item.code}>{fields.map(row)}</div>;
   return <Sectioned item={item} fields={fields} answers={answers} run={run} row={row} />;

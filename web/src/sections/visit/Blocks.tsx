@@ -4,18 +4,26 @@ import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
 import type { Attention, Card, Dx, DxFound, Order, Reason, Signed, Suggestion } from '../../lib/visits';
+import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
+import { answerText } from './FormView';
 import { Btn, Confirm, Empty, ErrorNote, Note, Skeleton, Status, Tag, Tick } from '../../ui/kit';
 
 /* Shifokor kartasidagi bloklar (card.steps[].block): tashxis, reja, imzo. Hamshira maʼlumotlaridan «eʼtibor bering» roʻyxati. */
 
-export const attentionText = (a: Attention): string => {
+/** Maydon tavsifini topuvchi: «eʼtibor bering» qatoridagi xom qiymatni (kod) oʻqiladigan javobga aylantirish uchun. */
+export type FieldLookup = (form: string, field: string) => Field | undefined;
+export const lookupIn = (forms: { code: string; form?: FormDesc }[]): FieldLookup => (form, field) => forms.find(f => f.code === form)?.form?.fields.find(x => x.code === field);
+
+export const attentionText = (a: Attention, lookup?: FieldLookup): string => {
   const v = a.value;
-  const value = Array.isArray(v) ? v.join(', ') : typeof v === 'object' && v !== null ? locAny(v) : String(v);
+  const field = a.field && lookup ? lookup(a.form, a.field) : undefined;
+  const value = field && (typeof v === 'string' || typeof v === 'number' || Array.isArray(v)) ? answerText(field, v)
+    : Array.isArray(v) ? v.join(', ') : typeof v === 'object' && v !== null ? locAny(v) : String(v);
   return a.field ? `${loc(a.label)}: ${value}` : `${loc(a.label)} — ${value}`;
 };
 
-export function AttentionList({ items, go }: { items: Attention[]; go?: (a: Attention) => void }) {
+export function AttentionList({ items, go, lookup }: { items: Attention[]; go?: (a: Attention) => void; lookup?: FieldLookup }) {
   if (!items.length) return <p className="muted">{t('visit.attention.none')}</p>;
   return (
     <ul className="plain-list" data-attention>
@@ -23,9 +31,9 @@ export function AttentionList({ items, go }: { items: Attention[]; go?: (a: Atte
         <li key={i}>
           {go
             ? <a className="list-row" role="link" tabIndex={0} onClick={() => go(a)} onKeyDown={e => { if (e.key === 'Enter') go(a); }}>
-                <Status kind={a.level === 'danger' ? 'danger' : 'warn'}>{attentionText(a)}</Status><span className="grow" /><Icon name="right" sm />
+                <Status kind={a.level === 'danger' ? 'danger' : 'warn'}>{attentionText(a, lookup)}</Status><span className="grow" /><Icon name="right" sm />
               </a>
-            : <span className="list-row"><Status kind={a.level === 'danger' ? 'danger' : 'warn'}>{attentionText(a)}</Status></span>}
+            : <span className="list-row"><Status kind={a.level === 'danger' ? 'danger' : 'warn'}>{attentionText(a, lookup)}</Status></span>}
         </li>
       ))}
     </ul>
@@ -121,14 +129,14 @@ function Basis({ r }: { r: Reason }) {
 }
 
 /** Reja: taklif qilingan tekshiruv va yoʻllanmalar — har biri sababi bilan va alohida qabul qilinadi. */
-export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; orders: Order[]; setOrders: (o: Order[]) => void; onDone: () => void }) {
+export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; orders: Order[]; setOrders: (o: Order[], titles: Record<string, string>) => void; onDone: () => void }) {
   const id = card.visit.id;
   const qc = useQueryClient();
   const sugg = useQuery({ queryKey: ['visits', id, 'suggestions'], queryFn: () => get<Suggestion[]>(`/api/visits/${id}/suggestions`), gcTime: 0 });
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(orders.map(key)));
   const save = useMutation({
     mutationFn: (items: { kind: string; code: string }[]) => put<Order[]>(`/api/visits/${id}/orders`, { items }),
-    onSuccess: saved => { setOrders(saved); void qc.invalidateQueries({ queryKey: ['visits', id, 'suggestions'] }); onDone(); },
+    onSuccess: saved => { setOrders(saved, Object.fromEntries((sugg.data ?? []).map(x => [x.code, loc(x.title) || x.code]))); void qc.invalidateQueries({ queryKey: ['visits', id, 'suggestions'] }); onDone(); },
   });
   if (sugg.isPending) return <Skeleton rows={3} />;
   if (sugg.isError) return <ErrorNote error={sugg.error} retry={() => void sugg.refetch()} />;
@@ -179,8 +187,8 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
 }
 
 /** Tasdiqlash va imzo: chapda topilmalar, oʻngda tashxis va reja. Imzo qaytarilmaydi — joyida tasdiqlash. */
-export function SignBlock({ card, dx, orders, findings, blockers, onSigned, onNotReady }: {
-  card: Card; dx: Dx[]; orders: Order[]; findings: string[]; blockers: { text: string; go: () => void }[]; onSigned: (s: Signed) => void; onNotReady: (step: string) => void;
+export function SignBlock({ card, dx, orders, orderTitle, findings, blockers, onSigned, onNotReady }: {
+  card: Card; dx: Dx[]; orders: Order[]; orderTitle: (code: string) => string; findings: string[]; blockers: { text: string; go: () => void }[]; onSigned: (s: Signed) => void; onNotReady: (step: string) => void;
 }) {
   const sign = useMutation({ mutationFn: () => post<Signed>(`/api/visits/${card.visit.id}/sign`), onSuccess: onSigned });
   useEffect(() => {
@@ -195,14 +203,14 @@ export function SignBlock({ card, dx, orders, findings, blockers, onSigned, onNo
       <div className="confirm">
         <section className="card stack stack--tight" aria-label={t('confirm.findings')}>
           <p className="label-caps">{t('confirm.findings')}</p>
-          <AttentionList items={card.attention} />
+          <AttentionList items={card.attention} lookup={lookupIn(card.steps.flatMap(x => x.forms))} />
           {findings.map((f, i) => <p key={i}>{f}</p>)}
         </section>
         <section className="card stack stack--tight" aria-label={t('confirm.dx')}>
           <p className="label-caps">{t('confirm.dx')}</p>
           {!dx.length ? <p className="muted">{t('dx.none')}</p> : <ul className="plain-list dx-list">{dx.map(d => <li key={d.code} className="row"><span className="dx-code">{d.code}</span><span>{locAny(d.title)}</span></li>)}</ul>}
           <p className="label-caps">{t('confirm.plan')}</p>
-          {!orders.length ? <p className="muted">{t('order.none')}</p> : <p>{orders.map(o => o.code).join(', ')}</p>}
+          {!orders.length ? <p className="muted">{t('order.none')}</p> : <p>{orders.map(o => orderTitle(o.code)).join(', ')}</p>}
         </section>
       </div>
       {sign.isError && <Note kind="danger" title={errorText(sign.error)} />}

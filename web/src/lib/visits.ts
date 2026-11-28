@@ -32,7 +32,7 @@ export type Signature = { provider: string; trial: boolean; signer_name?: string
 export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string };
 export type HistoryItem = {
   id: string; signed_at: string; group: string; full: boolean; intact: boolean; signature: Signature;
-  content: { visit?: { purpose?: string }; dx?: Dx[]; orders?: Order[]; attention?: Attention[] };
+  content: { visit?: { purpose?: string }; dx?: Dx[]; orders?: Order[]; attention?: Attention[]; forms?: { code: string; form?: FormDesc }[] };
 };
 export type History = { items: HistoryItem[]; full: number; required: boolean; seen: boolean; can_open: boolean };
 export type SaveOut = { state: FormState; run: Run };

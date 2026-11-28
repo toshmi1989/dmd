@@ -1,0 +1,345 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { loc, locAny, t } from '../../i18n';
+import { ApiError, errorText, post, put } from '../../lib/api';
+import type { Json, Values } from '../../lib/conditions';
+import { fmtDate } from '../../lib/format';
+import { run as runForm, type Run } from '../../lib/forms';
+import { dur, useFlip } from '../../lib/motion';
+import { FILLED, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type SaveOut, type Signed, type Step } from '../../lib/visits';
+import { Icon, type IconName } from '../../ui/Icon';
+import { Btn, Note, Status, Tag, Tick } from '../../ui/kit';
+import { useToast } from '../../ui/toast';
+import { AttentionList, DxBlock, lookupIn, PlanBlock, SignBlock, SignedView } from './Blocks';
+import { answerLevel, answerText, fieldId, FormRead, FormView, type FieldFlag, type SetAnswer } from './FormView';
+import { PatientHead } from './PatientHead';
+
+/* Koʻrik kartasi (hamshira va shifokor uchun bitta): qadamlar — kartadan (steps[]), shakllar — tavsifdan.
+   Bir vaqtda bitta qadam ochiq; tayyori bir qatorli yakunga yigʻiladi; ekrandagi yagona asosiy tugma — ochiq qadamniki.
+   Javoblar oʻzi saqlanadi (qoralama); qadam tugmasi shaklni yopadi (finish). Koʻrinish va «nima qoldi» mijozda hisoblanadi
+   (lib/forms.ts) va har saqlashda server javobi bilan solishtiriladi. */
+
+type Local = { answers: Values; state: FormState };
+type Kind = 'ok' | 'warn' | 'danger' | 'info';
+const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const sameRun = (a: Run, b: Run) => JSON.stringify([a.visible, a.missing, a.abnormal, a.results, a.complete]) === JSON.stringify([b.visible, b.missing, b.abnormal, b.results, b.complete]);
+
+export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLeave: () => void; onStep?: (title: string) => void; reload: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const id = card.visit.id, role = card.card.role;
+  const patient = card.visit.patient as unknown as Values;
+  const hasSign = card.steps.some(s => s.block === 'sign');
+
+  const [local, setLocal] = useState<Record<string, Local>>({});
+  const [dx, setDx] = useState<Dx[]>(card.dx);
+  const [orders, setOrders] = useState<Order[]>(card.orders);
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const orderTitle = (code: string) => titles[code] ?? code;
+  const [blockDone, setBlockDone] = useState<Record<string, boolean>>(() => ({ plan: card.orders.length > 0, dx: card.dx.length > 0 }));
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [moved, setMoved] = useState<MoveOut | null>(null);
+  const [signed, setSigned] = useState<Signed | null>(null);
+  const [mismatch, setMismatch] = useState(0);
+
+  const items = useMemo(() => new Map(card.steps.flatMap(s => s.forms.map(f => [f.code, { item: f, readonly: s.readonly }] as const))), [card.steps]);
+  const eff = (f: FormItem): Local => local[f.code] ?? { answers: f.answers, state: f.state };
+  const localRef = useRef(local); localRef.current = local;
+  const itemsRef = useRef(items); itemsRef.current = items;
+
+  // Shakl holati (run) — javoblar obyekti oʻzgargandagina qayta hisoblanadi.
+  const cache = useRef(new Map<string, { answers: Values; run: Run }>());
+  const runOf = (f: FormItem, readonly: boolean): Run => {
+    const answers = eff(f).answers, hit = cache.current.get(f.code);
+    if (hit && hit.answers === answers) return hit.run;
+    const r = runForm(f.form, answers, patient, readonly ? null : role);
+    cache.current.set(f.code, { answers, run: r });
+    return r;
+  };
+
+  /* ── Saqlash: navbat bilan (soʻrovlar ustma-ust tushmaydi); kiritish toʻxtagach — qoralama ── */
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const timers = useRef(new Map<string, number>());
+  const save = useCallback((code: string, finish: boolean, refused: boolean): Promise<SaveOut> => {
+    window.clearTimeout(timers.current.get(code));
+    timers.current.delete(code);
+    const job = chain.current.catch(() => undefined).then(async () => {
+      const entry = itemsRef.current.get(code);
+      if (!entry) throw new ApiError(404, 'visits.form_not_in_card');
+      const cur = localRef.current[code] ?? { answers: entry.item.answers, state: entry.item.state };
+      const mine = runForm(entry.item.form, cur.answers, patient, role);
+      // Hali tugallanmagan kiritish (masalan, eng kichik qiymatdan past son) serverga yuborilmaydi.
+      const answers = Object.fromEntries(Object.entries(cur.answers).filter(([k]) => !mine.invalid.includes(k)));
+      const out = await put<SaveOut>(`/api/visits/${id}/forms/${encodeURIComponent(code)}`, { answers, finish, refused });
+      if (!sameRun(runForm(entry.item.form, answers, patient, role), out.run)) {
+        // Ikki ijrochi kelishmadi: haqiqat — serverniki. Bu holat boʻlmasligi kerak; sinov uni sanaydi.
+        console.warn(`forms: mijoz va server hisobi farq qildi — ${code}`);
+        setMismatch(n => n + 1);
+      }
+      setLocal(prev => {
+        const now = prev[code];
+        const untouched = !now || now.answers === cur.answers;
+        return { ...prev, [code]: { answers: (now ?? cur).answers, state: untouched ? out.state : 'draft' } };
+      });
+      setSavedAt(nowHM());
+      setError(null);
+      return out;
+    });
+    chain.current = job;
+    return job;
+  }, [id, role, patient]);
+
+  const setAnswer = useCallback<SetAnswer>((form, field, value: Json | undefined) => {
+    setLocal(prev => {
+      const base = prev[form] ?? (() => { const it = itemsRef.current.get(form)!.item; return { answers: it.answers, state: it.state }; })();
+      const answers = { ...base.answers };
+      if (value === undefined) delete answers[field]; else answers[field] = value;
+      return { ...prev, [form]: { answers, state: 'draft' } };
+    });
+    window.clearTimeout(timers.current.get(form));
+    timers.current.set(form, window.setTimeout(() => {
+      // Oʻlchov bahosi (flags) serverda hisoblanadi — hamshira kartasi har saqlashdan keyin qayta oʻqiladi.
+      save(form, false, false).then(() => { if (!hasSign) reload(); }).catch(e => setError(e));
+    }, dur('--dur-screen') * 2));
+  }, [save, hasSign, reload]);
+  useEffect(() => () => { for (const tm of timers.current.values()) window.clearTimeout(tm); }, []);
+
+  /* ── Qadamlar holati ── */
+  const steps = card.steps.filter(s => s.block !== 'attention');
+  const stepDone = (s: Step): boolean => {
+    if (s.block === 'sign') return !!signed;
+    if (s.block) return !!blockDone[s.block] && (s.block !== 'dx' || dx.length > 0);
+    if (s.readonly) return true;
+    return s.forms.every(f => FILLED.includes(eff(f).state));
+  };
+  const firstTodo = steps.find(s => !stepDone(s))?.code ?? null;
+  const [open, setOpen] = useState<string | null>(firstTodo);
+  const allDone = steps.every(stepDone);
+  const openStep = steps.find(s => s.code === open);
+  useEffect(() => { onStep?.(openStep ? loc(openStep.title) : t('visit.allDone')); }, [openStep, onStep]);
+
+  const box = useRef<HTMLDivElement>(null);
+  useFlip(box, `${open}|${steps.map(s => (stepDone(s) ? 1 : 0)).join('')}`);
+  const goStep = useCallback((code: string | null) => {
+    setOpen(code);
+    if (code) window.requestAnimationFrame(() => document.getElementById(`step-${code}`)?.scrollIntoView({ block: 'nearest' }));
+  }, []);
+  const focusField = (form: string, field: string) => {
+    const el = document.getElementById(fieldId(form, field)) ?? document.getElementById(`${fieldId(form, field)}-0`);
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus({ preventScroll: true });
+  };
+
+  function toggle(s: Step) {
+    if (s.code === open) return;
+    if (stepDone(s) || s.code === firstTodo) goStep(s.code);
+    else toast(t('step.waitWhy', { step: loc(steps.find(x => x.code === firstTodo)?.title) }));
+  }
+
+  /** Qadam yakuni: tayyor boʻlmagan har bir shakl yopiladi (finish). */
+  async function finishStep(s: Step) {
+    setBusy(true); setError(null);
+    try {
+      for (const f of s.forms) if (!FILLED.includes(eff(f).state)) await save(f.code, true, false);
+      await chain.current;
+      const next = steps.find(x => x.code !== s.code && !stepDone(x));
+      goStep(next?.code ?? null);
+      if (!hasSign) reload();
+    } catch (e) {
+      setError(e);
+      const fields = e instanceof ApiError ? (e.details['fields'] as string[] | undefined) : undefined;
+      const form = s.forms.find(f => f.form.fields.some(x => x.code === fields?.[0]));
+      if (form && fields?.[0]) focusField(form.code, fields[0]);
+    } finally { setBusy(false); }
+  }
+  async function refuse(code: string) {
+    setBusy(true); setError(null);
+    try { await save(code, false, true); } catch (e) { setError(e); } finally { setBusy(false); }
+  }
+  const reopen = (f: FormItem) => setLocal(prev => ({ ...prev, [f.code]: { answers: eff(f).answers, state: 'draft' } }));
+
+  async function send() {
+    setBusy(true); setError(null);
+    try {
+      await chain.current.catch(() => undefined);
+      const out = await post<MoveOut>(`/api/visits/${id}/move`, { to: 'doctor' });
+      await qc.invalidateQueries({ queryKey: ['visits', 'queue'] });
+      if (out.branched) setMoved(out);
+      else { toast(t('visit.sent')); onLeave(); }
+    } catch (e) {
+      setError(e);
+      notReady(e);
+    } finally { setBusy(false); }
+  }
+  function notReady(e: unknown) {
+    if (!(e instanceof ApiError) || e.code !== 'visits.not_ready') return;
+    const first = (e.details['steps'] as { step: string }[] | undefined)?.[0]?.step;
+    // Server boshqacha hisoblasa — uning holati olinadi va birinchi toʻlmagan qadam ochiladi.
+    setLocal({}); reload();
+    if (first) goStep(first);
+  }
+
+  /* ── Yakun satri va belgilar ── */
+  function summary(s: Step): { text: string; flag: 'warn' | 'danger' | '' } {
+    if (s.block === 'dx') return { text: dx.map(d => d.code).join(', '), flag: '' };
+    if (s.block === 'plan') return { text: orders.length ? t('order.summary', { n: orders.length, list: orders.map(o => orderTitle(o.code)).join(', ') }) : t('order.none'), flag: '' };
+    if (s.block) return { text: '', flag: '' };
+    const parts: string[] = [];
+    let flag: 'warn' | 'danger' | '' = '', anyNormal = false, plain: string[] = [];
+    for (const f of s.forms) {
+      const e = eff(f);
+      if (e.state === 'refused') { parts.push(`${loc(f.form.title)}: ${t('visit.refusedSum')}`); continue; }
+      const r = runOf(f, s.readonly);
+      for (const fl of f.form.fields) {
+        const v = e.answers[fl.code];
+        if (v == null || !r.visible.includes(fl.code)) continue;
+        if (r.abnormal.includes(fl.code)) {
+          parts.push(`${loc(fl.label)}: ${answerText(fl, v)}`);
+          const lv = answerLevel(fl, v);
+          if (lv === 'danger') flag = 'danger'; else if (!flag) flag = 'warn';
+        } else if (fl.normal !== undefined) anyNormal = true;
+        else if (plain.length < 4 && (fl.type === 'number' || fl.type === 'text' || fl.type === 'choice')) plain.push(`${loc(fl.label)} ${answerText(fl, v)}`);
+      }
+      for (const res of r.results) if (res.level !== 'ok') { parts.push(locAny(res.text)); if (res.level === 'bad') flag = 'danger'; else if (!flag) flag = 'warn'; }
+    }
+    for (const fg of card.flags ?? []) if (s.forms.some(f => f.code === fg.form)) { if (fg.level === 'danger') flag = 'danger'; else if (!flag) flag = 'warn'; }
+    const text = parts.length ? parts.join('; ') : plain.length ? plain.join(', ') : anyNormal ? t('visit.normal') : s.forms.some(f => eff(f).state === 'carried') ? t('visit.carriedSum') : t('visit.nothingEntered');
+    return { text, flag };
+  }
+  const danger = useMemo(() => {
+    const out: string[] = [];
+    for (const s of card.steps) for (const f of s.forms) {
+      const e = local[f.code] ?? { answers: f.answers, state: f.state };
+      if (e.state === 'refused') continue;
+      for (const fl of f.form.fields) {
+        const o = (fl.options ?? []).find(x => x.code === e.answers[fl.code]);
+        if (o?.level === 'danger') out.push(`${loc(fl.label)}: ${loc(o.label)}`);
+      }
+    }
+    return out;
+  }, [card.steps, local]);
+  const flagsOf = (form: string): Map<string, FieldFlag> | undefined => {
+    const list = (card.flags ?? []).filter(f => f.form === form);
+    if (!list.length) return undefined;
+    return new Map(list.map(f => [f.field, { level: f.level, text: f.field === 'bmi' ? loc(f.label) : `${t(f.level === 'danger' ? 'flag.danger' : 'flag.warn')}${f.norm ? ` · ${t('flag.norm', { norm: f.norm })}` : ''}` }]));
+  };
+  const flagMaps = useMemo(() => new Map(card.steps.flatMap(s => s.forms.map(f => [f.code, flagsOf(f.code)] as const))), [card.flags, card.steps]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (signed) return <SignedView signed={signed} onLeave={onLeave} />;
+  if (moved) return (
+    <div className="stack stack--loose enter" id="moved">
+      <Note kind="danger" title={t('visit.branched.title')} text={t('visit.branched.text')} />
+      <div className="row"><Btn level="primary" id="primary" icon="right" onClick={onLeave}>{t('visit.backToQueue')}</Btn></div>
+    </div>
+  );
+
+  const LABEL = { open: 'step.open', done: 'step.done', wait: 'step.wait' } as const;
+  const attentionGo = (a: Attention) => { const s = card.steps.find(x => x.forms.some(f => f.code === a.form)); if (s) goStep(s.code); };
+
+  function body(s: Step) {
+    if (s.block === 'dx') return <DxBlock card={card} dx={dx} setDx={setDx} onDone={() => { setBlockDone(b => ({ ...b, dx: true })); goStep(steps.find(x => x.code !== s.code && !stepDone(x))?.code ?? null); }} />;
+    if (s.block === 'plan') return <PlanBlock card={card} orders={orders} setOrders={(o, tt) => { setOrders(o); setTitles(prev => ({ ...prev, ...tt })); }} onDone={() => { setBlockDone(b => ({ ...b, plan: true })); goStep(steps.find(x => x.code !== s.code && !stepDone(x))?.code ?? null); }} />;
+    if (s.block === 'sign') {
+      const blockers = steps.filter(x => x.block !== 'sign' && !stepDone(x)).map(x => ({ text: loc(x.title), go: () => goStep(x.code) }));
+      const findings = steps.filter(x => !x.block && !x.readonly).map(x => ({ x, sum: summary(x) })).filter(y => y.sum.flag).map(y => `${loc(y.x.title)}: ${y.sum.text}`);
+      return <SignBlock card={card} dx={dx} orders={orders} orderTitle={orderTitle} findings={findings} blockers={blockers} onSigned={sg => { void qc.invalidateQueries({ queryKey: ['visits', 'queue'] }); setSigned(sg); }} onNotReady={goStep} />;
+    }
+    const todo = s.forms.filter(f => !FILLED.includes(eff(f).state));
+    const links = todo.flatMap(f => { const r = runOf(f, false); return [...r.missing, ...r.invalid.filter(c => !r.missing.includes(c))].map(c => ({ form: f, code: c })); });
+    const whyLinks = [...links.slice(0, 4).map(l => ({ text: loc(l.form.form.fields.find(x => x.code === l.code)?.label), go: () => focusField(l.form.code, l.code) })),
+      ...(links.length > 4 ? [{ text: t('visit.more', { n: links.length - 4 }), go: () => focusField(links[4]!.form.code, links[4]!.code) }] : [])];
+    return (
+      <>
+        {s.forms.map(f => {
+          const e = eff(f), r = runOf(f, s.readonly), many = s.forms.length > 1;
+          const screening = f.code.startsWith('scr.');
+          return (
+            <div key={f.code} className={many ? 'card stack' : 'stack'} data-form-box={f.code} data-form-state={e.state}>
+              {many && <div className="row row--between"><h3>{loc(f.form.title)}</h3>
+                {e.state === 'done' ? <Status kind="ok">{t('step.done')}</Status> : e.state === 'refused' ? <Tag icon="info">{t('visit.refusedSum')}</Tag> : e.state === 'carried' ? <Tag kind="info" icon="clock">{t('visit.carriedTag')}</Tag> : null}</div>}
+              {s.readonly ? <><FormRead item={f} answers={e.answers} run={r} refused={e.state === 'refused'} />{f.role && <p><Tag kind="info" icon="info">{t('common.fromNurse')}</Tag></p>}</>
+                : e.state === 'carried' ? <>
+                    <Note kind="info" title={t('visit.carried', { date: fmtDate(f.carried_from) })} text={t('visit.carriedText')} />
+                    <FormRead item={f} answers={e.answers} run={r} />
+                    <div className="row"><Btn level="secondary" icon="refresh" onClick={() => reopen(f)}>{t('visit.remeasure')}</Btn></div>
+                  </>
+                : e.state === 'refused' ? <>
+                    <p className="muted">{t('visit.refusedText')}</p>
+                    <div className="row"><Btn level="secondary" icon="refresh" onClick={() => reopen(f)}>{t('visit.reask')}</Btn></div>
+                  </>
+                : <>
+                    <FormView item={f} answers={e.answers} run={r} set={setAnswer} flags={flagMaps.get(f.code)} />
+                    {r.complete && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : 'warn'} title={locAny(res.text)} />)}
+                    {screening && <div className="row"><Btn level="text" busy={busy} onClick={() => void refuse(f.code)}>{t('visit.refuse')}</Btn></div>}
+                  </>}
+              {e.state === 'done' && r.results.map((res, i) => <p key={i} data-result={res.level}><Status kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : 'warn'}>{locAny(res.text)}</Status></p>)}
+            </div>
+          );
+        })}
+        {!s.forms.length && <p className="muted">{t('visit.noForms')}</p>}
+        <div className="row row--top" data-slot="action">
+          {s.readonly
+            ? <Btn level="text" onClick={() => goStep(firstTodo)}>{t('visit.closeStep')}</Btn>
+            : <Btn level="primary" id="primary" icon="check" busy={busy} whyLinks={whyLinks} onClick={() => void finishStep(s)}>{t('visit.finishStep', { step: loc(s.title) })}</Btn>}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <div className="stack stack--loose" data-visit-card={card.card.code} data-run-mismatch={mismatch}>
+      <PatientHead patient={card.visit.patient} stage={card.visit.stage} urgent={card.visit.urgent} />
+      {danger.length > 0 && <Note kind="danger" title={t('visit.danger.title', { list: danger.join('; ') })} text={t(hasSign ? 'visit.danger.textDoctor' : 'visit.danger.text')} />}
+      {card.steps.some(s => s.block === 'attention') && (
+        <section className="card card--list" aria-labelledby="h-att" id="attention">
+          <p className="label-caps list-row" id="h-att"><Icon name="alert" sm />{loc(card.steps.find(s => s.block === 'attention')?.title)}</p>
+          <AttentionList items={card.attention} go={attentionGo} lookup={lookupIn(card.steps.flatMap(x => x.forms))} />
+        </section>
+      )}
+      <div className="cols">
+        <div className="stack" ref={box} id="steps">
+          {steps.map((s, i) => {
+            const done = stepDone(s), state = s.code === open ? 'open' : done ? 'done' : 'wait';
+            const sum = state === 'done' ? summary(s) : { text: '', flag: '' as const };
+            const kind: Kind | 'accent' | undefined = state === 'done' ? (sum.flag || 'ok') : state === 'open' ? 'accent' : undefined;
+            const icon: IconName | undefined = state === 'done' ? (sum.flag === 'danger' ? 'danger' : sum.flag === 'warn' ? 'alert' : 'check') : state === 'wait' ? 'clock' : undefined;
+            return (
+              <section key={s.code} className="step" data-key={s.code} data-state={state} data-flag={sum.flag} id={`step-${s.code}`}>
+                <button type="button" className="step__head" aria-expanded={state === 'open'} onClick={() => toggle(s)}>
+                  <span className="step__num">{state === 'done' && !sum.flag ? <Icon name="check" sm /> : i + 1}</span>
+                  <span className="step__title">{loc(s.title)}</span>
+                  <span className="step__summary">{sum.text}</span>
+                  <Tag kind={kind} icon={icon}>{state === 'done' && s.readonly ? t('common.fromNurse') : t(LABEL[state])}</Tag>
+                </button>
+                {state === 'open' && <div className="step__body">{body(s)}</div>}
+              </section>
+            );
+          })}
+        </div>
+        <aside className="stack" aria-label={t('common.todo')} id="side">
+          <div className="card stack">
+            <h3>{t('common.todo')}</h3>
+            <ul className="todo">
+              {steps.map(s => {
+                const done = stepDone(s);
+                return (
+                  <li key={s.code}><a role="link" tabIndex={0} data-done={done} onClick={() => toggle(s)} onKeyDown={e => { if (e.key === 'Enter') toggle(s); }}>
+                    <Icon name={done ? 'check' : s.code === open ? 'right' : 'clock'} sm />{loc(s.title)}
+                  </a></li>
+                );
+              })}
+            </ul>
+          </div>
+          {!hasSign && (allDone && !open
+            ? <Btn level="primary" id="primary" icon="right" block busy={busy} onClick={() => void send()}>{t('nurse.send')}</Btn>
+            : <Btn level="secondary" id="send" icon="right" block busy={busy} onClick={() => void send()}
+                whyLinks={allDone ? [] : steps.filter(s => !stepDone(s)).map(s => ({ text: loc(s.title), go: () => toggle(s) }))} why={allDone ? [t('visit.closeOpenStep')] : []}>{t('nurse.send')}</Btn>)}
+          {error ? <Note kind="danger" title={errorText(error)} /> : null}
+          <p className="small muted" id="autosave">{savedAt ? <Tick>{t('common.draftSaved', { time: savedAt })}</Tick> : t('common.draftHint')}</p>
+        </aside>
+      </div>
+    </div>
+  );
+}

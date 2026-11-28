@@ -14,15 +14,25 @@ type Listener = () => void;
 let onUnauthorized: Listener = () => {};
 export const setUnauthorizedHandler = (fn: Listener) => { onUnauthorized = fn; };
 
+/* Yoʻldagi soʻrovlar hisobi: chiqishdan oldin ular tugashi kutiladi — aks holda sessiya yopilgach yetib kelgan
+   soʻrov 401 oladi va foydalanuvchiga «sessiya tugadi» deb koʻrinadi. */
+let active = 0;
+const waiters: (() => void)[] = [];
+export const settled = (): Promise<void> => (active ? new Promise(done => waiters.push(done)) : Promise.resolve());
+
 export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (method !== 'GET') headers['x-requested-with'] = 'dmd';
   if (body !== undefined) headers['content-type'] = 'application/json';
   let r: Response;
+  active++;
   try {
     r = await fetch(url, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, 'net.offline');
+  } finally {
+    active--;
+    if (!active) for (const done of waiters.splice(0)) done();
   }
   if (r.ok) return (r.status === 204 ? null : await r.json()) as T;
   let code = `http.${r.status}`, details: Record<string, unknown> = {};
