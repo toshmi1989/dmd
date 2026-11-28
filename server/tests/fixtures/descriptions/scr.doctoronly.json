@@ -1,0 +1,22 @@
+{
+ "code": "scr.doctoronly",
+ "version": 1,
+ "title": {
+  "ru": "Вопросы врача",
+  "uz": "Вопросы врача"
+ },
+ "fields": [
+  {
+   "code": "d1",
+   "type": "yesno",
+   "normal": "no",
+   "label": {
+    "ru": "d1",
+    "uz": "d1"
+   },
+   "asks": [
+    "role.family_doctor"
+   ]
+  }
+ ]
+}

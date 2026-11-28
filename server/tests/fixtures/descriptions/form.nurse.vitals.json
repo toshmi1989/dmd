@@ -1,0 +1,52 @@
+{
+ "code": "form.nurse.vitals",
+ "version": 1,
+ "title": {
+  "ru": "ЖВП",
+  "uz": "ЖВП"
+ },
+ "fields": [
+  {
+   "code": "sys",
+   "type": "number",
+   "label": {
+    "ru": "sys",
+    "uz": "sys"
+   },
+   "min": 50,
+   "max": 300,
+   "required": true,
+   "asks": [
+    "role.nurse"
+   ]
+  },
+  {
+   "code": "dia",
+   "type": "number",
+   "label": {
+    "ru": "dia",
+    "uz": "dia"
+   },
+   "min": 30,
+   "max": 200,
+   "required": true,
+   "asks": [
+    "role.nurse"
+   ]
+  },
+  {
+   "code": "hr",
+   "type": "number",
+   "label": {
+    "ru": "hr",
+    "uz": "hr"
+   },
+   "min": 20,
+   "max": 250,
+   "required": true,
+   "asks": [
+    "role.nurse"
+   ]
+  }
+ ]
+}

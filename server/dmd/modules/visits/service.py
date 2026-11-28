@@ -1,0 +1,448 @@
+"""Визит поликлиники (ТЗ, раздел 7 и 7.1; этап 2).
+
+Состав карточки роли, порядок шагов, какие формы и кому из пациентов — описания (card.*, form.*, scr.*, route.*).
+Здесь только исполнение: собрать карточку под пациента, сохранить ответы, проверить переход, подписать.
+"""
+from datetime import timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from dmd.core import clock, events
+from dmd.core.db import new_id
+from dmd.core.errors import Conflict, DomainError, Forbidden, NotFound
+from dmd.modules.documents import contract as documents
+from dmd.modules.forms import contract as forms
+from dmd.modules.patients import contract as patients
+from dmd.modules.registry import contract as registry
+from dmd.modules.routes import contract as routes
+
+from .models import Visit, VisitDx, VisitForm, VisitOrder
+
+ROUTE = "route.clinic.visit"
+FILLED = ("done", "refused", "carried")
+
+
+def get(db: Session, visit_id: str) -> Visit:
+    v = db.get(Visit, visit_id)
+    if not v:
+        raise NotFound("visits.not_found", "Визит не найден.")
+    return v
+
+
+def route_of(db: Session, v: Visit) -> dict:
+    return registry.version(db, v.route_code, v.route_version)
+
+
+def card_of(db: Session, v: Visit, stage: str | None = None) -> dict | None:
+    code = route_of(db, v).get("cards", {}).get(stage or v.stage)
+    return registry.published(db, code) if code else None
+
+
+def _rows(db: Session, visit_id: str) -> dict[str, VisitForm]:
+    return {r.form_code: r for r in db.scalars(select(VisitForm).where(VisitForm.visit_id == visit_id))}
+
+
+def _asks(form: dict, role: str) -> bool:
+    marks = [f["asks"] for f in form["fields"] if f.get("asks")]
+    return not marks or any(role in m for m in marks)
+
+
+def _period_months(db: Session, step: dict, form: dict, ctx: dict) -> float | None:
+    """Периодичность: «спрашивать раз в N» (ТЗ 6.2.1). Из справочника по возрасту или из самой формы."""
+    if step.get("period_dict") and registry.exists(db, step["period_dict"]):
+        for it in registry.published(db, step["period_dict"])["items"]:
+            if it["age_months_from"] <= ctx["age_months"] < it.get("age_months_to", 10 ** 6):
+                return it["period_months"]
+    return (form.get("applies") or {}).get("period_months")
+
+
+def _step_forms(db: Session, step: dict, role: str, ctx: dict) -> list[dict]:
+    """Формы шага, положенные этому пациенту по полу и возрасту (ТЗ 7.1 Б)."""
+    if "select" in step:
+        found = sorted(registry.published_by_prefix(db, step["select"]["prefix"]), key=lambda f: f["code"])
+    else:
+        found = [registry.published(db, c) for c in step.get("forms", [])]
+    return [f for f in found if forms.applies(f, ctx) and (step.get("readonly") or _asks(f, role))]
+
+
+def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -> list[dict]:
+    """Карточка роли для этого пациента: шаги → формы с ответами и состоянием."""
+    pat = patients.info(db, v.patient_id)
+    rows, out, now = _rows(db, v.id), [], clock.now()
+    for step in card["steps"]:
+        items = []
+        for form in _step_forms(db, step, card["role"], pat):
+            row = rows.get(form["code"])
+            if row is None and not step.get("readonly") and create_carried:
+                months = _period_months(db, step, form, pat)
+                if months:
+                    prev = db.scalar(select(VisitForm).where(VisitForm.patient_id == v.patient_id, VisitForm.form_code == form["code"], VisitForm.state == "done",
+                                                             VisitForm.updated_at >= now - timedelta(days=months * 30.44)).order_by(VisitForm.updated_at.desc()))
+                    if prev:    # срок не истёк — подставить прошлое значение с датой и пометкой
+                        row = VisitForm(id=new_id(), visit_id=v.id, patient_id=v.patient_id, form_code=form["code"], form_version=prev.form_version, answers=dict(prev.answers),
+                                        state="carried", carried_from=prev.updated_at, role_code=prev.role_code, updated_at=now)
+                        db.add(row)
+                        db.flush()
+            if row is not None and row.form_version != form["version"]:
+                form = registry.version(db, form["code"], row.form_version)      # начатое дорабатывается по своей версии
+            answers = dict(row.answers) if row else {}
+            run = forms.run(form, answers, pat, None if step.get("readonly") else card["role"])
+            items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty",
+                          "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run})
+        done = bool(step.get("readonly") or step.get("block")) or all(i["state"] in FILLED for i in items)
+        out.append({"code": step["code"], "title": step["title"], "readonly": bool(step.get("readonly")), "block": step.get("block"), "forms": items, "complete": done})
+    return out
+
+
+def _find(steps: list[dict], form_code: str) -> tuple[dict, dict]:
+    for st in steps:
+        for it in st["forms"]:
+            if it["code"] == form_code:
+                return st, it
+    raise NotFound("visits.form_not_in_card", "Этой формы нет в карточке визита для этого пациента.")
+
+
+def save_form(db: Session, actor: events.Actor, v: Visit, role: str, form_code: str, answers: dict, *, finish: bool = False, refused: bool = False) -> dict:
+    """Сохраняет ответы. finish — закрыть форму: только если всё обязательное заполнено. refused — пациент отказался."""
+    _editable(v)
+    card = card_of(db, v)
+    if not card or card["role"] != role:
+        raise Forbidden("visits.not_your_stage", "Визит сейчас на другом этапе — заполнять его может другая роль.")
+    step, item = _find(compose(db, v, card), form_code)
+    if step["readonly"]:
+        raise Forbidden("visits.readonly", "Эти данные внесла другая роль. Здесь они только для просмотра.")
+    form = item["form"]
+    known = {f["code"] for f in form["fields"]}
+    answers = {k: val for k, val in answers.items() if k in known and val not in (None, "")}
+    run = forms.run(form, answers, patients.info(db, v.patient_id), role)
+    if run["invalid"]:
+        raise DomainError("visits.invalid_answers", "Недопустимое значение. Исправьте отмеченные поля.", fields=run["invalid"])
+    if finish and not refused and not run["complete"]:
+        raise DomainError("visits.form_incomplete", "Заполните обязательные поля — они перечислены.", fields=run["missing"])
+    row = _rows(db, v.id).get(form_code) or VisitForm(id=new_id(), visit_id=v.id, patient_id=v.patient_id, form_code=form_code, form_version=form["version"])
+    row.answers = {k: answers[k] for k in run["visible"] if k in answers}        # ответ скрытого вопроса не хранится
+    row.state = "refused" if refused else "done" if finish else "draft"
+    row.carried_from, row.role_code, row.filled_by, row.updated_at = None, role, actor.account_id, clock.now()
+    db.add(row)
+    db.flush()
+    if finish or refused:
+        events.publish(db, events.Event("visits.form_" + row.state, {"form": form_code, "version": form["version"]}, v.node_id, f"visit:{v.id}"), actor)
+    return {"state": row.state, "run": run}
+
+
+def _editable(v: Visit) -> None:
+    if v.document_id or v.closed_at:
+        raise Conflict("visits.signed", "Визит подписан — изменить его нельзя. Дополнение вносится новой записью.")
+
+
+def values(db: Session, v: Visit) -> dict:
+    """Данные визита для правил и переходов: «<код формы>.<код поля>»; рост и вес — ещё и коротко, для расчётов."""
+    out = {}
+    for code, row in _rows(db, v.id).items():
+        if row.state == "refused":
+            continue
+        for k, val in row.answers.items():
+            out[f"{code}.{k}"] = val
+            if k in ("height", "weight"):
+                out[k] = val
+    return out
+
+
+def danger(db: Session, v: Visit) -> list[dict]:
+    """Красные флаги: отмеченные варианты уровня «опасно» в любой заполненной форме визита."""
+    out = []
+    for code, row in _rows(db, v.id).items():
+        form = registry.version(db, code, row.form_version)
+        for f in form["fields"]:
+            opt = next((o for o in f.get("options", []) if o["code"] == row.answers.get(f["code"])), None)
+            if opt and opt.get("level") == "danger":
+                out.append({"form": code, "field": f["code"], "label": f["label"], "value": opt["label"]})
+    return out
+
+
+def attention(db: Session, v: Visit) -> list[dict]:
+    """«Обратите внимание — данные медсестры»: только вне нормы; каждая строка ведёт в свою форму (ТЗ, Б.2, строка 17)."""
+    pat, out = patients.info(db, v.patient_id), []
+    for code, row in sorted(_rows(db, v.id).items()):
+        if row.state == "refused":
+            continue
+        form = registry.version(db, code, row.form_version)
+        run = forms.run(form, row.answers, pat)
+        fields = {f["code"]: f for f in form["fields"]}
+        for fc in run["abnormal"]:
+            f = fields[fc]
+            opt = next((o for o in f.get("options", []) if o["code"] == row.answers[fc]), None)
+            out.append({"form": code, "field": fc, "label": f["label"], "value": opt["label"] if opt else row.answers[fc], "level": (opt or {}).get("level", "warn")})
+        out += [{"form": code, "field": None, "label": form["title"], "value": r["text"], "level": "danger" if r["level"] == "bad" else "warn"} for r in run["results"] if r["level"] != "ok"]
+    return out
+
+
+def state_data(db: Session, v: Visit) -> dict:
+    card = card_of(db, v)
+    steps = compose(db, v, card, create_carried=False) if card else []
+    return {**values(db, v), "card.complete": "yes" if all(s["complete"] for s in steps) else None,
+            "visit.danger": "yes" if danger(db, v) else "no", "visit.dx": "yes" if dx_list(db, v.id) else None, "visit.signed": "yes" if v.document_id else None}
+
+
+def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purpose: str) -> Visit:
+    """Запись на приём: визит создаётся на первом этапе маршрута и сразу передаётся дальше, если роль это может."""
+    pat = patients.info(db, patient_id)
+    if db.scalar(select(Visit.id).where(Visit.patient_id == patient_id, Visit.closed_at.is_(None))):
+        raise Conflict("visits.already_open", "У пациента уже есть незавершённый визит. Откройте его в очереди.")
+    route = registry.published(db, ROUTE)
+    now = clock.now()
+    v = Visit(id=new_id(), patient_id=patient_id, node_id=pat["node_id"], route_code=ROUTE, route_version=route["version"], stage=route["stages"][0], stage_since=now,
+              purpose=purpose.strip(), created_at=now, created_by=actor.account_id)
+    db.add(v)
+    db.flush()
+    events.publish(db, events.Event("visits.created", {"stage": v.stage}, v.node_id, f"visit:{v.id}"), actor)
+    nxt = next((t["to"] for t in route["transitions"] if t["from"] == v.stage and role in t["who"]), None)
+    if nxt:
+        move(db, actor, v, role, nxt)
+    return v
+
+
+def move(db: Session, actor: events.Actor, v: Visit, role: str, to: str) -> dict:
+    """Переход по маршруту. Нельзя — ответ говорит, чего не хватает и где (ТЗ: кнопка сама объясняет)."""
+    res = routes.check(route_of(db, v), frm=v.stage, to=to, role=role, data=state_data(db, v))
+    if not res["allowed"]:
+        if res["reason"] == "wrong_role":
+            raise Forbidden("visits.wrong_role", "Этот переход выполняет другая роль.", who=res.get("who"))
+        if res["reason"] == "missing_fields":
+            raise DomainError("visits.not_ready", "Визит не готов к передаче: заполните недостающее.", missing=res["missing"], steps=incomplete_steps(db, v))
+        raise DomainError("visits.no_transition", "Такого перехода в маршруте нет.")
+    old, v.stage, v.stage_since = v.stage, res["to"], clock.now()
+    if res["branched"]:
+        v.urgent = True     # красный флаг открыл экстренный путь
+    db.flush()
+    events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": res["branched"], "notify": res["notify"]}, v.node_id, f"visit:{v.id}"), actor)
+    return res
+
+
+def incomplete_steps(db: Session, v: Visit) -> list[dict]:
+    card = card_of(db, v)
+    return [{"step": s["code"], "title": s["title"], "forms": [{"code": i["code"], "missing": i["run"]["missing"]} for i in s["forms"] if i["state"] not in FILLED]}
+            for s in (compose(db, v, card, create_carried=False) if card else []) if not s["complete"]]
+
+
+def queue(db: Session, node_ids: list[str] | None, roles: list[str]) -> list[dict]:
+    """Очередь роли: кто ждёт, сколько, что срочно. Срочные — первыми, дальше по времени ожидания."""
+    q = select(Visit).where(Visit.closed_at.is_(None))
+    if node_ids is not None:
+        q = q.where(Visit.node_id.in_(node_ids))
+    out, now = [], clock.now()
+    for v in db.scalars(q):
+        card = card_of(db, v)
+        if not card or card["role"] not in roles:
+            continue
+        pat = patients.info(db, v.patient_id)
+        out.append({"id": v.id, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "wait_minutes": int((now - v.stage_since).total_seconds() // 60),
+                    "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age", "allergies", "risk_group")}})
+    return sorted(out, key=lambda x: (not x["urgent"], -x["wait_minutes"]))
+
+
+# ── История амбулаторных карт перед визитом (ТЗ 7.1 А) ──
+
+def history(db: Session, v: Visit) -> dict:
+    cfg = (card_of(db, v) or {}).get("history", {})
+    docs = documents.of_patient(db, v.patient_id)                         # от старой к новой
+    full = cfg.get("full", 3)
+    items = [{"id": d["id"], "signed_at": d["signed_at"], "group": d["signed_at"][:7], "full": i >= len(docs) - full,
+              "content": d["content"], "signature": d["signature"], "intact": d["intact"]} for i, d in enumerate(docs)]
+    required = bool(cfg.get("require_seen")) and bool(docs)
+    return {"items": items, "full": full, "required": required, "seen": v.history_seen_at is not None, "can_open": not required or v.history_seen_at is not None}
+
+
+def mark_history_seen(db: Session, actor: events.Actor, v: Visit) -> None:
+    if v.history_seen_at is None:
+        v.history_seen_at, v.history_seen_by = clock.now(), actor.account_id
+        db.flush()
+        events.publish(db, events.Event("visits.history_seen", {"cards": len(documents.of_patient(db, v.patient_id))}, v.node_id, f"visit:{v.id}"), actor)
+
+
+def require_history(db: Session, v: Visit) -> None:
+    h = history(db, v)
+    if not h["can_open"]:
+        raise Conflict("visits.history_required", "Сначала просмотрите историю амбулаторных карт пациента до конца.", cards=len(h["items"]))
+
+
+# ── Диагноз ──
+
+def dx_list(db: Session, visit_id: str) -> list[VisitDx]:
+    return list(db.scalars(select(VisitDx).where(VisitDx.visit_id == visit_id).order_by(VisitDx.position)))
+
+
+def _sex_rule(db: Session, code: str) -> str | None:
+    if not registry.exists(db, "dict.dx.sex"):
+        return None
+    for it in registry.published(db, "dict.dx.sex")["items"]:
+        if code == it["code"] or (it.get("match") == "prefix" and code.startswith(it["code"])):
+            return it["sex"]
+    return None
+
+
+def dx_search(db: Session, v: Visit, q: str) -> list[dict]:
+    """Поиск по МКБ-10. Диагноз не по полу не скрывается, а помечается с причиной (ТЗ, Б.2, строка 26)."""
+    pat, q = patients.info(db, v.patient_id), q.strip().lower()
+    chosen = {d.code for d in dx_list(db, v.id)}
+    out = []
+    for it in registry.published(db, "dict.icd10")["items"]:
+        if it["code"] in chosen or (q and q not in it["code"].lower() and not any(q in t.lower() for t in it["title"].values())):
+            continue
+        sex = _sex_rule(db, it["code"])
+        out.append({"code": it["code"], "title": it["title"], "allowed": sex in (None, pat["sex"]), "only_sex": sex if sex not in (None, pat["sex"]) else None})
+        if len(out) >= 30:
+            break
+    return out
+
+
+def dx_add(db: Session, actor: events.Actor, v: Visit, code: str) -> VisitDx:
+    _editable(v)
+    item = next((it for it in registry.published(db, "dict.icd10")["items"] if it["code"] == code), None)
+    if not item:
+        raise DomainError("visits.dx_unknown", "Такого кода нет в справочнике диагнозов.")
+    sex = _sex_rule(db, code)
+    if sex and sex != patients.info(db, v.patient_id)["sex"]:
+        raise DomainError("visits.dx_wrong_sex", "Этот диагноз ставится только пациентам другого пола.", only_sex=sex)
+    cur = dx_list(db, v.id)
+    if any(d.code == code for d in cur):
+        raise Conflict("visits.dx_exists", "Этот диагноз уже выбран.")
+    d = VisitDx(id=new_id(), visit_id=v.id, code=code, title=item["title"], position=len(cur))
+    db.add(d)
+    db.flush()
+    return d
+
+
+def dx_remove(db: Session, v: Visit, code: str) -> None:
+    _editable(v)
+    for d in dx_list(db, v.id):
+        if d.code == code:
+            db.delete(d)
+    db.flush()
+
+
+# ── План: предложения с причиной и назначения ──
+
+def _order_titles(db: Session) -> dict[tuple[str, str], dict]:
+    out = {}
+    if registry.exists(db, "dict.orders"):
+        out.update({(it["group"], it["code"]): it["title"] for it in registry.published(db, "dict.orders")["items"]})
+    if registry.exists(db, "dict.specialists"):
+        out.update({("referral", it["code"]): it["title"] for it in registry.published(db, "dict.specialists")["items"]})
+    return out
+
+
+def _program_applies(prog: dict, pat: dict) -> bool:
+    a = prog.get("applies", {})
+    if "sex" in a and a["sex"] != pat["sex"]:
+        return False
+    if "ages" in a:
+        return pat["age"] in a["ages"]
+    return a.get("age_min", pat["age"]) <= pat["age"] <= a.get("age_max", pat["age"])
+
+
+def suggestions(db: Session, v: Visit) -> list[dict]:
+    """Что предложить в план и почему (ТЗ, Б.2, строка 29; 7.1 Б): по ответам опросников, по правилам, по полу и возрасту.
+
+    Предложение всегда сопровождается причиной. Исследование программы скрининга не предлагается, если срок программы ещё не прошёл.
+    """
+    pat, vals, titles = patients.info(db, v.patient_id), values(db, v), _order_titles(db)
+    kinds = {code: kind for kind, code in titles}
+    found: dict[tuple[str, str], dict] = {}
+
+    def add(item: dict, reason: dict) -> None:
+        raw_kind, code = next(iter(item.items()))
+        kind = "referral" if raw_kind == "referral" else kinds.get(code, raw_kind)
+        if (kind, code) in titles:                       # предлагается только то, что есть в справочниках
+            found.setdefault((kind, code), {"kind": kind, "code": code, "title": titles[(kind, code)], "reasons": []})["reasons"].append(reason)
+
+    for code, row in sorted(_rows(db, v.id).items()):
+        if row.state == "refused":
+            continue
+        form = registry.version(db, code, row.form_version)
+        for res, src in zip(forms.run(form, row.answers, pat)["results"], [r for r in form.get("result", []) if forms.evaluate(r["when"], row.answers, pat)]):
+            for s in src.get("suggest", []):
+                add(s, {"kind": "form", "source": code, "text": res["text"]})
+    for rule in sorted(registry.published_by_prefix(db, "rule."), key=lambda r: r["code"]):
+        if forms.evaluate(rule["when"], vals, pat):
+            for act in rule["then"]:
+                for s in act.get("suggest", []) if isinstance(act, dict) else []:
+                    add(s, {"kind": "rule", "source": rule["code"], "text": rule.get("explain") or rule.get("title")})
+    if registry.exists(db, "dict.screening.programs"):
+        now = clock.now()
+        for prog in registry.published(db, "dict.screening.programs")["items"]:
+            if not _program_applies(prog, pat):
+                continue
+            for oc in prog.get("orders", []):
+                kind = kinds.get(oc)
+                if not kind:
+                    continue
+                months = prog.get("period_months")
+                last = db.scalar(select(VisitOrder.created_at).where(VisitOrder.patient_id == v.patient_id, VisitOrder.code == oc, VisitOrder.visit_id != v.id).order_by(VisitOrder.created_at.desc()))
+                if months and last and last >= now - timedelta(days=months * 30.44):
+                    continue                              # срок программы не прошёл
+                add({kind: oc}, {"kind": "screening", "source": prog["code"], "text": prog["title"], "basis": prog.get("basis"), "sex": pat["sex"], "age": pat["age"]})
+    return list(found.values())
+
+
+def orders(db: Session, visit_id: str) -> list[VisitOrder]:
+    return list(db.scalars(select(VisitOrder).where(VisitOrder.visit_id == visit_id).order_by(VisitOrder.created_at, VisitOrder.kind, VisitOrder.code)))
+
+
+def set_orders(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> list[VisitOrder]:
+    """Назначения визита целиком. Каждое принимается отдельно; причина предложения сохраняется вместе с назначением."""
+    _editable(v)
+    titles, sugg = _order_titles(db), {(s["kind"], s["code"]): s for s in suggestions(db, v)}
+    wanted = []
+    for it in items:
+        key = (it["kind"], it["code"])
+        if key not in titles:
+            raise DomainError("visits.order_unknown", "Такого исследования или специалиста нет в справочнике.", order=it["code"])
+        if key not in wanted:
+            wanted.append(key)
+    cur = {(o.kind, o.code): o for o in orders(db, v.id)}
+    for key, o in cur.items():
+        if key not in wanted:
+            db.delete(o)
+    for key in wanted:
+        if key not in cur:
+            reason = sugg[key]["reasons"][0] if key in sugg else None
+            db.add(VisitOrder(id=new_id(), visit_id=v.id, patient_id=v.patient_id, kind=key[0], code=key[1], reason=reason, created_at=clock.now(), created_by=actor.account_id))
+    db.flush()
+    return orders(db, v.id)
+
+
+# ── Подпись ──
+
+def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str) -> dict:
+    """Подпись записи визита: снимок данных и форм, отпечаток, подпись (пока пробная). После подписи визит неизменяем."""
+    _editable(v)
+    card = card_of(db, v)
+    if not card or card["role"] != role or not any(s.get("block") == "sign" for s in card["steps"]):
+        raise Forbidden("visits.cannot_sign", "Подписать визит может врач на своём этапе.")
+    require_history(db, v)
+    todo = incomplete_steps(db, v)
+    dxs = dx_list(db, v.id)
+    if todo or not dxs:
+        raise DomainError("visits.not_ready", "Визит не готов к подписи: заполните недостающее.", steps=todo, missing=[] if dxs else ["visit.dx"])
+    pat = patients.info(db, v.patient_id)
+    rows = _rows(db, v.id)
+    content = {
+        "patient": {k: pat[k] for k in ("id", "full_name", "sex", "birth_date", "age", "allergies")},
+        "visit": {"id": v.id, "node_id": v.node_id, "purpose": v.purpose, "created_at": v.created_at.isoformat(), "route": {"code": v.route_code, "version": v.route_version}},
+        # Снимок формы той версии, по которой она заполнена: правка формы не меняет старые карты (ТЗ, принцип 4).
+        "forms": [{"code": c, "version": r.form_version, "state": r.state, "role": r.role_code, "answers": r.answers,
+                   "carried_from": r.carried_from.isoformat() if r.carried_from else None, "form": registry.version(db, c, r.form_version)} for c, r in sorted(rows.items())],
+        "dx": [{"code": d.code, "title": d.title} for d in dxs],
+        "orders": [{"kind": o.kind, "code": o.code, "reason": o.reason} for o in orders(db, v.id)],
+        "attention": attention(db, v),
+    }
+    doc = documents.sign(db, actor, kind="visit_record", patient_id=v.patient_id, visit_id=v.id, node_id=v.node_id, content=content, signer_name=signer_name)
+    v.document_id = doc["id"]
+    db.flush()
+    final = next(t["to"] for t in route_of(db, v)["transitions"] if t["from"] == v.stage and role in t["who"])
+    move(db, actor, v, role, final)
+    v.closed_at = clock.now()
+    db.flush()
+    return doc

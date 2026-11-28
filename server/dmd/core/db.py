@@ -8,7 +8,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import settings
 
-SCHEMAS = ("identity", "org", "staff", "audit", "registry")
+SCHEMAS = ("identity", "org", "staff", "audit", "registry", "patients", "visits", "documents")
 
 
 class Base(DeclarativeBase):
@@ -60,6 +60,17 @@ CREATE TRIGGER event_no_truncate BEFORE TRUNCATE ON audit.event FOR EACH STATEME
 """
 
 
+# Подписанный документ неизменяем (ТЗ, принцип 4).
+DOCUMENT_GUARD = """
+CREATE OR REPLACE FUNCTION documents.forbid_change() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'documents.signed is immutable'; END; $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS signed_immutable ON documents.signed;
+CREATE TRIGGER signed_immutable BEFORE UPDATE OR DELETE ON documents.signed FOR EACH ROW EXECUTE FUNCTION documents.forbid_change();
+DROP TRIGGER IF EXISTS signed_no_truncate ON documents.signed;
+CREATE TRIGGER signed_no_truncate BEFORE TRUNCATE ON documents.signed FOR EACH STATEMENT EXECUTE FUNCTION documents.forbid_change();
+"""
+
+
 def create_schema(bind=None) -> None:
     """Создаёт схемы и таблицы. Для тестов и первого запуска; дальше изменения идут миграциями Alembic."""
     bind = bind or engine
@@ -69,3 +80,4 @@ def create_schema(bind=None) -> None:
     Base.metadata.create_all(bind)
     with bind.begin() as conn:
         conn.execute(text(AUDIT_GUARD))
+        conn.execute(text(DOCUMENT_GUARD))

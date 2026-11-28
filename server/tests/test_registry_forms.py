@@ -15,7 +15,13 @@ from dmd.modules.routes import engine as routes
 
 D = settings.descriptions_dir
 load = lambda rel: json.loads((D / rel).read_text(encoding="utf-8"))
-ANGINA, ROUTE = load("forms/scr.angina.json"), load("routes/route.clinic.visit.json")
+ANGINA = load("forms/scr.angina.json")
+# Переход «медсестра → врач» из Приложения А ТЗ — образец формата.
+ROUTE = {"code": "route.sample", "version": 1, "title": {"ru": "Образец"}, "stages": ["registry", "nurse", "doctor", "emergency", "done"], "transitions": [
+    {"from": "registry", "to": "nurse", "who": ["role.registry"]},
+    {"from": "nurse", "to": "doctor", "who": ["role.nurse"], "require": ["nurse.purpose", "nurse.vit.sys", "nurse.vit.dia", "nurse.vit.hr", "nurse.redflags"],
+     "branch": [{"when": {"field": "nurse.redflags.any", "eq": "yes"}, "to": "emergency"}], "notify": ["patient.waiting_doctor"], "sla_minutes": 30},
+    {"from": "doctor", "to": "done", "who": ["role.family_doctor"], "require": ["doctor.dx"]}]}
 
 
 @pytest.mark.parametrize("v", load("vectors/conditions.json")["vectors"])
@@ -107,7 +113,8 @@ def test_route_transition_from_appendix_a(admin):
     red = routes.check(ROUTE, frm="nurse", to="doctor", role="role.nurse", data={**data, "nurse.redflags.any": "yes"})
     assert red["to"] == "emergency" and red["branched"]                                  # красный флаг открывает экстренный путь
     assert routes.check(ROUTE, frm="registry", to="doctor", role="role.registry", data={})["reason"] == "no_transition"
-    assert admin.post("/api/routes/route.clinic.visit/check", frm="nurse", to="doctor", role="role.nurse", data=data)["allowed"]
+    assert registry.validate(ROUTE) == []
+    assert admin.post("/api/routes/route.clinic.visit/check", frm="nurse", to="doctor", role="role.nurse", data={"card.complete": "yes", "visit.danger": "no"})["allowed"]
 
 
 def test_audit_journal_is_append_only(admin):

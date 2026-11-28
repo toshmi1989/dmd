@@ -1,0 +1,29 @@
+{
+ "code": "dict.anthropometry.schedule",
+ "version": 1,
+ "title": {
+  "ru": "Сроки антропометрии",
+  "uz": "Сроки антропометрии"
+ },
+ "items": [
+  {
+   "age_months_from": 0,
+   "age_months_to": 12,
+   "period_months": 1
+  },
+  {
+   "age_months_from": 12,
+   "age_months_to": 36,
+   "period_months": 3
+  },
+  {
+   "age_months_from": 36,
+   "age_months_to": 84,
+   "period_months": 6
+  },
+  {
+   "age_months_from": 84,
+   "period_months": 12
+  }
+ ]
+}

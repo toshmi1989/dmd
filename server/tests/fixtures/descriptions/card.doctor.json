@@ -1,0 +1,94 @@
+{
+ "code": "card.doctor",
+ "version": 1,
+ "title": {
+  "ru": "Осмотр врача",
+  "uz": "Осмотр врача"
+ },
+ "role": "role.family_doctor",
+ "stage": "doctor",
+ "history": {
+  "require_seen": true,
+  "full": 3
+ },
+ "steps": [
+  {
+   "code": "attention",
+   "title": {
+    "ru": "Обратите внимание",
+    "uz": "Обратите внимание"
+   },
+   "block": "attention"
+  },
+  {
+   "code": "nurse",
+   "title": {
+    "ru": "Данные медсестры",
+    "uz": "Данные медсестры"
+   },
+   "readonly": true,
+   "forms": [
+    "form.nurse.purpose",
+    "form.nurse.vitals",
+    "form.nurse.anthropometry",
+    "form.nurse.triage",
+    "form.nurse.risk"
+   ]
+  },
+  {
+   "code": "screening",
+   "title": {
+    "ru": "Скрининг",
+    "uz": "Скрининг"
+   },
+   "readonly": true,
+   "select": {
+    "prefix": "scr."
+   }
+  },
+  {
+   "code": "complaints",
+   "title": {
+    "ru": "Жалобы",
+    "uz": "Жалобы"
+   },
+   "forms": [
+    "form.doctor.complaints"
+   ]
+  },
+  {
+   "code": "objective",
+   "title": {
+    "ru": "Объективный статус",
+    "uz": "Объективный статус"
+   },
+   "forms": [
+    "form.doctor.objective"
+   ]
+  },
+  {
+   "code": "dx",
+   "title": {
+    "ru": "Диагноз",
+    "uz": "Диагноз"
+   },
+   "block": "dx"
+  },
+  {
+   "code": "plan",
+   "title": {
+    "ru": "План",
+    "uz": "План"
+   },
+   "block": "plan"
+  },
+  {
+   "code": "sign",
+   "title": {
+    "ru": "Подпись",
+    "uz": "Подпись"
+   },
+   "block": "sign"
+  }
+ ]
+}

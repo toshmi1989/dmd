@@ -1,0 +1,15 @@
+{
+ "code": "dict.dx.sex",
+ "version": 1,
+ "title": {
+  "ru": "Диагнозы по полу",
+  "uz": "Диагнозы по полу"
+ },
+ "items": [
+  {
+   "code": "N4",
+   "match": "prefix",
+   "sex": "m"
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "code": "form.doctor.objective",
+ "version": 1,
+ "title": {
+  "ru": "Объективный статус",
+  "uz": "Объективный статус"
+ },
+ "fields": [
+  {
+   "code": "heart",
+   "type": "choice",
+   "label": {
+    "ru": "Сердце",
+    "uz": "Сердце"
+   },
+   "normal": "norm",
+   "options": [
+    {
+     "code": "norm",
+     "label": {
+      "ru": "норма",
+      "uz": "норма"
+     }
+    },
+    {
+     "code": "chg",
+     "label": {
+      "ru": "изменения",
+      "uz": "изменения"
+     },
+     "level": "warn"
+    }
+   ],
+   "asks": [
+    "role.family_doctor"
+   ]
+  },
+  {
+   "code": "heart_note",
+   "type": "text",
+   "label": {
+    "ru": "Что найдено",
+    "uz": "Что найдено"
+   },
+   "show_if": {
+    "field": "heart",
+    "eq": "chg"
+   },
+   "required": true,
+   "asks": [
+    "role.family_doctor"
+   ]
+  }
+ ]
+}

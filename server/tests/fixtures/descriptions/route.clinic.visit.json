@@ -1,0 +1,75 @@
+{
+ "code": "route.clinic.visit",
+ "version": 2,
+ "title": {
+  "ru": "Визит в поликлинике",
+  "uz": "Визит в поликлинике"
+ },
+ "stages": [
+  "registry",
+  "nurse",
+  "doctor",
+  "emergency",
+  "done"
+ ],
+ "cards": {
+  "nurse": "card.nurse",
+  "doctor": "card.doctor",
+  "emergency": "card.emergency"
+ },
+ "transitions": [
+  {
+   "from": "registry",
+   "to": "nurse",
+   "who": [
+    "role.registry"
+   ]
+  },
+  {
+   "from": "nurse",
+   "to": "doctor",
+   "who": [
+    "role.nurse"
+   ],
+   "require": [
+    "card.complete"
+   ],
+   "branch": [
+    {
+     "when": {
+      "field": "visit.danger",
+      "eq": "yes"
+     },
+     "to": "emergency"
+    }
+   ],
+   "notify": [
+    "patient.waiting_doctor"
+   ],
+   "sla_minutes": 30
+  },
+  {
+   "from": "doctor",
+   "to": "done",
+   "who": [
+    "role.family_doctor"
+   ],
+   "require": [
+    "card.complete",
+    "visit.dx",
+    "visit.signed"
+   ]
+  },
+  {
+   "from": "emergency",
+   "to": "done",
+   "who": [
+    "role.family_doctor"
+   ],
+   "require": [
+    "visit.dx",
+    "visit.signed"
+   ]
+  }
+ ]
+}

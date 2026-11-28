@@ -1,0 +1,164 @@
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from dmd.core.db import get_db
+from dmd.core.errors import Forbidden
+from dmd.modules.identity.contract import Principal, actor, auth, require, roles_at, scope_nodes
+from dmd.modules.patients import contract as patients
+
+from . import service
+
+router = APIRouter(prefix="/api/visits", tags=["visits"])
+
+
+def _visit(db: Session, p: Principal, visit_id: str, permission: str = "visits.work"):
+    v = service.get(db, visit_id)
+    require(db, p, permission, v.node_id)
+    return v
+
+
+def _role(db: Session, p: Principal, v) -> str:
+    """Роль пользователя на текущем этапе визита."""
+    service._editable(v) if v.document_id else None      # подписанный визит: точная причина, а не «не ваш этап»
+    card, mine = service.card_of(db, v), roles_at(db, p, v.node_id)
+    if card and card["role"] in mine:
+        return card["role"]
+    raise Forbidden("visits.not_your_stage", "Визит сейчас на другом этапе — с ним работает другая роль.")
+
+
+def _summary(db: Session, v) -> dict:
+    return {"id": v.id, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "signed": v.document_id is not None, "document_id": v.document_id,
+            "patient": patients.info(db, v.patient_id)}
+
+
+class VisitIn(BaseModel):
+    patient_id: str
+    purpose: str = ""
+
+
+@router.post("", status_code=201)
+def create(body: VisitIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    node = patients.info(db, body.patient_id)["node_id"]
+    require(db, p, "visits.create", node)
+    route = service.registry.published(db, service.ROUTE)
+    role = next((r for r in roles_at(db, p, node) if any(r in t["who"] for t in route["transitions"] if t["from"] == route["stages"][0])), "")
+    return _summary(db, service.create(db, actor(request, p), role, patient_id=body.patient_id, purpose=body.purpose))
+
+
+@router.get("/queue")
+def queue(p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    nodes = scope_nodes(db, p, "visits.work")
+    return service.queue(db, nodes, [r.code for _, r in p.grants])
+
+
+@router.get("/{visit_id}")
+def get(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    return _summary(db, _visit(db, p, visit_id))
+
+
+@router.get("/{visit_id}/history")
+def history(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    return service.history(db, _visit(db, p, visit_id))
+
+
+@router.post("/{visit_id}/history/seen")
+def history_seen(visit_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    service.mark_history_seen(db, actor(request, p), v)
+    return service.history(db, v)
+
+
+@router.get("/{visit_id}/card")
+def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    """Карточка визита для роли пользователя: шаги и формы, положенные этому пациенту; данные другой роли — только для просмотра."""
+    v = _visit(db, p, visit_id)
+    role = _role(db, p, v)
+    service.require_history(db, v)
+    c = service.card_of(db, v)
+    steps = service.compose(db, v, c)
+    return {"visit": _summary(db, v), "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
+            "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
+            "danger": service.danger(db, v), "dx": [{"code": d.code, "title": d.title} for d in service.dx_list(db, v.id)],
+            "orders": [{"kind": o.kind, "code": o.code, "reason": o.reason} for o in service.orders(db, v.id)],
+            "todo": service.incomplete_steps(db, v)}
+
+
+class FormIn(BaseModel):
+    answers: dict[str, Any] = {}
+    finish: bool = False
+    refused: bool = False
+
+
+@router.put("/{visit_id}/forms/{form_code}")
+def save_form(visit_id: str, form_code: str, body: FormIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    v = _visit(db, p, visit_id)
+    return service.save_form(db, actor(request, p), v, _role(db, p, v), form_code, body.answers, finish=body.finish, refused=body.refused)
+
+
+class MoveIn(BaseModel):
+    to: str
+
+
+@router.post("/{visit_id}/move")
+def move(visit_id: str, body: MoveIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    v = _visit(db, p, visit_id)
+    res = service.move(db, actor(request, p), v, _role(db, p, v), body.to)
+    return {"stage": v.stage, "urgent": v.urgent, "branched": res["branched"]}
+
+
+@router.get("/{visit_id}/dx/search")
+def dx_search(visit_id: str, q: str = "", p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    return service.dx_search(db, _visit(db, p, visit_id), q)
+
+
+class DxIn(BaseModel):
+    code: str
+
+
+@router.post("/{visit_id}/dx", status_code=201)
+def dx_add(visit_id: str, body: DxIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    d = service.dx_add(db, actor(request, p), v, body.code)
+    return {"code": d.code, "title": d.title}
+
+
+@router.delete("/{visit_id}/dx/{code}")
+def dx_remove(visit_id: str, code: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    service.dx_remove(db, v, code)
+    return {"status": "ok"}
+
+
+@router.get("/{visit_id}/suggestions")
+def suggestions(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    return service.suggestions(db, _visit(db, p, visit_id))
+
+
+class OrderIn(BaseModel):
+    kind: str
+    code: str
+
+
+class OrdersIn(BaseModel):
+    items: list[OrderIn]
+
+
+@router.put("/{visit_id}/orders")
+def set_orders(visit_id: str, body: OrdersIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    rows = service.set_orders(db, actor(request, p), v, [x.model_dump() for x in body.items])
+    return [{"kind": o.kind, "code": o.code, "reason": o.reason} for o in rows]
+
+
+@router.post("/{visit_id}/sign")
+def sign(visit_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    v = _visit(db, p, visit_id, "visits.sign")
+    doc = service.sign(db, actor(request, p), v, _role(db, p, v), p.account.display_name)
+    return {"document_id": doc["id"], "sha256": doc["sha256"], "signature": doc["signature"], "signed_at": doc["signed_at"], "stage": v.stage}

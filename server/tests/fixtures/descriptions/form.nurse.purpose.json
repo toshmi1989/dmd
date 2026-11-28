@@ -1,0 +1,22 @@
+{
+ "code": "form.nurse.purpose",
+ "version": 1,
+ "title": {
+  "ru": "Цель визита",
+  "uz": "Цель визита"
+ },
+ "fields": [
+  {
+   "code": "text",
+   "type": "text",
+   "label": {
+    "ru": "Цель",
+    "uz": "Цель"
+   },
+   "required": true,
+   "asks": [
+    "role.nurse"
+   ]
+  }
+ ]
+}

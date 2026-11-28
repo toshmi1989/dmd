@@ -1,0 +1,17 @@
+{
+ "code": "dict.specialists",
+ "version": 1,
+ "title": {
+  "ru": "Специалисты",
+  "uz": "Специалисты"
+ },
+ "items": [
+  {
+   "code": "cardiologist",
+   "title": {
+    "ru": "Кардиолог",
+    "uz": "Кардиолог"
+   }
+  }
+ ]
+}

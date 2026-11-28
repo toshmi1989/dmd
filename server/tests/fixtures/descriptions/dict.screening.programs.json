@@ -1,0 +1,32 @@
+{
+ "code": "dict.screening.programs",
+ "version": 1,
+ "title": {
+  "ru": "Программы скрининга",
+  "uz": "Программы скрининга"
+ },
+ "items": [
+  {
+   "code": "breast_mammo",
+   "title": {
+    "ru": "Скрининг рака молочной железы",
+    "uz": "Скрининг рака молочной железы"
+   },
+   "applies": {
+    "sex": "f",
+    "age_min": 45,
+    "age_max": 65
+   },
+   "period_months": 24,
+   "orders": [
+    "mammo"
+   ],
+   "forms": [],
+   "basis": {
+    "act": "Приказ МЗ № 175",
+    "ref": "прил. 6, п. 33",
+    "state": "by_act"
+   }
+  }
+ ]
+}

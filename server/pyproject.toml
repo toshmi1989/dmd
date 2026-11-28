@@ -34,6 +34,9 @@ forbidden_modules = [
   "dmd.modules.registry.models", "dmd.modules.registry.service", "dmd.modules.registry.http",
   "dmd.modules.forms.engine", "dmd.modules.forms.http",
   "dmd.modules.routes.engine", "dmd.modules.routes.http",
+  "dmd.modules.patients.models", "dmd.modules.patients.service", "dmd.modules.patients.http",
+  "dmd.modules.visits.models", "dmd.modules.visits.service", "dmd.modules.visits.http",
+  "dmd.modules.documents.models", "dmd.modules.documents.service",
 ]
 ignore_imports = [
   "dmd.modules.identity.* -> dmd.modules.identity.*",
@@ -43,6 +46,9 @@ ignore_imports = [
   "dmd.modules.registry.* -> dmd.modules.registry.*",
   "dmd.modules.forms.* -> dmd.modules.forms.*",
   "dmd.modules.routes.* -> dmd.modules.routes.*",
+  "dmd.modules.patients.* -> dmd.modules.patients.*",
+  "dmd.modules.visits.* -> dmd.modules.visits.*",
+  "dmd.modules.documents.* -> dmd.modules.documents.*",
 ]
 
 [[tool.importlinter.contracts]]

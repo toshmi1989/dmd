@@ -32,5 +32,10 @@ def history(db: Session, code: str) -> list[dict]:
     return [{"version": r.version, "status": r.status, "published_at": r.published_at, "published_by": r.published_by, "source": r.source} for r in service.history(db, code)]
 
 
+def published_by_prefix(db: Session, prefix: str) -> list[dict]:
+    """Все действующие описания, код которых начинается с prefix (например, опросники «scr.»)."""
+    return [r.content for r in service.listing(db) if r.code.startswith(prefix)]
+
+
 def exists(db: Session, code: str) -> bool:
     return service.current(db, code) is not None

@@ -1,0 +1,38 @@
+{
+ "code": "form.nurse.anthropometry",
+ "version": 1,
+ "title": {
+  "ru": "Антропометрия",
+  "uz": "Антропометрия"
+ },
+ "fields": [
+  {
+   "code": "height",
+   "type": "number",
+   "label": {
+    "ru": "height",
+    "uz": "height"
+   },
+   "min": 30,
+   "max": 250,
+   "required": true,
+   "asks": [
+    "role.nurse"
+   ]
+  },
+  {
+   "code": "weight",
+   "type": "number",
+   "label": {
+    "ru": "weight",
+    "uz": "weight"
+   },
+   "min": 1,
+   "max": 300,
+   "required": true,
+   "asks": [
+    "role.nurse"
+   ]
+  }
+ ]
+}

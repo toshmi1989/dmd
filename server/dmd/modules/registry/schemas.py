@@ -47,7 +47,8 @@ SCHEMAS = {
             "from": {"type": "string"}, "to": {"type": "string"}, "who": {"type": "array", "items": {"type": "string"}, "minItems": 1},
             "require": {"type": "array", "items": {"type": "string"}},
             "branch": {"type": "array", "items": {"type": "object", "required": ["when", "to"], "properties": {"when": {"$ref": "condition"}, "to": {"type": "string"}}}},
-            "notify": {"type": "array", "items": {"type": "string"}}, "sla_minutes": {"type": "integer", "minimum": 1}}}}}},
+            "notify": {"type": "array", "items": {"type": "string"}}, "sla_minutes": {"type": "integer", "minimum": 1}}}},
+        "cards": {"type": "object", "additionalProperties": {"type": "string"}}}},
     "dict": {"type": "object", "required": ["code", "version", "title"], "properties": HEAD},
     "role": {"type": "object", "required": ["code", "version", "title", "permissions"], "additionalProperties": False, "properties": {
         **HEAD, "permissions": {"type": "array", "items": {"type": "string"}}, "requires_2fa": {"type": "boolean"},
@@ -56,6 +57,14 @@ SCHEMAS = {
         **HEAD, "sections": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False, "properties": {
             "code": {"type": "string"}, "title": TEXT, "icon": {"type": "string"}, "permission": {"type": "string"}}}}}},
 }
+SCHEMAS["card"] = {"type": "object", "required": ["code", "version", "title", "role", "stage", "steps"], "additionalProperties": False, "properties": {
+    **HEAD, "role": {"type": "string"}, "stage": {"type": "string"},
+    # История карт перед визитом (ТЗ 7.1 А): требовать ли просмотр и сколько последних карт показывать целиком.
+    "history": {"type": "object", "additionalProperties": False, "properties": {"require_seen": {"type": "boolean"}, "full": {"type": "integer", "minimum": 1}}},
+    "steps": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False, "properties": {
+        "code": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT,
+        "forms": {"type": "array", "items": {"type": "string"}}, "select": {"type": "object", "required": ["prefix"], "additionalProperties": False, "properties": {"prefix": {"type": "string"}}},
+        "readonly": {"type": "boolean"}, "period_dict": {"type": "string"}, "block": {"enum": ["dx", "plan", "sign", "attention"]}}}}}}
 NUM = {"type": "number", "minimum": 0}
 NORM_RULE = {"type": "object", "required": ["type"], "additionalProperties": False, "properties": {
     "type": {"enum": ["per_institution", "per_population", "fixed", "per_equipped_room", "per_beds", "per_area", "per_10000", "by_doctor_rate", "round_the_clock", "manual"]},
@@ -77,4 +86,4 @@ DICT_SCHEMAS = {"dict.staff.norms": {"type": "object", "required": ["code", "ver
         "posts": {"type": "array", "items": {"type": "object", "required": ["post", "title", "rule"], "additionalProperties": False, "properties": {
             "post": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT, "role": {"type": "string"}, "rule": NORM_RULE,
             "basis": {"type": "string"}, "note": {"type": "string"}, "combined_with": {"type": "string"}}}}}}}}}}
-PREFIX_KIND = {"scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace"}
+PREFIX_KIND = {"card": "card", "scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace"}

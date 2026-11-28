@@ -1365,6 +1365,731 @@
     }
    }
   },
+  "/api/patients": {
+   "post": {
+    "tags": [
+     "patients"
+    ],
+    "summary": "Create",
+    "operationId": "create_api_patients_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatientIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "patients"
+    ],
+    "summary": "Search",
+    "operationId": "search_api_patients_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/patients/{patient_id}": {
+   "get": {
+    "tags": [
+     "patients"
+    ],
+    "summary": "Get",
+    "operationId": "get_api_patients__patient_id__get",
+    "parameters": [
+     {
+      "name": "patient_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Patient Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits": {
+   "post": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Create",
+    "operationId": "create_api_visits_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VisitIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/queue": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Queue",
+    "operationId": "queue_api_visits_queue_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Get",
+    "operationId": "get_api_visits__visit_id__get",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/history": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "History",
+    "operationId": "history_api_visits__visit_id__history_get",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/history/seen": {
+   "post": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "History Seen",
+    "operationId": "history_seen_api_visits__visit_id__history_seen_post",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/card": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Card",
+    "description": "Карточка визита для роли пользователя: шаги и формы, положенные этому пациенту; данные другой роли — только для просмотра.",
+    "operationId": "card_api_visits__visit_id__card_get",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/forms/{form_code}": {
+   "put": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Save Form",
+    "operationId": "save_form_api_visits__visit_id__forms__form_code__put",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     },
+     {
+      "name": "form_code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Form Code"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FormIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/move": {
+   "post": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Move",
+    "operationId": "move_api_visits__visit_id__move_post",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MoveIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/dx/search": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Dx Search",
+    "operationId": "dx_search_api_visits__visit_id__dx_search_get",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/dx": {
+   "post": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Dx Add",
+    "operationId": "dx_add_api_visits__visit_id__dx_post",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DxIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/dx/{code}": {
+   "delete": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Dx Remove",
+    "operationId": "dx_remove_api_visits__visit_id__dx__code__delete",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     },
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Code"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/suggestions": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Suggestions",
+    "operationId": "suggestions_api_visits__visit_id__suggestions_get",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/orders": {
+   "put": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Set Orders",
+    "operationId": "set_orders_api_visits__visit_id__orders_put",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OrdersIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/sign": {
+   "post": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Sign",
+    "operationId": "sign_api_visits__visit_id__sign_post",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/healthz": {
    "get": {
     "summary": "Healthz",
@@ -1426,6 +2151,19 @@
     ],
     "title": "CodeIn"
    },
+   "DxIn": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "DxIn"
+   },
    "EndIn": {
     "properties": {
      "end_date": {
@@ -1444,6 +2182,28 @@
      "reason"
     ],
     "title": "EndIn"
+   },
+   "FormIn": {
+    "properties": {
+     "answers": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Answers",
+      "default": {}
+     },
+     "finish": {
+      "type": "boolean",
+      "title": "Finish",
+      "default": false
+     },
+     "refused": {
+      "type": "boolean",
+      "title": "Refused",
+      "default": false
+     }
+    },
+    "type": "object",
+    "title": "FormIn"
    },
    "HTTPValidationError": {
     "properties": {
@@ -1491,6 +2251,19 @@
      "password"
     ],
     "title": "LoginIn"
+   },
+   "MoveIn": {
+    "properties": {
+     "to": {
+      "type": "string",
+      "title": "To"
+     }
+    },
+    "type": "object",
+    "required": [
+     "to"
+    ],
+    "title": "MoveIn"
    },
    "NodeIn": {
     "properties": {
@@ -1626,6 +2399,40 @@
     ],
     "title": "OfficialIn"
    },
+   "OrderIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "code"
+    ],
+    "title": "OrderIn"
+   },
+   "OrdersIn": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/OrderIn"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "OrdersIn"
+   },
    "PasswordIn": {
     "properties": {
      "old": {
@@ -1643,6 +2450,67 @@
      "new"
     ],
     "title": "PasswordIn"
+   },
+   "PatientIn": {
+    "properties": {
+     "full_name": {
+      "type": "string",
+      "title": "Full Name"
+     },
+     "sex": {
+      "type": "string",
+      "title": "Sex"
+     },
+     "birth_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Birth Date"
+     },
+     "node_id": {
+      "type": "string",
+      "title": "Node Id"
+     },
+     "pinfl": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pinfl"
+     },
+     "allergies": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Allergies",
+      "default": []
+     },
+     "chronic": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Chronic",
+      "default": []
+     },
+     "pregnant": {
+      "type": "boolean",
+      "title": "Pregnant",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "full_name",
+     "sex",
+     "birth_date",
+     "node_id"
+    ],
+    "title": "PatientIn"
    },
    "PersonIn": {
     "properties": {
@@ -1936,6 +2804,24 @@
      "type"
     ],
     "title": "ValidationError"
+   },
+   "VisitIn": {
+    "properties": {
+     "patient_id": {
+      "type": "string",
+      "title": "Patient Id"
+     },
+     "purpose": {
+      "type": "string",
+      "title": "Purpose",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "patient_id"
+    ],
+    "title": "VisitIn"
    }
   }
  }

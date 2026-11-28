@@ -1,0 +1,42 @@
+{
+ "code": "dict.orders",
+ "version": 1,
+ "title": {
+  "ru": "Исследования",
+  "uz": "Исследования"
+ },
+ "items": [
+  {
+   "code": "ecg",
+   "group": "fd",
+   "title": {
+    "ru": "ЭКГ",
+    "uz": "ЭКГ"
+   }
+  },
+  {
+   "code": "mammo",
+   "group": "fd",
+   "title": {
+    "ru": "Маммография",
+    "uz": "Маммография"
+   }
+  },
+  {
+   "code": "glu",
+   "group": "lab",
+   "title": {
+    "ru": "Глюкоза",
+    "uz": "Глюкоза"
+   }
+  },
+  {
+   "code": "hba1c",
+   "group": "lab",
+   "title": {
+    "ru": "HbA1c",
+    "uz": "HbA1c"
+   }
+  }
+ ]
+}

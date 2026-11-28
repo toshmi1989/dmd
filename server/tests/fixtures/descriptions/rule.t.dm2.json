@@ -1,0 +1,39 @@
+{
+ "code": "rule.t.dm2",
+ "version": 1,
+ "title": {
+  "ru": "Риск СД 2",
+  "uz": "Риск СД 2"
+ },
+ "when": {
+  "all": [
+   {
+    "calc": "bmi",
+    "gte": 25
+   },
+   {
+    "field": "form.nurse.risk.fdm",
+    "eq": "yes"
+   }
+  ]
+ },
+ "then": [
+  {
+   "suggest": [
+    {
+     "lab": "glu"
+    },
+    {
+     "lab": "hba1c"
+    },
+    {
+     "lab": "unknown_test"
+    }
+   ]
+  }
+ ],
+ "explain": {
+  "ru": "ИМТ ≥ 25 и наследственность",
+  "uz": "ИМТ ≥ 25 и наследственность"
+ }
+}

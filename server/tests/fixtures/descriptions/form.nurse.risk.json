@@ -1,0 +1,25 @@
+{
+ "code": "form.nurse.risk",
+ "version": 1,
+ "title": {
+  "ru": "Факторы риска",
+  "uz": "Факторы риска"
+ },
+ "applies": {
+  "period_months": 12
+ },
+ "fields": [
+  {
+   "code": "fdm",
+   "type": "yesno",
+   "normal": "no",
+   "label": {
+    "ru": "Диабет у родственников",
+    "uz": "Диабет у родственников"
+   },
+   "asks": [
+    "role.nurse"
+   ]
+  }
+ ]
+}

@@ -3,6 +3,22 @@ import os
 os.environ.setdefault("DMD_DATABASE_URL", "postgresql+psycopg://dmd:dmd@127.0.0.1:5432/dmd_test")
 os.environ["DMD_COOKIE_SECURE"] = "0"
 
+# Тесты идут на своём наборе описаний: ядро этапа 1 из боевого каталога + малые формы и справочники этапа 2 из fixtures.
+# Так тесты не зависят от объёма и правок клинического содержания; боевой каталог целиком проверяет test_real_descriptions.py.
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+REAL = Path(__file__).resolve().parents[2] / "descriptions"
+_dir = Path(tempfile.mkdtemp(prefix="dmd-descriptions-"))
+for sub in ("roles", "workplaces", "vectors"):
+    shutil.copytree(REAL / sub, _dir / sub)
+for rel in ("dict/dict.org.node_types.json", "dict/dict.staff.norms.json", "forms/scr.angina.json", "rules/rule.dm2_risk.json"):
+    (_dir / rel).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(REAL / rel, _dir / rel)
+shutil.copytree(Path(__file__).parent / "fixtures" / "descriptions", _dir / "stage2")
+os.environ["DMD_DESCRIPTIONS_DIR"] = str(_dir)
+
 from datetime import datetime, timezone  # noqa: E402
 
 import pyotp  # noqa: E402

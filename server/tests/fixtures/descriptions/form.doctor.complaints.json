@@ -1,0 +1,22 @@
+{
+ "code": "form.doctor.complaints",
+ "version": 1,
+ "title": {
+  "ru": "Жалобы",
+  "uz": "Жалобы"
+ },
+ "fields": [
+  {
+   "code": "text",
+   "type": "text",
+   "label": {
+    "ru": "Жалобы",
+    "uz": "Жалобы"
+   },
+   "required": true,
+   "asks": [
+    "role.family_doctor"
+   ]
+  }
+ ]
+}

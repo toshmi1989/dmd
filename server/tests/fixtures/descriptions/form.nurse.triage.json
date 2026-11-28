@@ -1,0 +1,123 @@
+{
+ "code": "form.nurse.triage",
+ "version": 1,
+ "title": {
+  "ru": "Первичная оценка",
+  "uz": "Первичная оценка"
+ },
+ "fields": [
+  {
+   "code": "state",
+   "type": "choice",
+   "label": {
+    "ru": "state",
+    "uz": "state"
+   },
+   "normal": "ok",
+   "options": [
+    {
+     "code": "ok",
+     "label": {
+      "ru": "ok",
+      "uz": "ok"
+     }
+    },
+    {
+     "code": "mid",
+     "label": {
+      "ru": "mid",
+      "uz": "mid"
+     },
+     "level": "warn"
+    },
+    {
+     "code": "severe",
+     "label": {
+      "ru": "severe",
+      "uz": "severe"
+     },
+     "level": "danger"
+    }
+   ],
+   "asks": [
+    "role.nurse"
+   ]
+  },
+  {
+   "code": "rf_chest",
+   "type": "choice",
+   "label": {
+    "ru": "rf_chest",
+    "uz": "rf_chest"
+   },
+   "normal": "no",
+   "options": [
+    {
+     "code": "no",
+     "label": {
+      "ru": "no",
+      "uz": "no"
+     }
+    },
+    {
+     "code": "yes",
+     "label": {
+      "ru": "yes",
+      "uz": "yes"
+     },
+     "level": "danger"
+    },
+    {
+     "code": "na",
+     "label": {
+      "ru": "na",
+      "uz": "na"
+     }
+    }
+   ],
+   "asks": [
+    "role.nurse"
+   ]
+  },
+  {
+   "code": "rf_preg",
+   "type": "choice",
+   "label": {
+    "ru": "rf_preg",
+    "uz": "rf_preg"
+   },
+   "normal": "no",
+   "options": [
+    {
+     "code": "no",
+     "label": {
+      "ru": "no",
+      "uz": "no"
+     }
+    },
+    {
+     "code": "yes",
+     "label": {
+      "ru": "yes",
+      "uz": "yes"
+     },
+     "level": "danger"
+    },
+    {
+     "code": "na",
+     "label": {
+      "ru": "na",
+      "uz": "na"
+     }
+    }
+   ],
+   "asks": [
+    "role.nurse"
+   ],
+   "show_if": {
+    "patient": "sex",
+    "eq": "f"
+   }
+  }
+ ]
+}

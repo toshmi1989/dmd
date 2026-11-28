@@ -1,0 +1,73 @@
+{
+ "code": "card.nurse",
+ "version": 1,
+ "title": {
+  "ru": "Доврачебный осмотр",
+  "uz": "Доврачебный осмотр"
+ },
+ "role": "role.nurse",
+ "stage": "nurse",
+ "steps": [
+  {
+   "code": "purpose",
+   "title": {
+    "ru": "Цель визита",
+    "uz": "Цель визита"
+   },
+   "forms": [
+    "form.nurse.purpose"
+   ]
+  },
+  {
+   "code": "vitals",
+   "title": {
+    "ru": "ЖВП",
+    "uz": "ЖВП"
+   },
+   "forms": [
+    "form.nurse.vitals"
+   ]
+  },
+  {
+   "code": "anthropometry",
+   "title": {
+    "ru": "Антропометрия",
+    "uz": "Антропометрия"
+   },
+   "forms": [
+    "form.nurse.anthropometry"
+   ],
+   "period_dict": "dict.anthropometry.schedule"
+  },
+  {
+   "code": "triage",
+   "title": {
+    "ru": "Первичная оценка",
+    "uz": "Первичная оценка"
+   },
+   "forms": [
+    "form.nurse.triage"
+   ]
+  },
+  {
+   "code": "risk",
+   "title": {
+    "ru": "Факторы риска",
+    "uz": "Факторы риска"
+   },
+   "forms": [
+    "form.nurse.risk"
+   ]
+  },
+  {
+   "code": "screening",
+   "title": {
+    "ru": "Скрининг",
+    "uz": "Скрининг"
+   },
+   "select": {
+    "prefix": "scr."
+   }
+  }
+ ]
+}

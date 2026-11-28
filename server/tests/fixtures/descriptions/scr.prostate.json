@@ -1,0 +1,26 @@
+{
+ "code": "scr.prostate",
+ "version": 1,
+ "title": {
+  "ru": "Простата",
+  "uz": "Простата"
+ },
+ "applies": {
+  "sex": "m",
+  "age_min": 45
+ },
+ "fields": [
+  {
+   "code": "p1",
+   "type": "yesno",
+   "normal": "no",
+   "label": {
+    "ru": "p1",
+    "uz": "p1"
+   },
+   "asks": [
+    "role.nurse"
+   ]
+  }
+ ]
+}

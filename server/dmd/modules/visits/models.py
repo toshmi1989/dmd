@@ -1,0 +1,71 @@
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from dmd.core.db import Base
+
+S = {"schema": "visits"}
+
+
+class Visit(Base):
+    """Визит: движется по этапам маршрута; у каждой роли — своя очередь (ТЗ, раздел 7)."""
+    __tablename__ = "visit"
+    __table_args__ = S
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    patient_id: Mapped[str] = mapped_column(String(36), index=True)
+    node_id: Mapped[str] = mapped_column(String(36), index=True)
+    route_code: Mapped[str] = mapped_column(String(80))
+    route_version: Mapped[int] = mapped_column(Integer)        # начатый визит дорабатывается по своей версии маршрута и форм (ТЗ 6.3)
+    stage: Mapped[str] = mapped_column(String(40), index=True)
+    stage_since: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    urgent: Mapped[bool] = mapped_column(Boolean, default=False)
+    purpose: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str | None] = mapped_column(String(36))
+    history_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    history_seen_by: Mapped[str | None] = mapped_column(String(36))
+    document_id: Mapped[str | None] = mapped_column(String(36))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class VisitForm(Base):
+    """Ответы одной формы в визите. Хранит версию формы, по которой заполнена."""
+    __tablename__ = "visit_form"
+    __table_args__ = (UniqueConstraint("visit_id", "form_code"), S)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    visit_id: Mapped[str] = mapped_column(ForeignKey("visits.visit.id"), index=True)
+    patient_id: Mapped[str] = mapped_column(String(36), index=True)
+    form_code: Mapped[str] = mapped_column(String(120), index=True)
+    form_version: Mapped[int] = mapped_column(Integer)
+    answers: Mapped[dict] = mapped_column(JSONB, default=dict)
+    state: Mapped[str] = mapped_column(String(10))             # draft / done / refused / carried
+    carried_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # подставлено из прошлого визита — дата того ответа
+    role_code: Mapped[str | None] = mapped_column(String(60))
+    filled_by: Mapped[str | None] = mapped_column(String(36))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class VisitDx(Base):
+    __tablename__ = "visit_dx"
+    __table_args__ = (UniqueConstraint("visit_id", "code"), S)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    visit_id: Mapped[str] = mapped_column(ForeignKey("visits.visit.id"), index=True)
+    code: Mapped[str] = mapped_column(String(12))
+    title: Mapped[dict] = mapped_column(JSONB)
+    position: Mapped[int] = mapped_column(Integer)
+
+
+class VisitOrder(Base):
+    """Назначенное исследование или направление. Исполнение — этап 3."""
+    __tablename__ = "visit_order"
+    __table_args__ = (UniqueConstraint("visit_id", "kind", "code"), S)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    visit_id: Mapped[str] = mapped_column(ForeignKey("visits.visit.id"), index=True)
+    patient_id: Mapped[str] = mapped_column(String(36), index=True)
+    kind: Mapped[str] = mapped_column(String(12))              # lab / fd / referral
+    code: Mapped[str] = mapped_column(String(60))
+    reason: Mapped[dict | None] = mapped_column(JSONB)         # почему предложено: {kind, text, basis} — предложение всегда с причиной
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str | None] = mapped_column(String(36))
