@@ -29,3 +29,13 @@ jobs:
       - run: cd server && pytest -q
         env:
           DMD_DATABASE_URL: postgresql+psycopg://dmd:dmd@127.0.0.1:5432/dmd_test
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd web && npm ci
+      - run: cd web && npm run check:tokens
+      - run: cd web && npm run test
+      - run: cd web && npm run build

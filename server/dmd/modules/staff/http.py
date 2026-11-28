@@ -9,13 +9,12 @@ from dmd.core.db import get_db
 from dmd.modules.identity.contract import Principal, account_of_person, actor, auth, require, scope_nodes
 
 from . import service
-from .models import Person
 
 router = APIRouter(prefix="/api/staff", tags=["staff"])
 
 
-def _assignment(db, a, pos, person) -> dict:
-    return {"id": a.id, "status": a.status, "kind": a.kind, "rate": float(a.rate), "start_date": a.start_date, "end_date": a.end_date, "reason": a.reason,
+def _assignment(db, a, pos, person, me: str | None = None) -> dict:
+    return {"id": a.id, "mine": a.proposed_by == me or a.end_proposed_by == me, "status": a.status, "kind": a.kind, "rate": float(a.rate), "start_date": a.start_date, "end_date": a.end_date, "reason": a.reason,
             "end_reason": a.end_reason, "proposed_at": a.proposed_at, "decided_at": a.decided_at,
             "position": {"id": pos.id, "post": pos.post, "title": pos.title, "node_id": pos.node_id, "role_code": pos.role_code},
             "person": {"id": person.id, "full_name": person.full_name, "specialty": person.specialty, "category": person.category},
@@ -73,9 +72,8 @@ def create_person(body: PersonIn, request: Request, p: Principal = Depends(auth)
 
 @router.get("/persons")
 def persons(q: str = "", p: Principal = Depends(auth), db: Session = Depends(get_db)):
-    scope_nodes(db, p, "staff.person")
-    rows = db.query(Person).filter(Person.full_name.ilike(f"%{q}%")).order_by(Person.full_name).limit(50)
-    return [{"id": x.id, "full_name": x.full_name, "specialty": x.specialty, "category": x.category} for x in rows]
+    rows = service.persons(db, scope_nodes(db, p, "staff.person"), p.account.id, q)
+    return {"items": [{"id": x.id, "full_name": x.full_name, "ident": x.ident, "specialty": x.specialty, "category": x.category} for x in rows[:50]], "more": len(rows) > 50}
 
 
 class ProposeIn(BaseModel):
@@ -95,7 +93,7 @@ def propose(body: ProposeIn, request: Request, p: Principal = Depends(auth), db:
 
 @router.get("/assignments")
 def list_assignments(status: str | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db)):
-    return [_assignment(db, *row) for row in service.assignments(db, scope_nodes(db, p, "staff.view"), status)]
+    return [_assignment(db, *row, me=p.account.id) for row in service.assignments(db, scope_nodes(db, p, "staff.view"), status)]
 
 
 def _node_of(db: Session, assignment_id: str) -> str:

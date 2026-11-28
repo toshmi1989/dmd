@@ -40,7 +40,7 @@ def _token_hash(token: str) -> str:
 
 def check_password_policy(password: str) -> None:
     if len(password) < settings.password_min_length or not re.search(r"[A-Za-zА-Яа-я]", password) or not re.search(r"\d", password):
-        raise DomainError("password.weak", f"Пароль слишком простой. Нужно не меньше {settings.password_min_length} символов, буквы и цифры.")
+        raise DomainError("password.weak", f"Пароль слишком простой. Нужно не меньше {settings.password_min_length} символов, буквы и цифры.", min_length=settings.password_min_length)
 
 
 def active_grants(db: Session, account_id: str) -> list[tuple[Grant, Role]]:
@@ -50,6 +50,10 @@ def active_grants(db: Session, account_id: str) -> list[tuple[Grant, Role]]:
 
 def _log(db: Session, login: str, account_id: str | None, ip: str | None, ok: bool, reason: str) -> None:
     db.add(LoginLog(id=new_id(), ts=clock.now(), login=login[:80], account_id=account_id, ip=ip, ok=ok, reason=reason))
+
+
+def totp_enrolment(acc: Account) -> dict:
+    return {"totp_secret": acc.totp_secret, "totp_uri": pyotp.TOTP(acc.totp_secret).provisioning_uri(name=acc.login, issuer_name="Platforma")}
 
 
 class LoginFailed(Unauthorized):
@@ -99,7 +103,7 @@ def login(db: Session, *, login: str, password: str, code: str | None, remember:
         if not acc.totp_secret:
             acc.totp_secret = pyotp.random_base32()
         twofa_ok = False
-        extra = {"totp_secret": acc.totp_secret, "totp_uri": pyotp.TOTP(acc.totp_secret).provisioning_uri(name=acc.login, issuer_name="Platforma")}
+        extra = totp_enrolment(acc)
     acc.failed_attempts, acc.locked_until = 0, None
     token = secrets.token_urlsafe(32)
     lifetime = timedelta(days=settings.session_remember_days) if remember else timedelta(hours=12)
@@ -240,6 +244,11 @@ def reset_password(db: Session, actor: events.Actor, account_id: str) -> tuple[A
     end_sessions(db, acc.id)
     events.publish(db, events.Event("identity.account.password_reset", {"login": acc.login}, None, f"account:{acc.id}"), actor)
     return acc, temp
+
+
+def account_labels(db: Session, ids: list[str]) -> dict[str, dict]:
+    rows = db.scalars(select(Account).where(Account.id.in_(ids))) if ids else []
+    return {a.id: {"login": a.login, "display_name": a.display_name} for a in rows}
 
 
 def account_nodes(db: Session, account_id: str) -> list[str | None]:

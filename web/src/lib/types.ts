@@ -43,6 +43,6 @@ export type Assignment = {
 };
 export type TempPassword = { login: string; temporary_password: string };
 
-export type AuditEvent = { id: string; ts: string; type: string; actor_account_id: string | null; actor_ip: string | null; node_id: string | null; obj: string | null; payload: unknown };
+export type AuditEvent = { id: string; ts: string; type: string; actor_account_id: string | null; actor: { login: string; display_name: string } | null; actor_ip: string | null; node_id: string | null; obj: string | null; payload: unknown };
 export type DescriptionRow = { code: string; kind: string; version: number; status: string; sha256: string; source: string | null; published_at: string | null };
 export type DescriptionDetail = { content: unknown; history: DescriptionRow[] };

@@ -53,7 +53,10 @@ def me(p: Principal = Depends(session_only), db: Session = Depends(get_db)):
         workplaces.append({"grant_id": g.id, "role": r.code, "role_title": r.title, "node": node and {"id": node["id"], "name": node["name"], "type": node["type"]},
                            "permissions": r.permissions, "workplace": wp and {"code": wp["code"], "title": wp["title"], "sections": wp["sections"]}})
     pending = "enroll_2fa" if not p.session.twofa_ok else "change_password" if p.account.must_change_password else None
-    return {"account": {"id": p.account.id, "login": p.account.login, "display_name": p.account.display_name}, "pending": pending, "workplaces": workplaces}
+    out = {"account": {"id": p.account.id, "login": p.account.login, "display_name": p.account.display_name}, "pending": pending, "workplaces": workplaces}
+    if pending == "enroll_2fa":      # страницу могли перезагрузить: секрет нужен снова, пока второй фактор не подтверждён
+        out.update(service.totp_enrolment(p.account))
+    return out
 
 
 class CodeIn(BaseModel):

@@ -2,7 +2,7 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from dmd.core import clock, events
@@ -92,6 +92,8 @@ def save_positions(db: Session, actor: events.Actor, node_id: str, items: list[d
 
 def create_person(db: Session, actor: events.Actor, *, full_name: str, ident: str, specialty: str | None = None, category: str | None = None, category_until: date | None = None) -> Person:
     ident = ident.strip()
+    if not (ident.isdigit() and len(ident) == 14):
+        raise DomainError("staff.bad_ident", "Идентификатор работника (ПИНФЛ) — ровно 14 цифр. Проверьте ввод.")
     if db.scalar(select(Person.id).where(Person.ident == ident)):
         raise Conflict("staff.person_exists", "Работник с таким идентификатором уже внесён. Найдите его в списке.")
     person = Person(id=new_id(), full_name=full_name.strip(), ident=ident, specialty=specialty, category=category, category_until=category_until, created_at=clock.now(), created_by=actor.account_id)
@@ -227,6 +229,15 @@ def assignments(db: Session, node_ids: list[str] | None, status: str | None = No
     if status:
         q = q.where(Assignment.status == status)
     return [tuple(r) for r in db.execute(q)]
+
+
+def persons(db: Session, node_ids: list[str] | None, account_id: str, q: str = "") -> list[Person]:
+    """Работники в пределах области: назначенные или предложенные в её узлы и внесённые самим пользователем (ТЗ 4.2)."""
+    query = select(Person).where(Person.full_name.ilike(f"%{q}%")).order_by(Person.full_name).limit(51)
+    if node_ids is not None:
+        in_scope = select(Assignment.person_id).join(Position, Position.id == Assignment.position_id).where(Position.node_id.in_(node_ids))
+        query = query.where(or_(Person.created_by == account_id, Person.id.in_(in_scope)))
+    return list(db.scalars(query))
 
 
 def dependents(db: Session, node_id: str) -> dict:

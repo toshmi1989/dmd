@@ -83,6 +83,7 @@ export const UZ = {
   'err.staff.not_active': 'Faqat amaldagi tayinlashni tugatish mumkin.',
   'err.staff.not_pending': "Bu ariza allaqachon ko'rib chiqilgan. Sahifani yangilang.",
   'err.staff.own_request': "O'zingiz bergan arizani o'zingiz tasdiqlay olmaysiz. Uni rahbar ko'rib chiqadi.",
+  'err.staff.bad_ident': "JShShIR roppa-rosa 14 ta raqamdan iborat bo'ladi. Kiritilganini tekshiring.",
   'err.staff.person_exists': "Bunday JShShIR bilan xodim allaqachon kiritilgan. Uni ro'yxatdan qidirib toping.",
   'err.staff.person_not_found': 'Xodim topilmadi. Avval uning kartasini yarating.',
   'err.staff.position_not_found': 'Lavozim topilmadi. Sahifani yangilang.',

@@ -127,4 +127,4 @@ def test_dismissal_goes_the_same_way_and_disables_the_account(district):
 
 def test_admin_appoints_directly_only_head_and_hr(district):
     admin = district["admin"]
-    admin.post("/api/staff/officials", 400, node_id=district["district"]["id"], kind="doctor", person=PERSON("X Y", "1"), start_date="2026-11-28")
+    admin.post("/api/staff/officials", 400, node_id=district["district"]["id"], kind="doctor", person=PERSON("X Y", "30101900000098"), start_date="2026-11-28")

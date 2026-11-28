@@ -9,7 +9,7 @@ import { useToast } from '../ui/toast';
 
 /* Xodimlar (kadrlar xizmati): roʻyxat va qidiruv, yangi xodim kartasi. Karta — tayinlash arizasidan oldingi qadam. */
 
-export const usePersons = (q: string) => useQuery({ queryKey: ['staff', 'persons', q], queryFn: () => get<Person[]>(`/api/staff/persons?q=${encodeURIComponent(q)}`), placeholderData: prev => prev });
+export const usePersons = (q: string) => useQuery({ queryKey: ['staff', 'persons', q], queryFn: () => get<{ items: Person[]; more: boolean }>(`/api/staff/persons?q=${encodeURIComponent(q)}`).then(r => r.items), placeholderData: prev => prev });
 
 export function Persons(_: { wp: Workplace }) {
   const qc = useQueryClient();

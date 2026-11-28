@@ -30,7 +30,7 @@ export function Audit(_: { wp: Workplace }) {
                 <tr key={e.id}>
                   <td className="nowrap">{fmtDateTime(e.ts)}</td>
                   <td><code className="mono">{e.type}</code></td>
-                  <td className="muted"><code className="mono wrap">{e.actor_account_id ?? t('audit.system')}</code></td>
+                  <td className="muted">{e.actor ? `${e.actor.display_name} (${e.actor.login})` : t('audit.system')}</td>
                   <td className="muted"><code className="mono wrap">{e.obj ?? '—'}</code></td>
                   <td><code className="mono wrap small">{JSON.stringify(e.payload)}</code></td>
                 </tr>
