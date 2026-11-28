@@ -19,5 +19,18 @@ def version(db: Session, code: str, ver: int) -> dict:
     return service.version(db, code, ver)
 
 
+def validate(content: dict) -> list[str]:
+    return service.validate(content)
+
+
+def publish(db: Session, actor, content: dict, source: str) -> int:
+    """Публикует новую версию описания; возвращает её номер."""
+    return service.publish(db, actor, content, source)[0].version
+
+
+def history(db: Session, code: str) -> list[dict]:
+    return [{"version": r.version, "status": r.status, "published_at": r.published_at, "published_by": r.published_by, "source": r.source} for r in service.history(db, code)]
+
+
 def exists(db: Session, code: str) -> bool:
     return service.current(db, code) is not None

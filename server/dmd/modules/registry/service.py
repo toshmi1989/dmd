@@ -17,7 +17,7 @@ from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, NotFound
 
 from .models import Description
-from .schemas import CONDITION, PREFIX_KIND, SCHEMAS
+from .schemas import CONDITION, DICT_SCHEMAS, PREFIX_KIND, SCHEMAS
 
 _refs = Registry().with_resource("condition", Resource.from_contents({"$schema": "https://json-schema.org/draft/2020-12/schema", **CONDITION}))
 
@@ -32,7 +32,8 @@ def kind_of(code: str) -> str:
 def validate(content: dict) -> list[str]:
     """Возвращает список ошибок; пустой — описание годно."""
     kind = kind_of(content.get("code", ""))
-    errs = [f"{'/'.join(map(str, e.path)) or '(корень)'}: {e.message}" for e in Draft202012Validator(SCHEMAS[kind], registry=_refs).iter_errors(content)]
+    schema = DICT_SCHEMAS.get(content.get("code"), SCHEMAS[kind])
+    errs = [f"{'/'.join(map(str, e.path)) or '(корень)'}: {e.message}" for e in Draft202012Validator(schema, registry=_refs).iter_errors(content)]
     if kind == "form" and not errs:
         errs += _check_form(content)
     if kind == "route" and not errs:

@@ -9,6 +9,7 @@ from dmd.core import clock, events
 from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, Forbidden, NotFound
 from dmd.modules.org import contract as org
+from dmd.modules.registry import contract as registry
 from dmd.modules.registry.contract import published
 
 from . import norms
@@ -238,6 +239,78 @@ def persons(db: Session, node_ids: list[str] | None, account_id: str, q: str = "
         in_scope = select(Assignment.person_id).join(Position, Position.id == Assignment.position_id).where(Position.node_id.in_(node_ids))
         query = query.where(or_(Person.created_by == account_id, Person.id.in_(in_scope)))
     return list(db.scalars(query))
+
+
+NORMS = "dict.staff.norms"
+
+
+def norms_diff(old: dict, new: dict) -> list[dict]:
+    """Что изменилось между двумя версиями нормативов — показывается до публикации и пишется в журнал."""
+    out = []
+    for key in ("rounding", "team"):
+        if old.get(key) != new.get(key):
+            out.append({"set": None, "post": key, "kind": "changed"})
+    for name in sorted(set(old.get("sets", {})) | set(new.get("sets", {}))):
+        a = {p["post"]: p for p in old.get("sets", {}).get(name, {}).get("posts", [])}
+        b = {p["post"]: p for p in new.get("sets", {}).get(name, {}).get("posts", [])}
+        out += [{"set": name, "post": k, "kind": "added"} for k in b if k not in a]
+        out += [{"set": name, "post": k, "kind": "removed"} for k in a if k not in b]
+        out += [{"set": name, "post": k, "kind": "changed", "from": a[k]["rule"], "to": b[k]["rule"]} for k in b if k in a and a[k] != b[k]]
+        if name in old.get("sets", {}) and name in new.get("sets", {}) and old["sets"][name].get("rounding") != new["sets"][name].get("rounding"):
+            out.append({"set": name, "post": "rounding", "kind": "changed"})
+    return out
+
+
+def norms_check(db: Session, content: dict, role_exists) -> list[str]:
+    """Проверка связок нормативов (ТЗ, принцип 3): схема, типы узлов, округление, роли, зависимые должности, пробный расчёт."""
+    errs = list(registry.validate(content))
+    if errs:
+        return errs
+    types = org.node_types(db)
+    for name, cfg in content["sets"].items():
+        where = f"набор «{name}»"
+        if name not in types:
+            errs.append(f"{where}: такого типа узла нет в справочнике типов")
+        if cfg["rounding"] not in content["rounding"]:
+            errs.append(f"{where}: правило округления «{cfg['rounding']}» не описано")
+        posts = [p["post"] for p in cfg["posts"]]
+        if len(posts) != len(set(posts)):
+            errs.append(f"{where}: коды должностей повторяются")
+        for p in cfg["posts"]:
+            if p.get("role") and not role_exists(p["role"]):
+                errs.append(f"{where}, должность «{p['post']}»: роли «{p['role']}» нет")
+            for dep in p["rule"].get("of", []) + ([p["combined_with"]] if p.get("combined_with") else []):
+                if dep not in posts:
+                    errs.append(f"{where}, должность «{p['post']}»: ссылается на должность «{dep}», которой нет в наборе")
+            if "min" in p["rule"] and "max" in p["rule"] and p["rule"]["min"] > p["rule"]["max"]:
+                errs.append(f"{where}, должность «{p['post']}»: минимум больше максимума")
+        if not errs and cfg["rounding"] in content["rounding"]:
+            norms.calculate(content, name, {"population": 10000, "attached_population": 0, "equipment": {}, "beds": {}, "area_m2": 0})
+    if content.get("team") is None and any(c.get("teams") for c in content["sets"].values()):
+        errs.append("у набора включён расчёт бригад, но раздел team не задан")
+    return errs
+
+
+def norms_publish(db: Session, actor: events.Actor, content: dict, comment: str, role_exists, source: str = "admin-panel") -> dict:
+    """Публикация новой версии нормативов из админ-панели. Действующий штат учреждений не меняется: меняется только предложение расчёта."""
+    if not comment.strip():
+        raise DomainError("staff.norms.comment_required", "Укажите основание изменения — акт или решение. Оно записывается в журнал.")
+    current = published(db, NORMS)
+    content = {**content, "code": NORMS, "version": current["version"] + 1}
+    errs = norms_check(db, content, role_exists)
+    if errs:
+        raise DomainError("staff.norms.invalid", "Нормативы не прошли проверку: " + "; ".join(errs), errors=errs)
+    diff = norms_diff(current, content)
+    if not diff and {k: v for k, v in current.items() if k != "version"} == {k: v for k, v in content.items() if k != "version"}:
+        raise Conflict("staff.norms.no_changes", "Изменений нет — публиковать нечего.")
+    version = registry.publish(db, actor, content, source)
+    events.publish(db, events.Event("staff.norms.published", {"version": version, "comment": comment.strip(), "changes": diff}, None, f"description:{NORMS}"), actor)
+    return {"version": version, "changes": diff}
+
+
+def norms_rollback(db: Session, actor: events.Actor, to_version: int, comment: str, role_exists) -> dict:
+    """Откат: содержимое прежней версии публикуется новой версией. История не переписывается."""
+    return norms_publish(db, actor, registry.version(db, NORMS, to_version), comment or f"Откат к версии {to_version}", role_exists, source=f"rollback:{to_version}")
 
 
 def dependents(db: Session, node_id: str) -> dict:

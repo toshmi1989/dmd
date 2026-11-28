@@ -56,4 +56,25 @@ SCHEMAS = {
         **HEAD, "sections": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False, "properties": {
             "code": {"type": "string"}, "title": TEXT, "icon": {"type": "string"}, "permission": {"type": "string"}}}}}},
 }
+NUM = {"type": "number", "minimum": 0}
+NORM_RULE = {"type": "object", "required": ["type"], "additionalProperties": False, "properties": {
+    "type": {"enum": ["per_institution", "per_population", "fixed", "per_equipped_room", "per_beds", "per_area", "per_10000", "by_doctor_rate", "round_the_clock", "manual"]},
+    "n": NUM, "per": {"type": "number", "exclusiveMinimum": 0}, "with_attached": {"type": "boolean"}, "min": NUM, "max": NUM, "if_population_gt": NUM, "if_building": {"type": "boolean"},
+    "equipment": {"type": "string", "minLength": 1}, "per_population": {"type": "number", "exclusiveMinimum": 0}, "profile": {"type": "string", "minLength": 1}, "more_than": NUM,
+    "per_m2": {"type": "number", "exclusiveMinimum": 0}, "rate": NUM, "of": {"type": "array", "items": {"type": "string"}, "minItems": 1}, "rates": NUM},
+    "allOf": [{"if": {"properties": {"type": {"const": t}}}, "then": {"required": req}} for t, req in {
+        "per_institution": ["n"], "fixed": ["n"], "per_population": ["per"], "per_equipped_room": ["equipment"], "per_area": ["per_m2"],
+        "per_10000": ["rate"], "by_doctor_rate": ["of"], "round_the_clock": ["rates"]}.items()]}
+# Справочники с собственной схемой: содержание проверяется до публикации (ТЗ 6.2.3).
+DICT_SCHEMAS = {"dict.staff.norms": {"type": "object", "required": ["code", "version", "title", "rounding", "sets"], "additionalProperties": False, "properties": {
+    **HEAD,
+    "rounding": {"type": "object", "minProperties": 1, "additionalProperties": {"oneOf": [
+        {"type": "object", "required": ["mode", "threshold"], "additionalProperties": False, "properties": {"mode": {"const": "threshold"}, "threshold": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}}},
+        {"type": "object", "required": ["mode", "step"], "additionalProperties": False, "properties": {"mode": {"const": "step"}, "step": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}}}]}},
+    "team": {"type": "object", "required": ["population", "tolerance"], "additionalProperties": False, "properties": {"population": {"type": "number", "exclusiveMinimum": 0}, "tolerance": NUM}},
+    "sets": {"type": "object", "additionalProperties": {"type": "object", "required": ["rounding", "posts"], "additionalProperties": False, "properties": {
+        "rounding": {"type": "string"}, "teams": {"type": "boolean"},
+        "posts": {"type": "array", "items": {"type": "object", "required": ["post", "title", "rule"], "additionalProperties": False, "properties": {
+            "post": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT, "role": {"type": "string"}, "rule": NORM_RULE,
+            "basis": {"type": "string"}, "note": {"type": "string"}, "combined_with": {"type": "string"}}}}}}}}}}
 PREFIX_KIND = {"scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace"}

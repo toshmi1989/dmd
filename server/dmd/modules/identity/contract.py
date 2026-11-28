@@ -18,7 +18,7 @@ from .service import Principal
 
 CONTRACT_VERSION = 1
 COOKIE = "sid"
-__all__ = ["Principal", "auth", "session_only", "require", "can", "scope_nodes", "actor", "account_of_person", "account_labels", "COOKIE"]
+__all__ = ["Principal", "auth", "session_only", "require", "can", "scope_nodes", "actor", "account_of_person", "account_labels", "role_exists", "COOKIE"]
 
 
 def session_only(request: Request, db: Session = Depends(get_db)) -> Principal:
@@ -59,6 +59,10 @@ def scope_nodes(db: Session, p: Principal, permission: str) -> list[str] | None:
 def account_labels(db: Session, ids: list[str]) -> dict[str, dict]:
     """Логин и имя по идентификаторам учётных записей — чтобы журнал показывал человека, а не идентификатор."""
     return service.account_labels(db, ids)
+
+
+def role_exists(db: Session, code: str) -> bool:
+    return db.get(service.Role, code) is not None
 
 
 def account_of_person(db: Session, person_id: str) -> dict | None:

@@ -1,6 +1,6 @@
 {
   "code": "wp.platform_admin",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -23,6 +23,15 @@
       },
       "icon": "users",
       "permission": "staff.appoint_direct"
+    },
+    {
+      "code": "norms",
+      "title": {
+        "ru": "Штатные нормативы",
+        "uz": "Shtat meʼyorlari"
+      },
+      "icon": "scale",
+      "permission": "staff.norms"
     },
     {
       "code": "descriptions",

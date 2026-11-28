@@ -894,6 +894,144 @@
     }
    }
   },
+  "/api/staff/norms": {
+   "get": {
+    "tags": [
+     "staff"
+    ],
+    "summary": "Get Norms",
+    "description": "Действующие нормативы и история версий.",
+    "operationId": "get_norms_api_staff_norms_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/staff/norms/check": {
+   "post": {
+    "tags": [
+     "staff"
+    ],
+    "summary": "Check Norms",
+    "description": "Проверка черновика: ошибки, что изменится, пробный расчёт. Ничего не сохраняет (ТЗ, принцип 2).",
+    "operationId": "check_norms_api_staff_norms_check_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NormsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/staff/norms/publish": {
+   "post": {
+    "tags": [
+     "staff"
+    ],
+    "summary": "Publish Norms",
+    "operationId": "publish_norms_api_staff_norms_publish_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NormsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/staff/norms/rollback": {
+   "post": {
+    "tags": [
+     "staff"
+    ],
+    "summary": "Rollback Norms",
+    "operationId": "rollback_norms_api_staff_norms_rollback_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RollbackIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/staff/officials": {
    "post": {
     "tags": [
@@ -1429,6 +1567,37 @@
     "type": "object",
     "title": "NodePatch"
    },
+   "NormsIn": {
+    "properties": {
+     "content": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Content"
+     },
+     "comment": {
+      "type": "string",
+      "title": "Comment",
+      "default": ""
+     },
+     "sample": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sample"
+     }
+    },
+    "type": "object",
+    "required": [
+     "content"
+    ],
+    "title": "NormsIn"
+   },
    "OfficialIn": {
     "properties": {
      "node_id": {
@@ -1656,6 +1825,24 @@
      "reason"
     ],
     "title": "ReasonIn"
+   },
+   "RollbackIn": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "comment": {
+      "type": "string",
+      "title": "Comment",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "version"
+    ],
+    "title": "RollbackIn"
    },
    "RunIn": {
     "properties": {

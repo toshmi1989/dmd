@@ -22,5 +22,9 @@ def node_info(db: Session, node_id: str) -> dict:
     return {"id": n.id, "type": n.type, "name": n.name, "status": n.status, "params": dict(n.params), "parent_id": n.parent_id}
 
 
+def node_types(db: Session) -> dict:
+    return service.node_types(db)
+
+
 def node_type_info(db: Session, node_type: str) -> dict:
     return service.node_types(db).get(node_type, {})

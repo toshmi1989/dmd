@@ -6,7 +6,8 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from dmd.core.db import get_db
-from dmd.modules.identity.contract import Principal, account_of_person, actor, auth, require, scope_nodes
+from dmd.modules.identity.contract import Principal, account_labels, account_of_person, actor, auth, require, role_exists, scope_nodes
+from dmd.modules.registry import contract as registry
 
 from . import service
 
@@ -135,6 +136,53 @@ def approve_end(assignment_id: str, request: Request, p: Principal = Depends(aut
     require(db, p, "staff.approve", _node_of(db, assignment_id))
     a = service.approve_end(db, actor(request, p), assignment_id)
     return {"id": a.id, "status": a.status}
+
+
+@router.get("/norms")
+def get_norms(p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    """Действующие нормативы и история версий."""
+    require(db, p, "staff.norms", None)
+    hist = registry.history(db, service.NORMS)
+    who = account_labels(db, [h["published_by"] for h in hist if h["published_by"]])
+    return {"content": registry.published(db, service.NORMS), "history": [{**h, "author": who.get(h["published_by"])} for h in hist]}
+
+
+class NormsIn(BaseModel):
+    content: dict
+    comment: str = ""
+    sample: dict | None = None     # {node_type, params} — пробный расчёт на примере
+
+
+@router.post("/norms/check")
+def check_norms(body: NormsIn, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    """Проверка черновика: ошибки, что изменится, пробный расчёт. Ничего не сохраняет (ТЗ, принцип 2)."""
+    require(db, p, "staff.norms", None)
+    current = registry.published(db, service.NORMS)
+    content = {**body.content, "code": service.NORMS, "version": current["version"] + 1}
+    errors = service.norms_check(db, content, lambda code: role_exists(db, code))
+    preview = None
+    if not errors and body.sample:
+        from . import norms
+        preview = {"before": norms.calculate(current, body.sample["node_type"], body.sample.get("params", {})),
+                   "after": norms.calculate(content, body.sample["node_type"], body.sample.get("params", {}))}
+    return {"errors": errors, "changes": [] if errors else service.norms_diff(current, content), "preview": preview, "next_version": content["version"]}
+
+
+@router.post("/norms/publish")
+def publish_norms(body: NormsIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    require(db, p, "staff.norms", None)
+    return service.norms_publish(db, actor(request, p), body.content, body.comment, lambda code: role_exists(db, code))
+
+
+class RollbackIn(BaseModel):
+    version: int
+    comment: str = ""
+
+
+@router.post("/norms/rollback")
+def rollback_norms(body: RollbackIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db)):
+    require(db, p, "staff.norms", None)
+    return service.norms_rollback(db, actor(request, p), body.version, body.comment, lambda code: role_exists(db, code))
 
 
 class OfficialIn(BaseModel):
