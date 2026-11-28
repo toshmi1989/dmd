@@ -1,0 +1,39 @@
+import type { Values } from './conditions';
+import type { FormDesc, Run, Text } from './forms';
+
+/* Qabul (vizit) API javoblari: server/dmd/modules/visits/http.py va service.py boʻyicha. */
+
+/** Navbatni yangilash oraligʻi, soniya (TZ: navbat oʻzi yangilanadi). Dizayn davomiyligi emas — soʻrov chastotasi. */
+export const QUEUE_POLL_SECONDS = 15;
+
+export type Sex = 'f' | 'm';
+export type Patient = { id: string; full_name: string; sex: Sex; birth_date: string; node_id: string; allergies: string[]; risk_group: number | null; age: number; age_months: number; pregnant: boolean; chronic: string[] };
+export type VisitSummary = { id: string; stage: string; urgent: boolean; purpose: string; signed: boolean; document_id: string | null; patient: Patient };
+export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: string; wait_minutes: number; patient: Pick<Patient, 'id' | 'full_name' | 'sex' | 'age' | 'allergies' | 'risk_group'> };
+
+export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried';
+export const FILLED: readonly FormState[] = ['done', 'refused', 'carried'];
+export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run };
+export type Block = 'attention' | 'dx' | 'plan' | 'sign';
+export type Step = { code: string; title: Text; readonly: boolean; block: Block | null; forms: FormItem[]; complete: boolean };
+export type Attention = { form: string; field: string | null; label: Text; value: Text | string | number | string[]; level: 'warn' | 'danger' };
+export type Danger = { form: string; field: string; label: Text; value: Text };
+export type Flag = { form: string; field: string; label: Text; value: number | string; level: 'warn' | 'danger'; norm: string | null };
+export type Dx = { code: string; title: Text };
+export type Reason = { kind: 'form' | 'rule' | 'screening'; source: string; text: Text | string | null; basis?: { act?: string; ref?: string; state?: string } | null; sex?: Sex; age?: number };
+export type Order = { kind: string; code: string; reason: Reason | null };
+export type Suggestion = { kind: string; code: string; title: Text; reasons: Reason[] };
+export type TodoStep = { step: string; title: Text; forms: { code: string; missing: string[] }[] };
+export type Card = {
+  visit: VisitSummary; card: { code: string; title: Text; role: string }; steps: Step[]; attention: Attention[]; danger: Danger[]; flags?: Flag[]; dx: Dx[]; orders: Order[]; todo: TodoStep[];
+};
+export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null };
+export type Signature = { provider: string; trial: boolean; signer_name?: string; note?: Text };
+export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string };
+export type HistoryItem = {
+  id: string; signed_at: string; group: string; full: boolean; intact: boolean; signature: Signature;
+  content: { visit?: { purpose?: string }; dx?: Dx[]; orders?: Order[]; attention?: Attention[] };
+};
+export type History = { items: HistoryItem[]; full: number; required: boolean; seen: boolean; can_open: boolean };
+export type SaveOut = { state: FormState; run: Run };
+export type MoveOut = { stage: string; urgent: boolean; branched: boolean };

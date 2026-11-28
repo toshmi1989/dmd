@@ -17,7 +17,7 @@ const isNum = (v: unknown): v is number | boolean => typeof v === 'number' || ty
 const isObj = (v: unknown): v is { [k: string]: Json } => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Python `==`: son va mantiqiy qiymat o‘zaro taqqoslanadi (True == 1), ro‘yxat va lug‘at — tarkibi bo‘yicha. */
-function pyEq(a: unknown, b: unknown): boolean {
+export function pyEq(a: unknown, b: unknown): boolean {
   if (a == null || b == null) return a == null && b == null;
   if (isNum(a) && isNum(b)) return Number(a) === Number(b);
   if (typeof a === 'string' && typeof b === 'string') return a === b;

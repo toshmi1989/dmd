@@ -22,6 +22,7 @@ export function App() {
       {/* Sessiya tugaganda ish maydoni yashiriladi, lekin xotirada qoladi: kiritilgan narsa yoʻqolmaydi. */}
       <div className="app-root" hidden={state.expired}>
         <Routes>
+          <Route path="/s/:code/:id" element={<Shell key={state.me.account.id} me={state.me} />} />
           <Route path="/s/:code" element={<Shell key={state.me.account.id} me={state.me} />} />
           <Route path="*" element={<Shell key={state.me.account.id} me={state.me} />} />
         </Routes>

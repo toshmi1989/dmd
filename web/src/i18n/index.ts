@@ -22,3 +22,6 @@ export const tMaybe = (key: string, vars?: Vars): string | null => (hasKey(key) 
 /** API dan {uz, ru} koʻrinishida keladigan nom: oʻzbekchasi koʻrsatiladi. */
 export type Title = { uz?: string | null; ru?: string | null } | string | null | undefined;
 export const loc = (title: Title): string => (title == null ? '' : typo(typeof title === 'string' ? title : title.uz ?? ''));
+
+/** Nom faqat bitta tilda kelgan boʻlsa (masalan, tashxislar maʼlumotnomasi), borini koʻrsatadi: boʻsh joydan koʻra maʼlumot yaxshi. */
+export const locAny = (title: Title): string => loc(title) || (title && typeof title === 'object' ? title.ru ?? '' : '');

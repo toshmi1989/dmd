@@ -14,7 +14,7 @@ type Listener = () => void;
 let onUnauthorized: Listener = () => {};
 export const setUnauthorizedHandler = (fn: Listener) => { onUnauthorized = fn; };
 
-export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, body?: unknown): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (method !== 'GET') headers['x-requested-with'] = 'dmd';
   if (body !== undefined) headers['content-type'] = 'application/json';
@@ -39,6 +39,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: stri
 export const get = <T>(url: string) => api<T>('GET', url);
 export const post = <T>(url: string, body: unknown = {}) => api<T>('POST', url, body);
 export const put = <T>(url: string, body: unknown) => api<T>('PUT', url, body);
+export const del = <T>(url: string) => api<T>('DELETE', url);
 export const patch = <T>(url: string, body: unknown) => api<T>('PATCH', url, body);
 
 export const errorCode = (e: unknown): string => (e instanceof ApiError ? e.code : 'client.unexpected');

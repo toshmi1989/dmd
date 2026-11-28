@@ -21,6 +21,8 @@ type BtnProps = {
   /** Tugma nega faol emas: boʻsh boʻlmasa, tugma bosilmaydi va sabab ostida bir qatorda koʻrsatiladi. */
   why?: string[];
   whyLead?: string;
+  /** Sabab qatoridagi havolalar: bosilsa, toʻldirilmagan joyga olib boradi. */
+  whyLinks?: { text: string; go: () => void }[];
   submit?: boolean;
   busy?: boolean;
   block?: boolean;
@@ -28,10 +30,10 @@ type BtnProps = {
   onClick?: () => void;
   children: ReactNode;
 };
-export function Btn({ level = 'secondary', icon, why, whyLead, submit, busy, block, id, onClick, children }: BtnProps) {
+export function Btn({ level = 'secondary', icon, why, whyLead, whyLinks, submit, busy, block, id, onClick, children }: BtnProps) {
   const auto = useId();
   const whyId = `${id ?? auto}-why`;
-  const off = !!why?.length;
+  const off = !!why?.length || !!whyLinks?.length;
   const b = (
     <button type={submit ? 'submit' : 'button'} id={id} className={`btn btn--${level}${block ? ' btn--block' : ''}`} aria-disabled={off || busy ? true : undefined}
       aria-describedby={off ? whyId : undefined} aria-busy={busy || undefined} data-primary={level === 'primary' ? '' : undefined}
@@ -42,7 +44,8 @@ export function Btn({ level = 'secondary', icon, why, whyLead, submit, busy, blo
   if (!off) return b;
   return (
     <div className="btn-wrap">{b}
-      <p className="btn-why" id={whyId}><Icon name="info" sm /><span>{whyLead ?? t('common.missing')} {why.join(', ')}</span></p>
+      <p className="btn-why" id={whyId}><Icon name="info" sm /><span>{whyLead ?? t('common.missing')} {(why ?? []).join(', ')}
+        {(whyLinks ?? []).map((w, i) => <span key={i}>{i > 0 || why?.length ? ', ' : ''}<a role="link" tabIndex={0} onClick={w.go} onKeyDown={e => { if (e.key === 'Enter') w.go(); }}>{w.text}</a></span>)}</span></p>
     </div>
   );
 }
@@ -140,13 +143,13 @@ export function Seg({ name, label, value, onChange, options }: { name: string; l
 }
 
 /** Qaytarib boʻlmaydigan amal: oyna emas, joyida tasdiqlash. Birinchi bosish savolni ochadi, ikkinchisi bajaradi. */
-export function Confirm({ label, question, yes, onYes, level = 'danger', icon, busy, why, whyLead, id }: {
-  label: string; question: string; yes: string; onYes: () => void; level?: 'danger' | 'secondary' | 'primary'; icon?: IconName; busy?: boolean; why?: string[]; whyLead?: string; id?: string;
+export function Confirm({ label, question, yes, onYes, level = 'danger', icon, busy, why, whyLead, whyLinks, id }: {
+  label: string; question: string; yes: string; onYes: () => void; level?: 'danger' | 'secondary' | 'primary'; icon?: IconName; busy?: boolean; why?: string[]; whyLead?: string; whyLinks?: { text: string; go: () => void }[]; id?: string;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { if (open) box.current?.querySelector<HTMLButtonElement>('button')?.focus(); }, [open]);
-  if (!open) return <Btn level={level} icon={icon} id={id} why={why} whyLead={whyLead} onClick={() => setOpen(true)}>{label}</Btn>;
+  if (!open) return <Btn level={level} icon={icon} id={id} why={why} whyLead={whyLead} whyLinks={whyLinks} onClick={() => setOpen(true)}>{label}</Btn>;
   return (
     <div className="stack stack--tight enter" role="group" aria-label={label} ref={box}>
       <p className="strong">{question}</p>

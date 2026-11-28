@@ -11,6 +11,8 @@ import { Later } from '../sections/Later';
 import { Norms } from '../sections/Norms';
 import { Officials } from '../sections/Officials';
 import { Persons } from '../sections/Persons';
+import { Registry } from '../sections/visit/Registry';
+import { Visits } from '../sections/visit/Visits';
 import { Structure } from '../sections/Structure';
 import { Vacancies } from '../sections/Vacancies';
 import { Icon, isIcon } from '../ui/Icon';
@@ -28,6 +30,8 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   audit: { wide: true, view: Audit },
   descriptions: { wide: true, view: Descriptions },
   norms: { wide: true, view: Norms },
+  queue: { wide: true, view: Visits },      // hamshira: navbat va shifokorgacha koʻrik
+  visit: { wide: true, view: Visits },      // shifokor: navbat, kartalar tarixi va koʻrik
 };
 
 const WP_KEY = 'dmd.workplace';
@@ -72,10 +76,11 @@ export function Shell({ me }: { me: Me }) {
         </div>
       </aside>
       <main className="main">
-        <div className={`page${known?.wide ? ' page--wide' : ''} screen-enter`} key={`${wp?.grant_id}:${current?.code}`}>
+        <div className={`page${known?.wide || current?.code === 'home' ? ' page--wide' : ''} screen-enter`} key={`${wp?.grant_id}:${current?.code}`}>
           {!wp || !first
             ? <><h1>{t('shell.noWorkplaceTitle')}</h1><Empty icon="lock" title={t('shell.noWorkplaceTitle')} text={t('shell.noWorkplaceText')} /></>
-            : current && (View ? <View wp={wp} /> : <Later title={loc(current.title)} />)}
+            // «home» — umumiy ish joyining bosh sahifasi; qabulga yozish huquqi bor xodim uchun bu registratura stoli.
+            : current && (View ? <View wp={wp} /> : current.code === 'home' && wp.permissions.includes('visits.create') ? <Registry wp={wp} /> : <Later title={loc(current.title)} />)}
         </div>
       </main>
     </div>
