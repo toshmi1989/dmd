@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
-import { PLAN_KINDS, type Rx, type RxCatalog, type Advice, type Attention, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Reason, type Signed, type Suggestion } from '../../lib/visits';
+import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type Attention, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Reason, type Signed, type Suggestion } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { answerText } from './FormView';
@@ -214,10 +214,23 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
 }
 
 /** Tasdiqlash va imzo: chapda topilmalar, oʻngda tashxis va reja. Imzo qaytarilmaydi — joyida tasdiqlash. */
-export function SignBlock({ card, dx, orders, orderTitle, findings, blockers, onSigned, onNotReady }: {
-  card: Card; dx: Dx[]; orders: Order[]; orderTitle: (code: string) => string; findings: string[]; blockers: { text: string; go: () => void }[]; onSigned: (s: Signed) => void; onNotReady: (step: string) => void;
+export function SignBlock({ card, dx, orders, rx, orderTitle, findings, blockers, onSigned, onNotReady }: {
+  card: Card; dx: Dx[]; orders: Order[]; rx: Rx[]; orderTitle: (code: string) => string; findings: string[]; blockers: { text: string; go: () => void }[]; onSigned: (s: Signed) => void; onNotReady: (step: string) => void;
 }) {
-  const sign = useMutation({ mutationFn: () => post<Signed>(`/api/visits/${card.visit.id}/sign`), onSuccess: onSigned });
+  const id = card.visit.id;
+  const risk = useQuery({ queryKey: ['visits', id, 'risk-group'], queryFn: () => get<RiskGroup>(`/api/visits/${id}/risk-group`), gcTime: 0 });
+  // Shifokor tanlovi: tanlamaguncha — tasdiqlangan yoki taklif qilingan guruh.
+  const [picked, setPicked] = useState<number | null>(null);
+  const group = picked ?? risk.data?.confirmed ?? risk.data?.proposed ?? null;
+  const adult = risk.data?.adult === true;
+  // «Tasdiqlaysizmi?» tashxis va xavf guruhini birga tasdiqlaydi: avval guruh saqlanadi, keyin koʻrik imzolanadi.
+  const sign = useMutation({
+    mutationFn: async () => {
+      // Guruh va imzo — bitta soʻrov, bitta tranzaksiya: imzo oʻtmasa, guruh ham tasdiqlanmaydi.
+      return post<Signed>(`/api/visits/${id}/sign`, adult && group != null ? { risk_group: group } : {});
+    },
+    onSuccess: onSigned,
+  });
   useEffect(() => {
     const e = sign.error;
     if (e instanceof ApiError && e.code === 'visits.not_ready') {
@@ -237,12 +250,34 @@ export function SignBlock({ card, dx, orders, orderTitle, findings, blockers, on
           <p className="label-caps">{t('confirm.dx')}</p>
           {!dx.length ? <p className="muted">{t('dx.none')}</p> : <ul className="plain-list dx-list">{dx.map(d => <li key={d.code} className="row"><span className="dx-code">{d.code}</span><span>{locAny(d.title)}</span></li>)}</ul>}
           <p className="label-caps">{t('confirm.plan')}</p>
-          {!orders.length ? <p className="muted">{t('order.none')}</p> : <p>{orders.map(o => locAny(o.title) || orderTitle(o.code)).join(', ')}</p>}
+          {!orders.some(o => PLAN_KINDS.includes(o.kind)) ? <p className="muted">{t('order.none')}</p> : <p>{orders.filter(o => PLAN_KINDS.includes(o.kind)).map(o => locAny(o.title) || orderTitle(o.code)).join(', ')}</p>}
+          {rx.length > 0 && <><p className="label-caps">{t('rx.title')}</p>{rx.map(r => <p key={r.code}><span lang="la" className="mono">{r.line}</span> {loc(r.signa)}</p>)}</>}
+          {orders.some(o => o.kind === 'education') && <><p className="label-caps">{t('hist.education')}</p><p>{orders.filter(o => o.kind === 'education').map(o => locAny(o.title) || o.code).join(', ')}</p></>}
+          {risk.isError && <ErrorNote error={risk.error} retry={() => void risk.refetch()} />}
+          {risk.isPending && <Skeleton rows={1} />}
+          {risk.data && adult && (
+            <div className="stack stack--tight" id="risk" data-risk-proposed={risk.data.proposed}>
+              <p className="label-caps">{t('patient.risk')}</p>
+              <p>{t('risk.proposed', { n: risk.data.proposed, title: loc(risk.data.groups.find(g => g.number === risk.data.proposed)?.title) })}</p>
+              {risk.data.reasons.length > 0
+                ? <ul className="plain-list row">{risk.data.reasons.map((r, i) => <li key={i}><Tag icon="info">{locAny(r.text)}</Tag></li>)}</ul>
+                : <p className="small muted">{t('risk.noReasons')}</p>}
+              <span className="seg" role="radiogroup" aria-label={t('patient.risk')}>
+                {risk.data.groups.map(g => (
+                  <span key={g.number} className="seg__pair">
+                    <input type="radio" name="risk-group" id={`risk-${g.number}`} checked={group === g.number} onChange={() => setPicked(g.number)} />
+                    <label htmlFor={`risk-${g.number}`}><Icon name="check" sm />{t('patient.riskValue', { n: g.number })}</label>
+                  </span>
+                ))}
+              </span>
+              <p className="small muted">{loc(risk.data.groups.find(g => g.number === group)?.title)}{group !== risk.data.proposed ? ` · ${t('risk.changed')}` : ''}</p>
+            </div>
+          )}
         </section>
       </div>
       {sign.isError && <Note kind="danger" title={errorText(sign.error)} />}
       <Confirm level="primary" id="primary" icon="lock" label={t('confirm.sign')} question={`${t('confirm.ask')} ${t('confirm.askText')}`} yes={t('confirm.yes')} busy={sign.isPending}
-        whyLinks={blockers} whyLead={t('common.missing')} onYes={() => sign.mutate()} />
+        whyLinks={blockers} why={risk.isPending ? [t('risk.loading')] : []} whyLead={t('common.missing')} onYes={() => sign.mutate()} />
     </div>
   );
 }
@@ -282,10 +317,32 @@ export function AdviceList({ id, version }: { id: string; version: number }) {
   );
 }
 
+/** Hamshirada: dastlabki xavf guruhi — faqat koʻrish uchun; tasdiqlash yoki oʻzgartirish — shifokorda. 18 yoshgacha koʻrsatilmaydi. */
+function RiskPreview({ id, version }: { id: string; version: number }) {
+  const risk = useQuery({ queryKey: ['visits', id, 'risk-group', version], queryFn: () => get<RiskGroup>(`/api/visits/${id}/risk-group`), gcTime: 0, placeholderData: p => p });
+  if (risk.isPending) return <Skeleton rows={1} />;
+  if (risk.isError) return <ErrorNote error={risk.error} retry={() => void risk.refetch()} />;
+  if (!risk.data.adult) return null;
+  const g = risk.data;
+  return (
+    <div className="card stack stack--tight" id="risk-preview">
+      <div className="row row--between">
+        <p className="strong">{t('risk.preview', { n: g.proposed, title: loc(g.groups.find(x => x.number === g.proposed)?.title) })}</p>
+        <Tag kind="info" icon="info">{t('risk.preliminary')}</Tag>
+      </div>
+      {g.reasons.length > 0
+        ? <ul className="plain-list row">{g.reasons.map((r, i) => <li key={i}><Tag icon="info">{locAny(r.text)}</Tag></li>)}</ul>
+        : <p className="small muted">{t('risk.noReasons')}</p>}
+      <p className="small muted">{t('risk.doctorDecides')}</p>
+    </div>
+  );
+}
+
 export function AdviceBlock({ id, version, onDone }: { id: string; version: number; onDone: () => void }) {
   return (
     <div className="stack" data-block="advice">
       <AdviceList id={id} version={version} />
+      <RiskPreview id={id} version={version} />
       <div className="row row--top"><Btn level="primary" id="primary" icon="check" onClick={onDone}>{t('advice.seen')}</Btn></div>
     </div>
   );

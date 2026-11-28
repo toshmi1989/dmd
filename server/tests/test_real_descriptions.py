@@ -247,8 +247,11 @@ def test_risk_group_is_proposed_by_the_order_and_confirmed_by_the_doctor(clinic)
     for s in doctor.get(f"/api/visits/{v['id']}/card")["steps"]:
         for item in s["forms"] if not s["readonly"] else []:
             fill(doctor, v["id"], item)
+    # Группа вместе с подписью — одна транзакция: подпись не прошла (нет диагноза) — группа не изменилась.
+    assert doctor.post(f"/api/visits/{v['id']}/sign", 400, risk_group=2)["code"] == "visits.not_ready"
+    assert doctor.get(f"/api/visits/{v['id']}/risk-group")["confirmed"] == 4
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
-    doctor.post(f"/api/visits/{v['id']}/sign")
+    doctor.post(f"/api/visits/{v['id']}/sign", risk_group=4)
     assert reg.get(f"/api/patients/{v['patient']['id']}")["risk_group"] == 4
     e = clinic["admin"].get("/api/audit?type=visits.risk_group_confirmed")[0]["payload"]
     assert e == {"group": 4, "proposed": 3, "changed": True}

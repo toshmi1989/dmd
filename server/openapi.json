@@ -2330,6 +2330,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/SignIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -3093,6 +3110,23 @@
      "items"
     ],
     "title": "RxListIn"
+   },
+   "SignIn": {
+    "properties": {
+     "risk_group": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Risk Group"
+     }
+    },
+    "type": "object",
+    "title": "SignIn"
    },
    "StatusIn": {
     "properties": {

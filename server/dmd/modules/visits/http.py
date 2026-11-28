@@ -215,8 +215,15 @@ def set_rx(visit_id: str, body: RxListIn, request: Request, p: Principal = Depen
     return service.set_rx(db, actor(request, p), v, [x.model_dump() for x in body.items])
 
 
+class SignIn(BaseModel):
+    risk_group: int | None = None      # группа риска подтверждается вместе с подписью, одной транзакцией
+
+
 @router.post("/{visit_id}/sign")
-def sign(visit_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+def sign(visit_id: str, request: Request, body: SignIn | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id, "visits.sign")
-    doc = service.sign(db, actor(request, p), v, _role(db, p, v), p.account.display_name)
+    role = _role(db, p, v)
+    if body and body.risk_group is not None:
+        service.confirm_risk_group(db, actor(request, p), v, body.risk_group)
+    doc = service.sign(db, actor(request, p), v, role, p.account.display_name)
     return {"document_id": doc["id"], "sha256": doc["sha256"], "signature": doc["signature"], "signed_at": doc["signed_at"], "stage": v.stage}

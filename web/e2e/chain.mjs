@@ -480,6 +480,8 @@ async function main() {
           if (first) {
             await step.locator('[data-advice]').getByText('2-tur qandli diabet xavfi oshgan').waitFor();
             await step.locator('[data-advice]').getByText('Asos: TVI ≥ 25').first().waitFor();
+            await step.locator('#risk-preview').getByText('Dastlabki xavf guruhi: 2-guruh — Past xavf guruhi').waitFor();
+            await step.locator('#risk-preview').getByText('Ortiqcha vazn (TVI ≥ 25)').waitFor();
             await onePrimary();
             assert((await text('#primary')).trim() === 'Tanishdim', 'prognoz qadami: asosiy tugma «Tanishdim»');
             await shot('18b-nurse-advice');
@@ -649,6 +651,10 @@ async function main() {
       sign: async step => {
         assert(await mismatches() === 0, 'mijoz va server shakl hisobi bir xil (shifokor kartasi)');
         await step.locator('.confirm').getByText('I10').waitFor();
+        // Xavf guruhi: buyruq boʻyicha taklif (ortiqcha vazn — 2-guruh) sababi bilan; shifokor qoldiradi yoki oʻzgartiradi.
+        await step.locator('#risk').getByText('Taklif: 2-guruh').waitFor();
+        await step.locator('#risk').getByText('Ortiqcha vazn (TVI ≥ 25)').waitFor();
+        assert(await step.locator('#risk input:checked + label').innerText() === '2-guruh', 'taklif qilingan guruh belgilangan');
         await onePrimary();
         await shot('21-doctor-sign');
         await step.locator('#primary').click();
@@ -682,6 +688,7 @@ async function main() {
     await page.locator(`#waiting [data-patient="${PATIENT}"]`).getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('#hist-full [data-history]').waitFor();
     assert(await page.locator('#hist-full [data-history]').count() === 1, 'tarixda bitta karta');
+    assert((await text('#history .phead')).includes('2-guruh'), 'imzodan keyin bemor sarlavhasida xavf guruhi: 2-guruh');
     assert((await text('#hist-full')).includes('I10') && (await text('#hist-full')).includes('Sinov imzosi'), 'tarix kartasi: tashxis va sinov imzosi belgisi');
     assert((await text('#hist-full [data-hist=education]')).includes('Ovqatlanish'), 'tarix kartasi: oʻqitish mavzulari alohida');
     assert((await text('#hist-full [data-hist=orders]')).includes('Kreatinin va KFS') && !(await text('#hist-full [data-hist=orders]')).includes('Ovqatlanish'), 'tarix kartasi: qoʻshimcha tekshiruv nomi bilan');

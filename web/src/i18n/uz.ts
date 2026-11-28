@@ -317,7 +317,7 @@ export const UZ = {
   'order.why.screening': 'Skrining: {sex}, {age} yosh', 'order.why.form': "So'rovnoma: {text}", 'order.why.rule': 'Qoida: {text}', 'order.basis': 'Asos',
   'order.summary': '{n} ta tayinlov: {list}', 'order.none': 'Tayinlov belgilanmadi', 'order.save': 'Rejani saqlash: {n} ta tayinlov',
   'order.empty.title': "Tavsiya yo'q", 'order.empty.text': "Javoblar, qoidalar va skrining dasturlari bo'yicha bu bemorga tekshiruv taklif qilinmadi. Rejani tayinlovsiz saqlashingiz mumkin.",
-  'confirm.findings': 'Topilmalar', 'confirm.dx': 'Tashxis', 'confirm.plan': 'Reja',
+  'confirm.findings': 'Topilmalar', 'confirm.dx': 'Tashxis va xavf guruhi', 'confirm.plan': 'Reja',
   'confirm.sign': "Ko'rikni ERI bilan imzolash", 'confirm.ask': 'Tasdiqlaysizmi?', 'confirm.askText': "Imzolangan ko'rik o'zgartirilmaydi. Keyin faqat qo'shimcha yozuv kiritish mumkin.",
   'confirm.yes': 'Ha, ERI bilan imzolash', 'confirm.signedAt': "Ko'rik imzolandi, {time}", 'confirm.trial': 'Sinov imzosi — yuridik kuchga ega emas',
   'confirm.signedText': "Ko'rik yozuvi shakllandi va endi o'zgarmaydi.", 'confirm.hash': 'Yozuv izi (SHA-256):',
@@ -344,6 +344,10 @@ export const UZ = {
   'rx.save': 'Retseptlarni saqlash: {n} ta', 'rx.skip': 'Retseptsiz davom etish',
   'hist.fullShow': "To'liq yozuvni ko'rsatish", 'hist.fullHide': "To'liq yozuvni yashirish",
   'err.visits.bad_risk_group': "Xavf guruhi 1 dan 4 gacha bo'ladi.",
+  /* Xavf guruhi */
+  'risk.preview': 'Dastlabki xavf guruhi: {n}-guruh — {title}', 'risk.preliminary': 'dastlabki', 'risk.doctorDecides': "Guruhni shifokor tasdiqlaydi yoki o'zgartiradi.",
+  'risk.proposed': 'Taklif: {n}-guruh — {title}', 'risk.noReasons': "Xavf omili aniqlanmadi.", 'risk.changed': "taklifdan farq qiladi — shifokor qarori", 'risk.loading': 'xavf guruhi yuklanmoqda',
+  'rx.title': 'Retseptlar',
 } as const;
 
 export type Key = keyof typeof UZ;

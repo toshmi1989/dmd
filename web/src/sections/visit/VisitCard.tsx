@@ -264,7 +264,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
     if (s.block === 'sign') {
       const blockers = steps.filter(x => x.block !== 'sign' && !stepDone(x)).map(x => ({ text: loc(x.title), go: () => goStep(x.code) }));
       const findings = steps.filter(x => !x.block && !x.readonly).map(x => ({ x, sum: summary(x) })).filter(y => y.sum.flag).map(y => `${loc(y.x.title)}: ${y.sum.text}`);
-      return <SignBlock card={card} dx={dx} orders={orders} orderTitle={orderTitle} findings={findings} blockers={blockers} onSigned={sg => { void qc.invalidateQueries({ queryKey: ['visits', 'queue'] }); setSigned(sg); }} onNotReady={goStep} />;
+      return <SignBlock card={card} dx={dx} orders={orders} rx={rx} orderTitle={orderTitle} findings={findings} blockers={blockers} onSigned={sg => { void qc.invalidateQueries({ queryKey: ['visits', 'queue'] }); setSigned(sg); }} onNotReady={goStep} />;
     }
     const todo = s.forms.filter(f => !FILLED.includes(eff(f).state));
     const links = todo.flatMap(f => { const r = runOf(f, false); return [...r.missing, ...r.invalid.filter(c => !r.missing.includes(c))].map(c => ({ form: f, code: c })); });

@@ -46,3 +46,7 @@ export const PLAN_KINDS: readonly string[] = ['lab', 'fd', 'referral'];
 export type Rx = { code: string; dose: string; freq: number; days: number; line: string; signa: Text };
 export type RxCatalog = { items: { code: string; title: Text; latin: string; form?: string; doses: string[]; freq_per_day?: number; days?: number }[]; freq_options: number[]; days_options: number[] };
 export type RecordSection = { title: string; lines: string[] };
+export type RiskGroup = {
+  proposed: number; reasons: { group: number; text: Text }[]; groups: { number: number; title: Text }[];
+  confirmed: number | null; previous: number | null; basis?: { act?: string; ref?: string; state?: string } | null; adult: boolean;
+};
