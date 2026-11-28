@@ -27,7 +27,7 @@ def test_condition_vectors(v):
 def test_every_description_file_is_valid_and_published(admin):
     files = [p for p in D.rglob("*.json") if "vectors" not in p.parts]
     listed = {r["code"]: r for r in admin.get("/api/descriptions")}
-    assert len(files) == len(listed) and all(r["version"] == 1 and r["status"] == "published" for r in listed.values())
+    assert len(files) == len(listed) and all(r["status"] == "published" for r in listed.values())
     got = admin.get("/api/descriptions/scr.angina")
     assert got["content"] == ANGINA and got["history"][0]["source"] == "forms/scr.angina.json"
 

@@ -155,6 +155,10 @@ async function main() {
 
     console.log('2. Rahbar: parolni almashtiradi, 2-tur poliklinika va shtat');
     await login(temps.head.login, temps.head.password);
+    await page.getByRole('heading', { name: 'Ikkinchi omilni ulash' }).waitFor();   // rahbar uchun ham ikkinchi omil majburiy
+    const headSecret = (await text('#totp-secret')).trim();
+    await page.locator('#code').fill(totp(headSecret));
+    await page.locator('#auth-primary').click();
     await changePassword(NEW_PASSWORD);
     await workplace('Boʻlim boshligʻi');
     await page.locator('#node-title').filter({ hasText: 'Namuna tumani' }).waitFor();
@@ -225,6 +229,9 @@ async function main() {
 
     console.log('4. Rahbar: tayinlashni tasdiqlaydi, vaqtinchalik parol beradi');
     await login(temps.head.login, NEW_PASSWORD);
+    await page.locator('#code').waitFor();
+    await page.locator('#code').fill(totp(headSecret));
+    await page.locator('#auth-primary').click();
     await workplace('Boʻlim boshligʻi');
     await nav('Tayinlashlar');
     await page.locator('[data-request="Aliyev Bobur"]').waitFor();

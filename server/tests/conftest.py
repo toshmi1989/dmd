@@ -77,7 +77,12 @@ def admin() -> Api:
 def first_login(login: str, temp: str, new: str = "Yangi-parol-2026") -> Api:
     """Первый вход работника: временный пароль обязателен к смене."""
     api = Api()
-    assert api.login(login, temp)["status"] == "change_password"
+    out = api.login(login, temp)
+    if out["status"] == "enroll_2fa":      # роли со вторым фактором сначала подключают его
+        api.post("/api/auth/2fa/confirm", code=pyotp.TOTP(out["totp_secret"]).at(clock.now()))
+        assert api.get("/api/auth/me")["pending"] == "change_password"
+    else:
+        assert out["status"] == "change_password"
     api.post("/api/auth/password", old=temp, new=new)
     return api
 

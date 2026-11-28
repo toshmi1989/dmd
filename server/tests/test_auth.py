@@ -50,11 +50,18 @@ def test_idle_session_ends(district):
 
 def test_remember_me_survives_idle(district):
     api = Api()
-    api.login(district["head_login"], "Yangi-parol-2026", remember=True)
+    api.login(district["hr_login"], "Yangi-parol-2026", remember=True)
     clock.set_now(T0 + timedelta(days=2))
-    assert api.get("/api/auth/me")["account"]["login"] == district["head_login"]
+    assert api.get("/api/auth/me")["account"]["login"] == district["hr_login"]
     clock.set_now(T0 + timedelta(days=settings.session_remember_days + 1))
     api.get("/api/auth/me", 401)
+
+
+def test_department_head_needs_second_factor(district):
+    """Руководитель подтверждает назначения и видит весь район — второй фактор обязателен (решение заказчика)."""
+    api = Api()
+    assert api.login(district["head_login"], "Yangi-parol-2026", 401)["code"] == "auth.totp_required"
+    assert api.login(district["head_login"], "Yangi-parol-2026", code=totp_now(district["head_login"]))["status"] == "ok"
 
 
 def test_logout_and_requests_without_session():

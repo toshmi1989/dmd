@@ -1,6 +1,6 @@
 {
   "code": "role.dept_head",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Начальник отдела здравоохранения",
     "uz": "Sogʻliqni saqlash boʻlimi boshligʻi"
@@ -17,5 +17,6 @@
   "workplace": "wp.dept_head",
   "basis": {
     "ref": "VMQ-384, прил. 2, пп. 9, 14; прил. 4, п. 21"
-  }
+  },
+  "requires_2fa": true
 }
