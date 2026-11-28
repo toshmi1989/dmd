@@ -18,6 +18,8 @@ export type FormDesc = {
 export type Run = {
   form: string; version: number; visible: string[]; missing: string[]; invalid: string[]; abnormal: string[]; complete: boolean;
   results: { level: string; text: Text }[]; suggest: Record<string, string>[];
+  /** Hisoblanadigan maydonlar qiymati (TVI, bel/boʻksa, pachka-yil): server ham shu formulalar bilan hisoblaydi. */
+  calc?: Record<string, number>;
 };
 
 const answered = (v: unknown): boolean => v != null && v !== '';
@@ -67,6 +69,7 @@ export function run(form: FormDesc, answers: Values, patient?: Values | null, ro
   return {
     form: form.code, version: form.version, visible, missing, invalid, abnormal, complete: !missing.length && !invalid.length,
     results: results.map(r => ({ level: r.level, text: r.text })), suggest: results.flatMap(r => r.suggest ?? []),
+    calc: Object.fromEntries(form.fields.filter(f => f.type === 'calc').map(f => [f.code, calcValue(f, values)] as const).filter((x): x is [string, number] => x[1] != null)),
   };
 }
 

@@ -1,7 +1,7 @@
 import { memo, useMemo, useState } from 'react';
 import { loc, locAny, t } from '../../i18n';
 import type { Json, Values } from '../../lib/conditions';
-import { calcValue, type Field, type FormDesc, type Run } from '../../lib/forms';
+import type { Field, FormDesc, Run } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { Status, Tag } from '../../ui/kit';
 
@@ -124,16 +124,18 @@ const Row = memo(function Row({ form, field, value, missing, invalid, set, flag 
   );
 });
 
-type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag> };
+type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag>; calc?: Record<string, number> };
 
-export function FormView({ item, answers, run, set, flags }: Props) {
+export function FormView({ item, answers, run, set, flags, calc }: Props) {
+  // Hisoblangan qiymat: server javobi kelgan boʻlsa — oʻshaniki, boʻlmasa mijoz hisobi (formulalar bir xil).
+  const computed = calc ?? run.calc ?? {};
   const form = item.form;
   const visible = useMemo(() => new Set(run.visible), [run.visible]);
   const missing = useMemo(() => new Set(run.missing), [run.missing]);
   const invalid = useMemo(() => new Set(run.invalid), [run.invalid]);
   const fields = useMemo(() => form.fields.filter(f => visible.has(f.code)), [form, visible]);
   const row = (f: Field) => (
-    <Row key={f.code} form={item.code} field={f} value={f.type === 'calc' ? calcValue(f, answers) ?? undefined : answers[f.code]} missing={missing.has(f.code)} invalid={invalid.has(f.code)} set={set} flag={flags?.get(f.code)} />
+    <Row key={f.code} form={item.code} field={f} value={f.type === 'calc' ? computed[f.code] : answers[f.code]} missing={missing.has(f.code)} invalid={invalid.has(f.code)} set={set} flag={flags?.get(f.code)} />
   );
   if (form.fields.length <= BIG || !form.fields.some(f => f.type === 'section')) return <div className="stack form" data-form={item.code}>{fields.map(row)}</div>;
   return <Sectioned item={item} fields={fields} answers={answers} run={run} row={row} />;
@@ -206,12 +208,13 @@ export function answerLevel(field: Field, value: Json | undefined): 'warn' | 'da
 /** Boshqa rol kiritgan yoki oʻtgan safardan olingan maʼlumot: maydonlarsiz, faqat qiymatlar. */
 export function FormRead({ item, answers, run, refused }: { item: { code: string; form: FormDesc }; answers: Values; run: Run; refused?: boolean }) {
   if (refused) return <p><Tag icon="info">{t('visit.refusedSum')}</Tag></p>;
-  const rows = item.form.fields.filter(f => run.visible.includes(f.code) && (f.type === 'calc' ? calcValue(f, answers) != null : answers[f.code] != null && f.type !== 'section' && f.type !== 'note'));
+  const computed = run.calc ?? {};
+  const rows = item.form.fields.filter(f => run.visible.includes(f.code) && (f.type === 'calc' ? computed[f.code] != null : answers[f.code] != null && f.type !== 'section' && f.type !== 'note'));
   if (!rows.length) return <p className="muted">{t('visit.nothingEntered')}</p>;
   return (
     <dl className="kv" data-form-read={item.code}>
       {rows.map(f => {
-        const value = f.type === 'calc' ? calcValue(f, answers) ?? undefined : answers[f.code];
+        const value = f.type === 'calc' ? computed[f.code] : answers[f.code];
         const level = answerLevel(f, value), text = answerText(f, value);
         return <div key={f.code} className="kv__pair" data-field={f.code}><dt>{loc(f.label)}</dt><dd>{level ? <Status kind={level}>{text}</Status> : text}</dd></div>;
       })}

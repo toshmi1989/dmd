@@ -321,6 +321,29 @@ export const UZ = {
   'confirm.sign': "Ko'rikni ERI bilan imzolash", 'confirm.ask': 'Tasdiqlaysizmi?', 'confirm.askText': "Imzolangan ko'rik o'zgartirilmaydi. Keyin faqat qo'shimcha yozuv kiritish mumkin.",
   'confirm.yes': 'Ha, ERI bilan imzolash', 'confirm.signedAt': "Ko'rik imzolandi, {time}", 'confirm.trial': 'Sinov imzosi — yuridik kuchga ega emas',
   'confirm.signedText': "Ko'rik yozuvi shakllandi va endi o'zgarmaydi.", 'confirm.hash': 'Yozuv izi (SHA-256):',
+  /* Prognoz, bemorni o'qitish, rejaga qo'shimcha */
+  'advice.title': 'Prognoz', 'advice.none': "Prognoz bo'yicha ogohlantirish yo'q", 'advice.because': 'Asos: {text}', 'advice.note': 'Eslatma',
+  'advice.seen': 'Tanishdim', 'advice.seenSum': "Ko'rib chiqildi",
+  'edu.lead': "Mavzu yonida nega taklif qilingani yozilgan. Bemor bilan gaplashganlaringizni belgilang.", 'edu.all': 'Hammasini belgilash',
+  'edu.none': "Javoblar bo'yicha mavzu taklif qilinmadi. Kerak bo'lsa, pastdagi ro'yxatdan tanlang.",
+  'edu.more': 'yana', 'edu.moreCount': '{n} ta mavzu', 'edu.own': 'hamshira tanlovi',
+  'edu.save': "O'qitish mavzularini saqlash: {n} ta", 'edu.summary': '{n} ta mavzu: {list}', 'edu.noneChosen': 'Mavzu belgilanmadi',
+  'order.more': "Boshqa tekshiruv yoki mutaxassis qo'shish", 'order.more.ph': 'Nomi, masalan: kreatinin yoki nevrolog', 'order.more.none': "Ma'lumotnomada bunday tekshiruv yoki mutaxassis topilmadi.",
+  'order.why.doctor': 'shifokor qarori',
+  'hist.education': "O'qitish mavzulari",
+  'visit.unknownBlock': "Bu qadam ilovaning shu versiyasida ko'rsatilmaydi. Sahifani yangilang; takrorlansa, administratorga murojaat qiling.",
+  'err.visits.order_wrong_scope': "O'qitish mavzulari va tayinlovlar alohida saqlanadi. Sahifani yangilab, qayta urinib ko'ring.",
+  'err.visits.rx_unknown': "XPN ma'lumotnomasida bunday dori yo'q.", 'err.visits.rx_duplicate': 'Bu dori shu qabulda allaqachon yozilgan.',
+  'err.visits.rx_bad_dose': "Dorining bunday dozasi yo'q. Ro'yxatdan tanlang.", 'err.visits.rx_bad_scheme': 'Qabul qilish sonini va kunlar sonini tekshiring.',
+  /* Retseptlar va to'liq yozuv */
+  'rx.search': 'Dorini qidiring (XPN)', 'rx.search.ph': 'Lotincha yoki ruscha nomi, masalan: Enalaprilum', 'rx.search.hint': "Faqat xalqaro patentlanmagan nom bo'yicha — savdo nomi yozilmaydi.",
+  'rx.notFound': "XPN ma'lumotnomasida bunday dori topilmadi. Nomning boshqa qismini yozib ko'ring.", 'rx.add': 'Retseptga qo\'shish',
+  'rx.none': "Hali dori yozilmagan. Retsept kerak bo'lmasa, shu holicha davom eting.", 'rx.noneSum': 'Retsept yozilmadi',
+  'rx.dose': 'Doza', 'rx.freqLabel': 'Kuniga', 'rx.daysLabel': 'Muddat',
+  'rx.freq': '{n} marta', 'rx.freq.asNeeded': "talab bo'yicha", 'rx.days': '{n} kun', 'rx.days.long': 'uzoq muddat',
+  'rx.save': 'Retseptlarni saqlash: {n} ta', 'rx.skip': 'Retseptsiz davom etish',
+  'hist.fullShow': "To'liq yozuvni ko'rsatish", 'hist.fullHide': "To'liq yozuvni yashirish",
+  'err.visits.bad_risk_group': "Xavf guruhi 1 dan 4 gacha bo'ladi.",
 } as const;
 
 export type Key = keyof typeof UZ;

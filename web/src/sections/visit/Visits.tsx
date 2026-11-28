@@ -117,6 +117,8 @@ const MONTHS: Key[] = ['month.1', 'month.2', 'month.3', 'month.4', 'month.5', 'm
 
 function HistoryCard({ item, last }: { item: HistoryItem; last?: boolean }) {
   const c = item.content;
+  const [full, setFull] = useState(false);
+  const text = c.text?.uz ?? c.text?.ru ?? [];
   return (
     <article className="card stack stack--tight hist" data-history={item.id}>
       <div className="row row--between">
@@ -130,11 +132,27 @@ function HistoryCard({ item, last }: { item: HistoryItem; last?: boolean }) {
       <dl className="kv">
         <dt>{t('queue.purpose')}</dt><dd>{c.visit?.purpose || t('queue.noPurpose')}</dd>
         <dt>{t('dx.s1')}</dt><dd>{(c.dx ?? []).map(d => `${d.code} ${locAny(d.title)}`).join('; ') || '—'}</dd>
-        <dt>{t('hist.orders')}</dt><dd>{(c.orders ?? []).map(o => (o.title ? locAny(o.title) : o.code)).join(', ') || t('order.none')}</dd>
+        <dt>{t('hist.orders')}</dt><dd data-hist="orders">{(c.orders ?? []).filter(o => o.kind !== 'education').map(o => (o.title ? locAny(o.title) : o.code)).join(', ') || t('order.none')}</dd>
+        {(c.orders ?? []).some(o => o.kind === 'education') && <><dt>{t('hist.education')}</dt><dd data-hist="education">{(c.orders ?? []).filter(o => o.kind === 'education').map(o => (o.title ? locAny(o.title) : o.code)).join(', ')}</dd></>}
       </dl>
       {(c.attention ?? []).length > 0
         ? <ul className="plain-list row">{(c.attention ?? []).map((a, i) => <li key={i}><Status kind={a.level === 'danger' ? 'danger' : 'warn'}>{attentionText(a, lookupIn(c.forms ?? []))}</Status></li>)}</ul>
         : <p className="small muted">{t('visit.attention.none')}</p>}
+      {text.length > 0 && (
+        <div className="stack stack--tight">
+          <div className="row"><Btn level="text" icon={full ? 'down' : 'right'} onClick={() => setFull(f => !f)}>{full ? t('hist.fullHide') : t('hist.fullShow')}</Btn></div>
+          {full && (
+            <div className="stack stack--tight enter" data-hist="text">
+              {text.map((sec, i) => (
+                <section key={i} className="stack stack--tight" data-record={sec.title}>
+                  <p className="label-caps">{sec.title}</p>
+                  {sec.lines.map((ln, j) => <p key={j} lang={/^Rp\.:/.test(ln) ? 'la' : undefined}>{ln}</p>)}
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {/* Karta «koʻrilgan» — uning oxiri ekranda yoki ekrandan yuqorida (varaqlab oʻtilgan). */}
       <span className="hist__end" data-seen={item.id} data-last={last ? '' : undefined} />
     </article>

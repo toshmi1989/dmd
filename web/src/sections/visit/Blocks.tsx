@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
-import type { Attention, Card, Dx, DxFound, Order, Reason, Signed, Suggestion } from '../../lib/visits';
+import { PLAN_KINDS, type Rx, type RxCatalog, type Advice, type Attention, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Reason, type Signed, type Suggestion } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { answerText } from './FormView';
@@ -133,7 +133,11 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
   const id = card.visit.id;
   const qc = useQueryClient();
   const sugg = useQuery({ queryKey: ['visits', id, 'suggestions'], queryFn: () => get<Suggestion[]>(`/api/visits/${id}/suggestions`), gcTime: 0 });
-  const [chosen, setChosen] = useState<Set<string>>(() => new Set(orders.map(key)));
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(orders.filter(o => PLAN_KINDS.includes(o.kind)).map(key)));
+  // Shifokor oʻzi qoʻshgan tayinlovlar (taklifda yoʻq): sababi — «shifokor qarori».
+  const [extra, setExtra] = useState<CatalogItem[]>([]);
+  const [q, setQ] = useState('');
+  const catalog = useQuery({ queryKey: ['visits', id, 'catalog'], queryFn: () => get<CatalogItem[]>(`/api/visits/${id}/catalog`), staleTime: Infinity });
   const save = useMutation({
     mutationFn: (items: { kind: string; code: string }[]) => put<Order[]>(`/api/visits/${id}/orders`, { items }),
     onSuccess: saved => { setOrders(saved, Object.fromEntries((sugg.data ?? []).map(x => [x.code, loc(x.title) || x.code]))); void qc.invalidateQueries({ queryKey: ['visits', id, 'suggestions'] }); onDone(); },
@@ -142,9 +146,13 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
   if (sugg.isError) return <ErrorNote error={sugg.error} retry={() => void sugg.refetch()} />;
   // Avval saqlangan, lekin endi taklifda yoʻq tayinlov ham roʻyxatda qoladi — sababi bilan birga saqlangan.
   const rows: { kind: string; code: string; title: string; reasons: Reason[] }[] = [
-    ...sugg.data.filter(s => s.kind !== 'dx').map(s => ({ kind: s.kind, code: s.code, title: loc(s.title) || s.code, reasons: s.reasons })),
-    ...orders.filter(o => o.kind !== 'dx' && !sugg.data.some(s => key(s) === key(o))).map(o => ({ kind: o.kind, code: o.code, title: o.code, reasons: o.reason ? [o.reason] : [] })),
+    ...sugg.data.filter(s => PLAN_KINDS.includes(s.kind)).map(s => ({ kind: s.kind, code: s.code, title: loc(s.title) || s.code, reasons: s.reasons })),
+    ...orders.filter(o => PLAN_KINDS.includes(o.kind) && !sugg.data.some(s => key(s) === key(o))).map(o => ({ kind: o.kind, code: o.code, title: locAny(o.title) || o.code, reasons: o.reason ? [o.reason] : [] })),
   ];
+  for (const x of extra) if (!rows.some(r => key(r) === key(x))) rows.push({ kind: x.kind, code: x.code, title: locAny(x.title) || x.code, reasons: [] });
+  const query = q.trim().toLowerCase();
+  const found = query ? (catalog.data ?? []).filter(c => PLAN_KINDS.includes(c.kind) && !rows.some(r => key(r) === key(c)) && (locAny(c.title).toLowerCase().includes(query) || c.code.toLowerCase().includes(query))).slice(0, 8) : [];
+  const suggested = sugg.data.filter(s => PLAN_KINDS.includes(s.kind));
   const toggle = (k: string, on: boolean) => setChosen(prev => { const next = new Set(prev); if (on) next.add(k); else next.delete(k); return next; });
   const kinds = [...GROUPS, ...[...new Set(rows.map(r => r.kind))].filter(k => !GROUPS.some(g => g.kind === k)).map(kind => ({ kind, label: 'order.group.other' as Key }))];
   return (
@@ -152,7 +160,7 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
       {!rows.length ? <Empty icon="flask" title={t('order.empty.title')} text={t('order.empty.text')} />
         : <>
             <div className="row row--between"><p className="muted">{t('order.lead')}</p>
-              <Btn level="secondary" id="plan-accept" onClick={() => setChosen(new Set([...chosen, ...sugg.data.filter(s => s.kind !== 'dx').map(key)]))}>{t('order.accept')}</Btn></div>
+              {suggested.length > 0 && <Btn level="secondary" id="plan-accept" onClick={() => setChosen(new Set([...chosen, ...suggested.map(key)]))}>{t('order.accept')}</Btn>}</div>
             {kinds.map(g => {
               const list = rows.filter(r => r.kind === g.kind);
               if (!list.length) return null;
@@ -167,6 +175,7 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
                         <label htmlFor={cid} className="stack stack--tight">
                           <span className="strong">{r.title}</span>
                           {r.reasons.map((x, i) => <span key={i} className="small muted" data-reason={x.kind}>{reasonText(x)}</span>)}
+                          {!r.reasons.length && <span className="small muted" data-reason="doctor">{t('order.why.doctor')}</span>}
                         </label>
                         <span className="row">{r.reasons.filter(x => x.kind === 'screening').slice(0, 1).map((x, i) => <Basis key={i} r={x} />)}</span>
                       </div>
@@ -176,6 +185,24 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
               );
             })}
           </>}
+      <section className="stack stack--tight" aria-label={t('order.more')}>
+        <label className="field" htmlFor="plan-search">
+          <span className="field__label">{t('order.more')}</span>
+          <span className="search search--full"><Icon name="search" /><input className="input" id="plan-search" type="search" autoComplete="off" placeholder={t('order.more.ph')} value={q} onChange={e => setQ(e.target.value)} /></span>
+        </label>
+        {catalog.isError && <ErrorNote error={catalog.error} retry={() => void catalog.refetch()} />}
+        {query && catalog.data && !found.length && <p className="muted">{t('order.more.none')}</p>}
+        {found.length > 0 && (
+          <ul className="plain-list card card--list" id="plan-found">
+            {found.map(c => (
+              <li key={key(c)} className="list-row" data-order={c.code}>
+                <Tag>{t(GROUPS.find(g => g.kind === c.kind)?.label ?? 'order.group.other')}</Tag><span className="grow">{locAny(c.title) || c.code}</span>
+                <Btn level="secondary" icon="plus" onClick={() => { setExtra(x => [...x, c]); setChosen(prev => new Set([...prev, key(c)])); setQ(''); }}>{t('dx.add')}</Btn>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {save.isError && <Note kind="danger" title={errorText(save.error)} />}
       <div className="row row--top">
         <Btn level="primary" id="primary" icon="check" busy={save.isPending} onClick={() => save.mutate(rows.filter(r => chosen.has(key(r))).map(r => ({ kind: r.kind, code: r.code })))}>
@@ -210,7 +237,7 @@ export function SignBlock({ card, dx, orders, orderTitle, findings, blockers, on
           <p className="label-caps">{t('confirm.dx')}</p>
           {!dx.length ? <p className="muted">{t('dx.none')}</p> : <ul className="plain-list dx-list">{dx.map(d => <li key={d.code} className="row"><span className="dx-code">{d.code}</span><span>{locAny(d.title)}</span></li>)}</ul>}
           <p className="label-caps">{t('confirm.plan')}</p>
-          {!orders.length ? <p className="muted">{t('order.none')}</p> : <p>{orders.map(o => orderTitle(o.code)).join(', ')}</p>}
+          {!orders.length ? <p className="muted">{t('order.none')}</p> : <p>{orders.map(o => locAny(o.title) || orderTitle(o.code)).join(', ')}</p>}
         </section>
       </div>
       {sign.isError && <Note kind="danger" title={errorText(sign.error)} />}
@@ -232,6 +259,157 @@ export function SignedView({ signed, onLeave }: { signed: Signed; onLeave: () =>
         </div>
       </div>
       <div className="row"><Btn level="primary" id="primary" icon="right" onClick={onLeave}>{t('visit.backToQueue')}</Btn></div>
+    </div>
+  );
+}
+
+/* ───────── Hamshira: prognoz va bemorni oʻqitish ───────── */
+const explainText = (x: Advice['warnings'][number]) => (typeof x.explain === 'string' ? x.explain : locAny(x.explain));
+
+/** Prognoz roʻyxati: ogohlantirishlar — izohi bilan, eslatmalar — oddiy qatorlar. Qoidalar serverda bajariladi. */
+export function AdviceList({ id, version }: { id: string; version: number }) {
+  // version — avvalgi qadamlar saqlanganda oshadi: prognoz yangi javoblar boʻyicha qayta soʻraladi.
+  const advice = useQuery({ queryKey: ['visits', id, 'advice', version], queryFn: () => get<Advice>(`/api/visits/${id}/advice`), gcTime: 0, placeholderData: p => p });
+  if (advice.isPending) return <Skeleton rows={2} />;
+  if (advice.isError) return <ErrorNote error={advice.error} retry={() => void advice.refetch()} />;
+  const { warnings, notes } = advice.data;
+  if (!warnings.length && !notes.length) return <p className="muted" data-advice="none">{t('advice.none')}</p>;
+  return (
+    <div className="stack stack--tight" data-advice>
+      {warnings.map((w, i) => <Note key={`w${i}`} kind="warn" title={locAny(w.text)} text={explainText(w) ? t('advice.because', { text: explainText(w) }) : undefined} />)}
+      {notes.map((n, i) => <p key={`n${i}`} className="row"><Tag kind="info" icon="info">{t('advice.note')}</Tag><span>{locAny(n.text)}</span></p>)}
+    </div>
+  );
+}
+
+export function AdviceBlock({ id, version, onDone }: { id: string; version: number; onDone: () => void }) {
+  return (
+    <div className="stack" data-block="advice">
+      <AdviceList id={id} version={version} />
+      <div className="row row--top"><Btn level="primary" id="primary" icon="check" onClick={onDone}>{t('advice.seen')}</Btn></div>
+    </div>
+  );
+}
+
+/** Bemorni oʻqitish mavzulari: qoidalar taklif qiladi (sababi bilan), hamshira belgilaydi. Shifokor rejasidan alohida saqlanadi. */
+export function EducationBlock({ card, orders, setOrders, onDone }: { card: Card; orders: Order[]; setOrders: (o: Order[]) => void; onDone: () => void }) {
+  const id = card.visit.id;
+  const sugg = useQuery({ queryKey: ['visits', id, 'suggestions'], queryFn: () => get<Suggestion[]>(`/api/visits/${id}/suggestions`), gcTime: 0 });
+  const catalog = useQuery({ queryKey: ['visits', id, 'catalog'], queryFn: () => get<CatalogItem[]>(`/api/visits/${id}/catalog`), staleTime: Infinity });
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(orders.filter(o => o.kind === 'education').map(o => o.code)));
+  const [more, setMore] = useState(false);
+  const save = useMutation({
+    mutationFn: (codes: string[]) => put<Order[]>(`/api/visits/${id}/orders`, { items: codes.map(code => ({ kind: 'education', code })), education: true }),
+    onSuccess: saved => { setOrders(saved); onDone(); },
+  });
+  if (sugg.isPending) return <Skeleton rows={3} />;
+  if (sugg.isError) return <ErrorNote error={sugg.error} retry={() => void sugg.refetch()} />;
+  const offered = sugg.data.filter(s => s.kind === 'education');
+  const saved = orders.filter(o => o.kind === 'education' && !offered.some(s => s.code === o.code));
+  const rest = (catalog.data ?? []).filter(c => c.kind === 'education' && !offered.some(s => s.code === c.code) && !saved.some(o => o.code === c.code));
+  const toggle = (code: string, on: boolean) => setChosen(prev => { const next = new Set(prev); if (on) next.add(code); else next.delete(code); return next; });
+  const row = (code: string, title: string, reasons: Reason[], own: boolean) => (
+    <div key={code} className="suggest" data-topic={code}>
+      <span className="check"><input type="checkbox" id={`edu-${code}`} checked={chosen.has(code)} onChange={e => toggle(code, e.target.checked)} /></span>
+      <label htmlFor={`edu-${code}`} className="stack stack--tight">
+        <span className="strong">{title}</span>
+        {reasons.map((x, i) => <span key={i} className="small muted" data-reason={x.kind}>{reasonText(x)}</span>)}
+        {own && !reasons.length && <span className="small muted">{t('edu.own')}</span>}
+      </label>
+      <span />
+    </div>
+  );
+  return (
+    <div className="stack" data-block="education">
+      {offered.length > 0
+        ? <div className="row row--between"><p className="muted">{t('edu.lead')}</p><Btn level="secondary" id="edu-all" onClick={() => setChosen(new Set([...chosen, ...offered.map(s => s.code)]))}>{t('edu.all')}</Btn></div>
+        : <p className="muted">{t('edu.none')}</p>}
+      {offered.map(s => row(s.code, locAny(s.title) || s.code, s.reasons, false))}
+      {saved.map(o => row(o.code, locAny(o.title) || o.code, o.reason ? [o.reason] : [], true))}
+      {catalog.isError && <ErrorNote error={catalog.error} retry={() => void catalog.refetch()} />}
+      {rest.length > 0 && (
+        <section className="card card--list" aria-label={t('edu.more')}>
+          <button type="button" className="list-row" id="edu-more" aria-expanded={more} onClick={() => setMore(m => !m)}>
+            <Icon name={more ? 'down' : 'right'} sm /><span className="grow strong">{t('edu.more')}</span><span className="small muted">{t('edu.moreCount', { n: rest.length })}</span>
+          </button>
+          {more && <div className="stack stack--tight form__rows">{rest.map(c => row(c.code, locAny(c.title) || c.code, [], true))}</div>}
+        </section>
+      )}
+      {save.isError && <Note kind="danger" title={errorText(save.error)} />}
+      <div className="row row--top"><Btn level="primary" id="primary" icon="check" busy={save.isPending} onClick={() => save.mutate([...chosen])}>{t('edu.save', { n: chosen.size })}</Btn></div>
+    </div>
+  );
+}
+
+/* ───────── Shifokor: retseptlar (XPN boʻyicha) ───────── */
+type RxItem = { code: string; dose: string; freq: number; days: number };
+
+/** Retsept: dori XPN boʻyicha tanlanadi, keyin ketma-ket — doza → kuniga necha marta → necha kun (katalogdagi odatiy qiymatlar belgilangan).
+    Lotincha retsept qatorini server tuzadi; har oʻzgarishdan keyin saqlanadi va qator yangilanadi. */
+export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; setRx: (list: Rx[]) => void; onDone: () => void }) {
+  const id = card.visit.id;
+  const catalog = useQuery({ queryKey: ['visits', id, 'rx', 'catalog'], queryFn: () => get<RxCatalog>(`/api/visits/${id}/rx/catalog`), staleTime: Infinity });
+  const [q, setQ] = useState('');
+  const save = useMutation({ mutationFn: (items: RxItem[]) => put<Rx[]>(`/api/visits/${id}/rx`, { items }), onSuccess: setRx });
+  if (catalog.isPending) return <Skeleton rows={2} />;
+  if (catalog.isError) return <ErrorNote error={catalog.error} retry={() => void catalog.refetch()} />;
+  const items = catalog.data.items;
+  const plain = (list: Rx[]): RxItem[] => list.map(r => ({ code: r.code, dose: r.dose, freq: r.freq, days: r.days }));
+  const change = (code: string, patch: Partial<RxItem>) => save.mutate(plain(rx).map(r => (r.code === code ? { ...r, ...patch } : r)));
+  const query = q.trim().toLowerCase();
+  const found = query ? items.filter(i => !rx.some(r => r.code === i.code) && (i.latin.toLowerCase().includes(query) || locAny(i.title).toLowerCase().includes(query))).slice(0, 8) : [];
+  const freqText = (n: number) => (n ? t('rx.freq', { n }) : t('rx.freq.asNeeded'));
+  const daysText = (n: number) => (n ? t('rx.days', { n }) : t('rx.days.long'));
+  const seg = (code: string, part: string, label: string, value: string, options: { v: string; l: string }[], pick: (v: string) => void) => (
+    <div className="qa" role="group" aria-label={label} data-rx-part={part}>
+      <span>{label}</span>
+      <span className="seg" role="radiogroup" aria-label={label}>
+        {options.map((o, i) => (
+          <span key={o.v} className="seg__pair">
+            <input type="radio" name={`rx-${code}-${part}`} id={`rx-${code}-${part}-${i}`} checked={value === o.v} onChange={() => pick(o.v)} />
+            <label htmlFor={`rx-${code}-${part}-${i}`}><Icon name="check" sm />{o.l}</label>
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+  return (
+    <div className="stack" data-block="rx">
+      <label className="field" htmlFor="rx-search">
+        <span className="field__label">{t('rx.search')}</span>
+        <span className="search search--full"><Icon name="search" /><input className="input" id="rx-search" type="search" autoComplete="off" placeholder={t('rx.search.ph')} value={q} onChange={e => setQ(e.target.value)} /></span>
+        <span className="field__hint">{t('rx.search.hint')}</span>
+      </label>
+      {query && !found.length && <p className="muted">{t('rx.notFound')}</p>}
+      {found.length > 0 && (
+        <ul className="plain-list card card--list" id="rx-found">
+          {found.map(i => (
+            <li key={i.code} className="list-row" data-rx={i.code}>
+              <span className="grow"><span className="strong" lang="la">{i.latin}</span> <span className="muted">· {locAny(i.title)}</span></span>
+              <Btn level="secondary" icon="plus" busy={save.isPending} onClick={() => { setQ(''); save.mutate([...plain(rx), { code: i.code, dose: i.doses[0] ?? '', freq: i.freq_per_day ?? 1, days: i.days ?? 0 }]); }}>{t('rx.add')}</Btn>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!rx.length && <p className="muted">{t('rx.none')}</p>}
+      {rx.map(r => {
+        const item = items.find(i => i.code === r.code);
+        const opts = (list: number[], cur: number, text: (n: number) => string) => [...new Set([...list, cur])].map(n => ({ v: String(n), l: text(n) }));
+        return (
+          <section key={r.code} className="card stack" data-rx={r.code} aria-label={item?.latin ?? r.code}>
+            <div className="row row--between">
+              <h3><span lang="la">{item?.latin ?? r.code}</span> <span className="muted small">· {locAny(item?.title)}</span></h3>
+              <Btn level="text" icon="close" busy={save.isPending} onClick={() => save.mutate(plain(rx).filter(x => x.code !== r.code))}>{t('common.remove')}</Btn>
+            </div>
+            {seg(r.code, 'dose', t('rx.dose'), r.dose, [...new Set([...(item?.doses ?? []), r.dose])].map(d => ({ v: d, l: d })), v => change(r.code, { dose: v }))}
+            {seg(r.code, 'freq', t('rx.freqLabel'), String(r.freq), opts(catalog.data.freq_options, r.freq, freqText), v => change(r.code, { freq: Number(v) }))}
+            {seg(r.code, 'days', t('rx.daysLabel'), String(r.days), opts(catalog.data.days_options, r.days, daysText), v => change(r.code, { days: Number(v) }))}
+            <p data-rx-line><span lang="la" className="mono rx__line">{r.line}</span> <span>{loc(r.signa)}</span></p>
+          </section>
+        );
+      })}
+      {save.isError && <Note kind="danger" title={errorText(save.error)} />}
+      <div className="row row--top"><Btn level="primary" id="primary" icon="check" busy={save.isPending} onClick={onDone}>{rx.length ? t('rx.save', { n: rx.length }) : t('rx.skip')}</Btn></div>
     </div>
   );
 }

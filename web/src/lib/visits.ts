@@ -14,7 +14,7 @@ export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: s
 export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried';
 export const FILLED: readonly FormState[] = ['done', 'refused', 'carried'];
 export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run };
-export type Block = 'attention' | 'dx' | 'plan' | 'sign';
+export type Block = 'attention' | 'dx' | 'plan' | 'sign' | 'advice' | 'education' | 'rx';
 export type Step = { code: string; title: Text; readonly: boolean; block: Block | null; forms: FormItem[]; complete: boolean };
 export type Attention = { form: string; field: string | null; label: Text; value: Text | string | number | string[]; level: 'warn' | 'danger' };
 export type Danger = { form: string; field: string; label: Text; value: Text };
@@ -25,15 +25,24 @@ export type Order = { kind: string; code: string; reason: Reason | null; title?:
 export type Suggestion = { kind: string; code: string; title: Text; reasons: Reason[] };
 export type TodoStep = { step: string; title: Text; forms: { code: string; missing: string[] }[] };
 export type Card = {
-  visit: VisitSummary; card: { code: string; title: Text; role: string }; steps: Step[]; attention: Attention[]; danger: Danger[]; flags?: Flag[]; dx: Dx[]; orders: Order[]; todo: TodoStep[];
+  visit: VisitSummary; card: { code: string; title: Text; role: string }; steps: Step[]; attention: Attention[]; danger: Danger[]; flags?: Flag[]; dx: Dx[]; orders: Order[]; todo: TodoStep[]; rx?: Rx[]; next?: { to: string; require: string[] }[];
 };
 export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null };
 export type Signature = { provider: string; trial: boolean; signer_name?: string; note?: Text };
 export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string };
 export type HistoryItem = {
   id: string; signed_at: string; group: string; full: boolean; intact: boolean; signature: Signature;
-  content: { visit?: { purpose?: string }; dx?: Dx[]; orders?: Order[]; attention?: Attention[]; forms?: { code: string; form?: FormDesc }[] };
+  content: { visit?: { purpose?: string }; dx?: Dx[]; orders?: Order[]; attention?: Attention[]; rx?: Rx[]; text?: { uz?: RecordSection[]; ru?: RecordSection[] }; forms?: { code: string; form?: FormDesc }[] };
 };
 export type History = { items: HistoryItem[]; full: number; required: boolean; seen: boolean; can_open: boolean };
 export type SaveOut = { state: FormState; run: Run };
 export type MoveOut = { stage: string; urgent: boolean; branched: boolean };
+export type AdviceItem = { text: Text; source: string; explain?: Text | string | null };
+export type Advice = { warnings: AdviceItem[]; notes: AdviceItem[] };
+export type CatalogItem = { kind: string; code: string; title: Text };
+/** Shifokor rejasiga kiradigan tayinlov turlari; oʻqitish mavzulari (education) alohida saqlanadi. */
+export const PLAN_KINDS: readonly string[] = ['lab', 'fd', 'referral'];
+/* Retseptlar: faqat XPN (xalqaro patentlanmagan nom) boʻyicha; lotincha qatorni server tuzadi. */
+export type Rx = { code: string; dose: string; freq: number; days: number; line: string; signa: Text };
+export type RxCatalog = { items: { code: string; title: Text; latin: string; form?: string; doses: string[]; freq_per_day?: number; days?: number }[]; freq_options: number[]; days_options: number[] };
+export type RecordSection = { title: string; lines: string[] };

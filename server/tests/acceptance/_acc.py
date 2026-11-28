@@ -79,9 +79,17 @@ def clinic(fresh_db):
 @pytest.fixture(autouse=True)
 def _clock_at_t0():
     """Каждый тест начинается 28.11.2026 08:00 — как день в тестах Прототипа (driver.js: «the day starts at 08:00»)."""
-    clock.set_now(T0)
+    travel(T0)
     yield
-    clock.set_now(T0)
+    travel(T0)
+
+
+def travel(when) -> None:
+    """Переводит часы сервера (карты «в прошлом», визит «через год»). Сеансы работников при этом не должны истечь по простою —
+    их отметка активности переводится вместе с часами: тест проверяет визит, а не срок сеанса."""
+    clock.set_now(when)
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE identity.session SET last_seen = :now, expires_at = :exp"), {"now": when, "exp": when + timedelta(hours=12)})
 
 
 # ── Пациенты: пол и возраст задаются так же, как в тестах Прототипа (женщина 30 лет, мужчина 65 лет …) ──
@@ -139,15 +147,19 @@ def _answer(f):
 
 
 def fill(api, vid, item, given=None):
-    """Заполняет форму как клиент: сохранил — получил, чего не хватает, — дополнил. given — ответы сценария, остальное — норма."""
+    """Заполняет и закрывает форму как клиент: given — ответы сценария; чего сервер ещё требует — отвечается нормой."""
     fs, answers = fields_of(item), {**item["answers"], **(given or {})}
+    for code in item["run"]["missing"]:
+        answers.setdefault(code, _answer(fs[code]))
     for _ in range(40):
-        run = api.put(f"/api/visits/{vid}/forms/{item['code']}", answers=answers)["run"]
-        if run["complete"]:
-            return api.put(f"/api/visits/{vid}/forms/{item['code']}", answers=answers, finish=True)
-        for code in run["missing"]:
+        r = api.c.request("PUT", f"/api/visits/{vid}/forms/{item['code']}", json={"answers": answers, "finish": True})
+        out = r.json()
+        if r.status_code == 200:
+            return out
+        assert r.status_code == 400 and out["code"] == "visits.form_incomplete", f"{item['code']}: {r.status_code} {r.text}"
+        for code in out["details"]["fields"]:
             answers[code] = _answer(fs[code])
-    raise AssertionError(f"{item['code']}: форма не заполняется: {run['missing'][:5]}")
+    raise AssertionError(f"{item['code']}: форма не заполняется")
 
 
 VITALS_OK = {"sys": 120, "dia": 80, "hr": 72}
@@ -160,7 +172,7 @@ def booked(c, p, purpose="Bosh ogʻrigʻi"):
 
 def nurse_fill(c, vid, given=None, skip=()):
     """Медсестра заполняет свою карточку; given — {код формы: ответы}. Возвращает {код формы: ответ сервера}."""
-    given, out = {"form.nurse.vitals": VITALS_OK, **(given or {})}, {}
+    given, out = {"form.nurse.vitals": VITALS_OK, "form.nurse.glucose": {"gst": "no_indication"}, **(given or {})}, {}
     for s in c["nurse"].get(f"/api/visits/{vid}/card")["steps"]:
         for item in s["forms"]:
             if item["code"] in skip or (item["state"] == "carried" and item["code"] not in given):

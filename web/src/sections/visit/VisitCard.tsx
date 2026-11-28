@@ -6,11 +6,11 @@ import type { Json, Values } from '../../lib/conditions';
 import { fmtDate } from '../../lib/format';
 import { run as runForm, type Run } from '../../lib/forms';
 import { dur, useFlip } from '../../lib/motion';
-import { FILLED, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type SaveOut, type Signed, type Step } from '../../lib/visits';
+import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type Rx, type SaveOut, type Signed, type Step } from '../../lib/visits';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Btn, Note, Status, Tag, Tick } from '../../ui/kit';
 import { useToast } from '../../ui/toast';
-import { AttentionList, DxBlock, lookupIn, PlanBlock, SignBlock, SignedView } from './Blocks';
+import { AdviceBlock, AdviceList, AttentionList, DxBlock, EducationBlock, lookupIn, PlanBlock, RxBlock, SignBlock, SignedView } from './Blocks';
 import { answerLevel, answerText, fieldId, FormRead, FormView, type FieldFlag, type SetAnswer } from './FormView';
 import { PatientHead } from './PatientHead';
 
@@ -22,7 +22,8 @@ import { PatientHead } from './PatientHead';
 type Local = { answers: Values; state: FormState };
 type Kind = 'ok' | 'warn' | 'danger' | 'info';
 const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-const sameRun = (a: Run, b: Run) => JSON.stringify([a.visible, a.missing, a.abnormal, a.results, a.complete]) === JSON.stringify([b.visible, b.missing, b.abnormal, b.results, b.complete]);
+const sorted = (o: Record<string, number> | undefined) => Object.entries(o ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
+const sameRun = (a: Run, b: Run) => JSON.stringify([a.visible, a.missing, a.abnormal, a.results, a.complete, sorted(a.calc)]) === JSON.stringify([b.visible, b.missing, b.abnormal, b.results, b.complete, sorted(b.calc)]);
 
 export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLeave: () => void; onStep?: (title: string) => void; reload: () => void }) {
   const qc = useQueryClient();
@@ -34,9 +35,14 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   const [local, setLocal] = useState<Record<string, Local>>({});
   const [dx, setDx] = useState<Dx[]>(card.dx);
   const [orders, setOrders] = useState<Order[]>(card.orders);
+  const [rx, setRx] = useState<Rx[]>(card.rx ?? []);
   const [titles, setTitles] = useState<Record<string, string>>({});
   const orderTitle = (code: string) => titles[code] ?? code;
-  const [blockDone, setBlockDone] = useState<Record<string, boolean>>(() => ({ plan: card.orders.length > 0, dx: card.dx.length > 0 }));
+  const [blockDone, setBlockDone] = useState<Record<string, boolean>>(() => ({ plan: card.orders.some(o => PLAN_KINDS.includes(o.kind)), dx: card.dx.length > 0, rx: (card.rx ?? []).length > 0, education: card.orders.some(o => o.kind === 'education') }));
+  // Saqlashlar hisobi: prognoz (advice) avvalgi qadamlar oʻzgarganda qayta soʻraladi.
+  const [version, setVersion] = useState(0);
+  // Server hisoblagan qiymatlar (calc) — qaysi javoblar uchun kelgani bilan birga.
+  const [serverCalc, setServerCalc] = useState<Record<string, { answers: Values; calc: Record<string, number> }>>({});
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -83,6 +89,8 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
         const untouched = !now || now.answers === cur.answers;
         return { ...prev, [code]: { answers: (now ?? cur).answers, state: untouched ? out.state : 'draft' } };
       });
+      if (out.run.calc) { const calc = out.run.calc; setServerCalc(prev => ({ ...prev, [code]: { answers: cur.answers, calc } })); }
+      setVersion(n => n + 1);
       setSavedAt(nowHM());
       setError(null);
       return out;
@@ -110,6 +118,8 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   const steps = card.steps.filter(s => s.block !== 'attention');
   const stepDone = (s: Step): boolean => {
     if (s.block === 'sign') return !!signed;
+    // Mijoz bilmaydigan blok (kartaga yangi tur qoʻshilsa) ishni toʻxtatmaydi: qadam tayyor hisoblanadi.
+    if (s.block && !['dx', 'plan', 'advice', 'education', 'rx'].includes(s.block)) return true;
     if (s.block) return !!blockDone[s.block] && (s.block !== 'dx' || dx.length > 0);
     if (s.readonly) return true;
     return s.forms.every(f => FILLED.includes(eff(f).state));
@@ -164,7 +174,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
     setBusy(true); setError(null);
     try {
       await chain.current.catch(() => undefined);
-      const out = await post<MoveOut>(`/api/visits/${id}/move`, { to: 'doctor' });
+      const out = await post<MoveOut>(`/api/visits/${id}/move`, { to: card.next?.[0]?.to ?? 'doctor' });
       await qc.invalidateQueries({ queryKey: ['visits', 'queue'] });
       if (out.branched) setMoved(out);
       else { toast(t('visit.sent')); onLeave(); }
@@ -184,7 +194,12 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   /* ── Yakun satri va belgilar ── */
   function summary(s: Step): { text: string; flag: 'warn' | 'danger' | '' } {
     if (s.block === 'dx') return { text: dx.map(d => d.code).join(', '), flag: '' };
-    if (s.block === 'plan') return { text: orders.length ? t('order.summary', { n: orders.length, list: orders.map(o => orderTitle(o.code)).join(', ') }) : t('order.none'), flag: '' };
+    const named = (list: Order[]) => list.map(o => locAny(o.title) || orderTitle(o.code)).join(', ');
+    const plan = orders.filter(o => PLAN_KINDS.includes(o.kind)), edu = orders.filter(o => o.kind === 'education');
+    if (s.block === 'plan') return { text: plan.length ? t('order.summary', { n: plan.length, list: named(plan) }) : t('order.none'), flag: '' };
+    if (s.block === 'education') return { text: edu.length ? t('edu.summary', { n: edu.length, list: named(edu) }) : t('edu.noneChosen'), flag: '' };
+    if (s.block === 'advice') return { text: t('advice.seenSum'), flag: '' };
+    if (s.block === 'rx') return { text: rx.length ? rx.map(r => r.line).join('; ') : t('rx.noneSum'), flag: '' };
     if (s.block) return { text: '', flag: '' };
     const parts: string[] = [];
     let flag: 'warn' | 'danger' | '' = '', anyNormal = false, plain: string[] = [];
@@ -241,6 +256,11 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   function body(s: Step) {
     if (s.block === 'dx') return <DxBlock card={card} dx={dx} setDx={setDx} onDone={() => { setBlockDone(b => ({ ...b, dx: true })); goStep(steps.find(x => x.code !== s.code && !stepDone(x))?.code ?? null); }} />;
     if (s.block === 'plan') return <PlanBlock card={card} orders={orders} setOrders={(o, tt) => { setOrders(o); setTitles(prev => ({ ...prev, ...tt })); }} onDone={() => { setBlockDone(b => ({ ...b, plan: true })); goStep(steps.find(x => x.code !== s.code && !stepDone(x))?.code ?? null); }} />;
+    const next = () => goStep(steps.find(x => x.code !== s.code && !stepDone(x))?.code ?? null);
+    if (s.block === 'advice') return <AdviceBlock id={id} version={version} onDone={() => { setBlockDone(b => ({ ...b, advice: true })); next(); }} />;
+    if (s.block === 'education') return <EducationBlock card={card} orders={orders} setOrders={setOrders} onDone={() => { setBlockDone(b => ({ ...b, education: true })); next(); }} />;
+    if (s.block === 'rx') return <RxBlock card={card} rx={rx} setRx={setRx} onDone={() => { setBlockDone(b => ({ ...b, rx: true })); next(); }} />;
+    if (s.block && s.block !== 'sign') return <Note kind="info" title={t('visit.unknownBlock')} />;
     if (s.block === 'sign') {
       const blockers = steps.filter(x => x.block !== 'sign' && !stepDone(x)).map(x => ({ text: loc(x.title), go: () => goStep(x.code) }));
       const findings = steps.filter(x => !x.block && !x.readonly).map(x => ({ x, sum: summary(x) })).filter(y => y.sum.flag).map(y => `${loc(y.x.title)}: ${y.sum.text}`);
@@ -270,7 +290,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
                     <div className="row"><Btn level="secondary" icon="refresh" onClick={() => reopen(f)}>{t('visit.reask')}</Btn></div>
                   </>
                 : <>
-                    <FormView item={f} answers={e.answers} run={r} set={setAnswer} flags={flagMaps.get(f.code)} />
+                    <FormView item={f} answers={e.answers} run={r} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
                     {r.complete && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : 'warn'} title={locAny(res.text)} />)}
                     {screening && <div className="row"><Btn level="text" busy={busy} onClick={() => void refuse(f.code)}>{t('visit.refuse')}</Btn></div>}
                   </>}
@@ -296,6 +316,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
         <section className="card card--list" aria-labelledby="h-att" id="attention">
           <p className="label-caps list-row" id="h-att"><Icon name="alert" sm />{loc(card.steps.find(s => s.block === 'attention')?.title)}</p>
           <AttentionList items={card.attention} go={attentionGo} lookup={lookupIn(card.steps.flatMap(x => x.forms))} />
+          <div className="stack stack--tight form__rows" id="prognosis"><p className="label-caps">{t('advice.title')}</p><AdviceList id={id} version={0} /></div>
         </section>
       )}
       <div className="cols">
@@ -306,7 +327,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
             const kind: Kind | 'accent' | undefined = state === 'done' ? (sum.flag || 'ok') : state === 'open' ? 'accent' : undefined;
             const icon: IconName | undefined = state === 'done' ? (sum.flag === 'danger' ? 'danger' : sum.flag === 'warn' ? 'alert' : 'check') : state === 'wait' ? 'clock' : undefined;
             return (
-              <section key={s.code} className="step" data-key={s.code} data-state={state} data-flag={sum.flag} id={`step-${s.code}`}>
+              <section key={s.code} className="step" data-key={s.code} data-step-block={s.block ?? undefined} data-state={state} data-flag={sum.flag} id={`step-${s.code}`}>
                 <button type="button" className="step__head" aria-expanded={state === 'open'} onClick={() => toggle(s)}>
                   <span className="step__num">{state === 'done' && !sum.flag ? <Icon name="check" sm /> : i + 1}</span>
                   <span className="step__title">{loc(s.title)}</span>

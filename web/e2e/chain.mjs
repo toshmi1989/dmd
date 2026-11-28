@@ -409,11 +409,17 @@ async function main() {
         const step = openStep();
         if (!(await step.count())) return;
         const key = await step.getAttribute('data-key');
-        if (special[key] && (await special[key](step)) === true) return;
-        if (!(await step.locator('[data-block]').count())) {
-          await answerMissing(step);
+        const block = await step.getAttribute('data-step-block');
+        const mine = page.locator(`#steps .step[data-key="${key}"]:visible`);
+        if (special[key] && (await special[key](mine)) === true) return;
+        if (!block) {
+          // Shakl qadami: (maxsus toʻldirishdan keyin) qolgan majburiy maydonlar va asosiy tugma.
+          await answerMissing(mine);
           await onePrimary();
-          await step.locator('#primary').click();
+          await mine.locator('#primary').click();
+        } else if (!special[key]) {
+          // Blok qadami (prognoz, oʻqitish): maxsus ssenariy boʻlmasa — asosiy tugma bilan yopiladi.
+          await mine.locator('[data-block] #primary').click();
         }
         await page.locator(`#steps .step[data-key="${key}"][data-state=done]:visible`).waitFor();
       }
@@ -437,7 +443,7 @@ async function main() {
       await page.locator('[data-visit-card="card.nurse"]').waitFor();
       assert((await text('.phead')).includes('58 yosh') && (await text('.phead')).includes('Ayol'), 'bemor sarlavhasi: yosh va jins');
       const keys = await page.locator('#steps .step').evaluateAll(els => els.map(e => e.dataset.key));
-      assert(keys.join() === 'purpose,vitals,anthropometry,triage,glucose,risk,screening', `hamshira kartasi qadamlari: ${keys.join()}`);
+      assert(keys.join() === 'purpose,vitals,anthropometry,triage,glucose,risk,screening,advice,education', `hamshira kartasi qadamlari: ${keys.join()}`);
       await passSteps({
         vitals: async step => {
           for (const [code, v] of [['sys', '162'], ['dia', '98'], ['hr', '80']]) await step.locator(`[data-field=${code}] input`).fill(v);
@@ -449,6 +455,51 @@ async function main() {
           await page.locator('#autosave').getByText('Qoralama saqlandi').waitFor();
           await step.locator('[data-field=sys] [data-flag-level]').waitFor();
           if (first) await shot('17-nurse-vitals');
+        },
+        anthropometry: async step => {
+          if (!first) return;
+          await step.locator('[data-field=height] input').fill('165');
+          await step.locator('[data-field=weight] input').fill('92');
+          assert(await step.locator('[data-field=bmi] input').inputValue() === '33,8', 'TVI darhol hisoblanadi: 92 / 1,65² = 33,8');
+        },
+        risk: async step => {
+          if (!first) return;
+          await step.locator('[data-field=smoke] .seg label').filter({ hasText: 'Hozir chekadi' }).click();
+          await step.locator('[data-field=cpd] input').fill('20');
+          await step.locator('[data-field=yrs] input').fill('12');
+          // Pachka-yil: server hisoblagan qiymat (run.calc) saqlashdan keyin koʻrsatiladi; mijoz hisobi bilan bir xil.
+          const saved = page.waitForResponse(r => r.url().includes('/forms/form.nurse.risk') && r.request().method() === 'PUT' && (r.request().postDataJSON()?.answers?.fdm === 'yes'));
+          await step.locator('[data-field=fdm] .seg label').filter({ hasText: 'Ha' }).click();
+          const body = await (await saved).json();
+          assert(body.run.calc.pack_years === 12, `server pachka-yilni hisobladi: ${JSON.stringify(body.run.calc)}`);
+          assert(await step.locator('[data-field=pack_years] input').inputValue() === '12', 'pachka-yil ekranda: 12');
+          await shot('17b-nurse-risk');
+        },
+        advice: async step => {
+          await step.locator('[data-advice]').first().waitFor();
+          if (first) {
+            await step.locator('[data-advice]').getByText('2-tur qandli diabet xavfi oshgan').waitFor();
+            await step.locator('[data-advice]').getByText('Asos: TVI ≥ 25').first().waitFor();
+            await onePrimary();
+            assert((await text('#primary')).trim() === 'Tanishdim', 'prognoz qadami: asosiy tugma «Tanishdim»');
+            await shot('18b-nurse-advice');
+          }
+          await step.locator('#primary').click();
+        },
+        education: async step => {
+          if (!first) { await step.locator('[data-block=education] #primary').click(); return; }
+          const topics = step.locator('.suggest');
+          await topics.first().waitFor();
+          const n = await topics.count();
+          assert(n >= 4 && await step.locator('.suggest [data-reason=rule]').count() >= n, `oʻqitish mavzulari sababi bilan taklif qilindi: ${n}`);
+          assert(await step.locator('.suggest input:checked').count() === 0, 'mavzular oʻzi belgilanmaydi');
+          await step.locator('#edu-all').click();
+          assert(await step.locator('.suggest input:checked').count() === n, '«Hammasini belgilash» ishladi');
+          await step.locator('#edu-more').click();     // taklif qilinmagan mavzu — «yana» ostida
+          assert(await step.locator('.suggest').count() > n, 'katalogdagi qolgan mavzular «yana» ostida');
+          await shot('18c-nurse-education');
+          await step.locator('#primary').click();
+          await page.locator('#steps .step[data-key=education][data-state=done]').getByText('Ovqatlanish').waitFor();
         },
         screening: async step => {
           const forms = await step.locator('[data-form-box]').evaluateAll(els => els.map(e => e.dataset.formBox));
@@ -504,8 +555,9 @@ async function main() {
     await page.locator('#win [data-form="form.doctor.complaints"]').waitFor();
     const openMs = Date.now() - t0;
     assert((await text('#attention')).replace(/\s+/g, ' ').includes('162'), 'eʼtibor bering: hamshira oʻlchovi (QB 162) roʻyxat boshida');
+    await page.locator('#prognosis').getByText('2-tur qandli diabet xavfi oshgan').waitFor();     // prognoz — «Eʼtibor bering» ostida
     const dkeys = await page.locator('#steps .step').evaluateAll(els => els.map(e => e.dataset.key));
-    assert(dkeys.join() === 'nurse,screening,complaints,morbi,vitae,epid,objective,physical,dx,plan,outcome,sign', `shifokor kartasi qadamlari: ${dkeys.join()}`);
+    assert(dkeys.join() === 'nurse,screening,complaints,morbi,vitae,epid,objective,physical,dx,plan,rx,outcome,sign', `shifokor kartasi qadamlari: ${dkeys.join()}`);
     assert((await openStep().getAttribute('data-key')) === 'complaints', 'hamshira qadamlari tayyor holda keladi; birinchi ochiq qadam — shikoyatlar');
     // «Eʼtibor bering» qatori hamshira qadamiga olib boradi; u yerda qiymatlar maydonsiz koʻrsatiladi.
     await page.locator('#attention a.list-row').first().click();
@@ -567,8 +619,31 @@ async function main() {
         assert(await step.locator('.suggest [data-reason]').count() >= n, 'har bir tavsiya sababi bilan');
         await step.locator('#plan-accept').click();
         assert(await step.locator('.suggest input:checked').count() === n, '«Tavsiya etilganlarni belgilash» hammasini belgiladi');
+        // Taklifda yoʻq tekshiruv — katalogdan; sababi «shifokor qarori». Oʻqitish mavzulari bu yerda taklif qilinmaydi.
+        await step.locator('#plan-search').fill('Ovqatlanish');
+        await step.getByText('Maʼlumotnomada bunday tekshiruv yoki mutaxassis topilmadi').waitFor();
+        await step.locator('#plan-search').fill('kreatinin');
+        await step.locator('#plan-found [data-order=creat]').getByRole('button', { name: 'Qoʻshish' }).click();
+        await step.locator('.suggest[data-order=creat] [data-reason=doctor]').getByText('shifokor qarori').waitFor();
+        assert(await step.locator('.suggest[data-order=creat] input:checked').count() === 1, 'qoʻshilgan tekshiruv belgilangan');
         await shot('20-doctor-plan');
         await onePrimary();
+        await step.locator('#primary').click();
+      },
+      rx: async step => {
+        assert((await text('#primary')).trim() === 'Retseptsiz davom etish', 'retsept ixtiyoriy: dorisiz davom etish mumkin');
+        await step.locator('#rx-search').fill('enalapril');
+        await step.locator('#rx-found [data-rx=enal]').getByRole('button', { name: 'Retseptga qoʻshish' }).click();
+        const drug = step.locator('section[data-rx=enal]');
+        await drug.waitFor();
+        assert(await drug.locator('[data-rx-part=freq] input:checked + label').innerText() === '2 marta', 'katalogdagi odatiy qabul soni belgilangan');
+        await drug.locator('[data-rx-part=dose] label').filter({ hasText: '10 mg' }).click();
+        await drug.locator('[data-rx-part=days] label').filter({ hasText: '30 kun' }).click();
+        await drug.locator('[data-rx-line] [lang=la]').filter({ hasText: 'Rp.: Tab. Enalaprili 0,01 N. 60 D.S.' }).waitFor();
+        await drug.getByText('1 tabl.dan kuniga 2 marta, 30 kun').waitFor();
+        await shot('20b-doctor-rx');
+        await onePrimary();
+        assert((await text('#primary')).trim() === 'Retseptlarni saqlash: 1 ta', 'asosiy tugma retseptlar sonini aytadi');
         await step.locator('#primary').click();
       },
       sign: async step => {
@@ -608,6 +683,8 @@ async function main() {
     await page.locator('#hist-full [data-history]').waitFor();
     assert(await page.locator('#hist-full [data-history]').count() === 1, 'tarixda bitta karta');
     assert((await text('#hist-full')).includes('I10') && (await text('#hist-full')).includes('Sinov imzosi'), 'tarix kartasi: tashxis va sinov imzosi belgisi');
+    assert((await text('#hist-full [data-hist=education]')).includes('Ovqatlanish'), 'tarix kartasi: oʻqitish mavzulari alohida');
+    assert((await text('#hist-full [data-hist=orders]')).includes('Kreatinin va KFS') && !(await text('#hist-full [data-hist=orders]')).includes('Ovqatlanish'), 'tarix kartasi: qoʻshimcha tekshiruv nomi bilan');
     assert(await page.locator('#win').count() === 0, 'tarix koʻrilmaguncha yangi karta ochilmaydi');
     await page.locator('#dock .btn-why').filter({ hasText: 'yana 1 ta karta' }).waitFor();
     assert((await page.locator('#dock #primary').getAttribute('aria-disabled')) === 'true', 'karta ochish tugmasi faol emas');
@@ -615,6 +692,13 @@ async function main() {
     await page.locator('#hist-full .hist__end').last().scrollIntoViewIfNeeded();
     await page.locator('#dock #primary:not([aria-disabled])').waitFor();
     await page.setViewportSize({ width: 1280, height: 900 });
+    // Toʻliq yozuv: sukut boʻyicha yigʻilgan; ochilganda — boʻlimlar, tashxis alohida qatorda, retsept lotincha.
+    assert(await page.locator('#hist-full [data-hist=text]').count() === 0, 'toʻliq yozuv sukut boʻyicha yigʻilgan');
+    await page.locator('#hist-full').getByRole('button', { name: 'Toʻliq yozuvni koʻrsatish' }).click();
+    const record = page.locator('#hist-full [data-hist=text]');
+    assert((await record.locator('[data-record=Tashxis] p').nth(1).innerText()).startsWith('I10 '), 'toʻliq yozuv: tashxis alohida qatorda');
+    await record.locator('[data-record=Retseptlar] [lang=la]').filter({ hasText: 'Rp.: Tab. Enalaprili 0,01 N. 60 D.S.' }).waitFor();
+    await shot('22b-history-full');
     await onePrimary();
     await page.locator('#dock #primary').click();
     await page.locator('#win [data-visit-card="card.doctor"]').waitFor();
