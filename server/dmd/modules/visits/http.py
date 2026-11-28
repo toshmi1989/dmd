@@ -86,7 +86,7 @@ def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_
     return {"visit": _summary(db, v), "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
             "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
             "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title} for d in service.dx_list(db, v.id)],
-            "orders": service.orders_out(db, v.id), "next": service.next_moves(db, v, role),
+            "orders": service.orders_out(db, v.id), "rx": service.rx_out(db, v.id), "next": service.next_moves(db, v, role),
             "todo": service.incomplete_steps(db, v)}
 
 
@@ -171,6 +171,31 @@ def set_orders(visit_id: str, body: OrdersIn, request: Request, p: Principal = D
     _role(db, p, v)
     service.set_orders(db, actor(request, p), v, [x.model_dump() for x in body.items], body.education)
     return service.orders_out(db, v.id)
+
+
+class RxIn(BaseModel):
+    code: str
+    dose: str | None = None
+    freq: int | None = None
+    days: int | None = None
+
+
+class RxListIn(BaseModel):
+    items: list[RxIn]
+
+
+@router.get("/{visit_id}/rx/catalog")
+def rx_catalog(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    _visit(db, p, visit_id)
+    return service.rx_catalog(db)
+
+
+@router.put("/{visit_id}/rx")
+def set_rx(visit_id: str, body: RxListIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Рецепты по МНН. Строка рецепта на латыни собирается сервером: Rp.: Tab. Enalaprili 0,01 N. 60 D.S."""
+    v = _visit(db, p, visit_id, "visits.sign")
+    _role(db, p, v)
+    return service.set_rx(db, actor(request, p), v, [x.model_dump() for x in body.items])
 
 
 @router.post("/{visit_id}/sign")

@@ -17,7 +17,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from .models import Visit, VisitDx, VisitForm, VisitOrder
+from .models import Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
 YESNO = {"yes": {"ru": "Да", "uz": "Ha"}, "no": {"ru": "Нет", "uz": "Yoʻq"}}
@@ -536,6 +536,136 @@ def set_orders(db: Session, actor: events.Actor, v: Visit, items: list[dict], ed
     return orders(db, v.id)
 
 
+# ── Рецепт по МНН на фармацевтической латыни (ТЗ, Б.2, строка 32) ──
+
+def lat_gen(nom: str) -> str:
+    """Родительный падеж латинского названия для рецепта: Enalaprilum → Enalaprili, Acidum … → Acidi …"""
+    def word(w: str) -> str:
+        if w == "et":
+            return w
+        if w == "Acidum":
+            return "Acidi"
+        if w.endswith("sulfas"):
+            return w[:-6] + "sulfatis"
+        return w[:-2] + "i" if w.endswith("um") else w
+    return " ".join(word(w) for w in nom.split(" "))
+
+
+def gram(dose: str) -> str:
+    """Доза в граммах, как пишут в рецепте: 10 mg → 0,01; 50 mcg → 0,00005; 250/125 mg → 0,25/0,125."""
+    import re
+    m = re.match(r"^([\d.,]+)(?:/([\d.,]+))?\s*(mg|mcg)", dose or "")
+    if not m:
+        return dose or ""
+    from decimal import Decimal
+    scale = Decimal("0.000001") if m.group(3) == "mcg" else Decimal("0.001")
+    # Десятичная запись без экспоненты: 50 mcg → 0,00005, а не 5e-05.
+    g = lambda x: format((Decimal(x.replace(",", ".")) * scale).normalize(), "f").replace(".", ",")
+    return g(m.group(1)) + ("/" + g(m.group(2)) if m.group(2) else "") + ("/dosi" if "dosi" in dose else "")
+
+
+UNIT = {"Tab.": {"ru": "табл.", "uz": "tabl."}, "Caps.": {"ru": "капс.", "uz": "kaps."}, "Aer.": {"ru": "вдох", "uz": "nafas"}}
+
+
+def rx_line(item: dict, dose: str, freq: int, days: int) -> tuple[str, dict]:
+    form = item.get("form", "Tab.")
+    n = freq * days if freq and days else freq * 30 if freq else 0
+    unit = UNIT.get(form, UNIT["Tab."])
+    signa = {"ru": f"По 1 {unit['ru']} " + (f"{freq} раз в день" if freq else "по требованию") + ", " + (f"{days} дн." if days else "длительно"),
+             "uz": f"1 {unit['uz']}dan " + (f"kuniga {freq} marta" if freq else "talab boʻyicha") + ", " + (f"{days} kun" if days else "uzoq muddat")}
+    line = f"Rp.: {form} {lat_gen(item['latin'])} {gram(dose)}" + (f" N. {n}" if form != "Aer." and n else "") + " D.S."
+    return line, signa
+
+
+def rx_list(db: Session, visit_id: str) -> list[VisitRx]:
+    return list(db.scalars(select(VisitRx).where(VisitRx.visit_id == visit_id).order_by(VisitRx.position)))
+
+
+def rx_out(db: Session, visit_id: str) -> list[dict]:
+    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa} for r in rx_list(db, visit_id)]
+
+
+def rx_catalog(db: Session) -> dict:
+    d = registry.published(db, "dict.inn")
+    return {"items": d["items"], "forms": d.get("forms", []), "freq_options": d.get("freq_options", []), "days_options": d.get("days_options", [])}
+
+
+def set_rx(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> list[dict]:
+    """Рецепты визита целиком. Препарат — только по МНН из справочника; доза — из допустимых для него."""
+    _editable(v)
+    inn = {it["code"]: it for it in registry.published(db, "dict.inn")["items"]}
+    for r in rx_list(db, v.id):
+        db.delete(r)
+    db.flush()
+    seen = set()
+    for i, it in enumerate(items):
+        d = inn.get(it["code"])
+        if not d:
+            raise DomainError("visits.rx_unknown", "Такого препарата нет в справочнике МНН.", rx=it["code"])
+        if it["code"] in seen:
+            raise DomainError("visits.rx_duplicate", "Этот препарат уже выписан в этом визите.", rx=it["code"])
+        seen.add(it["code"])
+        dose = it.get("dose") or d["doses"][0]
+        if dose not in d["doses"]:
+            raise DomainError("visits.rx_bad_dose", "Такой дозировки у препарата нет. Выберите из списка.", rx=it["code"], doses=d["doses"])
+        freq = d.get("freq_per_day", 1) if it.get("freq") is None else it["freq"]
+        days = d.get("days", 0) if it.get("days") is None else it["days"]
+        if not (0 <= freq <= 6 and 0 <= days <= 365):
+            raise DomainError("visits.rx_bad_scheme", "Проверьте кратность и число дней.", rx=it["code"])
+        line, signa = rx_line(d, dose, freq, days)
+        db.add(VisitRx(id=new_id(), visit_id=v.id, patient_id=v.patient_id, code=it["code"], dose=dose, freq=freq, days=days, line=line, signa=signa, position=i))
+    db.flush()
+    return rx_out(db, v.id)
+
+
+# ── Связный текст записи визита (ТЗ, Б.2, строка 36) ──
+
+def _answer_text(field: dict, val, lang: str) -> str:
+    pick = lambda t: t.get(lang) or t.get("ru") or t.get("uz") or ""
+    opts = {o["code"]: o["label"] for o in field.get("options", [])}
+    if field["type"] == "yesno":
+        return pick(YESNO.get(val, {"ru": str(val)}))
+    if isinstance(val, list):
+        return ", ".join(pick(opts[x]) if x in opts else str(x) for x in val)
+    if val in opts:
+        return pick(opts[val])
+    text = str(val).replace(".", ",") if isinstance(val, float) else str(val)
+    return f"{text} {field['unit']}" if field.get("unit") else text
+
+
+def record_text(content: dict, lang: str) -> list[dict]:
+    """Запись визита связным текстом: раздел на форму, строка на ответ; каждый диагноз — отдельной строкой.
+
+    Собирается из снимка, поэтому текст старой карты не меняется при правке форм.
+    """
+    pick = lambda t: (t or {}).get(lang) or (t or {}).get("ru") or (t or {}).get("uz") or ""
+    L = {"ru": {"dx": "Диагноз", "orders": "Назначения", "rx": "Рецепты", "edu": "Обучение пациента", "refused": "пациент отказался отвечать", "purpose": "Цель визита"},
+         "uz": {"dx": "Tashxis", "orders": "Tayinlovlar", "rx": "Retseptlar", "edu": "Bemorni oʻqitish", "refused": "bemor javob berishdan bosh tortdi", "purpose": "Tashrif maqsadi"}}[lang]
+    out = []
+    if content["visit"].get("purpose"):
+        out.append({"title": L["purpose"], "lines": [content["visit"]["purpose"]]})
+    for f in content["forms"]:
+        form = f["form"]
+        if f["state"] == "refused":
+            out.append({"title": pick(form["title"]), "lines": [L["refused"]]})
+            continue
+        lines = [f"{pick(fd['label'])}: {_answer_text(fd, f['answers'][fd['code']], lang)}" for fd in form["fields"] if fd["code"] in f["answers"]]
+        lines += [f"{pick(fd['label'])}: {str(val).replace('.', ',')}" for fd in form["fields"] if fd["type"] == "calc" for val in [f.get("calc", {}).get(fd["code"])] if val is not None]
+        if lines:
+            out.append({"title": pick(form["title"]), "lines": lines})
+    if content.get("dx"):
+        out.append({"title": L["dx"], "lines": [f"{d['code']} {pick(d['title'])}" for d in content["dx"]]})
+    plan = [o for o in content.get("orders", []) if o["kind"] != "education"]
+    if plan:
+        out.append({"title": L["orders"], "lines": [pick(o.get("title")) or o["code"] for o in plan]})
+    if content.get("rx"):
+        out.append({"title": L["rx"], "lines": [f"{r['line']} {pick(r['signa'])}." for r in content["rx"]]})
+    edu = [o for o in content.get("orders", []) if o["kind"] == "education"]
+    if edu:
+        out.append({"title": L["edu"], "lines": [pick(o.get("title")) or o["code"] for o in edu]})
+    return out
+
+
 # ── Подпись ──
 
 def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str) -> dict:
@@ -551,16 +681,22 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         raise DomainError("visits.not_ready", "Визит не готов к подписи: заполните недостающее.", steps=todo, missing=[] if dxs else ["visit.dx"])
     pat = patients.info(db, v.patient_id)
     rows = _rows(db, v.id)
+    # Порядок разделов записи — порядок карточек визита: сначала медсестра, затем врач.
+    order = [f for stage in ("nurse", "doctor", "emergency") for c in [card_of(db, v, stage)] if c for st in c["steps"] for f in st.get("forms", [])]
+    ordered = sorted(rows.items(), key=lambda kv: (order.index(kv[0]) if kv[0] in order else len(order), kv[0]))
     content = {
         "patient": {k: pat[k] for k in ("id", "full_name", "sex", "birth_date", "age", "allergies")},
         "visit": {"id": v.id, "node_id": v.node_id, "purpose": v.purpose, "created_at": v.created_at.isoformat(), "route": {"code": v.route_code, "version": v.route_version}},
         # Снимок формы той версии, по которой она заполнена: правка формы не меняет старые карты (ТЗ, принцип 4).
         "forms": [{"code": c, "version": r.form_version, "state": r.state, "role": r.role_code, "answers": r.answers,
-                   "carried_from": r.carried_from.isoformat() if r.carried_from else None, "form": registry.version(db, c, r.form_version)} for c, r in sorted(rows.items())],
+                   "calc": forms.calc_fields(registry.version(db, c, r.form_version), r.answers),
+                   "carried_from": r.carried_from.isoformat() if r.carried_from else None, "form": registry.version(db, c, r.form_version)} for c, r in ordered],
         "dx": [{"code": d.code, "title": d.title} for d in dxs],
         "orders": orders_out(db, v.id),
+        "rx": rx_out(db, v.id),
         "attention": attention(db, v),
     }
+    content["text"] = {lang: record_text(content, lang) for lang in ("uz", "ru")}
     doc = documents.sign(db, actor, kind="visit_record", patient_id=v.patient_id, visit_id=v.id, node_id=v.node_id, content=content, signer_name=signer_name)
     v.document_id = doc["id"]
     db.flush()

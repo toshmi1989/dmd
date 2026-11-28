@@ -57,6 +57,22 @@ class VisitDx(Base):
     position: Mapped[int] = mapped_column(Integer)
 
 
+class VisitRx(Base):
+    """Рецепт по МНН: препарат → доза → раз в день → дней; строка на фармацевтической латыни (ТЗ, Б.2, строка 32)."""
+    __tablename__ = "visit_rx"
+    __table_args__ = (UniqueConstraint("visit_id", "code"), S)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    visit_id: Mapped[str] = mapped_column(ForeignKey("visits.visit.id"), index=True)
+    patient_id: Mapped[str] = mapped_column(String(36), index=True)
+    code: Mapped[str] = mapped_column(String(60))
+    dose: Mapped[str] = mapped_column(String(40))
+    freq: Mapped[int] = mapped_column(Integer)                 # раз в день; 0 — по требованию
+    days: Mapped[int] = mapped_column(Integer)                 # 0 — длительно
+    line: Mapped[str] = mapped_column(String(300))             # Rp.: Tab. Enalaprili 0,01 N. 60 D.S. …
+    signa: Mapped[dict] = mapped_column(JSONB)                 # способ применения на языках интерфейса
+    position: Mapped[int] = mapped_column(Integer)
+
+
 class VisitOrder(Base):
     """Назначенное исследование или направление. Исполнение — этап 3."""
     __tablename__ = "visit_order"

@@ -177,3 +177,44 @@ def test_calculated_fields_prognosis_and_education(clinic):  # noqa: F811
     saved = nurse.put(f"/api/visits/{v['id']}/orders", items=[{"kind": "education", "code": s["code"]} for s in edu], education=True)
     assert {o["kind"] for o in saved} == {"education"} and all(o["reason"] for o in saved)
     assert nurse.put(f"/api/visits/{v['id']}/orders", 400, items=[{"kind": "lab", "code": "glu"}], education=True)["code"] == "visits.order_wrong_scope"
+
+
+def test_prescription_in_pharmaceutical_latin_and_visit_record_text(clinic):  # noqa: F811
+    """Рецепт по МНН: МНН → доза в граммах → раз в день → дни (ТЗ, Б.2, строка 32); запись визита связным текстом, диагноз отдельной строкой (строка 36)."""
+    from dmd.modules.visits.service import gram, lat_gen
+    assert [lat_gen(x) for x in ("Enalaprilum", "Acidum acetylsalicylicum", "Levothyroxinum natricum")] == ["Enalaprili", "Acidi acetylsalicylici", "Levothyroxini natrici"]
+    assert [gram(x) for x in ("10 mg", "20 mg", "50 mcg", "200 mcg/dosi", "250/125 mg")] == ["0,01", "0,02", "0,00005", "0,0002/dosi", "0,25/0,125"]
+    reg, nurse, doctor = clinic["reg"], clinic["nurse"], clinic["doctor"]
+    v = reg.post("/api/visits", 201, patient_id=patient(clinic)["id"], purpose="Bosh ogʻrigʻi")
+    for s in nurse.get(f"/api/visits/{v['id']}/card")["steps"]:
+        for item in s["forms"]:
+            fill(nurse, v["id"], item)
+    nurse.post(f"/api/visits/{v['id']}/move", to="doctor")
+    for s in doctor.get(f"/api/visits/{v['id']}/card")["steps"]:
+        for item in s["forms"] if not s["readonly"] else []:
+            fill(doctor, v["id"], item)
+    doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
+    cat = doctor.get(f"/api/visits/{v['id']}/rx/catalog")
+    assert len(cat["items"]) > 40 and "enal" in [i["code"] for i in cat["items"]]
+    rx = doctor.put(f"/api/visits/{v['id']}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 30}, {"code": "lisin"}])
+    assert rx[0]["line"] == "Rp.: Tab. Enalaprili 0,01 N. 60 D.S." and rx[0]["signa"] == {"ru": "По 1 табл. 2 раз в день, 30 дн.", "uz": "1 tabl.dan kuniga 2 marta, 30 kun"}
+    assert rx[1]["line"] == "Rp.: Tab. Lisinoprili 0,005 N. 30 D.S." and rx[1]["signa"]["ru"].endswith("длительно")       # схема по умолчанию из справочника
+    assert doctor.put(f"/api/visits/{v['id']}/rx", 400, items=[{"code": "enal", "dose": "7 mg"}])["code"] == "visits.rx_bad_dose"
+    assert doctor.put(f"/api/visits/{v['id']}/rx", 400, items=[{"code": "aspirin-cardio"}])["code"] == "visits.rx_unknown"   # только МНН из справочника
+    nurse.put(f"/api/visits/{v['id']}/rx", 403, items=[])
+    doctor.post(f"/api/visits/{v['id']}/sign")
+    v2 = reg.post("/api/visits", 201, patient_id=v["patient"]["id"])
+    for s in nurse.get(f"/api/visits/{v2['id']}/card")["steps"]:
+        for item in s["forms"]:
+            if item["state"] not in ("carried", "done"):
+                fill(nurse, v2["id"], item)
+    nurse.post(f"/api/visits/{v2['id']}/move", to="doctor")
+    content = doctor.get(f"/api/visits/{v2['id']}/history")["items"][0]["content"]
+    text = content["text"]["uz"]
+    titles = [s["title"] for s in text]
+    assert titles[0] == "Tashrif maqsadi" and titles.index("Tashxis") < titles.index("Retseptlar")
+    assert next(s for s in text if s["title"] == "Tashxis")["lines"] == ["I10 Эссенциальная (первичная) гипертензия"]
+    assert next(s for s in text if s["title"] == "Retseptlar")["lines"][0] == "Rp.: Tab. Enalaprili 0,01 N. 60 D.S. 1 tabl.dan kuniga 2 marta, 30 kun."
+    assert content["text"]["ru"][0] == {"title": "Цель визита", "lines": ["Bosh ogʻrigʻi"]}
+    # Данные медсестры доходят до записи (аудит Прототипа): в тексте есть раздел ЖВП с измерениями.
+    assert any("mm" in ln or "/min" in ln for s in text for ln in s["lines"])

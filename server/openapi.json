@@ -2132,6 +2132,97 @@
     }
    }
   },
+  "/api/visits/{visit_id}/rx/catalog": {
+   "get": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Rx Catalog",
+    "operationId": "rx_catalog_api_visits__visit_id__rx_catalog_get",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/visits/{visit_id}/rx": {
+   "put": {
+    "tags": [
+     "visits"
+    ],
+    "summary": "Set Rx",
+    "description": "Рецепты по МНН. Строка рецепта на латыни собирается сервером: Rp.: Tab. Enalaprili 0,01 N. 60 D.S.",
+    "operationId": "set_rx_api_visits__visit_id__rx_put",
+    "parameters": [
+     {
+      "name": "visit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Visit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RxListIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/visits/{visit_id}/sign": {
    "post": {
     "tags": [
@@ -2838,6 +2929,68 @@
     },
     "type": "object",
     "title": "RunIn"
+   },
+   "RxIn": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "dose": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dose"
+     },
+     "freq": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Freq"
+     },
+     "days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "RxIn"
+   },
+   "RxListIn": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/RxIn"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "RxListIn"
    },
    "StatusIn": {
     "properties": {
