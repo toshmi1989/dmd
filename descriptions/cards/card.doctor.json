@@ -1,6 +1,6 @@
 {
   "code": "card.doctor",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Осмотр врача",
     "uz": "Shifokor koʻrigi"
@@ -34,6 +34,15 @@
       "forms": [
         "form.nurse.triage"
       ]
+    },
+    {
+      "code": "dynamics",
+      "title": {
+        "ru": "Динамика с прошлого визита",
+        "uz": "Oʻtgan qabuldan beri dinamika"
+      },
+      "block": "dynamics",
+      "kind": "repeated"
     },
     {
       "code": "complaints",

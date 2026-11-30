@@ -31,7 +31,7 @@ def _role(db: Session, p: Principal, v) -> str:
 
 def _summary(db: Session, v) -> dict:
     return {"id": v.id, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "signed": v.document_id is not None, "document_id": v.document_id,
-            "patient": patients.info(db, v.patient_id), "booking": service.bookings.of_visit(db, v)}
+            "patient": patients.info(db, v.patient_id), "booking": service.bookings.of_visit(db, v), "kind": service.kind_out(db, v)}
 
 
 class VisitIn(BaseModel):
@@ -54,6 +54,25 @@ def no_show(visit_id: str, request: Request, p: Principal = Depends(auth), db: S
     v = service.get(db, visit_id)
     require(db, p, "visits.create", v.node_id)
     return _summary(db, service.no_show(db, actor(request, p), v))
+
+
+class KindIn(BaseModel):
+    value: str
+
+
+@router.put("/{visit_id}/kind")
+def set_kind(visit_id: str, body: KindIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Первичный или повторный визит — выбор врача на своём этапе."""
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    return service.set_kind(db, v, body.value)
+
+
+@router.get("/{visit_id}/dynamics")
+def dynamics(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    return service.dynamics(db, v)
 
 
 @router.get("/queue")
@@ -91,7 +110,10 @@ def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_
     service.require_history(db, v)
     c = service.card_of(db, v)
     steps = service.compose(db, v, c)
-    return {"visit": _summary(db, v), "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
+    summary = _summary(db, v)
+    if not any(st.get("kind") for st in c["steps"]):        # выбор «первичный / повторный» есть только у карточки, где он что-то меняет
+        summary["kind"] = None
+    return {"visit": summary, "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
             "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
             "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title} for d in service.dx_list(db, v.id)],
             "orders": service.orders_out(db, v.id), "rx": service.rx_out(db, v.id), "next": service.next_moves(db, v, role),

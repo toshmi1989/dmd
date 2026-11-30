@@ -1,6 +1,6 @@
 {
   "code": "route.clinic.visit",
-  "version": 5,
+  "version": 6,
   "title": {
     "ru": "Визит в поликлинике",
     "uz": "Poliklinikadagi tashrif"
@@ -84,6 +84,7 @@
       "require": [
         "card.complete",
         "visit.dx",
+        "visit.kind",
         "visit.signed"
       ]
     },

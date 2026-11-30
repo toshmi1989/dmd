@@ -82,6 +82,7 @@ def walk(c, p, expect_screening):
     sugg = doctor.get(f"/api/visits/{v['id']}/suggestions")
     assert all(s["reasons"] and s["title"] for s in sugg)                       # предложение всегда с причиной
     doctor.put(f"/api/visits/{v['id']}/orders", items=[{"kind": s["kind"], "code": s["code"]} for s in sugg if s["kind"] != "dx"])
+    doctor.put(f"/api/visits/{v['id']}/kind", value="first")
     done = doctor.post(f"/api/visits/{v['id']}/sign")
     assert done["stage"] == "done" and done["signature"]["trial"] is True
     return {s["code"]: [r["kind"] for r in s["reasons"]] for s in sugg}
@@ -244,6 +245,7 @@ def test_prescription_in_pharmaceutical_latin_and_visit_record_text(clinic):  # 
     assert doctor.put(f"/api/visits/{v['id']}/rx", 400, items=[{"code": "enal", "dose": "7 mg"}])["code"] == "visits.rx_bad_dose"
     assert doctor.put(f"/api/visits/{v['id']}/rx", 400, items=[{"code": "aspirin-cardio"}])["code"] == "visits.rx_unknown"   # только МНН из справочника
     nurse.put(f"/api/visits/{v['id']}/rx", 403, items=[])
+    doctor.put(f"/api/visits/{v['id']}/kind", value="first")
     doctor.post(f"/api/visits/{v['id']}/sign")
     v2 = reg.post("/api/visits", 201, patient_id=v["patient"]["id"])
     for s in nurse.get(f"/api/visits/{v2['id']}/card")["steps"]:
@@ -293,6 +295,7 @@ def test_risk_group_is_proposed_by_the_order_and_confirmed_by_the_doctor(clinic)
     assert doctor.post(f"/api/visits/{v['id']}/sign", 400, risk_group=2)["code"] == "visits.not_ready"
     assert doctor.get(f"/api/visits/{v['id']}/risk-group")["confirmed"] == 4
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
+    doctor.put(f"/api/visits/{v['id']}/kind", value="first")
     doctor.post(f"/api/visits/{v['id']}/sign", risk_group=4)
     assert reg.get(f"/api/patients/{v['patient']['id']}")["risk_group"] == 4
     e = clinic["admin"].get("/api/audit?type=visits.risk_group_confirmed")[0]["payload"]

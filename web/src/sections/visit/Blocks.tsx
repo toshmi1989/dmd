@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
-import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type Attention, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Reason, type Signed, type Suggestion } from '../../lib/visits';
+import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type Attention, type Dynamics, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Reason, type Signed, type Suggestion } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { answerText } from './FormView';
@@ -336,6 +336,29 @@ function RiskPreview({ id, version }: { id: string; version: number }) {
         ? <ul className="plain-list row">{g.reasons.map((r, i) => <li key={i}><Tag icon="info">{locAny(r.text)}</Tag></li>)}</ul>
         : <p className="small muted">{t('risk.noReasons')}</p>}
       <p className="small muted">{t('risk.doctorDecides')}</p>
+    </div>
+  );
+}
+
+/** Takroriy qabul: oxirgi imzolangan qabuldagi tashxis, tayinlovlar va shikoyatlar — shifokor dinamikani solishtiradi. */
+export function DynamicsBlock({ id, onDone }: { id: string; onDone: () => void }) {
+  const q = useQuery({ queryKey: ['visits', id, 'dynamics'], queryFn: () => get<Dynamics>(`/api/visits/${id}/dynamics`), staleTime: Infinity });
+  if (q.isPending) return <Skeleton rows={2} />;
+  if (q.isError) return <ErrorNote error={q.error} retry={() => void q.refetch()} />;
+  const d = q.data;
+  const asked = d?.complaints ? d.complaints.form.fields.filter(f => d.complaints!.answers[f.code] != null && f.type !== 'section' && f.type !== 'note') : [];
+  return (
+    <div className="stack" data-block="dynamics">
+      {!d ? <p className="muted">{t('dyn.none')}</p> : (
+        <dl className="kv">
+          <div className="kv__pair"><dt>{t('dyn.last', { date: fmtDateTime(d.signed_at) })}</dt><dd /></div>
+          <div className="kv__pair"><dt>{t('dyn.dx')}</dt><dd>{d.dx.map(x => `${x.code} ${locAny(x.title)}`).join('; ') || '—'}</dd></div>
+          <div className="kv__pair"><dt>{t('dyn.orders')}</dt><dd>{d.orders.filter(o => o.kind !== 'education').map(o => (o.title ? locAny(o.title) : o.code)).join(', ') || t('order.none')}</dd></div>
+          {d.rx.length > 0 && <div className="kv__pair"><dt>{t('dyn.rx')}</dt><dd>{d.rx.map(r => r.line).join('; ')}</dd></div>}
+          {asked.length > 0 && <div className="kv__pair"><dt>{t('dyn.complaints')}</dt><dd>{asked.map(f => `${loc(f.label)}: ${answerText(f, d.complaints!.answers[f.code] as never)}`).join('; ')}</dd></div>}
+        </dl>
+      )}
+      <div className="row row--top"><Btn level="primary" id="primary" icon="check" onClick={onDone}>{t('dyn.seen')}</Btn></div>
     </div>
   );
 }

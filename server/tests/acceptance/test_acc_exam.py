@@ -40,7 +40,6 @@ def test_exam_02_first_card_holds_the_red_flags_only(clinic):
     assert not {"sys", "dia", "hr"} & set(fields_of(first["forms"][0]))
 
 
-@missing(F_KIND)
 def test_exam_03_repeated_visit_dynamics_come_right_after_the_red_flags(clinic):
     """exam.03 · строка 18 · PASS «repeated visit: the dynamics of the previous complaints come right after the red flags» (tri,rep,compl,am,av,epi,vit,scr,obj)."""
     p, _, _ = signed_visit(clinic, dgiven={"form.doctor.complaints": {"abd": "yes"}}, dx="K80.2")

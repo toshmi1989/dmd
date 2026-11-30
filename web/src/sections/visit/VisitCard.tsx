@@ -6,11 +6,11 @@ import type { Json, Values } from '../../lib/conditions';
 import { fmtDate } from '../../lib/format';
 import { run as runForm, type Run } from '../../lib/forms';
 import { dur, useFlip } from '../../lib/motion';
-import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type Rx, type SaveOut, type Signed, type Step } from '../../lib/visits';
+import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type Rx, type SaveOut, type Signed, type Step, type VisitSummary } from '../../lib/visits';
 import { Icon, type IconName } from '../../ui/Icon';
-import { Btn, Confirm, Note, Status, Tag, Tick } from '../../ui/kit';
+import { Btn, Confirm, ErrorNote, Note, Seg, Status, Tag, Tick } from '../../ui/kit';
 import { useToast } from '../../ui/toast';
-import { AdviceBlock, AdviceList, AttentionList, DxBlock, EducationBlock, lookupIn, PlanBlock, RxBlock, SignBlock, SignedView } from './Blocks';
+import { AdviceBlock, AdviceList, AttentionList, DxBlock, DynamicsBlock, EducationBlock, lookupIn, PlanBlock, RxBlock, SignBlock, SignedView } from './Blocks';
 import { answerLevel, answerText, fieldId, FormRead, FormView, type FieldFlag, type SetAnswer } from './FormView';
 import { PatientHead } from './PatientHead';
 
@@ -26,6 +26,22 @@ const sorted = (o: Record<string, number> | undefined) => Object.entries(o ?? {}
 const sameRun = (a: Run, b: Run) => JSON.stringify([a.visible, a.missing, a.abnormal, a.results, a.complete, !!a.waiting, sorted(a.calc)]) === JSON.stringify([b.visible, b.missing, b.abnormal, b.results, b.complete, !!b.waiting, sorted(b.calc)]);
 
 const INFO: Record<string, Key> = { home_bp: 'visit.info.home_bp', meds: 'visit.info.meds', allergy: 'visit.info.allergy' };
+
+/** Primary / repeated visit: the doctor chooses, the system only suggests (the dynamics step appears for a repeated visit). */
+function KindChoice({ id, kind, reload }: { id: string; kind: NonNullable<VisitSummary['kind']>; reload: () => void }) {
+  const [error, setError] = useState<unknown>(null);
+  const [value, setValue] = useState(kind.value ?? '');
+  const labels = { first: t('kind.first'), repeated: t('kind.second') };
+  const pick = (v: string) => { setValue(v); put(`/api/visits/${id}/kind`, { value: v }).then(() => reload()).catch(e => { setError(e); setValue(kind.value ?? ''); }); };
+  return (
+    <section className="card stack stack--tight" aria-label={t('kind.title')} data-kind-choice>
+      <div className="row row--between"><h3>{t('kind.title')}</h3>{!value && <Tag kind="info" icon="bulb">{t('kind.suggested', { kind: labels[kind.suggested] })}</Tag>}</div>
+      <div className="row"><Seg name="kind" label={t('kind.title')} value={value} onChange={pick} options={kind.options.map(o => ({ v: o, l: labels[o] }))} /></div>
+      <p className="small muted">{t('kind.hint')}</p>
+      {error ? <ErrorNote error={error} /> : null}
+    </section>
+  );
+}
 
 export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLeave: () => void; onStep?: (title: string) => void; reload: () => void }) {
   const qc = useQueryClient();
@@ -126,7 +142,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   const stepDone = (s: Step): boolean => {
     if (s.block === 'sign') return !!signed;
     // Mijoz bilmaydigan blok (kartaga yangi tur qoʻshilsa) ishni toʻxtatmaydi: qadam tayyor hisoblanadi.
-    if (s.block && !['dx', 'plan', 'advice', 'education', 'rx'].includes(s.block)) return true;
+    if (s.block && !['dx', 'plan', 'advice', 'education', 'rx', 'dynamics'].includes(s.block)) return true;
     if (s.block) return !!blockDone[s.block] && (s.block !== 'dx' || dx.length > 0);
     if (s.readonly) return true;
     return s.forms.every(formDone);
@@ -274,10 +290,12 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
     const next = () => goStep(steps.find(x => x.code !== s.code && !stepDone(x))?.code ?? null);
     if (s.block === 'advice') return <AdviceBlock id={id} version={version} onDone={() => { setBlockDone(b => ({ ...b, advice: true })); next(); }} />;
     if (s.block === 'education') return <EducationBlock card={card} orders={orders} setOrders={setOrders} onDone={() => { setBlockDone(b => ({ ...b, education: true })); next(); }} />;
+    if (s.block === 'dynamics') return <DynamicsBlock id={id} onDone={() => { setBlockDone(b => ({ ...b, dynamics: true })); next(); }} />;
     if (s.block === 'rx') return <RxBlock card={card} rx={rx} setRx={setRx} onDone={() => { setBlockDone(b => ({ ...b, rx: true })); next(); }} />;
     if (s.block && s.block !== 'sign') return <Note kind="info" title={t('visit.unknownBlock')} />;
     if (s.block === 'sign') {
-      const blockers = steps.filter(x => x.block !== 'sign' && !stepDone(x)).map(x => ({ text: loc(x.title), go: () => goStep(x.code) }));
+      const blockers = [...(card.visit.kind && !card.visit.kind.value ? [{ text: t('kind.need'), go: () => document.getElementById('kind-0')?.focus() }] : []),
+        ...steps.filter(x => x.block !== 'sign' && !stepDone(x)).map(x => ({ text: loc(x.title), go: () => goStep(x.code) }))];
       const findings = steps.filter(x => !x.block && !x.readonly).map(x => ({ x, sum: summary(x) })).filter(y => y.sum.flag).map(y => `${loc(y.x.title)}: ${y.sum.text}`);
       return <SignBlock card={card} dx={dx} orders={orders} rx={rx} orderTitle={orderTitle} findings={findings} blockers={blockers} onSigned={sg => { void qc.invalidateQueries({ queryKey: ['visits', 'queue'] }); setSigned(sg); }} onNotReady={goStep} />;
     }
@@ -334,6 +352,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   return (
     <div className="stack stack--loose" data-visit-card={card.card.code} data-run-mismatch={mismatch}>
       <PatientHead patient={card.visit.patient} stage={card.visit.stage} urgent={card.visit.urgent} />
+      {hasSign && card.visit.kind && <KindChoice id={id} kind={card.visit.kind} reload={reload} />}
       {danger.length > 0 && <Note kind="danger" title={t('visit.danger.title', { list: danger.join('; ') })} text={t(hasSign ? 'visit.danger.textDoctor' : 'visit.danger.text')} />}
       {card.steps.some(s => s.block === 'attention') && (
         <section className="card card--list" aria-labelledby="h-att" id="attention">

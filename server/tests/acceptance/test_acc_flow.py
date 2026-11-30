@@ -66,7 +66,6 @@ def test_flow_07_pre_visit_examination_is_the_doctors_to_fill(clinic):
     assert clinic["doctor"].put(f"/api/visits/{vid}/forms/form.nurse.vitals", answers=VITALS_OK, finish=True)["state"] == "done"
 
 
-@missing(F_KIND)
 def test_flow_08_two_choices_first_or_repeated_nothing_chosen(clinic):
     """flow.08 · строка 18 · PASS «two chips «первичный / повторный», nothing chosen for the doctor»."""
     p, vid = to_doctor(clinic)
@@ -74,7 +73,6 @@ def test_flow_08_two_choices_first_or_repeated_nothing_chosen(clinic):
     assert kind["options"] == ["first", "repeated"] and kind["value"] is None
 
 
-@missing(F_KIND)
 def test_flow_09_the_system_only_suggests(clinic):
     """flow.09 · строка 18 · PASS «the system only suggests» («Предложено: …»)."""
     p, _, _ = signed_visit(clinic)
@@ -83,17 +81,15 @@ def test_flow_09_the_system_only_suggests(clinic):
     assert kind["suggested"] == "repeated" and kind["value"] is None
 
 
-@missing(F_KIND)
 def test_flow_10_examination_cannot_go_on_until_the_doctor_chooses(clinic):
     """flow.10 · строка 18 · PASS «the examination cannot go on until the doctor chooses» (missOf: «первичный или повторный»)."""
     p, vid = to_doctor(clinic)
-    doctor_fill(clinic, vid)
+    doctor_fill(clinic, vid, kind=None)
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="I10")
     err = clinic["doctor"].post(f"/api/visits/{vid}/sign", 400)
     assert err["code"] == "visits.not_ready" and "visit.kind" in err["details"]["missing"]
 
 
-@missing(F_KIND)
 def test_flow_11_repeated_the_dynamics_card_appears(clinic):
     """flow.11 · строка 18 · PASS «повторный»: the screen of repeated visit (dynamics of the previous orders) appears»."""
     p, _, _ = signed_visit(clinic)
@@ -102,7 +98,6 @@ def test_flow_11_repeated_the_dynamics_card_appears(clinic):
     assert "dynamics" in [s["code"] for s in clinic["doctor"].get(f"/api/visits/{vid}/card")["steps"]]
 
 
-@missing(F_KIND)
 def test_flow_12_first_the_dynamics_card_goes_away(clinic):
     """flow.12 · строка 18 · PASS «первичный»: it goes away — the doctor's choice, not the system's»."""
     p, _, _ = signed_visit(clinic)
@@ -112,7 +107,6 @@ def test_flow_12_first_the_dynamics_card_goes_away(clinic):
     assert "dynamics" not in [s["code"] for s in clinic["doctor"].get(f"/api/visits/{vid}/card")["steps"]]
 
 
-@missing(F_KIND)
 def test_flow_13_record_says_what_the_doctor_chose(clinic):
     """flow.13 · строка 18 · PASS «the record of the visit says what the doctor chose» («первичный по эпизоду»)."""
     p, vid, _ = signed_visit(clinic)

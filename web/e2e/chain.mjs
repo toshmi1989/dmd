@@ -540,6 +540,9 @@ async function main() {
     const dkeys = await page.locator('#steps .step').evaluateAll(els => els.map(e => e.dataset.key));
     assert(dkeys.join() === 'triage,complaints,morbi,vitae,epid,measure,screening,objective,physical,dx,plan,rx,outcome,sign', `shifokor kartasi qadamlari: ${dkeys.join()}`);
     assert((await openStep().getAttribute('data-key')) === 'complaints', 'hamshira qadamlari tayyor holda keladi; birinchi ochiq qadam — shikoyatlar');
+    assert((await text('[data-kind-choice]')).includes('Taklif: Birlamchi'), 'tizim faqat taklif qiladi: birinchi qabul — «Birlamchi»');
+    await page.locator('[data-kind-choice] label', { hasText: 'Birlamchi' }).click();
+    await page.locator('[data-kind-choice] input:checked').waitFor({ state: 'attached' });
     // «Eʼtibor bering» qatori hamshira qadamiga olib boradi; u yerda qiymatlar maydonsiz koʻrsatiladi.
     await page.locator('#attention a.list-row').first().click();
     await page.locator('#steps .step[data-key=measure][data-state=open] [data-form-read="form.nurse.vitals"]').waitFor();

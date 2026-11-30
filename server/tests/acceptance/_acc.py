@@ -193,9 +193,13 @@ def to_doctor(c, p=None, given=None, purpose="Bosh ogʻrigʻi", **pk):
     return p, vid
 
 
-def doctor_fill(c, vid, given=None, skip=()):
+def doctor_fill(c, vid, given=None, skip=(), kind="first"):
     given, out = given or {}, {}
-    for s in c["doctor"].get(f"/api/visits/{vid}/card")["steps"]:
+    card = c["doctor"].get(f"/api/visits/{vid}/card")
+    if kind and card["visit"]["kind"]["value"] is None:       # первичный или повторный выбирает врач; по умолчанию — первичный
+        c["doctor"].put(f"/api/visits/{vid}/kind", value="first")
+        card = c["doctor"].get(f"/api/visits/{vid}/card")
+    for s in card["steps"]:
         for item in [i for i in s["forms"] if not i["readonly"]]:
             if item["code"] not in skip:
                 out[item["code"]] = fill(c["doctor"], vid, item, given.get(item["code"]))

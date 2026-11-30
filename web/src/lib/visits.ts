@@ -8,14 +8,16 @@ export const QUEUE_POLL_SECONDS = 15;
 
 export type Sex = 'f' | 'm';
 export type Patient = { id: string; full_name: string; sex: Sex; birth_date: string; node_id: string; allergies: string[]; risk_group: number | null; age: number; age_months: number; pregnant: boolean; chronic: string[] };
-export type VisitSummary = { id: string; stage: string; urgent: boolean; purpose: string; signed: boolean; document_id: string | null; patient: Patient; booking: { time: string; source: string } | null };
+export type VisitSummary = { id: string; stage: string; urgent: boolean; purpose: string; signed: boolean; document_id: string | null; patient: Patient; booking: { time: string; source: string } | null; kind?: VisitKind };
 export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: string; wait_minutes: number; booked: string | null; time: string | null; booking_id?: string; patient: Pick<Patient, 'id' | 'full_name' | 'sex' | 'age' | 'allergies' | 'risk_group'> };
 
 export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried' | 'prefilled';
 export const FILLED: readonly FormState[] = ['done', 'refused', 'carried'];
 /** readonly — roʻlga bu shakl faqat koʻrish uchun; own — shu rol soʻraydigan maydonlar (null — hammasi): boshqasining javobi oʻzgartirilmaydi. */
 export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run; readonly: boolean; own: string[] | null; source: string | null; info: Record<string, string> | null };
-export type Block = 'attention' | 'dx' | 'plan' | 'sign' | 'advice' | 'education' | 'rx';
+export type VisitKind = { options: ('first' | 'repeated')[]; value: 'first' | 'repeated' | null; suggested: 'first' | 'repeated' };
+export type Dynamics = { signed_at: string; dx: Dx[]; orders: Order[]; rx: Rx[]; complaints: { answers: Record<string, unknown>; form: FormDesc } | null } | null;
+export type Block = 'dynamics' | 'attention' | 'dx' | 'plan' | 'sign' | 'advice' | 'education' | 'rx';
 export type Step = { code: string; title: Text; readonly: boolean; block: Block | null; forms: FormItem[]; complete: boolean };
 export type Attention = { form: string; field: string | null; label: Text; value: Text | string | number | string[]; level: 'warn' | 'danger' };
 export type Danger = { form: string; field: string; label: Text; value: Text };

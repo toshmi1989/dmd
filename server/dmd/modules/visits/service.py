@@ -86,6 +86,8 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
     pat = patients.info(db, v.patient_id)
     rows, out, now = _rows(db, v.id), [], clock.now()
     for step in card["steps"]:
+        if step.get("kind") and step["kind"] != v.kind:      # шаг «Динамика» — только при повторном визите
+            continue
         items = []
         for form in _step_forms(db, step, card["role"], pat):
             row = rows.get(form["code"])
@@ -274,7 +276,7 @@ def state_data(db: Session, v: Visit) -> dict:
     card = card_of(db, v)
     steps = compose(db, v, card, create_carried=False) if card else []
     return {**values(db, v), "card.complete": "yes" if all(s["complete"] for s in steps) else None,
-            "visit.danger": "yes" if danger(db, v) else "no", "visit.dx": "yes" if dx_list(db, v.id) else None, "visit.signed": "yes" if v.document_id else None}
+            "visit.danger": "yes" if danger(db, v) else "no", "visit.dx": "yes" if dx_list(db, v.id) else None, "visit.signed": "yes" if v.document_id else None, "visit.kind": v.kind}
 
 
 def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purpose: str, booking: Booking | None = None) -> Visit:
@@ -303,6 +305,32 @@ def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purp
     if nxt:
         move(db, actor, v, role, nxt)
     return v
+
+
+def kind_out(db: Session, v: Visit) -> dict:
+    """Первичный или повторный: выбирает врач, система только предлагает (по наличию прошлых подписанных карт)."""
+    return {"options": ["first", "repeated"], "value": v.kind, "suggested": "repeated" if documents.of_patient(db, v.patient_id) else "first"}
+
+
+def set_kind(db: Session, v: Visit, value: str) -> dict:
+    _editable(v)
+    if value not in ("first", "repeated"):
+        raise DomainError("visits.bad_kind", "Выберите: первичный или повторный визит.")
+    v.kind = value
+    db.flush()
+    return kind_out(db, v)
+
+
+def dynamics(db: Session, v: Visit) -> dict | None:
+    """Повторный визит: что было в прошлый раз — диагнозы, назначения, жалобы; врач сверяет динамику."""
+    docs = documents.of_patient(db, v.patient_id)
+    if not docs:
+        return None
+    last = docs[-1]
+    c = last["content"]
+    complaints = next((f for f in c["forms"] if f["code"] == "form.doctor.complaints"), None)
+    return {"signed_at": last["signed_at"], "dx": c.get("dx", []), "orders": c.get("orders", []), "rx": c.get("rx", []),
+            "complaints": {"answers": complaints["answers"], "form": complaints["form"]} if complaints else None}
 
 
 def no_show(db: Session, actor: events.Actor, v: Visit) -> Visit:
@@ -755,8 +783,10 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     todo = incomplete_steps(db, v)
     dxs = dx_list(db, v.id)
     needs_dx = any(s.get("block") == "dx" for s in card["steps"])       # экстренная карточка медсестры диагноза не требует
-    if todo or (needs_dx and not dxs):
-        raise DomainError("visits.not_ready", "Визит не готов к подписи: заполните недостающее.", steps=todo, missing=[] if dxs or not needs_dx else ["visit.dx"])
+    needs_kind = any(s.get("block") == "dynamics" for s in card["steps"] if s.get("kind")) and not v.kind
+    missing = (["visit.kind"] if needs_kind else []) + ([] if dxs or not needs_dx else ["visit.dx"])
+    if todo or missing:
+        raise DomainError("visits.not_ready", "Визит не готов к подписи: заполните недостающее.", steps=todo, missing=missing)
     pat = patients.info(db, v.patient_id)
     rows = _rows(db, v.id)
     # Порядок разделов записи — порядок карточек визита: сначала медсестра, затем врач.
@@ -764,7 +794,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     ordered = sorted(rows.items(), key=lambda kv: (order.index(kv[0]) if kv[0] in order else len(order), kv[0]))
     content = {
         "patient": {k: pat[k] for k in ("id", "full_name", "sex", "birth_date", "age", "allergies")},
-        "visit": {"id": v.id, "node_id": v.node_id, "purpose": v.purpose, "created_at": v.created_at.isoformat(), "route": {"code": v.route_code, "version": v.route_version}},
+        "visit": {"id": v.id, "node_id": v.node_id, "purpose": v.purpose, "kind": v.kind, "created_at": v.created_at.isoformat(), "route": {"code": v.route_code, "version": v.route_version}},
         # Снимок формы той версии, по которой она заполнена: правка формы не меняет старые карты (ТЗ, принцип 4).
         "forms": [{"code": c, "version": r.form_version, "state": r.state, "role": r.role_code, "answers": r.answers,
                    "calc": forms.calc_fields(registry.version(db, c, r.form_version), r.answers),

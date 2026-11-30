@@ -141,6 +141,7 @@ def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, 
         visits.move(db, actors["nurse"], v, "role.nurse", "doctor")
         if stop_at_doctor:
             return v
+        visits.set_kind(db, v, visits.kind_out(db, v)["suggested"])
         _fill(db, actors["doctor"], v, "role.family_doctor", {})
         h = visits.history(db, v)
         if h["required"] and not h["seen"]:
