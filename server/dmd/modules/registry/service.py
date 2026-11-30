@@ -105,7 +105,7 @@ def version(db: Session, code: str, ver: int) -> dict:
     return row.content
 
 
-def publish(db: Session, actor: events.Actor, content: dict, source: str) -> tuple[Description, bool]:
+def publish(db: Session, actor: events.Actor, content: dict, source: str, package_id: str | None = None, comment: str = "") -> tuple[Description, bool]:
     """Публикует версию. Возвращает (строка, создана_ли)."""
     errs = validate(content)
     if errs:
@@ -120,7 +120,7 @@ def publish(db: Session, actor: events.Actor, content: dict, source: str) -> tup
     if cur:
         cur.status = "superseded"
     row = Description(id=new_id(), code=code, kind=kind_of(code), version=ver, status="published", content=content, sha256=digest,
-                      source=source, published_at=clock.now(), published_by=actor.account_id)
+                      source=source, published_at=clock.now(), published_by=actor.account_id, package_id=package_id, comment=comment)
     db.add(row)
     db.flush()
     events.publish(db, events.Event("registry.description.published", {"code": code, "kind": row.kind, "version": ver, "sha256": digest, "content": content}, None, f"description:{code}"), actor)

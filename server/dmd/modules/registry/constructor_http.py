@@ -1,0 +1,100 @@
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from dmd.core.db import get_db
+from dmd.modules.identity.contract import Principal, actor, auth, require
+
+from . import constructor
+
+router = APIRouter(prefix="/api/constructor", tags=["constructor"])
+EDIT = "registry.manage"
+
+
+def _p(db: Session, p: Principal, package_id: str):
+    require(db, p, EDIT, None)
+    return constructor._pkg(db, package_id)
+
+
+class PackageIn(BaseModel):
+    title: str
+
+
+@router.post("/packages", status_code=201)
+def create(body: PackageIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, EDIT, None)
+    return constructor.package_out(db, constructor.create(db, actor(request, p), body.title))
+
+
+@router.get("/packages")
+def packages(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, EDIT, None)
+    return [constructor.package_out(db, x) for x in constructor.packages(db)]
+
+
+@router.get("/packages/{package_id}")
+def get(package_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    pkg = _p(db, p, package_id)
+    return {**constructor.package_out(db, pkg), "drafts": [{"code": d.code, "base_version": d.base_version, "version": d.content["version"], "content": d.content} for d in constructor.drafts(db, pkg)]}
+
+
+class DraftIn(BaseModel):
+    content: dict[str, Any]
+
+
+@router.put("/packages/{package_id}/drafts/{code}")
+def save_draft(package_id: str, code: str, body: DraftIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    d = constructor.save_draft(db, _p(db, p, package_id), code, body.content)
+    return {"code": d.code, "version": d.content["version"], "base_version": d.base_version}
+
+
+@router.delete("/packages/{package_id}/drafts/{code}")
+def delete_draft(package_id: str, code: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    constructor.delete_draft(db, _p(db, p, package_id), code)
+    return {"status": "ok"}
+
+
+@router.post("/packages/{package_id}/check")
+def check(package_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return constructor.check(db, _p(db, p, package_id))
+
+
+class PreviewIn(BaseModel):
+    code: str
+    answers: dict[str, Any] = {}
+    patient: dict[str, Any] = {}
+    role: str | None = None
+
+
+@router.post("/packages/{package_id}/preview")
+def preview(package_id: str, body: PreviewIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return constructor.preview(db, _p(db, p, package_id), body.code, body.answers, body.patient, body.role)
+
+
+class CommentIn(BaseModel):
+    comment: str
+
+
+@router.post("/packages/{package_id}/publish")
+def publish(package_id: str, body: CommentIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return constructor.package_out(db, constructor.publish(db, actor(request, p), _p(db, p, package_id), body.comment))
+
+
+@router.post("/packages/{package_id}/rollback")
+def rollback(package_id: str, body: CommentIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return constructor.package_out(db, constructor.rollback(db, actor(request, p), _p(db, p, package_id), body.comment))
+
+
+@router.get("/diff")
+def diff(code: str, v_from: int, v_to: int, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, EDIT, None)
+    return constructor.diff(db, code, v_from, v_to)
+
+
+@router.get("/impact")
+def impact(target: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Анализ влияния: кто использует описание («form.nurse.risk») или его поле («form.nurse.risk.smoke»)."""
+    require(db, p, EDIT, None)
+    return constructor.impact(db, target)
