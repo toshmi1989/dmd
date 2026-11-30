@@ -20,6 +20,10 @@ services:
     environment:
       DMD_DATABASE_URL: postgresql+psycopg://dmd:${DB_PASSWORD}@db:5432/dmd
       DMD_COOKIE_SECURE: ${COOKIE_SECURE:-1}
+      # Часовой пояс поликлиники: от него зависят «сегодня» и сетка записи на приём.
+      DMD_TIMEZONE: ${TIMEZONE:-Asia/Tashkent}
+      # Токен бота Telegram (кабинет пациента): только из окружения; пусто — Telegram выключен.
+      DMD_TG_BOT_TOKEN: ${TG_BOT_TOKEN:-}
       # Начальное значение входа по ролям без пароля (дальше его переключает администратор в панели). Для боевой среды — 0.
       DMD_TEST_LOGIN: ${TEST_LOGIN:-0}
     depends_on:
@@ -27,6 +31,10 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${PORT:-8000}:8000"   # наружу — только через обратный прокси с HTTPS
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 15s
+      retries: 5
     restart: unless-stopped
 volumes:
   dbdata:

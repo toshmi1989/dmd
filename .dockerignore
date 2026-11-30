@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/__pycache__
+**/*.pyc
+web/dist
+web/e2e
+server/tests
+server/dmd.egg-info
+tools
+docs

@@ -43,7 +43,7 @@ def main() -> None:
         password = getpass.getpass("Пароль: ")   # пароль не передаётся аргументом и не попадает в историю команд
         with session_scope() as db:
             acc = identity.create_platform_admin(db, args.login, password, args.name)
-        print(f"Создан администратор «{acc.login}». Второй фактор подключается при первом входе.")
+        print(f"Создан администратор «{acc.login}». Вход — по логину и паролю.")
 
 
 if __name__ == "__main__":
