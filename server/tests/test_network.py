@@ -79,3 +79,30 @@ def test_overdue_and_wrong_target_and_patient_notified(net):
     r = d.post("/api/network/referrals", 201, kind="consult", patient_id=p["id"], to_node_id=net["hosp"]["id"], reason="Консультация")
     travel(clock.now() + timedelta(days=3))
     assert next(x for x in d.get("/api/network/referrals?box=out") if x["id"] == r["id"])["overdue"] is True                              # срок приёма вышел
+
+
+def test_an_institution_overrides_only_what_the_network_allows_and_sees_conflicts_after_a_network_update(net):
+    import copy
+    a, node = net["admin"], net["clinic"]["id"]
+    wp = a.get("/api/descriptions/wp.family_doctor")["content"]
+    secs = copy.deepcopy(wp["sections"])
+    secs[0]["title"] = {"ru": "Мой приём", "uz": "Mening qabulim"}
+    assert a.put("/api/overrides", 400, code="wp.family_doctor", level="node", target=node, patch={"title": {"ru": "x", "uz": "x"}})["code"] == "registry.key_not_allowed"
+    assert a.put("/api/overrides", 400, code="role.nurse", level="node", target=node, patch={"title": {"ru": "x", "uz": "x"}})["code"] == "registry.not_overridable"
+    a.put("/api/overrides", code="wp.family_doctor", level="node", target=node, patch={"sections": secs})
+    me = net["doctor"].get("/api/auth/me")
+    mine = next(w for w in me["workplaces"] if w["role"] == "role.family_doctor")
+    assert mine["workplace"]["sections"][0]["title"]["uz"] == "Mening qabulim"                           # у врача этого учреждения — своё название
+    other = a.post("/api/org/nodes", 201, parent_id=net["district"]["id"], type="clinic1", name="Boshqa poliklinika", params={"population": 5000})
+    assert a.get(f"/api/overrides/effective?code=wp.family_doctor&node_id={other['id']}")["sections"][0]["title"]["uz"] != "Mening qabulim"     # у другого учреждения прежнее
+    assert a.get("/api/overrides/conflicts") == []
+    # сеть меняет тот же ключ — переопределение сохраняется, расхождение видно, пока не подтверждено
+    pid = a.post("/api/constructor/packages", 201, title="Сеть меняет разделы")["id"]
+    base = a.get("/api/descriptions/wp.family_doctor")["content"]
+    base["sections"][1]["title"] = {"ru": "Результаты анализов", "uz": "Tahlil natijalari"}
+    a.put(f"/api/constructor/packages/{pid}/drafts/wp.family_doctor", content=base)
+    a.post(f"/api/constructor/packages/{pid}/publish", comment="Сеть: название раздела")
+    assert [c["code"] for c in a.get("/api/overrides/conflicts")] == ["wp.family_doctor"]
+    a.post("/api/overrides/acknowledge", code="wp.family_doctor", level="node", target=node)
+    assert a.get("/api/overrides/conflicts") == []
+    assert net["nurse"].get(f"/api/overrides/node/{node}", 403)["code"] == "access.denied"

@@ -56,3 +56,9 @@ def render_document(template: dict, content: dict, meta: dict, lang: str) -> dic
 
 def exists(db: Session, code: str) -> bool:
     return service.current(db, code) is not None
+
+
+def resolved(db: Session, code: str, node_id: str | None) -> dict:
+    """Описание для учреждения: сетевая версия с переопределениями типа и учреждения (ТЗ 6.6)."""
+    from . import inherit
+    return inherit.resolved(db, code, node_id)

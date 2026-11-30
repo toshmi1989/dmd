@@ -80,6 +80,25 @@ async function main() {
     await page.locator('#net-to-closed').click();
     await page.locator('[data-state=closed]').waitFor();
     ok('xulosa shifokorda, yoʻllanma yopildi');
+    console.log('4. Muassasa administratori ruxsat etilgan qismni oʻzgartiradi; boshqa muassasa oʻzgarmaydi');
+    await page.locator('#logout').click();
+    await roleLogin('1-son oilaviy poliklinika', /Muassasa administratori/);
+    await page.locator('.side__nav').getByRole('link', { name: 'Muassasa sozlamalari' }).click();
+    await page.locator('#ov-code').selectOption('wp.family_doctor');
+    await page.locator('#ov-json').waitFor();
+    await page.waitForFunction(() => document.querySelector('#ov-json')?.value.includes('"uz"'));
+    const secs = JSON.parse(await page.locator('#ov-json').inputValue());
+    secs[0].title.uz = 'Mening qabulim';
+    await page.locator('#ov-json').fill(JSON.stringify(secs));
+    await page.locator('#ov-save').click();
+    await page.locator('[data-override="wp.family_doctor"]').waitFor();
+    await page.locator('#logout').click();
+    await roleLogin('1-son oilaviy poliklinika', /Oilaviy shifokor/);
+    await page.locator('.side__nav').getByRole('link', { name: 'Mening qabulim', exact: true }).waitFor();
+    await page.locator('#logout').click();
+    await roleLogin('3-son oilaviy poliklinika', /Oilaviy shifokor/);
+    assert(await page.locator('.side__nav').getByRole('link', { name: 'Mening qabulim', exact: true }).count() === 0, 'boshqa muassasada nom oʻzgarmagan');
+    ok('muassasa sozlamasi faqat oʻz muassasasiga taʼsir qildi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

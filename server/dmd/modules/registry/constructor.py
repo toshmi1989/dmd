@@ -13,7 +13,7 @@ from dmd.core import clock, events
 from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, NotFound
 
-from . import deps, doc_render, service
+from . import deps, doc_render, inherit, service
 from .models import Description, Draft, Package
 
 
@@ -302,6 +302,8 @@ def check(db: Session, p: Package) -> dict:
         errs += _basis(d.content)
         errs += _notice_errors(d.content, ov)
         errs += _report_errors(d.content)
+        errs += [f"overridable: ключ «{k}» нельзя переопределять (обязательное ядро)" for k in d.content.get("overridable", []) if k in inherit.PROTECTED]
+        errs += [f"overridable: в описании нет ключа «{k}»" for k in d.content.get("overridable", []) if k not in d.content]
         errs += doc_render.errors(d.content) if service.kind_of(d.code) == "document" else []
         errs += _form_tests(d.content)
         affected = [x for x in deps.dependents(base, d.code) if x["code"] != d.code]

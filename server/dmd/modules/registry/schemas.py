@@ -16,7 +16,9 @@ CONDITION = {
     ],
 }
 HEAD = {"code": {"type": "string", "pattern": r"^[a-z][a-z0-9_.]*$"}, "version": {"type": "integer", "minimum": 1},
-        "title": TEXT, "basis": {"type": "object"}}
+        "title": TEXT, "basis": {"type": "object"},
+        # Какие ключи вправе переопределить тип учреждения и учреждение (ТЗ 6.6); задаёт администратор сети.
+        "overridable": {"type": "array", "items": {"type": "string"}, "uniqueItems": True}}
 
 FIELD = {
     "type": "object", "required": ["code", "type", "label"], "additionalProperties": False,

@@ -1,6 +1,6 @@
 {
   "code": "doc.visit_record",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Амбулаторная карта (запись визита)",
     "uz": "Ambulatoriya kartasi (tashrif yozuvi)"
@@ -49,5 +49,8 @@
     {
       "type": "signature"
     }
+  ],
+  "overridable": [
+    "blocks"
   ]
 }

@@ -1,0 +1,26 @@
+{
+  "code": "wp.inst_admin",
+  "version": 1,
+  "title": {
+    "ru": "Администратор учреждения",
+    "uz": "Muassasa administratori"
+  },
+  "sections": [
+    {
+      "code": "home",
+      "title": {
+        "ru": "Главная",
+        "uz": "Bosh sahifa"
+      },
+      "icon": "home"
+    },
+    {
+      "code": "overrides",
+      "title": {
+        "ru": "Настройки учреждения",
+        "uz": "Muassasa sozlamalari"
+      },
+      "icon": "edit"
+    }
+  ]
+}

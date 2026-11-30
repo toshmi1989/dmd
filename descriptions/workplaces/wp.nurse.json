@@ -1,6 +1,6 @@
 {
   "code": "wp.nurse",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Доврачебный осмотр",
     "uz": "Shifokorgacha koʻrik"
@@ -30,5 +30,8 @@
       },
       "icon": "message"
     }
+  ],
+  "overridable": [
+    "sections"
   ]
 }

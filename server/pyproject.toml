@@ -32,7 +32,7 @@ forbidden_modules = [
   "dmd.modules.org.models", "dmd.modules.org.service", "dmd.modules.org.http",
   "dmd.modules.staff.models", "dmd.modules.staff.service", "dmd.modules.staff.http", "dmd.modules.staff.norms",
   "dmd.modules.audit.models", "dmd.modules.audit.service", "dmd.modules.audit.http",
-  "dmd.modules.registry.models", "dmd.modules.registry.service", "dmd.modules.registry.http", "dmd.modules.registry.constructor", "dmd.modules.registry.constructor_http", "dmd.modules.registry.deps",
+  "dmd.modules.registry.models", "dmd.modules.registry.service", "dmd.modules.registry.http", "dmd.modules.registry.constructor", "dmd.modules.registry.constructor_http", "dmd.modules.registry.deps", "dmd.modules.registry.inherit", "dmd.modules.registry.inherit_http", "dmd.modules.registry.doc_render", "dmd.modules.registry.templating",
   "dmd.modules.forms.engine", "dmd.modules.forms.http",
   "dmd.modules.routes.engine", "dmd.modules.routes.http",
   "dmd.modules.patients.models", "dmd.modules.patients.service", "dmd.modules.patients.http",

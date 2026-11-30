@@ -1,6 +1,6 @@
 {
   "code": "wp.platform_admin",
-  "version": 7,
+  "version": 8,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -107,6 +107,14 @@
         "uz": "Hisobotlar va koʻrsatkichlar"
       },
       "icon": "list"
+    },
+    {
+      "code": "overrides",
+      "title": {
+        "ru": "Настройки учреждения",
+        "uz": "Muassasa sozlamalari"
+      },
+      "icon": "edit"
     }
   ]
 }

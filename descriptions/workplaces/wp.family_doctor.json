@@ -1,6 +1,6 @@
 {
   "code": "wp.family_doctor",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Семейный врач",
     "uz": "Oilaviy shifokor"
@@ -46,5 +46,8 @@
       },
       "icon": "link"
     }
+  ],
+  "overridable": [
+    "sections"
   ]
 }

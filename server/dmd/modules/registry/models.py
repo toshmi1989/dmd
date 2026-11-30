@@ -48,6 +48,21 @@ class Package(Base):
     schedule_error: Mapped[str] = mapped_column(String(500), default="", server_default="")      # почему назначенная публикация не состоялась
 
 
+class Override(Base):
+    """Переопределение описания на уровне типа учреждения или учреждения (ТЗ 6.6): частичная замена разрешённых ключей. База остаётся сетевой."""
+    __tablename__ = "override"
+    __table_args__ = (UniqueConstraint("code", "level", "target"), {"schema": "registry"})
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    code: Mapped[str] = mapped_column(String(120), index=True)
+    level: Mapped[str] = mapped_column(String(6))               # type / node
+    target: Mapped[str] = mapped_column(String(60))             # тип узла или id узла
+    patch: Mapped[dict] = mapped_column(JSONB)                  # разрешённый ключ → новое значение
+    base_hashes: Mapped[dict] = mapped_column(JSONB)            # отпечаток сетевого значения ключа в момент переопределения: так видно, что сеть потом изменила то же
+    acknowledged: Mapped[bool] = mapped_column(default=False, server_default="false")   # администратор учреждения подтвердил изменение сети
+    updated_by: Mapped[str | None] = mapped_column(String(36))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Draft(Base):
     """Черновик описания в пакете: рабочим местам не виден, пока пакет не опубликован."""
     __tablename__ = "draft"

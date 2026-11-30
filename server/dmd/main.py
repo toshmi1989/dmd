@@ -23,6 +23,7 @@ from dmd.modules.pilot import http as pilot_http
 from dmd.modules.registry import constructor_http
 from dmd.modules.reports import http as reports_http
 from dmd.modules.registry import http as registry_http
+from dmd.modules.registry import inherit_http
 from dmd.modules.routes import http as routes_http
 from dmd.modules.staff import http as staff_http
 from dmd.modules.visits import bookings_http, http as visits_http
@@ -66,6 +67,7 @@ app.include_router(constructor_http.router)
 app.include_router(pilot_http.router)
 app.include_router(reports_http.router)
 app.include_router(network_http.router)
+app.include_router(inherit_http.router)
 
 
 @app.exception_handler(DomainError)

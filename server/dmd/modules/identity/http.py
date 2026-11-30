@@ -73,7 +73,7 @@ def me(p: Principal = Depends(session_only), db: Session = Depends(get_db, scope
     """Кто вошёл и какие у него рабочие места. Рабочее место определяется ролью должности (ТЗ 4.1)."""
     workplaces = []
     for g, r in p.grants:
-        wp = registry.published(db, r.workplace) if r.workplace and registry.exists(db, r.workplace) else None
+        wp = registry.resolved(db, r.workplace, g.node_id) if r.workplace and registry.exists(db, r.workplace) else None
         node = org.node_info(db, g.node_id) if g.node_id else None
         workplaces.append({"grant_id": g.id, "role": r.code, "role_title": r.title, "node": node and {"id": node["id"], "name": node["name"], "type": node["type"]},
                            "permissions": r.permissions, "workplace": wp and {"code": wp["code"], "title": wp["title"], "sections": wp["sections"]}})

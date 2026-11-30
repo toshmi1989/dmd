@@ -1,6 +1,6 @@
 {
   "code": "wp.head_nurse",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Главная медсестра",
     "uz": "Bosh hamshira"
@@ -14,5 +14,8 @@
       },
       "icon": "message"
     }
+  ],
+  "overridable": [
+    "sections"
   ]
 }
