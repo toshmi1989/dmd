@@ -1,6 +1,6 @@
 {
   "code": "ntf.net.admitted",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Вы госпитализированы.",
     "uz": "Siz shifoxonaga yotqizildingiz."
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Вы госпитализированы.",
     "uz": "Siz shifoxonaga yotqizildingiz."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

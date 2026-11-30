@@ -63,6 +63,8 @@ async function main() {
     await page.locator('nav.side__nav a', { hasText: 'Pilot' }).click();
     await page.locator('#pilot-criteria').waitFor();
     assert(await page.locator('#pilot-criteria tr[data-criterion]').count() === 6, 'oltita mezon');
+    await page.locator('#pilot-print').click();
+    await page.locator('[data-sheet="pilot.report"] .print-sheet').getByText('Pilot hisoboti').waitFor();
     await page.locator('label[for=pilot-tab-1]').click();
     const card = page.locator('[data-remark]').first();
     await card.waitFor();

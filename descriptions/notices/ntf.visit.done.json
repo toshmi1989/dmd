@@ -1,6 +1,6 @@
 {
   "code": "ntf.visit.done",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Приём завершён",
     "uz": "Qabul tugadi"
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Приём завершён.",
     "uz": "Qabul tugadi."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

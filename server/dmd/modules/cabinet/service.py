@@ -139,7 +139,11 @@ def _by_descriptions(db: Session, e: events.Event, actor: events.Actor) -> None:
     pid = e.payload.get("patient_id") if isinstance(e.payload, dict) else None
     if not pid:
         return
-    for n in registry.published_of_kind(db, "notice"):
-        if n["event"] != e.type or ("when" in n and not forms.evaluate(n["when"], e.payload, None)):
+    node = patients.info(db, pid)["node_id"]
+    for n0 in registry.published_of_kind(db, "notice"):
+        if n0["event"] != e.type:
+            continue
+        n = registry.resolved(db, n0["code"], node)          # текст может быть переопределён учреждением пациента (ТЗ 6.6)
+        if ("when" in n and not forms.evaluate(n["when"], e.payload, None)):
             continue
         notify(db, pid, n.get("kind", "visit"), registry.fill(n["text"].get("ru") or n["text"].get("uz", ""), e.payload), registry.fill(n["text"].get("uz") or n["text"].get("ru", ""), e.payload), tuple(n["channels"]))

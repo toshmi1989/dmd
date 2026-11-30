@@ -1,6 +1,6 @@
 {
   "code": "ntf.visit.start_nurse",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Визит начат у медсестры",
     "uz": "Tashrif hamshirada boshlandi"
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Вас принимает медсестра.",
     "uz": "Sizni hamshira qabul qilyapti."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

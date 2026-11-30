@@ -1,6 +1,6 @@
 {
   "code": "ntf.visit.doctor",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Ждёт врач",
     "uz": "Shifokor kutmoqda"
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Вас ждёт врач.",
     "uz": "Sizni shifokor kutmoqda."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

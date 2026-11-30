@@ -5,6 +5,7 @@ import { errorText, get, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
 import type { Criterion, PilotConfig, PilotReport, Remark } from '../../lib/pilot';
 import type { Workplace } from '../../lib/types';
+import { Sheet, type Rendered } from '../print/Sheet';
 import { Btn, Empty, ErrorNote, Field, Note, Seg, Skeleton, Status } from '../../ui/kit';
 
 /* Pilot boshqaruvi (ТЗ 14.2): muvaffaqiyat mezonlari, oʻlchovlar, izohlar jurnali, sozlama. */
@@ -15,10 +16,16 @@ const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%
 
 function Report() {
   const [days, setDays] = useState('14');
+  const [sheet, setSheet] = useState<Rendered | null>(null);
   const rep = useQuery({ queryKey: ['pilot', 'report', days], queryFn: () => get<PilotReport>(`/api/pilot/report?days=${days}`) });
   if (rep.isPending) return <Skeleton rows={5} />;
   if (rep.isError) return <ErrorNote error={rep.error} retry={() => void rep.refetch()} />;
   const r = rep.data;
+  const sheetOf = (): Rendered => ({ code: 'pilot.report', title: t('pilot.print.title'), blocks: [
+    { type: 'text', text: `${t('pilot.period')}: ${t('pilot.days', { n: Number(days) })} · ${r.success ? t('pilot.success') : t('pilot.notyet')}` },
+    { type: 'section', title: t('pilot.criterion'), lines: r.criteria.map(c => `${t(CRIT[c.code])}: ${c.code === 'share' ? pct(c.value) : c.value ?? '—'} / ${c.code === 'share' ? pct(c.goal) : c.goal ?? '—'} — ${t(STATE[c.state].key)}`) },
+    { type: 'section', title: t('pilot.m.remarks'), lines: [`${t('pilot.m.visits')}: ${r.visits.signed} / ${r.visits.total}`, `${t('pilot.m.auto')}: ${pct(r.auto_share)}`, `${t('pilot.m.users')}: ${r.active_users}`, `${t('pilot.m.remarks')}: ${r.remarks.total} (${t('pilot.m.open')}: ${r.remarks.open})`, `${t('pilot.m.sat')}: ${r.satisfaction.avg ?? '—'} (${r.satisfaction.n})`, `${t('pilot.m.transfer')}: ${r.transfer.avg_s ?? '—'} (${r.transfer.n})`] },
+    ...(Object.keys(r.stages).length ? [{ type: 'section' as const, title: t('pilot.stage'), lines: Object.entries(r.stages).map(([s, v]) => `${s}: ${v.median_min} (n=${v.n})`) }] : [])] });
   return (
     <div className="stack" id="pilot-report" data-success={r.success ? 'true' : 'false'}>
       <Seg name="pilot-days" label={t('pilot.period')} value={days} onChange={setDays} options={[{ v: '7', l: t('pilot.days', { n: 7 }) }, { v: '14', l: t('pilot.days', { n: 14 }) }, { v: '30', l: t('pilot.days', { n: 30 }) }]} />
@@ -35,6 +42,8 @@ function Report() {
         <div className="kv__pair"><dt>{t('pilot.m.sat')}</dt><dd>{r.satisfaction.avg ?? '—'} ({r.satisfaction.n})</dd></div>
         <div className="kv__pair"><dt>{t('pilot.m.transfer')}</dt><dd>{r.transfer.avg_s ?? '—'} ({r.transfer.n})</dd></div>
       </dl>
+      <div className="row no-print"><Btn level="secondary" icon="print" id="pilot-print" onClick={() => setSheet(sheetOf())}>{t('pilot.print')}</Btn></div>
+      {sheet && <Sheet doc={sheet} onClose={() => setSheet(null)} />}
       {Object.keys(r.stages).length > 0 && <table className="table" id="pilot-stages"><thead><tr><th>{t('pilot.stage')}</th><th>{t('pilot.median')}</th><th>n</th></tr></thead>
         <tbody>{Object.entries(r.stages).map(([s, v]) => <tr key={s} data-stage={s}><td><code className="mono">{s}</code></td><td className="n">{v.median_min}</td><td className="n">{v.n}</td></tr>)}</tbody></table>}
     </div>

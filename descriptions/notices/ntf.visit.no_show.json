@@ -1,6 +1,6 @@
 {
   "code": "ntf.visit.no_show",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Приём закрыт — неявка",
     "uz": "Qabul yopildi — kelmadi"
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Приём закрыт: вы не явились.",
     "uz": "Qabul yopildi: siz kelmadingiz."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "code": "ntf.visit.nurse",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Приём у медсестры",
     "uz": "Hamshira qabuli"
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Вас принимает медсестра.",
     "uz": "Sizni hamshira qabul qilyapti."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

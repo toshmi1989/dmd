@@ -1,6 +1,6 @@
 {
   "code": "ntf.result.reviewed",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Результат просмотрен врачом",
     "uz": "Natijani shifokor koʻrdi"
@@ -18,5 +18,8 @@
   "text": {
     "ru": "Результат готов: врач его просмотрел. Откройте раздел «Результаты».",
     "uz": "Natija tayyor: shifokor koʻrib chiqdi. «Natijalar» boʻlimini oching."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "code": "ntf.booking.cancelled",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Запись отменена",
     "uz": "Yozuv bekor qilindi"
@@ -18,5 +18,8 @@
   "text": {
     "ru": "Запись на {day} {time} отменена.",
     "uz": "{day} {time} dagi yozuv bekor qilindi."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

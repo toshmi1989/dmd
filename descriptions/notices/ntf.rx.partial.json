@@ -1,6 +1,6 @@
 {
   "code": "ntf.rx.partial",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Лекарство выдано частично",
     "uz": "Dori qisman berildi"
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Лекарство выдано в аптеке частично.",
     "uz": "Dori dorixonada qisman berildi."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

@@ -138,3 +138,12 @@ def test_the_visit_record_is_exported_as_a_fhir_bundle(net):
     assert cond["code"]["coding"][0] == {"system": "http://hl7.org/fhir/sid/icd-10", "code": "I10", "display": cond["code"]["coding"][0]["display"]}
     assert net["doctor"].get(f"/api/integrations/fhir/document/{signed['document_id']}", 403)["code"] == "access.denied"
 
+
+
+def test_an_institution_can_override_the_text_of_a_patient_notification(net):
+    a, node = net["admin"], net["clinic"]["id"]
+    a.put("/api/overrides", code="ntf.booking.created", level="node", target=node, patch={"text": {"ru": "Ждём вас {day} в {time}!", "uz": "Sizni {day} kuni {time} da kutamiz!"}})
+    eff = a.get(f"/api/overrides/effective?code=ntf.booking.created&node_id={node}")
+    assert eff["text"]["uz"].startswith("Sizni")
+    other = a.get(f"/api/overrides/effective?code=ntf.booking.created&node_id={net['hosp']['id']}")
+    assert not other["text"]["uz"].startswith("Sizni")

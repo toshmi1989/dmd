@@ -1,6 +1,6 @@
 {
   "code": "ntf.visit.emergency",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Экстренный путь",
     "uz": "Shoshilinch yoʻl"
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Вызвана экстренная помощь (103).",
     "uz": "Tez yordam (103) chaqirildi."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "code": "ntf.rx.full",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Лекарство выдано",
     "uz": "Dori berildi"
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Лекарство выдано в аптеке.",
     "uz": "Dori dorixonada berildi."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

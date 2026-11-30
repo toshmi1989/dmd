@@ -1,6 +1,6 @@
 {
   "code": "ntf.net.accepted",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Ваше направление принято.",
     "uz": "Yoʻllanmangiz qabul qilindi."
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Ваше направление принято.",
     "uz": "Yoʻllanmangiz qabul qilindi."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

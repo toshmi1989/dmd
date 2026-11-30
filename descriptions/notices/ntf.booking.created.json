@@ -1,6 +1,6 @@
 {
   "code": "ntf.booking.created",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Запись создана",
     "uz": "Yozuv yaratildi"
@@ -18,5 +18,8 @@
   "text": {
     "ru": "Вы записаны на {day} в {time}.",
     "uz": "Siz {day} kuni soat {time} ga yozildingiz."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "code": "ntf.net.concluded",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Консультация проведена: заключение готово, врач его просмотрит.",
     "uz": "Maslahat oʻtkazildi: xulosa tayyor, shifokor koʻrib chiqadi."
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Консультация проведена: заключение готово, врач его просмотрит.",
     "uz": "Maslahat oʻtkazildi: xulosa tayyor, shifokor koʻrib chiqadi."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "code": "ntf.result.rejected",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Анализ не принят",
     "uz": "Tahlil qabul qilinmadi"
@@ -18,5 +18,8 @@
   "text": {
     "ru": "Анализ не принят лабораторией. Сдайте его повторно.",
     "uz": "Tahlil laboratoriya tomonidan qabul qilinmadi. Uni qayta topshiring."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

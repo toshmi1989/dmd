@@ -1,6 +1,6 @@
 {
   "code": "ntf.visit.start_doctor",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Визит начат у врача",
     "uz": "Tashrif shifokorda boshlandi"
@@ -22,5 +22,8 @@
   "text": {
     "ru": "Вас ждёт врач.",
     "uz": "Sizni shifokor kutmoqda."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }

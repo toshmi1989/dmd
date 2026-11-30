@@ -1,6 +1,6 @@
 {
   "code": "ntf.booking.no_show",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Неявка",
     "uz": "Kelmadi"
@@ -18,5 +18,8 @@
   "text": {
     "ru": "Вы не явились на приём {day} в {time}.",
     "uz": "Siz {day} kuni soat {time} dagi qabulga kelmadingiz."
-  }
+  },
+  "overridable": [
+    "text"
+  ]
 }
