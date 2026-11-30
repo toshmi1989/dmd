@@ -1,6 +1,6 @@
 {
   "code": "form.doctor.objective",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Объективный статус",
     "uz": "Obyektiv holat"
@@ -54,7 +54,11 @@
       ],
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "from": {
+        "form": "form.nurse.triage",
+        "field": "state"
+      }
     },
     {
       "code": "cons",
@@ -92,7 +96,11 @@
       ],
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "from": {
+        "form": "form.nurse.triage",
+        "field": "cons"
+      }
     },
     {
       "code": "body",

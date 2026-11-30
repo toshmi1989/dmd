@@ -257,7 +257,7 @@ def test_prescription_in_pharmaceutical_latin_and_visit_record_text(clinic):  # 
     text = content["text"]["uz"]
     titles = [s["title"] for s in text]
     assert titles[0] == "Tashrif maqsadi" and titles.index("Tashxis") < titles.index("Retseptlar")
-    assert next(s for s in text if s["title"] == "Tashxis")["lines"] == ["I10 Эссенциальная (первичная) гипертензия"]
+    assert next(s for s in text if s["title"] == "Tashxis")["lines"] == ["Asosiy tashxis: I10 Эссенциальная (первичная) гипертензия"]
     assert next(s for s in text if s["title"] == "Retseptlar")["lines"][0] == "Rp.: Tab. Enalaprili 0,01 N. 60 D.S. 1 tabl.dan kuniga 2 marta, 30 kun."
     assert content["text"]["ru"][0] == {"title": "Цель визита", "lines": ["Bosh ogʻrigʻi"]}
     # Данные медсестры доходят до записи (аудит Прототипа): в тексте есть раздел ЖВП с измерениями.

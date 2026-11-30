@@ -1,6 +1,6 @@
 {
   "code": "form.doctor.outcome",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Результат приёма",
     "uz": "Qabul natijasi"
@@ -50,7 +50,11 @@
       ],
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "from": {
+        "orders": "referral",
+        "value": "referral"
+      }
     },
     {
       "code": "danger",

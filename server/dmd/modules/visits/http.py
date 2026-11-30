@@ -190,14 +190,15 @@ def dx_search(visit_id: str, q: str = "", p: Principal = Depends(auth), db: Sess
 
 class DxIn(BaseModel):
     code: str
+    kind: str | None = None
 
 
 @router.post("/{visit_id}/dx", status_code=201)
 def dx_add(visit_id: str, body: DxIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     _role(db, p, v)
-    d = service.dx_add(db, actor(request, p), v, body.code)
-    return {"code": d.code, "title": d.title}
+    d = service.dx_add(db, actor(request, p), v, body.code, body.kind)
+    return {"code": d.code, "title": d.title, "kind": d.kind}
 
 
 @router.delete("/{visit_id}/dx/{code}")

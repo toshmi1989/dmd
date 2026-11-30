@@ -112,12 +112,29 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
             if row is not None and row.form_version != form["version"]:
                 form = registry.version(db, form["code"], row.form_version)      # начатое дорабатывается по своей версии
             answers = dict(row.answers) if row else {}
+            derived = {}
+            for f in form["fields"]:      # «не спрашивать дважды»: ответ другой формы этого визита (ТЗ 6.2.1)
+                src = f.get("from")
+                if src and "orders" in src and f["code"] not in answers and db.scalar(select(VisitOrder.id).where(VisitOrder.visit_id == v.id, VisitOrder.kind == src["orders"]).limit(1)):
+                    answers[f["code"]], derived[f["code"]] = src["value"], "orders"      # исход выводится из плана: направление → «направление к специалисту»
+                    continue
+                srow = rows.get(src["form"]) if src and "form" in src else None
+                if not src or "form" not in src or f["code"] in answers or not srow or srow.state in ("refused", "prefilled") or srow.answers.get(src["field"]) is None:
+                    continue
+                val = srow.answers[src["field"]]
+                if "map" in src:
+                    val = src["map"].get(val, val)
+                if "below" in src:
+                    val = src["below"]["then"] if val < src["below"]["lt"] else src["below"]["else"]
+                if f.get("options") and val not in {o["code"] for o in f["options"]}:
+                    continue                                  # у этой формы такого варианта нет: не подставляется
+                answers[f["code"]], derived[f["code"]] = val, src["form"]
             own = _own(form, role)
             ro = bool(step.get("readonly")) or (own is not None and not own)
             run = forms.run(form, answers, pat, None if ro else role)
             items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty", "readonly": ro, "own": None if ro else own,
                           "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run,
-                          "source": row.source if row else None, "as_role": step.get("as_role"), "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None})
+                          "source": row.source if row else None, "as_role": step.get("as_role"), "derived": derived, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None})
         done = bool(step.get("readonly") or step.get("block")) or all(_item_done(i) for i in items)
         out.append({"code": step["code"], "title": step["title"], "readonly": bool(step.get("readonly")), "block": step.get("block"), "forms": items, "complete": done})
     return out
@@ -221,6 +238,8 @@ def attention(db: Session, v: Visit) -> list[dict]:
             level = opts[val].get("level", "warn") if not isinstance(val, list) and val in opts else "warn"
             out.append({"form": code, "field": fc, "label": f["label"], "value": shown, "level": level})
         out += [{"form": code, "field": None, "label": form["title"], "value": r["text"], "level": "danger" if r["level"] == "bad" else "warn"} for r in run["results"] if r["level"] != "ok"]
+    if pat["allergies"]:      # аллергия видна врачу не только в шапке: она в блоке «Обратите внимание» (ТЗ, Б.2, строка 17)
+        out.insert(0, {"form": None, "field": None, "label": {"ru": "Аллергия", "uz": "Allergiya"}, "value": ", ".join(pat["allergies"]), "level": "danger"})
     return vital_flags(db, v) + out
 
 
@@ -494,7 +513,7 @@ def dx_search(db: Session, v: Visit, q: str) -> list[dict]:
     return out
 
 
-def dx_add(db: Session, actor: events.Actor, v: Visit, code: str) -> VisitDx:
+def dx_add(db: Session, actor: events.Actor, v: Visit, code: str, kind: str | None = None) -> VisitDx:
     _editable(v)
     item = next((it for it in registry.published(db, "dict.icd10")["items"] if it["code"] == code), None)
     if not item:
@@ -505,7 +524,9 @@ def dx_add(db: Session, actor: events.Actor, v: Visit, code: str) -> VisitDx:
     cur = dx_list(db, v.id)
     if any(d.code == code for d in cur):
         raise Conflict("visits.dx_exists", "Этот диагноз уже выбран.")
-    d = VisitDx(id=new_id(), visit_id=v.id, code=code, title=item["title"], position=len(cur))
+    if kind not in (None, "main", "concomitant"):
+        raise DomainError("visits.dx_bad_kind", "Вид диагноза: основной или сопутствующий.")
+    d = VisitDx(id=new_id(), visit_id=v.id, code=code, title=item["title"], position=len(cur), kind=kind or ("concomitant" if cur else "main"))
     db.add(d)
     db.flush()
     return d
@@ -811,7 +832,8 @@ def record_text(content: dict, lang: str) -> list[dict]:
         if lines:
             out.append({"title": pick(form["title"]), "lines": lines})
     if content.get("dx"):
-        out.append({"title": L["dx"], "lines": [f"{d['code']} {pick(d['title'])}" for d in content["dx"]]})
+        kinds = {"ru": {"main": "Основной диагноз", "concomitant": "Сопутствующий"}, "uz": {"main": "Asosiy tashxis", "concomitant": "Hamroh tashxis"}}[lang]
+        out.append({"title": L["dx"], "lines": [f"{kinds.get(d.get('kind', 'main'), kinds['main'])}: {d['code']} {pick(d['title'])}" for d in content["dx"]]})
     plan = [o for o in content.get("orders", []) if o["kind"] != "education"]
     if plan:
         out.append({"title": L["orders"], "lines": [pick(o.get("title")) or o["code"] for o in plan]})
@@ -851,7 +873,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         "forms": [{"code": c, "version": r.form_version, "state": r.state, "role": r.role_code, "answers": r.answers,
                    "calc": forms.calc_fields(registry.version(db, c, r.form_version), r.answers),
                    "carried_from": r.carried_from.isoformat() if r.carried_from else None, "form": registry.version(db, c, r.form_version)} for c, r in ordered],
-        "dx": [{"code": d.code, "title": d.title} for d in dxs],
+        "dx": [{"code": d.code, "title": d.title, "kind": d.kind} for d in dxs],
         "orders": orders_out(db, v.id),
         "rx": rx_out(db, v.id),
         "risk_group": v.risk_group,

@@ -1,0 +1,66 @@
+{
+  "code": "rule.suggest.exam.murmur",
+  "version": 1,
+  "title": {
+    "ru": "Сердце: шум — ЭхоКГ и кардиолог",
+    "uz": "Yurak: shovqin — ExoKG va kardiolog"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (журнал переноса, разд. 4, п. 1), не утверждённый протокол."
+  },
+  "when": {
+    "any": [
+      {
+        "field": "form.doctor.physical.cv_mu",
+        "contains": "sys"
+      },
+      {
+        "field": "form.doctor.physical.cv_mu",
+        "contains": "dia"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "echo"
+        },
+        {
+          "referral": "card"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "осмотр: шум над сердцем",
+    "uz": "koʻrik: yurak ustida shovqin"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.physical.cv_mu": [
+          "sys"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.cv_mu": [
+          "dia"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.physical.cv_mu": [
+          "no"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

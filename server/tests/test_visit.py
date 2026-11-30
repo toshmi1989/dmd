@@ -82,7 +82,7 @@ def test_booking_nurse_doctor_signature(clinic):
     card = doctor.get(f"/api/visits/{v['id']}/card")
     st = steps(card)
     assert st["nurse"]["readonly"] and [f["answers"] for f in st["nurse"]["forms"]][1] == {"sys": 162, "dia": 98, "hr": 86}
-    assert [(a["form"], a["field"], a["value"]["uz"]) for a in card["attention"]] == [("form.nurse.risk", "fdm", "Ha")]
+    assert [(a["form"], a["field"], a["value"]["uz"]) for a in card["attention"] if a["form"]] == [("form.nurse.risk", "fdm", "Ha")]
     assert card["next"] == [{"to": "done", "require": ["card.complete", "visit.dx", "visit.signed"]}]
     assert nurse.get(f"/api/visits/{v['id']}/history", 403)["code"] == "visits.not_your_stage"       # история — врачу
     assert doctor.put(f"/api/visits/{v['id']}/forms/form.nurse.vitals", 403, answers={"sys": 1})["code"] == "visits.readonly"

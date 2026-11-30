@@ -1,6 +1,6 @@
 {
   "code": "form.doctor.epid",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Эпидемиологический анамнез",
     "uz": "Epidemiologik anamnez"
@@ -44,7 +44,14 @@
       ],
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "from": {
+        "form": "form.nurse.triage",
+        "field": "contact",
+        "map": {
+          "unknown": "unk"
+        }
+      }
     },
     {
       "code": "fever",

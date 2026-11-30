@@ -254,6 +254,7 @@ export const UZ = {
   'err.visits.form_not_in_card': "Bu shakl shu bemorning qabul kartasida yo'q.", 'err.visits.readonly': "Bu ma'lumotni boshqa rol kiritgan. Bu yerda u faqat ko'rish uchun.",
   'err.visits.invalid_answers': "Yaroqsiz qiymat bor. Belgilangan maydonlarni tuzating.", 'err.visits.form_incomplete': "Majburiy maydonlarni to'ldiring — ular sanab ko'rsatilgan.",
   'err.visits.signed': "Qabul imzolangan — uni o'zgartirib bo'lmaydi. Qo'shimcha yangi yozuv bilan kiritiladi.",
+  'err.visits.dx_bad_kind': 'Tashxis turi: asosiy yoki hamroh.',
   'err.visits.bad_kind': 'Birlamchi yoki takroriy qabulni tanlang.',
   'err.bookings.problem_required': 'Bemor qanday muammo bilan murojaat qilayotganini yozing — usiz yozuv yaratilmaydi.', 'err.bookings.bad_time': 'Bu vaqt mavjud emas: taklif qilingan vaqtlardan tanlang.',
   'err.bookings.slot_taken': 'Bu vaqt band. Boshqasini tanlang.', 'err.bookings.already': 'Bemorning bu kunga yozuvi bor. Uni bekor qiling yoki boshqa kunni tanlang.',

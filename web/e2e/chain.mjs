@@ -685,7 +685,7 @@ async function main() {
     assert(await page.locator('#hist-full [data-hist=text]').count() === 0, 'toʻliq yozuv sukut boʻyicha yigʻilgan');
     await page.locator('#hist-full').getByRole('button', { name: 'Toʻliq yozuvni koʻrsatish' }).click();
     const record = page.locator('#hist-full [data-hist=text]');
-    assert((await record.locator('[data-record=Tashxis] p').nth(1).innerText()).startsWith('I10 '), 'toʻliq yozuv: tashxis alohida qatorda');
+    assert((await record.locator('[data-record=Tashxis] p').nth(1).innerText()).startsWith('Asosiy tashxis: I10'), 'toʻliq yozuv: tashxis alohida qatorda, asosiy yoki hamroh');
     await record.locator('[data-record=Retseptlar] [lang=la]').filter({ hasText: 'Rp.: Tab. Enalaprili 0,01 N. 60 D.S.' }).waitFor();
     await shot('22b-history-full');
     await onePrimary();

@@ -95,6 +95,7 @@ class VisitDx(Base):
     code: Mapped[str] = mapped_column(String(12))
     title: Mapped[dict] = mapped_column(JSONB)
     position: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(12), default="main", server_default="main")      # main — основной, concomitant — сопутствующий
 
 
 class VisitRx(Base):

@@ -262,7 +262,6 @@ def test_care_21_date_of_the_cervical_smear_comes_from_the_laboratory(clinic):
 
 # ───────────── 7. Врач открывает карточку медсестры (строка 17) ─────────────
 
-@missing(F_ATT_ALLERGY, "АД 145/90 в блоке есть; аллергия лежит только в шапке пациента (visit.patient.allergies)")
 def test_care_22_doctor_sees_what_is_out_of_the_norm(clinic):
     """care.22 · строка 17 · PASS «doctor: the card of the nurse opens with what is out of the norm (BP 145/90, the allergy …)» («Обратите внимание», «145», «Аллергия»)."""
     p = new_patient(clinic, "f", 58, allergies=["Пенициллин"])
@@ -615,12 +614,11 @@ def test_care_56_two_no_answers_finish_the_angina(clinic):
 
 # ── Врач ──
 
-@missing(F_NURSE_TO_DOC, "общее состояние и сознание в form.doctor.objective врач вводит заново")
 def test_care_57_general_state_and_consciousness_come_from_the_nurse(clinic):
     """care.57 · строка 23 · PASS «the general state and the consciousness come from the nurse» («по данным медсестры»; «Средней тяжести», «Ясное»)."""
     p, vid = to_doctor(clinic, given={"form.nurse.triage": {"state": "moderate", "cons": "clear"}})
     obj = forms_of(clinic["doctor"].get(f"/api/visits/{vid}/card"))["form.doctor.objective"]
-    assert obj["answers"] == {"state": "moderate", "cons": "clear"} and obj["source"] == {"state": "form.nurse.triage", "cons": "form.nurse.triage"}
+    assert obj["answers"] == {"state": "moderate", "cons": "clear"} and obj["derived"] == {"state": "form.nurse.triage", "cons": "form.nurse.triage"}
 
 
 OBJ_MIN = {"state": "satisfactory", "cons": "clear"}
@@ -664,7 +662,6 @@ def test_care_62_record_has_the_percussion_and_the_auscultation(clinic):
     assert "Перкуторный звук: притупление" in text_of(rec)["Физикальное обследование"]
 
 
-@missing(F_MURMUR_RULE, "«притупление → рентген» перенесено (rule.suggest.exam.xray); правило по шуму сердца не написано (журнал переноса, разд. 4, п. 1)")
 def test_care_63_findings_go_to_the_plan(clinic):
     """care.63 · строка 24 · PASS «the findings go to the plan: dullness → X-ray, a murmur → echocardiography and the cardiologist» (причина — «осмотр»)."""
     p, vid = to_doctor(clinic, sex="m", age=30)
@@ -686,12 +683,11 @@ def test_care_66_presumed_cause_several_all_in_the_record(clinic):
     assert [ru(o["label"]) for o in cause["options"] if o["code"] in f["answers"]["cause"]] == ["Стресс", "Физ. нагрузка"]
 
 
-@missing(F_NURSE_TO_DOC, "form.doctor.vitae не знает сегодняшних ответов медсестры; врач видит их только в блоке медсестры")
 def test_care_67_life_anamnesis_takes_what_the_nurse_asked_today(clinic):
     """care.67 · строка 21 · PASS «the life anamnesis shows what the nurse asked today and takes it (activity 60 → «низкая»)» («Сегодня опрошено медсестрой»)."""
     p, vid = to_doctor(clinic, given={"form.nurse.risk": {"smoke": "never", "act": 60, "fdm": "yes"}})
     av = forms_of(clinic["doctor"].get(f"/api/visits/{vid}/card"))["form.doctor.vitae"]
-    assert av["suggested"] == {"smoke": "never", "act": "low"} and av["source"] == "form.nurse.risk"
+    assert av["answers"] == {"smoke": "never", "act": "low"} and av["derived"] == {"smoke": "form.nurse.risk", "act": "form.nurse.risk"}
 
 
 def test_care_68_epidemiological_anamnesis_has_no_vaccination_line(clinic):
@@ -770,7 +766,6 @@ def test_care_76_inn_in_the_genitive_and_the_dose_in_grams(clinic):
     assert saved[0]["line"] == "Rp.: Tab. Amoxicillini et Acidi clavulanici 0,875/0,125 N. 14 D.S." and saved[0]["dose"] == "875/125 mg"
 
 
-@missing(F_OUTCOME, "в form.doctor.outcome исход — необязательный выбор врача, от назначений не зависит")
 def test_care_77_outcome_follows_the_plan(clinic):
     """care.77 · строка 35 · PASS «the end: no card of the outcome (it follows the plan: a referral → «направление к специалисту»), the date of the next visit stays»."""
     p, vid = to_doctor(clinic)
@@ -780,7 +775,6 @@ def test_care_77_outcome_follows_the_plan(clinic):
     assert out["answers"].get("out") == "referral" and "out" not in out["run"]["missing"]  # исход выведен из плана, врач его не выбирает
 
 
-@missing(F_DX_KIND, "каждый диагноз в тексте записи стоит отдельной строкой; признака «основной / сопутствующий» у диагноза нет (журнал переноса, разд. 6: DXSLOTS не запрошены)")
 def test_care_78_record_every_diagnosis_on_its_own_line(clinic):
     """care.78 · строка 36 · PASS «the record: every diagnosis on its own line: Основной диагноз: I10 … | Сопутствующий: E11.9 …»."""
     p, vid = to_doctor(clinic)
@@ -814,12 +808,11 @@ def test_care_79_what_the_nurse_asked_reaches_the_record(clinic):
     assert {"Вид табака: Насвай", "Приверженность лечению: Нерегулярно", "Причина несоблюдения: Цена"} <= set(text["Факторы риска и профилактика"])
 
 
-@missing(F_NURSE_TO_DOC, "form.doctor.epid не знает ответа медсестры о контакте (form.nurse.triage.contact)")
 def test_care_80_contact_asked_by_the_nurse_comes_into_the_epidemiological_anamnesis(clinic):
     """care.80 · строка 22 · PASS «the contact with an infectious patient asked by the nurse comes into the epidemiological anamnesis (not asked twice)» («ответ медсестры»)."""
     p, vid = to_doctor(clinic, given={"form.nurse.triage": {"contact": "yes"}})
     epid = forms_of(clinic["doctor"].get(f"/api/visits/{vid}/card"))["form.doctor.epid"]
-    assert epid["answers"].get("contact") == "yes" and "contact" not in epid["run"]["missing"]
+    assert epid["answers"].get("contact") == "yes" and "contact" not in epid["run"]["missing"] and epid["derived"] == {"contact": "form.nurse.triage"}
 
 
 def test_care_81_vital_signs_without_the_arm_the_position_the_rhythm(clinic):

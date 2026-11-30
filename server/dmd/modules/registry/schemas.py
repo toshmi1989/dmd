@@ -29,6 +29,9 @@ FIELD = {
         "options": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "label"], "additionalProperties": False,
                                                               "properties": {"code": {"type": "string"}, "label": TEXT, "level": {"enum": ["warn", "danger"]}}}},
         "show_if": {"$ref": "condition"}, "require_if": {"$ref": "condition"}, "formula": {"type": "string"},
+        # «Не спрашивать дважды»: значение берётся из ответа другой формы этого визита (map — перевод вариантов; below — порог для числа).
+        "from": {"type": "object", "additionalProperties": False, "properties": {"form": {"type": "string"}, "field": {"type": "string"}, "orders": {"type": "string"}, "value": {"type": "string"},
+                 "map": {"type": "object"}, "below": {"type": "object", "required": ["lt", "then", "else"], "properties": {"lt": {"type": "number"}, "then": {"type": "string"}, "else": {"type": "string"}}}}},
         "asks": {"type": "array", "items": {"type": "string"}}, "sees": {"type": "array", "items": {"type": "string"}},
     },
 }

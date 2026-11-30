@@ -1,6 +1,6 @@
 {
   "code": "form.doctor.vitae",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Анамнез жизни",
     "uz": "Hayot anamnezi"
@@ -75,7 +75,11 @@
       ],
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "from": {
+        "form": "form.nurse.risk",
+        "field": "smoke"
+      }
     },
     {
       "code": "alco",
@@ -146,7 +150,16 @@
       ],
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "from": {
+        "form": "form.nurse.risk",
+        "field": "act",
+        "below": {
+          "lt": 150,
+          "then": "low",
+          "else": "sufficient"
+        }
+      }
     },
     {
       "code": "salt",
