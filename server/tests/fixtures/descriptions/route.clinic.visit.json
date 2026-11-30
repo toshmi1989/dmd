@@ -1,6 +1,6 @@
 {
  "code": "route.clinic.visit",
- "version": 2,
+ "version": 3,
  "title": {
   "ru": "Визит в поликлинике",
   "uz": "Визит в поликлинике"
@@ -49,6 +49,13 @@
    "sla_minutes": 30
   },
   {
+   "from": "nurse",
+   "to": "emergency",
+   "who": [
+    "role.nurse"
+   ]
+  },
+  {
    "from": "doctor",
    "to": "done",
    "who": [
@@ -64,10 +71,10 @@
    "from": "emergency",
    "to": "done",
    "who": [
-    "role.family_doctor"
+    "role.nurse"
    ],
    "require": [
-    "visit.dx",
+    "card.complete",
     "visit.signed"
    ]
   }

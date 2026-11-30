@@ -26,7 +26,9 @@ def test_assignments_mark_own_requests_and_audit_names_the_actor(district):
     assert head.post("/api/auth/password", 400, old="Yangi-parol-2026", new="x1")["details"]["min_length"] >= 8
 
 
-def test_second_factor_secret_survives_page_reload():
+def test_second_factor_secret_survives_page_reload(admin):
+    from conftest import require_2fa
+    require_2fa("role.platform_admin")
     api = Api()
     secret = api.login("admin", ADMIN_PASSWORD)["totp_secret"]
     assert api.get("/api/auth/me")["totp_secret"] == secret

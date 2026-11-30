@@ -120,28 +120,29 @@ def test_paths_13_no_show_neither_does_the_doctor(clinic):
     assert clinic["reg"].post("/api/visits", 201, patient_id=p["id"])["stage"] == "nurse"      # неявка закрыла визит: можно записать снова
 
 
-@diverges("экстренная помощь (103): в Прототипе визит завершается у медсестры и к семейному врачу не попадает; в Платформе красный флаг "
-          "переводит визит на этап «emergency», который ведёт и подписывает семейный врач (route.clinic.visit: nurse → emergency → done; "
-          "PROGRESS.md — решение исполнителя № 6, заказчиком не подтверждено)")
 def test_paths_14_emergency_103_the_visit_ends_at_the_nurse(clinic):
-    """paths.14 · строка 15 · PASS «emergency (103): the visit ends at the nurse»."""
+    """paths.14 · строка 15 · PASS «emergency (103): the visit ends at the nurse».
+
+    Решение заказчика (30.11.2026): 103 вызывает медсестра, визит закрывается у неё. Маршрут выбирается в итоговом шаге карточки.
+    """
     p = new_patient(clinic)
     vid = booked(clinic, p)
-    nurse_fill(clinic, vid, {"form.nurse.triage": {"rf_chest": "yes", "urgency": "emergency"}})
-    out = clinic["nurse"].post(f"/api/visits/{vid}/move", to="emergency_103")
-    assert out["stage"] == "done" and out["urgent"] is True
+    nurse_fill(clinic, vid, {"form.nurse.triage": {"rf_chest": "yes"}, "form.nurse.routing": {"urgency": "emergency"}})
+    out = clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    assert out["stage"] == "emergency" and out["urgent"] is True
+    clinic["nurse"].put(f"/api/visits/{vid}/forms/form.nurse.emergency", answers={"called": "called", "called_at": "10:42"}, finish=True)
+    assert clinic["nurse"].post(f"/api/visits/{vid}/sign")["stage"] == "done"
     assert clinic["reg"].post("/api/visits", 201, patient_id=p["id"])["stage"] == "nurse"      # визит закрыт: открытого у пациента нет
 
 
-@diverges("экстренная помощь (103): пациент с красным флагом и срочностью «Экстренная помощь» стоит в очереди семейного врача (этап «emergency»); "
-          "в Прототипе его там нет")
 def test_paths_15_emergency_103_patient_is_not_in_the_doctors_queue(clinic):
     """paths.15 · строка 15 · PASS «emergency (103): the patient is NOT in the family doctor's queue»."""
     p = new_patient(clinic)
     vid = booked(clinic, p)
-    nurse_fill(clinic, vid, {"form.nurse.triage": {"rf_chest": "yes", "urgency": "emergency"}})
+    nurse_fill(clinic, vid, {"form.nurse.triage": {"rf_chest": "yes"}, "form.nurse.routing": {"urgency": "emergency"}})
     clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
     assert vid not in {x["id"] for x in clinic["doctor"].get("/api/visits/queue")}
+    assert vid in {x["id"] for x in clinic["nurse"].get("/api/visits/queue")}             # пока вызов не оформлен, пациент остаётся у медсестры
 
 
 @missing(F_REGLIST)
@@ -162,7 +163,7 @@ def test_paths_18_urgent_but_not_an_emergency_still_goes_to_the_doctor(clinic):
     """
     p = new_patient(clinic)
     vid = booked(clinic, p)
-    nurse_fill(clinic, vid, {"form.nurse.triage": {"rf_chest": "yes", "urgency": "urgent"}})
+    nurse_fill(clinic, vid, {"form.nurse.triage": {"rf_chest": "yes"}, "form.nurse.routing": {"urgency": "urgent"}})
     clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
     mine = [x for x in clinic["doctor"].get("/api/visits/queue") if x["id"] == vid]
     assert len(mine) == 1 and mine[0]["urgent"] is True and mine[0]["patient"]["id"] == p["id"]

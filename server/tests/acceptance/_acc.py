@@ -51,8 +51,7 @@ def fresh_db():
 def clinic(fresh_db):
     """Район и поликлиника с регистратурой, медсестрой и врачом — та же цепочка, что в tests/conftest.py::district и tests/test_visit.py::clinic."""
     admin = Api()
-    out = admin.login("admin", ADMIN_PASSWORD)
-    admin.post("/api/auth/2fa/confirm", code=pyotp.TOTP(out["totp_secret"]).at(clock.now()))
+    admin.login("admin", ADMIN_PASSWORD)
     region = admin.post("/api/org/nodes", 201, type="region", name="Namuna viloyati")
     d = admin.post("/api/org/nodes", 201, parent_id=region["id"], type="district", name="Namuna tumani")
     c = {"admin": admin, "district": d}

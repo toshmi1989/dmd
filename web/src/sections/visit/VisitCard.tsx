@@ -8,7 +8,7 @@ import { run as runForm, type Run } from '../../lib/forms';
 import { dur, useFlip } from '../../lib/motion';
 import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type Rx, type SaveOut, type Signed, type Step } from '../../lib/visits';
 import { Icon, type IconName } from '../../ui/Icon';
-import { Btn, Note, Status, Tag, Tick } from '../../ui/kit';
+import { Btn, Confirm, Note, Status, Tag, Tick } from '../../ui/kit';
 import { useToast } from '../../ui/toast';
 import { AdviceBlock, AdviceList, AttentionList, DxBlock, EducationBlock, lookupIn, PlanBlock, RxBlock, SignBlock, SignedView } from './Blocks';
 import { answerLevel, answerText, fieldId, FormRead, FormView, type FieldFlag, type SetAnswer } from './FormView';
@@ -46,7 +46,6 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const [moved, setMoved] = useState<MoveOut | null>(null);
   const [signed, setSigned] = useState<Signed | null>(null);
   const [mismatch, setMismatch] = useState(0);
 
@@ -180,14 +179,26 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
     setBusy(true); setError(null);
     try {
       await chain.current.catch(() => undefined);
-      const out = await post<MoveOut>(`/api/visits/${id}/move`, { to: card.next?.[0]?.to ?? 'doctor' });
+      const out = await post<MoveOut>(`/api/visits/${id}/move`, { to: card.next?.find(n => n.to !== 'emergency')?.to ?? 'doctor' });
       await qc.invalidateQueries({ queryKey: ['visits', 'queue'] });
-      if (out.branched) setMoved(out);
+      // Shoshilinch yoʻl: tashrif hamshirada qoladi — 103 chaqiruvi va yopish shu yerda (buyurtmachi qarori, 30.11.2026).
+      if (out.branched) { toast(t('visit.branched.toast')); reload(); }
       else { toast(t('visit.sent')); onLeave(); }
     } catch (e) {
       setError(e);
       notReady(e);
     } finally { setBusy(false); }
+  }
+  /** Shoshilinch chaqiruv: karta toʻldirilishini kutmasdan — xavfli holatda har soniya muhim. */
+  async function callEmergency() {
+    setBusy(true); setError(null);
+    try {
+      await chain.current.catch(() => undefined);
+      await post<MoveOut>(`/api/visits/${id}/move`, { to: 'emergency' });
+      await qc.invalidateQueries({ queryKey: ['visits', 'queue'] });
+      toast(t('visit.branched.toast'));
+      reload();
+    } catch (e) { setError(e); } finally { setBusy(false); }
   }
   function notReady(e: unknown) {
     if (!(e instanceof ApiError) || e.code !== 'visits.not_ready') return;
@@ -239,8 +250,10 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
         if (o?.level === 'danger') out.push(`${loc(fl.label)}: ${loc(o.label)}`);
       }
     }
+    // Boshqa bosqichda kiritilgan xavfli belgilar (shoshilinch kartada hamshira shakllari yoʻq): serverdan.
+    for (const d of card.danger) if (!card.steps.some(s => s.forms.some(f => f.code === d.form))) out.push(`${loc(d.label)}: ${loc(d.value)}`);
     return out;
-  }, [card.steps, local]);
+  }, [card.steps, card.danger, local]);
   const flagsOf = (form: string): Map<string, FieldFlag> | undefined => {
     const list = (card.flags ?? []).filter(f => f.form === form);
     if (!list.length) return undefined;
@@ -249,12 +262,6 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   const flagMaps = useMemo(() => new Map(card.steps.flatMap(s => s.forms.map(f => [f.code, flagsOf(f.code)] as const))), [card.flags, card.steps]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (signed) return <SignedView signed={signed} onLeave={onLeave} />;
-  if (moved) return (
-    <div className="stack stack--loose enter" id="moved">
-      <Note kind="danger" title={t('visit.branched.title')} text={t('visit.branched.text')} />
-      <div className="row"><Btn level="primary" id="primary" icon="right" onClick={onLeave}>{t('visit.backToQueue')}</Btn></div>
-    </div>
-  );
 
   const LABEL = { open: 'step.open', done: 'step.done', wait: 'step.wait' } as const;
   const attentionGo = (a: Attention) => { const s = card.steps.find(x => x.forms.some(f => f.code === a.form)); if (s) goStep(s.code); };
@@ -360,6 +367,9 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
               })}
             </ul>
           </div>
+          {!hasSign && !!card.next?.some(n => n.to === 'emergency') && (
+            <Confirm level="danger" id="emergency" icon="alert" label={t('visit.emergency')} question={t('visit.emergency.ask')} yes={t('visit.emergency.yes')} busy={busy} onYes={() => void callEmergency()} />
+          )}
           {!hasSign && (allDone && !open
             ? <Btn level="primary" id="primary" icon="right" block busy={busy} onClick={() => void send()}>{t('nurse.send')}</Btn>
             : <Btn level="secondary" id="send" icon="right" block busy={busy} onClick={() => void send()}

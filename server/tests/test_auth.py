@@ -1,10 +1,20 @@
 """Вход и доступ (ТЗ, раздел 4)."""
 from datetime import timedelta
 
-from conftest import ADMIN_PASSWORD, T0, Api, totp_now
+import pyotp
+from conftest import ADMIN_PASSWORD, T0, Api, require_2fa, totp_now
 
 from dmd.core import clock
 from dmd.core.config import settings
+
+
+def test_no_second_factor_by_default(district):
+    """Решение заказчика (30.11.2026): вход — логин и пароль, кодов аутентификатора нет ни у администратора, ни у руководителя."""
+    api = Api()
+    assert api.login("admin", ADMIN_PASSWORD)["status"] == "ok"
+    assert api.get("/api/auth/me")["pending"] is None
+    head = Api()
+    assert head.login(district["head_login"], "Yangi-parol-2026")["status"] == "ok"
 
 
 def test_login_requires_right_password_and_logs_attempts(admin):
@@ -16,7 +26,14 @@ def test_login_requires_right_password_and_logs_attempts(admin):
     assert all(r["ip"] and r["ts"] for r in log)
 
 
-def test_second_factor_is_mandatory_for_admin(admin):
+def test_second_factor_is_mandatory_for_admin_when_the_role_asks_for_it(admin):
+    """Возможность сохранена как свойство роли: включается в конструкторе новой версией роли, без правки кода."""
+    require_2fa("role.platform_admin")
+    admin.post("/api/auth/logout")
+    api = Api()
+    out = api.login("admin", ADMIN_PASSWORD)
+    assert out["status"] == "enroll_2fa"
+    api.post("/api/auth/2fa/confirm", code=pyotp.TOTP(out["totp_secret"]).at(clock.now()))
     api = Api()
     assert api.login("admin", ADMIN_PASSWORD, 401)["code"] == "auth.totp_required"
     assert api.login("admin", ADMIN_PASSWORD, 401, code="000000")["code"] == "auth.totp_invalid"
@@ -24,7 +41,8 @@ def test_second_factor_is_mandatory_for_admin(admin):
     assert api.get("/api/org/tree") == []
 
 
-def test_session_without_confirmed_second_factor_is_limited():
+def test_session_without_confirmed_second_factor_is_limited(admin):
+    require_2fa("role.platform_admin")
     api = Api()
     assert api.login("admin", ADMIN_PASSWORD)["status"] == "enroll_2fa"
     assert api.get("/api/auth/me")["pending"] == "enroll_2fa"
@@ -35,9 +53,9 @@ def test_lock_after_failed_attempts(admin):
     api = Api()
     for _ in range(settings.lock_after_failures):
         api.login("admin", "wrong-password-1", 401)
-    assert api.login("admin", ADMIN_PASSWORD, 401, code=totp_now("admin"))["code"] == "auth.locked"
+    assert api.login("admin", ADMIN_PASSWORD, 401)["code"] == "auth.locked"
     clock.set_now(T0 + timedelta(minutes=settings.lock_minutes + 1))
-    assert api.login("admin", ADMIN_PASSWORD, code=totp_now("admin"))["status"] == "ok"
+    assert api.login("admin", ADMIN_PASSWORD)["status"] == "ok"
 
 
 def test_idle_session_ends(district):
@@ -57,8 +75,12 @@ def test_remember_me_survives_idle(district):
     api.get("/api/auth/me", 401)
 
 
-def test_department_head_needs_second_factor(district):
-    """Руководитель подтверждает назначения и видит весь район — второй фактор обязателен (решение заказчика)."""
+def test_second_factor_can_be_required_for_the_department_head(district):
+    require_2fa("role.dept_head")
+    api = Api()
+    out = api.login(district["head_login"], "Yangi-parol-2026")
+    assert out["status"] == "enroll_2fa"
+    api.post("/api/auth/2fa/confirm", code=pyotp.TOTP(out["totp_secret"]).at(clock.now()))
     api = Api()
     assert api.login(district["head_login"], "Yangi-parol-2026", 401)["code"] == "auth.totp_required"
     assert api.login(district["head_login"], "Yangi-parol-2026", code=totp_now(district["head_login"]))["status"] == "ok"

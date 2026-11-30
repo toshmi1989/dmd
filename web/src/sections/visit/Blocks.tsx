@@ -222,7 +222,8 @@ export function SignBlock({ card, dx, orders, rx, orderTitle, findings, blockers
   // Shifokor tanlovi: tanlamaguncha — tasdiqlangan yoki taklif qilingan guruh.
   const [picked, setPicked] = useState<number | null>(null);
   const group = picked ?? risk.data?.confirmed ?? risk.data?.proposed ?? null;
-  const adult = risk.data?.adult === true;
+  const hasDx = card.steps.some(s => s.block === 'dx');       // shoshilinch kartada tashxis yoʻq: xavf guruhi ham yoʻq
+  const adult = risk.data?.adult === true && hasDx;
   // «Tasdiqlaysizmi?» tashxis va xavf guruhini birga tasdiqlaydi: avval guruh saqlanadi, keyin koʻrik imzolanadi.
   const sign = useMutation({
     mutationFn: async () => {
@@ -246,7 +247,7 @@ export function SignBlock({ card, dx, orders, rx, orderTitle, findings, blockers
           <AttentionList items={card.attention} lookup={lookupIn(card.steps.flatMap(x => x.forms))} />
           {findings.map((f, i) => <p key={i}>{f}</p>)}
         </section>
-        <section className="card stack stack--tight" aria-label={t('confirm.dx')}>
+        {hasDx && <section className="card stack stack--tight" aria-label={t('confirm.dx')}>
           <p className="label-caps">{t('confirm.dx')}</p>
           {!dx.length ? <p className="muted">{t('dx.none')}</p> : <ul className="plain-list dx-list">{dx.map(d => <li key={d.code} className="row"><span className="dx-code">{d.code}</span><span>{locAny(d.title)}</span></li>)}</ul>}
           <p className="label-caps">{t('confirm.plan')}</p>
@@ -273,10 +274,11 @@ export function SignBlock({ card, dx, orders, rx, orderTitle, findings, blockers
               <p className="small muted">{loc(risk.data.groups.find(g => g.number === group)?.title)}{group !== risk.data.proposed ? ` · ${t('risk.changed')}` : ''}</p>
             </div>
           )}
-        </section>
+        </section>}
       </div>
       {sign.isError && <Note kind="danger" title={errorText(sign.error)} />}
-      <Confirm level="primary" id="primary" icon="lock" label={t('confirm.sign')} question={`${t('confirm.ask')} ${t('confirm.askText')}`} yes={t('confirm.yes')} busy={sign.isPending}
+      {!hasDx && <Note kind="danger" title={t('emergency.title')} text={t('emergency.note')} />}
+      <Confirm level="primary" id="primary" icon="lock" label={t(hasDx ? 'confirm.sign' : 'emergency.close')} question={`${t('confirm.ask')} ${t(hasDx ? 'confirm.askText' : 'emergency.closeAsk')}`} yes={t(hasDx ? 'confirm.yes' : 'emergency.yes')} busy={sign.isPending}
         whyLinks={blockers} why={risk.isPending ? [t('risk.loading')] : []} whyLead={t('common.missing')} onYes={() => sign.mutate()} />
     </div>
   );

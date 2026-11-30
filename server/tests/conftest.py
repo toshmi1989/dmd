@@ -83,12 +83,20 @@ def totp_now(login: str) -> str:
 
 @pytest.fixture
 def admin() -> Api:
-    """Администратор Платформы, прошедший подключение второго фактора."""
+    """Администратор Платформы. Второй фактор не требуется (решение заказчика, 30.11.2026); он остаётся свойством роли — см. require_2fa."""
     api = Api()
-    out = api.login("admin", ADMIN_PASSWORD)
-    assert out["status"] == "enroll_2fa"
-    api.post("/api/auth/2fa/confirm", code=pyotp.TOTP(out["totp_secret"]).at(clock.now()))
+    assert api.login("admin", ADMIN_PASSWORD)["status"] == "ok"
     return api
+
+
+def require_2fa(*role_codes: str) -> None:
+    """Включает обязательный второй фактор у ролей — публикацией новой версии описания роли (в конструкторе так же)."""
+    import json
+    for code in role_codes:
+        content = json.loads(next((settings.descriptions_dir / "roles").glob(f"{code}.json")).read_text(encoding="utf-8"))
+        with session_scope() as db:
+            current = registry.published(db, code)
+            registry.publish(db, Actor.system(), {**content, "version": current["version"] + 1, "requires_2fa": True}, "test")
 
 
 def first_login(login: str, temp: str, new: str = "Yangi-parol-2026") -> Api:

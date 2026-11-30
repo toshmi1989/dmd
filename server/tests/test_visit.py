@@ -193,10 +193,17 @@ def test_red_flag_opens_the_emergency_path(clinic):
     nurse_pass(clinic, v["id"], {**NURSE_OK, "form.nurse.triage": {"state": "ok", "rf_chest": "yes", "rf_preg": "no"}})
     assert nurse.get(f"/api/visits/{v['id']}/card")["danger"][0]["field"] == "rf_chest"
     assert nurse.post(f"/api/visits/{v['id']}/move", to="doctor") == {"stage": "emergency", "urgent": True, "branched": True}
-    q = doctor.get("/api/visits/queue")
+    # Решение заказчика (30.11.2026): 103 вызывает медсестра, визит закрывается у неё; врачу пациент не попадает.
+    assert doctor.get("/api/visits/queue") == []
+    q = nurse.get("/api/visits/queue")
     assert q[0]["urgent"] and q[0]["stage"] == "emergency"
-    doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
-    assert doctor.post(f"/api/visits/{v['id']}/sign")["stage"] == "done"
+    err = nurse.post(f"/api/visits/{v['id']}/sign", 400)
+    assert err["code"] == "visits.not_ready" and err["details"]["steps"][0]["step"] == "call"
+    nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.emergency", answers={"called": "called", "called_at": "10:42"}, finish=True)
+    done = nurse.post(f"/api/visits/{v['id']}/sign")
+    assert done["stage"] == "done" and done["signature"]["trial"]
+    assert nurse.get("/api/visits/queue") == []
+    doctor.get(f"/api/visits/{v['id']}/card", 409)
 
 
 def test_urgent_patients_go_first_in_the_queue(clinic):

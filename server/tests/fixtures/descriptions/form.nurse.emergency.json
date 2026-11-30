@@ -1,0 +1,56 @@
+{
+ "code": "form.nurse.emergency",
+ "version": 1,
+ "title": {
+  "ru": "Вызов 103",
+  "uz": "Вызов 103"
+ },
+ "fields": [
+  {
+   "code": "called",
+   "type": "choice",
+   "normal": "called",
+   "required": true,
+   "asks": [
+    "role.nurse"
+   ],
+   "label": {
+    "ru": "Вызов",
+    "uz": "Вызов"
+   },
+   "options": [
+    {
+     "code": "called",
+     "label": {
+      "ru": "выполнен",
+      "uz": "выполнен"
+     }
+    },
+    {
+     "code": "not_called",
+     "label": {
+      "ru": "не выполнен",
+      "uz": "не выполнен"
+     },
+     "level": "danger"
+    }
+   ]
+  },
+  {
+   "code": "called_at",
+   "type": "text",
+   "required": true,
+   "asks": [
+    "role.nurse"
+   ],
+   "label": {
+    "ru": "Время",
+    "uz": "Время"
+   },
+   "show_if": {
+    "field": "called",
+    "eq": "called"
+   }
+  }
+ ]
+}

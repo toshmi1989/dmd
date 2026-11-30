@@ -1,39 +1,28 @@
 {
  "code": "card.emergency",
- "version": 1,
+ "version": 2,
  "title": {
   "ru": "Экстренный путь",
   "uz": "Экстренный путь"
  },
- "role": "role.family_doctor",
+ "role": "role.nurse",
  "stage": "emergency",
  "steps": [
   {
-   "code": "nurse",
+   "code": "call",
    "title": {
-    "ru": "Данные медсестры",
-    "uz": "Данные медсестры"
+    "ru": "Вызов 103",
+    "uz": "Вызов 103"
    },
-   "readonly": true,
    "forms": [
-    "form.nurse.purpose",
-    "form.nurse.vitals",
-    "form.nurse.triage"
+    "form.nurse.emergency"
    ]
-  },
-  {
-   "code": "dx",
-   "title": {
-    "ru": "Диагноз",
-    "uz": "Диагноз"
-   },
-   "block": "dx"
   },
   {
    "code": "sign",
    "title": {
-    "ru": "Подпись",
-    "uz": "Подпись"
+    "ru": "Закрытие",
+    "uz": "Закрытие"
    },
    "block": "sign"
   }

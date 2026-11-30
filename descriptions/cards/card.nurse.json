@@ -1,6 +1,6 @@
 {
   "code": "card.nurse",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Доврачебный осмотр",
     "uz": "Shifokorgacha koʻrik"
@@ -98,6 +98,16 @@
         "uz": "Bemorni oʻqitish"
       },
       "block": "education"
+    },
+    {
+      "code": "routing",
+      "title": {
+        "ru": "Итог и маршрутизация",
+        "uz": "Yakun va yoʻnaltirish"
+      },
+      "forms": [
+        "form.nurse.routing"
+      ]
     }
   ]
 }

@@ -66,7 +66,7 @@ def walk(c, p, expect_screening):
     v = reg.post("/api/visits", 201, patient_id=p["id"], purpose="Profilaktik koʻrik")
     card = nurse.get(f"/api/visits/{v['id']}/card")
     st = steps(card)
-    assert list(st) == ["purpose", "vitals", "anthropometry", "triage", "glucose", "risk", "screening", "advice", "education"]
+    assert list(st) == ["purpose", "vitals", "anthropometry", "triage", "glucose", "risk", "screening", "advice", "education", "routing"]
     assert {f["code"] for f in st["screening"]["forms"]} == expect_screening, p["full_name"]
     for s in card["steps"]:
         for item in s["forms"]:
@@ -123,8 +123,23 @@ def test_vitals_are_judged_by_age(clinic):  # noqa: F811
     assert flags("Bola 4c", "2022-07-10", {"sys": 75, "hr": 75}) == {("sys", "warn"), ("hr", "warn")}
 
 
-def test_red_flag_goes_the_emergency_path_on_real_content(clinic):  # noqa: F811
+def test_emergency_path_nurse_calls_103_and_closes_the_visit(clinic):  # noqa: F811
+    """Решение заказчика (30.11.2026): экстренное состояние — 103 вызывает медсестра, визит закрывается у неё; врачу пациент не попадает."""
     reg, nurse, doctor = clinic["reg"], clinic["nurse"], clinic["doctor"]
+
+    def call_103(vid):
+        card = nurse.get(f"/api/visits/{vid}/card")
+        assert card["card"]["code"] == "card.emergency" and [s["code"] for s in card["steps"]] == ["call", "sign"]
+        # Пока вызов не отмечен, закрыть визит нельзя; «не выполнен» требует причины.
+        assert nurse.post(f"/api/visits/{vid}/sign", 400)["details"]["steps"][0]["step"] == "call"
+        assert nurse.put(f"/api/visits/{vid}/forms/form.nurse.emergency", 400, answers={"called": "not_called"}, finish=True)["details"]["fields"] == ["reason"]
+        nurse.put(f"/api/visits/{vid}/forms/form.nurse.emergency", answers={"called": "called", "called_at": "10:42", "note": "1-son shahar shifoxonasi"}, finish=True)
+        done = nurse.post(f"/api/visits/{vid}/sign")
+        assert done["stage"] == "done" and done["signature"]["trial"] is True
+        assert nurse.get("/api/visits/queue") == [] and doctor.get("/api/visits/queue") == []
+        doctor.get(f"/api/visits/{vid}/card", 409)           # закрыт: карточка недоступна никому для правки
+
+    # 1. Красный флаг на любом этапе открывает экстренный путь.
     v = reg.post("/api/visits", 201, patient_id=patient(clinic)["id"])
     for s in nurse.get(f"/api/visits/{v['id']}/card")["steps"]:
         for item in s["forms"]:
@@ -132,10 +147,37 @@ def test_red_flag_goes_the_emergency_path_on_real_content(clinic):  # noqa: F811
                 item = {**item, "answers": {"rf_chest": "yes"}}
             fill(nurse, v["id"], item)
     assert nurse.post(f"/api/visits/{v['id']}/move", to="doctor") == {"stage": "emergency", "urgent": True, "branched": True}
-    card = doctor.get(f"/api/visits/{v['id']}/card")
-    assert card["danger"][0]["field"] == "rf_chest" and card["visit"]["urgent"]
-    doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
-    assert doctor.post(f"/api/visits/{v['id']}/sign")["stage"] == "done"
+    assert nurse.get(f"/api/visits/{v['id']}/card")["danger"][0]["field"] == "rf_chest"
+    call_103(v["id"])
+    # 2. Медсестра сама выбирает «Экстренная помощь» в итоговом шаге.
+    v = reg.post("/api/visits", 201, patient_id=patient(clinic, "Boshqa Bemor", "f", "1975-02-02")["id"])
+    for s in nurse.get(f"/api/visits/{v['id']}/card")["steps"]:
+        for item in s["forms"]:
+            if item["code"] == "form.nurse.routing":
+                item = {**item, "answers": {"urgency": "emergency"}}
+            fill(nurse, v["id"], item)
+    assert nurse.post(f"/api/visits/{v['id']}/move", to="doctor")["stage"] == "emergency"
+    call_103(v["id"])
+    # 3. Экстренный вызов возможен сразу, не дожидаясь заполнения карточки.
+    v = reg.post("/api/visits", 201, patient_id=patient(clinic, "Uchinchi Bemor", "m", "1960-03-03")["id"])
+    assert nurse.post(f"/api/visits/{v['id']}/move", to="emergency") == {"stage": "emergency", "urgent": True, "branched": False}
+    call_103(v["id"])
+
+
+def test_urgent_route_goes_to_the_doctor_ahead_of_the_queue(clinic):  # noqa: F811
+    """«Неотложная помощь»: к врачу, но вне очереди — срочным."""
+    reg, nurse, doctor = clinic["reg"], clinic["nurse"], clinic["doctor"]
+    first = reg.post("/api/visits", 201, patient_id=patient(clinic, "Navbatdagi", "m", "1970-01-01")["id"])
+    urgent = reg.post("/api/visits", 201, patient_id=patient(clinic, "Kechiktirib", "f", "1971-01-01")["id"])
+    for v, urg in ((first, "normal"), (urgent, "urgent")):
+        for s in nurse.get(f"/api/visits/{v['id']}/card")["steps"]:
+            for item in s["forms"]:
+                if item["code"] == "form.nurse.routing":
+                    item = {**item, "answers": {"urgency": urg}}
+                fill(nurse, v["id"], item)
+        nurse.post(f"/api/visits/{v['id']}/move", to="doctor")
+    q = doctor.get("/api/visits/queue")
+    assert [x["id"] for x in q] == [urgent["id"], first["id"]] and q[0]["urgent"] and not q[1]["urgent"] and q[0]["stage"] == "doctor"
 
 
 def test_questionnaire_results_count_signs():
@@ -237,7 +279,7 @@ def test_risk_group_is_proposed_by_the_order_and_confirmed_by_the_doctor(clinic)
     assert g["proposed"] == 2 and [r["text"]["ru"] for r in g["reasons"]] == ["Избыточный вес (ИМТ ≥ 25)", "Курит"]       # ИМТ 32,9 — группа 2, не 3
     v, g = start("Surunkali", "1960-01-01", {"height": 170, "weight": 70}, {"smoke": "never", "alco": "none"}, chronic=["I10"])
     assert g["proposed"] == 3 and g["confirmed"] is None
-    nurse.put(f"/api/visits/{v['id']}/risk-group", 403, group=3)                       # подтверждает врач
+    assert nurse.put(f"/api/visits/{v['id']}/risk-group", 403, group=3)["code"] == "visits.risk_group_doctor"                       # подтверждает врач
     for s in nurse.get(f"/api/visits/{v['id']}/card")["steps"]:
         for item in s["forms"]:
             fill(nurse, v["id"], item)

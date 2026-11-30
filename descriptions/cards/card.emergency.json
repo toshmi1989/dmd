@@ -1,56 +1,28 @@
 {
   "code": "card.emergency",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Экстренный путь",
     "uz": "Shoshilinch yoʻl"
   },
-  "role": "role.family_doctor",
+  "role": "role.nurse",
   "stage": "emergency",
   "steps": [
     {
-      "code": "attention",
+      "code": "call",
       "title": {
-        "ru": "Обратите внимание — данные медсестры",
-        "uz": "Eʼtibor bering — hamshira maʼlumotlari"
+        "ru": "Вызов 103",
+        "uz": "103 chaqiruvi"
       },
-      "block": "attention"
-    },
-    {
-      "code": "nurse",
-      "title": {
-        "ru": "Данные медсестры",
-        "uz": "Hamshira maʼlumotlari"
-      },
-      "readonly": true,
       "forms": [
-        "form.nurse.purpose",
-        "form.nurse.vitals",
-        "form.nurse.triage",
-        "form.nurse.glucose"
+        "form.nurse.emergency"
       ]
-    },
-    {
-      "code": "dx",
-      "title": {
-        "ru": "Диагноз",
-        "uz": "Tashxis"
-      },
-      "block": "dx"
-    },
-    {
-      "code": "plan",
-      "title": {
-        "ru": "План",
-        "uz": "Reja"
-      },
-      "block": "plan"
     },
     {
       "code": "sign",
       "title": {
-        "ru": "Подпись",
-        "uz": "Imzo"
+        "ru": "Закрытие визита",
+        "uz": "Tashrifni yopish"
       },
       "block": "sign"
     }

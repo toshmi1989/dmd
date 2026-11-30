@@ -303,8 +303,8 @@ def move(db: Session, actor: events.Actor, v: Visit, role: str, to: str) -> dict
             raise DomainError("visits.not_ready", "Визит не готов к передаче: заполните недостающее.", missing=res["missing"], steps=incomplete_steps(db, v))
         raise DomainError("visits.no_transition", "Такого перехода в маршруте нет.")
     old, v.stage, v.stage_since = v.stage, res["to"], clock.now()
-    if res["branched"]:
-        v.urgent = True     # красный флаг открыл экстренный путь
+    if res["urgent"]:
+        v.urgent = True     # красный флаг, неотложный или экстренный маршрут: пациент идёт вне очереди
     db.flush()
     events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": res["branched"], "notify": res["notify"]}, v.node_id, f"visit:{v.id}"), actor)
     return res
@@ -570,6 +570,8 @@ def risk_group(db: Session, v: Visit) -> dict:
 
 def confirm_risk_group(db: Session, actor: events.Actor, v: Visit, group: int) -> dict:
     _editable(v)
+    if not any(s.get("block") == "dx" for s in (card_of(db, v) or {"steps": []})["steps"]):
+        raise Forbidden("visits.risk_group_doctor", "Группу риска подтверждает врач при постановке диагноза.")
     if group not in [g["number"] for g in registry.published(db, "dict.risk.groups")["items"]]:
         raise DomainError("visits.bad_risk_group", "Группа риска — от 1 до 4.")
     proposed = risk_group(db, v)["proposed"]
@@ -720,8 +722,9 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     require_history(db, v)
     todo = incomplete_steps(db, v)
     dxs = dx_list(db, v.id)
-    if todo or not dxs:
-        raise DomainError("visits.not_ready", "Визит не готов к подписи: заполните недостающее.", steps=todo, missing=[] if dxs else ["visit.dx"])
+    needs_dx = any(s.get("block") == "dx" for s in card["steps"])       # экстренная карточка медсестры диагноза не требует
+    if todo or (needs_dx and not dxs):
+        raise DomainError("visits.not_ready", "Визит не готов к подписи: заполните недостающее.", steps=todo, missing=[] if dxs or not needs_dx else ["visit.dx"])
     pat = patients.info(db, v.patient_id)
     rows = _rows(db, v.id)
     # Порядок разделов записи — порядок карточек визита: сначала медсестра, затем врач.

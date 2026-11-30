@@ -107,7 +107,7 @@ function NurseVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
   return (
     <>
       <div className="row row--between"><h1>{t('screen.nurseVisit')}</h1><Btn level="text" icon="list" onClick={onLeave}>{t('visit.backToQueue')}</Btn></div>
-      <CardGate id={id} onLeave={onLeave}>{(card, reload) => <VisitCard card={card} onLeave={onLeave} reload={reload} />}</CardGate>
+      <CardGate id={id} onLeave={onLeave}>{(card, reload) => <VisitCard key={card.card.code} card={card} onLeave={onLeave} reload={reload} />}</CardGate>
     </>
   );
 }

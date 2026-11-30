@@ -1,6 +1,6 @@
 {
   "code": "role.inst_admin",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Администратор учреждения",
     "uz": "Muassasa administratori"
@@ -11,6 +11,6 @@
     "account.reset_password"
   ],
   "workplace": "wp.basic",
-  "requires_2fa": true,
+  "requires_2fa": false,
   "service": true
 }

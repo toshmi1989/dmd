@@ -83,7 +83,8 @@ def test_walk_08_all_nurse_steps_done_the_route_is_offered(clinic):
     nurse_fill(clinic, vid)
     card = clinic["nurse"].get(f"/api/visits/{vid}/card")
     assert card["todo"] == [] and all(s["complete"] for s in card["steps"])
-    assert card["next"] == [{"to": "doctor", "require": ["card.complete"]}]
+    assert card["next"][0] == {"to": "doctor", "require": ["card.complete"]}
+    assert {"to": "emergency", "require": []} in card["next"]          # экстренный вызов возможен сразу
 
 
 def test_walk_09_nurse_to_family_doctor_the_stage_changed(clinic):

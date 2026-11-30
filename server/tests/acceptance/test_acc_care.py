@@ -172,7 +172,7 @@ def test_care_13_education_is_not_in_the_risk_card(clinic):
     risk = forms_of(card)["form.nurse.risk"]["form"]
     assert not [f["code"] for f in risk["fields"] if "обучен" in ru(f["label"]).lower()]
     codes = [s["code"] for s in card["steps"]]
-    assert codes.index("education") > codes.index("screening") > codes.index("risk") and codes[-1] == "education"
+    assert codes.index("education") > codes.index("screening") > codes.index("risk") and codes[-2:] == ["education", "routing"]
 
 
 # ───────────── 5. Прогноз и обучение (строки 13, 14) ─────────────

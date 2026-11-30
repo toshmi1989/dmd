@@ -15,5 +15,8 @@ def check(route: dict, *, frm: str, to: str, role: str, data: dict[str, Any]) ->
     if missing:
         return {"allowed": False, "reason": "missing_fields", "missing": missing, "to": None}
     # Ветвление: красные флаги на любом этапе открывают экстренный путь (ТЗ, раздел 7).
-    target = next((b["to"] for b in tr.get("branch", []) if evaluate(b["when"], data)), to)
-    return {"allowed": True, "reason": None, "missing": [], "to": target, "branched": target != to, "notify": tr.get("notify", []), "sla_minutes": tr.get("sla_minutes")}
+    hit = next((b for b in tr.get("branch", []) if evaluate(b["when"], data)), None)
+    target = hit["to"] if hit else to
+    # urgent — пациент идёт вне очереди: красный флаг, экстренный и неотложный маршрут медсестры.
+    return {"allowed": True, "reason": None, "missing": [], "to": target, "branched": target != to, "urgent": bool(hit and hit.get("urgent")) or target == "emergency",
+            "notify": tr.get("notify", []), "sla_minutes": tr.get("sla_minutes")}

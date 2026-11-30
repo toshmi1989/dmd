@@ -294,7 +294,7 @@ def test_screening_27_preliminary_group_is_shown_by_the_document(clinic):
     assert g["proposed"] == 1 and title[1] == "Базовая группа (практически здоров)" and sorted(title) == [1, 2, 3, 4]
     assert g["confirmed"] is None                                  # предварительно: врач ещё не подтвердил
     p = new_patient(clinic, "f", 30)                               # и подтвердить может только врач
-    assert clinic["nurse"].put(f"/api/visits/{booked(clinic, p)}/risk-group", 403, group=1)["code"] in ("access.denied", "visits.not_your_stage")
+    assert clinic["nurse"].put(f"/api/visits/{booked(clinic, p)}/risk-group", 403, group=1)["code"] == "visits.risk_group_doctor"
 
 
 def test_screening_29_positive_answers_give_the_result(clinic):
