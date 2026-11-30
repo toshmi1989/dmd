@@ -46,7 +46,7 @@ def on_rx_issued(db: Session, event: events.Event, actor: events.Actor) -> None:
         units = (r.get("freq") or 1) * (r.get("days") or 30)          # по требованию — одна упаковка; длительно — на 30 дней
         packs = max(1, math.ceil(units / it["pack_units"])) if it else 1
         db.add(Rx(id=new_id(), visit_id=event.payload["visit_id"], patient_id=event.payload["patient_id"], node_id=event.node_id, drug=r["code"], line=r["line"], dose=r.get("dose") or "",
-                  packs_needed=packs, packs_given=0, state="issued", reimb=bool(it and it["reimbursed"]), issued_at=clock.now()))
+                  packs_needed=packs, packs_given=0, state="issued", reimb=(reimbursed(db, r["code"], clock.now().date(), it) if it else False), issued_at=clock.now()))
     db.flush()
 
 
@@ -55,6 +55,16 @@ def get_rx(db: Session, rx_id: str) -> Rx:
     if not r:
         raise NotFound("pharmacy.rx_not_found", "Рецепт не найден.")
     return r
+
+
+def reimbursed(db: Session, drug: str, on, it: dict | None = None) -> bool:
+    """Входит ли препарат в перечень реимбурсации на дату назначения (проект ед. стандарта, прил. 29 п. 19): действует перечень с последней
+    датой начала не позже даты назначения, текст которого загружен; перечень без текста не применяется — действует предыдущий."""
+    cat = registry.published(db, CATALOG)
+    lists = sorted((x for x in cat.get("reimbursement_lists", []) if x.get("items") is not None and x["effective_from"] <= on.isoformat()), key=lambda x: x["effective_from"])
+    if lists:
+        return drug in lists[-1]["items"]
+    return bool(it and it.get("reimbursed"))
 
 
 def rx_out(db: Session, r: Rx) -> dict:

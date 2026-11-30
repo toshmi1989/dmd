@@ -132,3 +132,13 @@ def test_allergy_is_shown_to_the_doctor_and_blocks_dispensing_until_a_reason_is_
     assert err["code"] == "pharmacy.allergy" and err["details"]["allergy"] == "Penitsillin"
     assert pharm.post(f"/api/pharmacy/rx/{r['id']}/dispense", 409, allergy_reason="нет")["code"] == "pharmacy.allergy"      # причина должна быть содержательной
     assert pharm.post(f"/api/pharmacy/rx/{r['id']}/dispense", allergy_reason="Согласовано с врачом по телефону")["state"] in ("dispensed", "partial")
+
+
+def test_reimbursement_follows_the_list_in_force_on_the_prescribing_date_and_ignores_a_list_without_text(clinic, pharm):
+    from datetime import date
+    from dmd.core.db import session_scope
+    from dmd.modules.pharmacy import service as ph
+    with session_scope() as db:
+        assert ph.reimbursed(db, "enal", date(2026, 12, 1), {"reimbursed": True}) is True
+        assert ph.reimbursed(db, "ibu", date(2026, 12, 1), {"reimbursed": False}) is False
+        assert ph.reimbursed(db, "enal", date(2027, 6, 1), {"reimbursed": True}) is True           # перечень приказа № 18 без текста не применяется — действует прежний

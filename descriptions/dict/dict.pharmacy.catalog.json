@@ -1,510 +1,539 @@
 {
- "code": "dict.pharmacy.catalog",
- "version": 1,
- "title": {
-  "ru": "Каталог аптеки: лекарства и расходные материалы",
-  "uz": "Dorixona katalogi: dorilar va sarf materiallari"
- },
- "basis": {
-  "state": "undetermined",
-  "note": "Содержание — из Прототипа (app/hnpharm.py: CAT). Цены, упаковки, минимальный запас и перечень реимбурсации — рабочие значения; точный перечень реимбурсации заказчик ещё не подтвердил (журнал Прототипа: «не проверено и требует решения заказчика»)."
- },
- "items": [
-  {
-   "code": "enal",
-   "title": {
-    "ru": "Эналаприл 10 мг",
-    "uz": "Enalapril 10 mg"
-   },
-   "pack": {
-    "ru": "№20",
-    "uz": "№20"
-   },
-   "pack_units": 20,
-   "price": 9000,
-   "reimbursed": true,
-   "min_packs": 40,
-   "supply": false
+  "code": "dict.pharmacy.catalog",
+  "version": 2,
+  "title": {
+    "ru": "Каталог аптеки: лекарства и расходные материалы",
+    "uz": "Dorixona katalogi: dorilar va sarf materiallari"
   },
-  {
-   "code": "lisin",
-   "title": {
-    "ru": "Лизиноприл 10 мг",
-    "uz": "Lizinopril 10 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 14000,
-   "reimbursed": true,
-   "min_packs": 30,
-   "supply": false
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (app/hnpharm.py: CAT). Цены, упаковки, минимальный запас и перечень реимбурсации — рабочие значения; точный перечень реимбурсации заказчик ещё не подтвердил (журнал Прототипа: «не проверено и требует решения заказчика»)."
   },
-  {
-   "code": "amlo",
-   "title": {
-    "ru": "Амлодипин 5 мг",
-    "uz": "Amlodipin 5 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 12000,
-   "reimbursed": true,
-   "min_packs": 40,
-   "supply": false
-  },
-  {
-   "code": "losar",
-   "title": {
-    "ru": "Лозартан 50 мг",
-    "uz": "Lozartan 50 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 18000,
-   "reimbursed": true,
-   "min_packs": 40,
-   "supply": false
-  },
-  {
-   "code": "bisop",
-   "title": {
-    "ru": "Бисопролол 5 мг",
-    "uz": "Bisoprolol 5 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 16000,
-   "reimbursed": true,
-   "min_packs": 30,
-   "supply": false
-  },
-  {
-   "code": "indap",
-   "title": {
-    "ru": "Индапамид 1,5 мг",
-    "uz": "Indapamid 1,5 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 15000,
-   "reimbursed": true,
-   "min_packs": 25,
-   "supply": false
-  },
-  {
-   "code": "indapx",
-   "title": {
-    "ru": "Индапамид 1,5 мг",
-    "uz": "Indapamid 1,5 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 15000,
-   "reimbursed": true,
-   "min_packs": 0,
-   "supply": false
-  },
-  {
-   "code": "ator",
-   "title": {
-    "ru": "Аторвастатин 20 мг",
-    "uz": "Atorvastatin 20 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 26000,
-   "reimbursed": true,
-   "min_packs": 30,
-   "supply": false
-  },
-  {
-   "code": "metf",
-   "title": {
-    "ru": "Метформин 1000 мг",
-    "uz": "Metformin 1000 mg"
-   },
-   "pack": {
-    "ru": "№60",
-    "uz": "№60"
-   },
-   "pack_units": 60,
-   "price": 21000,
-   "reimbursed": true,
-   "min_packs": 40,
-   "supply": false
-  },
-  {
-   "code": "glic",
-   "title": {
-    "ru": "Гликлазид MR 60 мг",
-    "uz": "Gliklazid MR 60 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 24000,
-   "reimbursed": true,
-   "min_packs": 25,
-   "supply": false
-  },
-  {
-   "code": "empa",
-   "title": {
-    "ru": "Эмпаглифлозин 10 мг",
-    "uz": "Empagliflozin 10 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 145000,
-   "reimbursed": true,
-   "min_packs": 10,
-   "supply": false
-  },
-  {
-   "code": "salb",
-   "title": {
-    "ru": "Сальбутамол ингалятор 100 мкг",
-    "uz": "Salbutamol ingalyator 100 mkg"
-   },
-   "pack": {
-    "ru": "200 доз",
-    "uz": "200 doz"
-   },
-   "pack_units": 1,
-   "price": 32000,
-   "reimbursed": true,
-   "min_packs": 15,
-   "supply": false
-  },
-  {
-   "code": "para",
-   "title": {
-    "ru": "Парацетамол 500 мг",
-    "uz": "Paratsetamol 500 mg"
-   },
-   "pack": {
-    "ru": "№20",
-    "uz": "№20"
-   },
-   "pack_units": 20,
-   "price": 4000,
-   "reimbursed": false,
-   "min_packs": 30,
-   "supply": false
-  },
-  {
-   "code": "ibu",
-   "title": {
-    "ru": "Ибупрофен 400 мг",
-    "uz": "Ibuprofen 400 mg"
-   },
-   "pack": {
-    "ru": "№20",
-    "uz": "№20"
-   },
-   "pack_units": 20,
-   "price": 11000,
-   "reimbursed": false,
-   "min_packs": 20,
-   "supply": false
-  },
-  {
-   "code": "amox",
-   "title": {
-    "ru": "Амоксициллин 500 мг",
-    "uz": "Amoksitsillin 500 mg"
-   },
-   "pack": {
-    "ru": "№20",
-    "uz": "№20"
-   },
-   "pack_units": 20,
-   "price": 17000,
-   "reimbursed": false,
-   "min_packs": 20,
-   "supply": false
-  },
-  {
-   "code": "amoxc",
-   "title": {
-    "ru": "Амоксициллин/клавуланат 875/125 мг",
-    "uz": "Amoksitsillin/klavulanat 875/125 mg"
-   },
-   "pack": {
-    "ru": "№14",
-    "uz": "№14"
-   },
-   "pack_units": 14,
-   "price": 48000,
-   "reimbursed": false,
-   "min_packs": 10,
-   "supply": false
-  },
-  {
-   "code": "azit",
-   "title": {
-    "ru": "Азитромицин 500 мг",
-    "uz": "Azitromitsin 500 mg"
-   },
-   "pack": {
-    "ru": "№3",
-    "uz": "№3"
-   },
-   "pack_units": 3,
-   "price": 23000,
-   "reimbursed": false,
-   "min_packs": 10,
-   "supply": false
-  },
-  {
-   "code": "omep",
-   "title": {
-    "ru": "Омепразол 20 мг",
-    "uz": "Omeprazol 20 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 9000,
-   "reimbursed": false,
-   "min_packs": 20,
-   "supply": false
-  },
-  {
-   "code": "cetir",
-   "title": {
-    "ru": "Цетиризин 10 мг",
-    "uz": "Setirizin 10 mg"
-   },
-   "pack": {
-    "ru": "№10",
-    "uz": "№10"
-   },
-   "pack_units": 10,
-   "price": 7000,
-   "reimbursed": false,
-   "min_packs": 10,
-   "supply": false
-  },
-  {
-   "code": "osel",
-   "title": {
-    "ru": "Осельтамивир 75 мг",
-    "uz": "Oseltamivir 75 mg"
-   },
-   "pack": {
-    "ru": "№10",
-    "uz": "№10"
-   },
-   "pack_units": 10,
-   "price": 95000,
-   "reimbursed": false,
-   "min_packs": 5,
-   "supply": false
-  },
-  {
-   "code": "fer",
-   "title": {
-    "ru": "Железа сульфат 325 мг",
-    "uz": "Jeleza sulfat 325 mg"
-   },
-   "pack": {
-    "ru": "№30",
-    "uz": "№30"
-   },
-   "pack_units": 30,
-   "price": 19000,
-   "reimbursed": false,
-   "min_packs": 10,
-   "supply": false
-  },
-  {
-   "code": "syr5",
-   "title": {
-    "ru": "Шприц 5 мл",
-    "uz": "Shpris 5 ml"
-   },
-   "pack": {
-    "ru": "шт.",
-    "uz": "sht."
-   },
-   "pack_units": 1,
-   "price": 600,
-   "reimbursed": false,
-   "min_packs": 300,
-   "supply": true
-  },
-  {
-   "code": "glov",
-   "title": {
-    "ru": "Перчатки нитриловые",
-    "uz": "Perchatki nitriloviye"
-   },
-   "pack": {
-    "ru": "пара",
-    "uz": "para"
-   },
-   "pack_units": 1,
-   "price": 900,
-   "reimbursed": false,
-   "min_packs": 400,
-   "supply": true
-  },
-  {
-   "code": "alc",
-   "title": {
-    "ru": "Спирт этиловый 70%",
-    "uz": "Spirt etiloviy 70%"
-   },
-   "pack": {
-    "ru": "флакон 100 мл",
-    "uz": "flakon 100 ml"
-   },
-   "pack_units": 1,
-   "price": 7000,
-   "reimbursed": false,
-   "min_packs": 20,
-   "supply": true
-  },
-  {
-   "code": "band",
-   "title": {
-    "ru": "Бинт стерильный 7×14",
-    "uz": "Bint sterilniy 7×14"
-   },
-   "pack": {
-    "ru": "шт.",
-    "uz": "sht."
-   },
-   "pack_units": 1,
-   "price": 2500,
-   "reimbursed": false,
-   "min_packs": 50,
-   "supply": true
-  },
-  {
-   "code": "cotton",
-   "title": {
-    "ru": "Вата медицинская 100 г",
-    "uz": "Vata meditsinskaya 100 g"
-   },
-   "pack": {
-    "ru": "уп.",
-    "uz": "up."
-   },
-   "pack_units": 1,
-   "price": 6000,
-   "reimbursed": false,
-   "min_packs": 20,
-   "supply": true
-  },
-  {
-   "code": "dez",
-   "title": {
-    "ru": "Дезинфицирующее средство",
-    "uz": "Dezinfitsiruyushcheye sredstvo"
-   },
-   "pack": {
-    "ru": "1 л",
-    "uz": "1 l"
-   },
-   "pack_units": 1,
-   "price": 38000,
-   "reimbursed": false,
-   "min_packs": 10,
-   "supply": true
-  },
-  {
-   "code": "strip",
-   "title": {
-    "ru": "Тест-полоски для глюкометра",
-    "uz": "Test-poloski dlya glyukometra"
-   },
-   "pack": {
-    "ru": "№50",
-    "uz": "№50"
-   },
-   "pack_units": 50,
-   "price": 85000,
-   "reimbursed": false,
-   "min_packs": 10,
-   "supply": true
-  },
-  {
-   "code": "tube",
-   "title": {
-    "ru": "Пробирка вакуумная",
-    "uz": "Probirka vakuumnaya"
-   },
-   "pack": {
-    "ru": "шт.",
-    "uz": "sht."
-   },
-   "pack_units": 1,
-   "price": 1200,
-   "reimbursed": false,
-   "min_packs": 300,
-   "supply": true
-  },
-  {
-   "code": "ecgp",
-   "title": {
-    "ru": "Бумага для ЭКГ",
-    "uz": "Bumaga dlya EKG"
-   },
-   "pack": {
-    "ru": "рулон",
-    "uz": "rulon"
-   },
-   "pack_units": 1,
-   "price": 15000,
-   "reimbursed": false,
-   "min_packs": 15,
-   "supply": true
-  },
-  {
-   "code": "mask",
-   "title": {
-    "ru": "Маска медицинская",
-    "uz": "Maska meditsinskaya"
-   },
-   "pack": {
-    "ru": "шт.",
-    "uz": "sht."
-   },
-   "pack_units": 1,
-   "price": 300,
-   "reimbursed": false,
-   "min_packs": 500,
-   "supply": true
-  }
- ]
+  "items": [
+    {
+      "code": "enal",
+      "title": {
+        "ru": "Эналаприл 10 мг",
+        "uz": "Enalapril 10 mg"
+      },
+      "pack": {
+        "ru": "№20",
+        "uz": "№20"
+      },
+      "pack_units": 20,
+      "price": 9000,
+      "reimbursed": true,
+      "min_packs": 40,
+      "supply": false
+    },
+    {
+      "code": "lisin",
+      "title": {
+        "ru": "Лизиноприл 10 мг",
+        "uz": "Lizinopril 10 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 14000,
+      "reimbursed": true,
+      "min_packs": 30,
+      "supply": false
+    },
+    {
+      "code": "amlo",
+      "title": {
+        "ru": "Амлодипин 5 мг",
+        "uz": "Amlodipin 5 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 12000,
+      "reimbursed": true,
+      "min_packs": 40,
+      "supply": false
+    },
+    {
+      "code": "losar",
+      "title": {
+        "ru": "Лозартан 50 мг",
+        "uz": "Lozartan 50 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 18000,
+      "reimbursed": true,
+      "min_packs": 40,
+      "supply": false
+    },
+    {
+      "code": "bisop",
+      "title": {
+        "ru": "Бисопролол 5 мг",
+        "uz": "Bisoprolol 5 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 16000,
+      "reimbursed": true,
+      "min_packs": 30,
+      "supply": false
+    },
+    {
+      "code": "indap",
+      "title": {
+        "ru": "Индапамид 1,5 мг",
+        "uz": "Indapamid 1,5 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 15000,
+      "reimbursed": true,
+      "min_packs": 25,
+      "supply": false
+    },
+    {
+      "code": "indapx",
+      "title": {
+        "ru": "Индапамид 1,5 мг",
+        "uz": "Indapamid 1,5 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 15000,
+      "reimbursed": true,
+      "min_packs": 0,
+      "supply": false
+    },
+    {
+      "code": "ator",
+      "title": {
+        "ru": "Аторвастатин 20 мг",
+        "uz": "Atorvastatin 20 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 26000,
+      "reimbursed": true,
+      "min_packs": 30,
+      "supply": false
+    },
+    {
+      "code": "metf",
+      "title": {
+        "ru": "Метформин 1000 мг",
+        "uz": "Metformin 1000 mg"
+      },
+      "pack": {
+        "ru": "№60",
+        "uz": "№60"
+      },
+      "pack_units": 60,
+      "price": 21000,
+      "reimbursed": true,
+      "min_packs": 40,
+      "supply": false
+    },
+    {
+      "code": "glic",
+      "title": {
+        "ru": "Гликлазид MR 60 мг",
+        "uz": "Gliklazid MR 60 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 24000,
+      "reimbursed": true,
+      "min_packs": 25,
+      "supply": false
+    },
+    {
+      "code": "empa",
+      "title": {
+        "ru": "Эмпаглифлозин 10 мг",
+        "uz": "Empagliflozin 10 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 145000,
+      "reimbursed": true,
+      "min_packs": 10,
+      "supply": false
+    },
+    {
+      "code": "salb",
+      "title": {
+        "ru": "Сальбутамол ингалятор 100 мкг",
+        "uz": "Salbutamol ingalyator 100 mkg"
+      },
+      "pack": {
+        "ru": "200 доз",
+        "uz": "200 doz"
+      },
+      "pack_units": 1,
+      "price": 32000,
+      "reimbursed": true,
+      "min_packs": 15,
+      "supply": false
+    },
+    {
+      "code": "para",
+      "title": {
+        "ru": "Парацетамол 500 мг",
+        "uz": "Paratsetamol 500 mg"
+      },
+      "pack": {
+        "ru": "№20",
+        "uz": "№20"
+      },
+      "pack_units": 20,
+      "price": 4000,
+      "reimbursed": false,
+      "min_packs": 30,
+      "supply": false
+    },
+    {
+      "code": "ibu",
+      "title": {
+        "ru": "Ибупрофен 400 мг",
+        "uz": "Ibuprofen 400 mg"
+      },
+      "pack": {
+        "ru": "№20",
+        "uz": "№20"
+      },
+      "pack_units": 20,
+      "price": 11000,
+      "reimbursed": false,
+      "min_packs": 20,
+      "supply": false
+    },
+    {
+      "code": "amox",
+      "title": {
+        "ru": "Амоксициллин 500 мг",
+        "uz": "Amoksitsillin 500 mg"
+      },
+      "pack": {
+        "ru": "№20",
+        "uz": "№20"
+      },
+      "pack_units": 20,
+      "price": 17000,
+      "reimbursed": false,
+      "min_packs": 20,
+      "supply": false
+    },
+    {
+      "code": "amoxc",
+      "title": {
+        "ru": "Амоксициллин/клавуланат 875/125 мг",
+        "uz": "Amoksitsillin/klavulanat 875/125 mg"
+      },
+      "pack": {
+        "ru": "№14",
+        "uz": "№14"
+      },
+      "pack_units": 14,
+      "price": 48000,
+      "reimbursed": false,
+      "min_packs": 10,
+      "supply": false
+    },
+    {
+      "code": "azit",
+      "title": {
+        "ru": "Азитромицин 500 мг",
+        "uz": "Azitromitsin 500 mg"
+      },
+      "pack": {
+        "ru": "№3",
+        "uz": "№3"
+      },
+      "pack_units": 3,
+      "price": 23000,
+      "reimbursed": false,
+      "min_packs": 10,
+      "supply": false
+    },
+    {
+      "code": "omep",
+      "title": {
+        "ru": "Омепразол 20 мг",
+        "uz": "Omeprazol 20 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 9000,
+      "reimbursed": false,
+      "min_packs": 20,
+      "supply": false
+    },
+    {
+      "code": "cetir",
+      "title": {
+        "ru": "Цетиризин 10 мг",
+        "uz": "Setirizin 10 mg"
+      },
+      "pack": {
+        "ru": "№10",
+        "uz": "№10"
+      },
+      "pack_units": 10,
+      "price": 7000,
+      "reimbursed": false,
+      "min_packs": 10,
+      "supply": false
+    },
+    {
+      "code": "osel",
+      "title": {
+        "ru": "Осельтамивир 75 мг",
+        "uz": "Oseltamivir 75 mg"
+      },
+      "pack": {
+        "ru": "№10",
+        "uz": "№10"
+      },
+      "pack_units": 10,
+      "price": 95000,
+      "reimbursed": false,
+      "min_packs": 5,
+      "supply": false
+    },
+    {
+      "code": "fer",
+      "title": {
+        "ru": "Железа сульфат 325 мг",
+        "uz": "Jeleza sulfat 325 mg"
+      },
+      "pack": {
+        "ru": "№30",
+        "uz": "№30"
+      },
+      "pack_units": 30,
+      "price": 19000,
+      "reimbursed": false,
+      "min_packs": 10,
+      "supply": false
+    },
+    {
+      "code": "syr5",
+      "title": {
+        "ru": "Шприц 5 мл",
+        "uz": "Shpris 5 ml"
+      },
+      "pack": {
+        "ru": "шт.",
+        "uz": "sht."
+      },
+      "pack_units": 1,
+      "price": 600,
+      "reimbursed": false,
+      "min_packs": 300,
+      "supply": true
+    },
+    {
+      "code": "glov",
+      "title": {
+        "ru": "Перчатки нитриловые",
+        "uz": "Perchatki nitriloviye"
+      },
+      "pack": {
+        "ru": "пара",
+        "uz": "para"
+      },
+      "pack_units": 1,
+      "price": 900,
+      "reimbursed": false,
+      "min_packs": 400,
+      "supply": true
+    },
+    {
+      "code": "alc",
+      "title": {
+        "ru": "Спирт этиловый 70%",
+        "uz": "Spirt etiloviy 70%"
+      },
+      "pack": {
+        "ru": "флакон 100 мл",
+        "uz": "flakon 100 ml"
+      },
+      "pack_units": 1,
+      "price": 7000,
+      "reimbursed": false,
+      "min_packs": 20,
+      "supply": true
+    },
+    {
+      "code": "band",
+      "title": {
+        "ru": "Бинт стерильный 7×14",
+        "uz": "Bint sterilniy 7×14"
+      },
+      "pack": {
+        "ru": "шт.",
+        "uz": "sht."
+      },
+      "pack_units": 1,
+      "price": 2500,
+      "reimbursed": false,
+      "min_packs": 50,
+      "supply": true
+    },
+    {
+      "code": "cotton",
+      "title": {
+        "ru": "Вата медицинская 100 г",
+        "uz": "Vata meditsinskaya 100 g"
+      },
+      "pack": {
+        "ru": "уп.",
+        "uz": "up."
+      },
+      "pack_units": 1,
+      "price": 6000,
+      "reimbursed": false,
+      "min_packs": 20,
+      "supply": true
+    },
+    {
+      "code": "dez",
+      "title": {
+        "ru": "Дезинфицирующее средство",
+        "uz": "Dezinfitsiruyushcheye sredstvo"
+      },
+      "pack": {
+        "ru": "1 л",
+        "uz": "1 l"
+      },
+      "pack_units": 1,
+      "price": 38000,
+      "reimbursed": false,
+      "min_packs": 10,
+      "supply": true
+    },
+    {
+      "code": "strip",
+      "title": {
+        "ru": "Тест-полоски для глюкометра",
+        "uz": "Test-poloski dlya glyukometra"
+      },
+      "pack": {
+        "ru": "№50",
+        "uz": "№50"
+      },
+      "pack_units": 50,
+      "price": 85000,
+      "reimbursed": false,
+      "min_packs": 10,
+      "supply": true
+    },
+    {
+      "code": "tube",
+      "title": {
+        "ru": "Пробирка вакуумная",
+        "uz": "Probirka vakuumnaya"
+      },
+      "pack": {
+        "ru": "шт.",
+        "uz": "sht."
+      },
+      "pack_units": 1,
+      "price": 1200,
+      "reimbursed": false,
+      "min_packs": 300,
+      "supply": true
+    },
+    {
+      "code": "ecgp",
+      "title": {
+        "ru": "Бумага для ЭКГ",
+        "uz": "Bumaga dlya EKG"
+      },
+      "pack": {
+        "ru": "рулон",
+        "uz": "rulon"
+      },
+      "pack_units": 1,
+      "price": 15000,
+      "reimbursed": false,
+      "min_packs": 15,
+      "supply": true
+    },
+    {
+      "code": "mask",
+      "title": {
+        "ru": "Маска медицинская",
+        "uz": "Maska meditsinskaya"
+      },
+      "pack": {
+        "ru": "шт.",
+        "uz": "sht."
+      },
+      "pack_units": 1,
+      "price": 300,
+      "reimbursed": false,
+      "min_packs": 500,
+      "supply": true
+    }
+  ],
+  "reimbursement_lists": [
+    {
+      "code": "working",
+      "effective_from": "2000-01-01",
+      "state": "working",
+      "items": [
+        "enal",
+        "lisin",
+        "amlo",
+        "losar",
+        "bisop",
+        "indap",
+        "indapx",
+        "ator",
+        "metf",
+        "glic",
+        "empa",
+        "salb"
+      ],
+      "basis": "Рабочий перечень (Прототип, не утверждённый норматив); действует до даты нового перечня и для рецептов, назначенных до неё."
+    },
+    {
+      "code": "order_18_2026",
+      "effective_from": "2027-01-01",
+      "state": "waiting_text",
+      "items": null,
+      "basis": "Приказ МЗ № 18 от 23.04.2026 (рег. № 3822); проект единого стандарта, прил. 29 п. 19: применяется с 01.01.2027; до этой даты — списки, действовавшие на момент назначения. Текст приказа не получен."
+    }
+  ]
 }

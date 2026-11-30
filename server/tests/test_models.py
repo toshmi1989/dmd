@@ -34,3 +34,11 @@ def test_the_type_threshold_warning_is_only_for_the_new_model_and_unknown_models
     a.patch(f"/api/org/nodes/{node['id']}", params={"model": "current"})
     assert a.patch(f"/api/org/nodes/{node['id']}", params={"population": 21000})["warnings"] == []
     assert a.patch(f"/api/org/nodes/{node['id']}", 400, params={"model": "weird"})["code"] == "org.node.unknown_model"
+
+
+def test_the_mandatory_lab_list_of_the_standard_is_tagged_in_the_catalog_and_the_visit_time_norms_are_data(clinic):
+    cat = clinic["admin"].get("/api/descriptions/dict.lab.catalog")["content"]
+    tiers = {i["code"]: i["fp"]["tier"] for i in cat["items"] if "fp" in i}
+    assert len(tiers) == 35 and tiers["hba1c"] == "mandatory" and tiers["hiv"] == "sample_only" and tiers["thy"] == "if_capable"
+    norms = {i["code"]: i for i in clinic["admin"].get("/api/descriptions/dict.visit.norms")["content"]["items"]}
+    assert (norms["family_doctor"]["minutes"], norms["family_doctor"]["per_hour"]) == (20, 3) and (norms["dentist"]["minutes"], norms["dentist"]["per_hour"]) == (30, 2)

@@ -1,0 +1,105 @@
+{
+  "code": "dict.visit.norms",
+  "version": 1,
+  "title": {
+    "ru": "Расчётное время приёма",
+    "uz": "Qabulning hisobiy vaqti"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Проект приказа МЗ (2026) «Единый стандарт ПМСП»",
+    "ref": "прил. 3, пп. 2–8",
+    "note": "Единая норма на должность без различия первичного и повторного приёма, одинакова для обеих моделей. Только для планирования приёма: не показатель оценки врача; рост прикреплённого населения не повод сокращать время или записывать нескольких пациентов на один интервал."
+  },
+  "not_kpi": true,
+  "same_for_first_and_repeat": true,
+  "items": [
+    {
+      "code": "family_doctor",
+      "title": {
+        "ru": "Оилавий шифокор",
+        "uz": "Oilaviy shifokor"
+      },
+      "minutes": 20,
+      "per_hour": 3,
+      "unit": "patient"
+    },
+    {
+      "code": "pediatrician",
+      "title": {
+        "ru": "Умумий амалиёт педиатри",
+        "uz": "Umumiy amaliyot pediatri"
+      },
+      "minutes": 20,
+      "per_hour": 3,
+      "unit": "patient"
+    },
+    {
+      "code": "obgyn",
+      "title": {
+        "ru": "Акушер-гинеколог",
+        "uz": "Akusher-ginekolog"
+      },
+      "minutes": 20,
+      "per_hour": 3,
+      "unit": "patient"
+    },
+    {
+      "code": "us_doctor",
+      "title": {
+        "ru": "Ультратовуш диагностикаси шифокори",
+        "uz": "Ultratovush diagnostikasi shifokori"
+      },
+      "minutes": 20,
+      "per_hour": 3,
+      "unit": "study"
+    },
+    {
+      "code": "dentist",
+      "title": {
+        "ru": "Стоматолог шифокор",
+        "uz": "Stomatolog shifokor"
+      },
+      "minutes": 30,
+      "per_hour": 2,
+      "unit": "patient"
+    }
+  ],
+  "extend_reasons": [
+    {
+      "code": "emergency",
+      "title": {
+        "ru": "Неотложная помощь",
+        "uz": "Shoshilinch yordam"
+      }
+    },
+    {
+      "code": "complex",
+      "title": {
+        "ru": "Сложный клинический случай",
+        "uz": "Murakkab klinik holat"
+      }
+    },
+    {
+      "code": "multimorbidity",
+      "title": {
+        "ru": "Несколько хронических болезней",
+        "uz": "Bir nechta surunkali kasallik"
+      }
+    },
+    {
+      "code": "procedures",
+      "title": {
+        "ru": "Дополнительные процедуры",
+        "uz": "Qoʻshimcha muolajalar"
+      }
+    },
+    {
+      "code": "other_indication",
+      "title": {
+        "ru": "Иные медицинские показания",
+        "uz": "Boshqa tibbiy koʻrsatmalar"
+      }
+    }
+  ]
+}
