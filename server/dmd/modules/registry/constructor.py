@@ -611,3 +611,45 @@ def coverage(db: Session) -> dict:
 
 def rule_conflicts(db: Session) -> list[dict]:
     return conflicts.find({r.code: r.content for r in service.listing(db, "rule")})
+
+
+# ── Карта ролей: роль → рабочее место → разделы → этапы → вопросники (удобный вход в конструктор) ──
+
+def role_map(db: Session, p: Package | None) -> dict:
+    """Всё, что видит и делает каждая роль, одним взглядом. С пакетом — с учётом его черновиков, чтобы правки сразу были видны."""
+    ov = overlay(db, p) if p else {r.code: r.content for r in service.listing(db)}
+    touched = {d.code for d in drafts(db, p)} if p else set()
+    kind = lambda c: service.kind_of(c)
+    cards = {c: d for c, d in ov.items() if kind(c) == "card"}
+    routes = {c: d for c, d in ov.items() if kind(c) == "route"}
+    forms = {c: d for c, d in ov.items() if kind(c) == "form"}
+
+    def form_ref(code: str) -> dict:
+        f = forms.get(code)
+        return {"code": code, "title": (f or {}).get("title"), "fields": len((f or {}).get("fields", [])), "exists": f is not None, "draft": code in touched}
+
+    def step_out(s: dict) -> dict:
+        fs = list(s.get("forms", []))
+        if s.get("select"):
+            fs = sorted(c for c in forms if c.startswith(s["select"]["prefix"]))
+        return {"code": s.get("code"), "title": s.get("title"), "block": s.get("block"), "forms": [form_ref(c) for c in fs], "selected": bool(s.get("select")), "period_dict": s.get("period_dict")}
+
+    out = []
+    for code, r in sorted(ov.items()):
+        if kind(code) != "role":
+            continue
+        wp = ov.get(r.get("workplace") or "")
+        mine_cards = [c for c in cards.values() if c.get("role") == code]
+        stages = []
+        for c in mine_cards:
+            used = [(rc, rt) for rc, rt in routes.items() if c["code"] in rt.get("cards", {}).values()]
+            stages.append({"card": c["code"], "title": c.get("title"), "stage": c.get("stage"), "draft": c["code"] in touched, "routes": [rc for rc, _ in used],
+                           "steps": [step_out(s) for s in c.get("steps", [])], "has_history": bool(c.get("history"))})
+        moves = [{"route": rc, "route_title": rt.get("title"), "from": t["from"], "to": t["to"], "sla": t.get("sla_minutes"), "require": t.get("require", [])}
+                 for rc, rt in routes.items() for t in rt["transitions"] if code in t["who"]]
+        out.append({"code": code, "title": r.get("title"), "service": bool(r.get("service")), "permissions": r.get("permissions", []), "draft": code in touched,
+                    "workplace": wp and {"code": wp["code"], "title": wp.get("title"), "draft": wp["code"] in touched, "overridable": wp.get("overridable", []),
+                                         "sections": [{"code": s["code"], "title": s.get("title"), "icon": s.get("icon")} for s in wp["sections"]]},
+                    "stages": stages, "moves": moves})
+    return {"roles": out, "touched": sorted(touched), "forms": [{"code": c, "title": f.get("title"), "fields": len(f.get("fields", []))} for c, f in sorted(forms.items())],
+            "workplace_users": {w: sorted(r["code"] for r in out if (r["workplace"] or {}).get("code") == w) for w in {(r["workplace"] or {}).get("code") for r in out} if w}}

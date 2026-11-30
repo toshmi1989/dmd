@@ -37,6 +37,7 @@ async function main() {
     await page.locator('#auth-primary').click();
     await page.locator('#workplace-title').filter({ hasText: 'Platforma administratori' }).waitFor();
     await page.locator('nav.side__nav a', { hasText: 'Konstruktor' }).click();
+    await page.locator('label[for=cn-tab-1]').click();
     await page.locator('#cn-title').fill('Epid savol matni');
     await page.locator('#cn-create').click();
     await page.locator('[data-package][data-state=draft]').waitFor();
@@ -81,6 +82,7 @@ async function main() {
     await page.locator('#acts-table tbody tr').first().waitFor();
     assert(await page.locator('#acts-summary').innerText().then(x => /Bajarilmagan: \d+/.test(x)), 'qamrov hisoboti: bajarilmagan talablar soni');
     await page.locator('nav.side__nav a', { hasText: 'Konstruktor' }).click();
+    await page.locator('label[for=cn-tab-1]').click();
     await page.locator('#cn-title').fill('Rejalashtirilgan');
     await page.locator('#cn-create').click();
     await page.locator('[data-package][data-state=draft]').waitFor();
@@ -104,6 +106,7 @@ async function main() {
     ok('asos muharriri, qamrov hisoboti, belgilangan eʼlon va ogohlantirish');
     console.log('7. Marshrut muharriri: grafik, zanjir rejimi, muddatni oʻzgartirib eʼlon qilish');
     await page.locator('nav.side__nav a', { hasText: 'Konstruktor' }).click();
+    await page.locator('label[for=cn-tab-1]').click();
     await page.getByRole('button', { name: 'Paketlar roʻyxati' }).click().catch(() => undefined);
     await page.locator('#cn-title').fill('Marshrut muddati');
     await page.locator('#cn-create').click();
@@ -222,6 +225,25 @@ async function main() {
     await page.locator('#cn-publish').click();
     await page.locator('[data-package][data-state=published]').waitFor();
     ok('CSV import: bir yozuv yangilandi, bir yozuv qoʻshildi, eʼlon qilindi');
+    console.log('13. Rollar xaritasi: boʻlim nomini oʻzgartirish, savolnomani ochish, ishchi paketni eʼlon qilish');
+    await page.locator('nav.side__nav a', { hasText: 'Konstruktor' }).click();
+    await page.locator('label[for=cn-tab-0]').click();
+    await page.locator('[data-role-map]').waitFor();
+    await page.locator('[data-role-pick="role.nurse"]').click();
+    const sec = page.locator('[data-role="role.nurse"] [data-block=workplace] [data-section]').first();
+    await sec.locator('input').first().fill('Mening qabulim');
+    await sec.getByRole('button', { name: 'Saqlash' }).click();
+    await page.locator('#work-bar').getByText(/Ishchi paketda oʻzgarishlar: 1/).waitFor();
+    await page.locator('[data-role="role.nurse"] [data-stage="card.nurse"] [data-step=vitals] [data-form-chip="form.nurse.vitals"]').getByRole('button', { name: 'Savollarni tahrirlash' }).click();
+    await page.locator('#map-editor [data-form-editor]').waitFor();
+    await page.locator('#map-editor-close').click();
+    await page.locator('#map-publish').click();
+    await page.locator('#cn-check').click();
+    await page.locator('[data-report=ok]').waitFor();
+    await page.locator('#cn-comment').fill('Boʻlim nomi xaritadan oʻzgartirildi');
+    await page.locator('#cn-publish').click();
+    await page.locator('[data-package][data-state=published]').waitFor();
+    ok('xaritadan tahrir qilindi va eʼlon qilindi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

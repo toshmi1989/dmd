@@ -414,3 +414,22 @@ def test_a_published_avoid_rule_removes_the_suggestion_but_the_doctor_can_still_
     clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", comment="Молодым HbA1c по жалобам не предлагаем")
     assert ("lab", "hba1c") not in sugg(clinic["doctor"], vid)
     clinic["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": "lab", "code": "hba1c"}])           # врач вправе назначить сам
+
+
+def test_the_role_map_shows_sections_stages_and_forms_per_role_and_reflects_drafts(clinic):
+    a = clinic["admin"]
+    m = {r["code"]: r for r in a.get("/api/constructor/map")["roles"]}
+    nurse = m["role.nurse"]
+    assert nurse["workplace"]["code"] == "wp.nurse" and nurse["workplace"]["sections"]
+    stage = next(s for s in nurse["stages"] if s["card"] == "card.nurse")
+    steps = {s["code"]: s for s in stage["steps"]}
+    assert steps["vitals"]["forms"][0]["code"] == "form.nurse.vitals" and steps["vitals"]["forms"][0]["fields"] > 3
+    assert any(f["code"].startswith("scr.") for f in steps["screening"]["forms"]) and "route.clinic.visit" in stage["routes"]
+    assert any(mv["to"] == "doctor" for mv in nurse["moves"])
+    pid = _pkg(clinic, "Подпись в карте")
+    wp = copy.deepcopy(_current(clinic, "wp.nurse"))
+    wp["sections"][0]["title"] = {"ru": "Мой приём", "uz": "Mening qabulim"}
+    _put(clinic, pid, wp)
+    after = {r["code"]: r for r in a.get(f"/api/constructor/map?package_id={pid}")["roles"]}["role.nurse"]
+    assert after["workplace"]["sections"][0]["title"]["uz"] == "Mening qabulim" and after["workplace"]["draft"] is True
+    assert {r["code"]: r for r in a.get("/api/constructor/map")["roles"]}["role.nurse"]["workplace"]["sections"][0]["title"]["uz"] != "Mening qabulim"

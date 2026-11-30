@@ -15,3 +15,13 @@ export type BasisReport = { by_kind: Record<string, Record<string, number>>; tot
 export type Notice = { id: string; title: string; at: string; minutes: number };
 export type Requirement = { code: string; no: number | null; title: Text; basis?: Text; covered_by: string[]; missing: string[]; covered: boolean };
 export type Coverage = { requirements: Requirement[]; uncovered: number; total: number; by_state: Record<string, number>; elements: { code: string; state: string; title?: Text; note: string }[]; acts: { code: string; title: Text; status: string }[] };
+
+export type MapForm = { code: string; title?: Text; fields: number; exists: boolean; draft: boolean };
+export type MapStep = { code: string | null; title?: Text; block: string | null; forms: MapForm[]; selected: boolean; period_dict?: string | null };
+export type MapStage = { card: string; title?: Text; stage: string; draft: boolean; routes: string[]; steps: MapStep[]; has_history: boolean };
+export type MapRole = {
+  code: string; title: Text; service: boolean; permissions: string[]; draft: boolean;
+  workplace: { code: string; title?: Text; draft: boolean; overridable: string[]; sections: { code: string; title?: Text; icon?: string }[] } | null;
+  stages: MapStage[]; moves: { route: string; route_title?: Text; from: string; to: string; sla?: number | null; require: string[] }[];
+};
+export type RoleMapData = { roles: MapRole[]; touched: string[]; forms: { code: string; title?: Text; fields: number }[]; workplace_users: Record<string, string[]> };

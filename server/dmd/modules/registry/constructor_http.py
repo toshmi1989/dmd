@@ -203,6 +203,13 @@ def rule_conflicts(p: Principal = Depends(auth), db: Session = Depends(get_db, s
     return constructor.rule_conflicts(db)
 
 
+@router.get("/map")
+def role_map(package_id: str | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Карта ролей: рабочее место, разделы, этапы и карточки, вопросники — с черновиками пакета, если он указан."""
+    require(db, p, EDIT, None)
+    return constructor.role_map(db, _p(db, p, package_id) if package_id else None)
+
+
 @router.get("/notices")
 def notices(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Предупреждение о скорой публикации — любому вошедшему: рабочее место показывает его вверху."""

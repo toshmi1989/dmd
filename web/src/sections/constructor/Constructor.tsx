@@ -10,6 +10,8 @@ import { ReportEditor } from './ReportEditor';
 import { DocEditor } from './DocEditor';
 import { NoticeEditor } from './NoticeEditor';
 import { RuleEditor } from './RuleEditor';
+import { RoleMap } from './RoleMap';
+import { forget, recall, remember } from '../../lib/storage';
 import { BasisEditor, DictEditor, FormEditor, JsonEditor, RouteEditor, TextsEditor, WorkplaceEditor } from './Editors';
 
 /* Konstruktor: oʻzgarishlar paketi — qoralama → bogʻlanishlarni tekshirish → eʼlon (izoh majburiy) → bir tugma bilan qaytarish. Qoralama ish joylariga koʻrinmaydi. */
@@ -17,7 +19,7 @@ import { BasisEditor, DictEditor, FormEditor, JsonEditor, RouteEditor, TextsEdit
 const STATE: Record<CnPackage['state'], Key> = { draft: 'cn.state.draft', published: 'cn.state.published', rolled_back: 'cn.state.rolled_back' };
 type Json = Record<string, unknown>;
 
-function DraftCard({ pkgId, d, open }: { pkgId: string; d: CnDraft; open: boolean }) {
+export function DraftCard({ pkgId, d, open }: { pkgId: string; d: CnDraft; open: boolean }) {
   const qc = useQueryClient();
   const [content, setContent] = useState<Json>(d.content);
   const [dirty, setDirty] = useState(false);
@@ -117,17 +119,14 @@ function PackageView({ id, back }: { id: string; back: () => void }) {
   );
 }
 
-export function Constructor({ wp }: { wp: Workplace }) {
-  void wp;
+function Packages({ open, setOpen }: { open: string | null; setOpen: (id: string | null) => void }) {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ['cn', 'list'], queryFn: () => get<CnPackage[]>('/api/constructor/packages') });
-  const [open, setOpen] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [fix, setFix] = useState(false);
   const create = useMutation({ mutationFn: () => post<CnPackage>('/api/constructor/packages', { title, fix }), onSuccess: p => { setTitle(''); void qc.invalidateQueries({ queryKey: ['cn'] }); setOpen(p.id); } });
   return (
     <>
-      <h1>{t('screen.constructor')}</h1>
       {open ? <PackageView id={open} back={() => setOpen(null)} /> : (
         <div className="cols">
           <section className="stack" aria-labelledby="h-pk"><h2 id="h-pk">{t('cn.packages')}</h2>
@@ -146,6 +145,61 @@ export function Constructor({ wp }: { wp: Workplace }) {
           </section>
         </div>
       )}
+    </>
+  );
+}
+
+
+const same = (a: Json, b: Json) => { const x = clone(a), y = clone(b); delete x['version']; delete y['version']; return JSON.stringify(x) === JSON.stringify(y); };
+const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+export function Constructor({ wp }: { wp: Workplace }) {
+  void wp;
+  const qc = useQueryClient();
+  const [tab, setTab] = useState('map');
+  const [open, setOpen] = useState<string | null>(null);
+  const [working, setWorkingRaw] = useState<string | null>(() => recall('cn.working'));
+  const [focus, setFocus] = useState<string | null>(null);
+  const setWorking = (id: string | null) => { setWorkingRaw(id); if (id) remember('cn.working', id); else forget('cn.working'); };
+  /* Ishchi paket: birinchi oʻzgarishda oʻzi ochiladi, keyingilari shu paketga tushadi; eʼlon qilingan boʻlsa yangisi ochiladi. */
+  const ensure = async (): Promise<string> => {
+    if (working) { try { const p = await get<CnPackageFull>(`/api/constructor/packages/${working}`); if (p.state === 'draft' && !p.scheduled_at) return working; } catch { /* paket yoʻq */ } }
+    const p = await post<CnPackage>('/api/constructor/packages', { title: t('map.autoTitle', { date: fmtDateTime(new Date().toISOString()) }) });
+    setWorking(p.id);
+    void qc.invalidateQueries({ queryKey: ['cn'] });
+    return p.id;
+  };
+  const openEditor = async (code: string) => {
+    const id = await ensure();
+    const pk = await get<CnPackageFull>(`/api/constructor/packages/${id}`);
+    if (!pk.drafts.some(d => d.code === code)) await put(`/api/constructor/packages/${id}/drafts/${encodeURIComponent(code)}`, { content: (await get<{ content: Json }>(`/api/descriptions/${encodeURIComponent(code)}`)).content });
+    await qc.invalidateQueries({ queryKey: ['cn'] });
+    setFocus(code);
+    setTab('map');
+  };
+  const pkg = useQuery({ queryKey: ['cn', 'pkg', working], queryFn: () => get<CnPackageFull>(`/api/constructor/packages/${working}`), enabled: !!working });
+  const draft = focus ? pkg.data?.drafts.find(d => d.code === focus) : undefined;
+  /* Yopishda oʻzgarmagan qoralama oʻchiriladi: aks holda paket keraksiz versiyalar bilan toʻlib ketadi. */
+  const closeEditor = async () => {
+    if (focus && working && draft) {
+      const cur = (await get<{ content: Json }>(`/api/descriptions/${encodeURIComponent(focus)}`)).content;
+      if (same(cur, draft.content)) await del(`/api/constructor/packages/${working}/drafts/${encodeURIComponent(focus)}`);
+      await qc.invalidateQueries({ queryKey: ['cn'] });
+    }
+    setFocus(null);
+  };
+  return (
+    <>
+      <h1>{t('screen.constructor')}</h1>
+      <Seg name="cn-tab" label={t('screen.constructor')} value={tab} onChange={setTab} options={[{ v: 'map', l: t('map.tab.map') }, { v: 'packages', l: t('map.tab.packages') }]} />
+      {tab === 'map' ? <>
+        {focus && draft && working && (
+          <section className="card stack" id="map-editor" aria-label={focus} data-editing={focus}>
+            <div className="row row--between"><h2><code className="mono">{focus}</code></h2><Btn level="secondary" id="map-editor-close" icon="check" onClick={() => void closeEditor()}>{t('map.closeEditor')}</Btn></div>
+            <DraftCard key={`${focus}:${draft.version}`} pkgId={working} d={draft} open />
+          </section>)}
+        <RoleMap working={working} ensure={ensure} openEditor={c => void openEditor(c)} openPackage={() => { setOpen(working); setTab('packages'); }} />
+      </> : <Packages open={open} setOpen={setOpen} />}
     </>
   );
 }
