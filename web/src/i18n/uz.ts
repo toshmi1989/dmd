@@ -708,6 +708,7 @@ export const UZ = {
   'ph.allergy': "Allergiya: {a}",
   'ph.allergy.reason': "Shifokor bilan kelishildi — sababini yozing",
   'err.pharmacy.allergy': "Bemorda shu preparatga allergiya bor. Shifokor bilan kelishib, sababni yozing.",
+  'basis.why': "Nega bu soʻraladi",
   'bank.orphan': 'kimga ham chiqmaydi', 'bank.unusedRoles': 'Savoli yoʻq lavozimlar', 'bank.toPackage': 'Paketga: {title}', 'bank.pickPackage': 'Paket tanlang yoki yangisini nomlang',
   'bank.save': 'Oʻzgarishlarni paketga yozish ({n})', 'bank.saved': 'Paketga yozildi: {n} ta shakl. Konstruktorda tekshirib eʼlon qiling.', 'bank.changed': 'oʻzgargan',
   'links.title': 'Bogʻlanishlar paneli', 'links.lead': 'Xarita tavsiflarning oʻzidan quriladi: har bir qism nimani beradi va nimani oladi.', 'links.green': 'bogʻlangan', 'links.yellow': 'chiqishi iste’molchisiz', 'links.red': 'kirishi yetishmaydi',

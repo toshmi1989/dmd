@@ -11,6 +11,7 @@ import { Icon, type IconName } from '../../ui/Icon';
 import { Btn, Confirm, ErrorNote, Note, Seg, Status, Tag, Tick } from '../../ui/kit';
 import { useToast } from '../../ui/toast';
 import { AdviceBlock, AdviceList, AttentionList, DxBlock, DynamicsBlock, EducationBlock, lookupIn, PlanBlock, RxBlock, SignBlock, SignedView } from './Blocks';
+import { BasisInfo } from './BasisInfo';
 import { answerLevel, answerText, fieldId, FormRead, FormView, type FieldFlag, type SetAnswer } from './FormView';
 import { PatientHead } from './PatientHead';
 
@@ -343,6 +344,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
                         <dl className="kv">{Object.entries(f.info).map(([k, v]) => <div key={k} className="kv__pair" data-info={k}><dt>{INFO[k] ? t(INFO[k]!) : k}</dt><dd>{v}</dd></div>)}</dl>
                       </section>
                     )}
+                    <BasisInfo form={f.form} />
                     <FormView item={f} answers={e.answers} run={r} own={f.own} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
                     {(r.complete || r.waiting) && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : res.level === 'wait' ? 'info' : 'warn'} title={locAny(res.text)} />)}
                     {screening && <div className="row"><Btn level="text" busy={busy} onClick={() => void refuse(f.code)}>{t('visit.refuse')}</Btn></div>}

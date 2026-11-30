@@ -12,7 +12,7 @@ export type Field = {
 };
 export type ResultRule = { level: string; when: Cond; text: Text; suggest?: Record<string, string>[] };
 export type FormDesc = {
-  code: string; version: number; title: Text; fields: Field[]; result?: ResultRule[]; waiting_text?: Text;
+  code: string; version: number; title: Text; fields: Field[]; result?: ResultRule[]; waiting_text?: Text; basis?: { state?: string; act?: string; ref?: string; note?: string };
   applies?: { sex?: string; pregnant?: boolean; ages?: number[]; age_min?: number; age_max?: number; period_months?: number } | null;
 };
 export type Run = {
