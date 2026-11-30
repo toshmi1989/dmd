@@ -120,6 +120,9 @@ DICT_SCHEMAS = {"dict.staff.norms": {"type": "object", "required": ["code", "ver
     "rounding": {"type": "object", "minProperties": 1, "additionalProperties": {"oneOf": [
         {"type": "object", "required": ["mode", "threshold"], "additionalProperties": False, "properties": {"mode": {"const": "threshold"}, "threshold": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}}},
         {"type": "object", "required": ["mode", "step"], "additionalProperties": False, "properties": {"mode": {"const": "step"}, "step": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}}}]}},
+    # Переопределения норм по модели учреждения (единый стандарт 2026): должность → другое правило.
+    "model_overrides": {"type": "object", "additionalProperties": {"type": "object", "required": ["posts"], "additionalProperties": False, "properties": {"basis": {"type": "string"}, "posts": {"type": "object", "additionalProperties": {
+        "type": "object", "additionalProperties": False, "properties": {"rule": NORM_RULE, "basis": {"type": "string"}, "note": {"type": "string"}}}}}}},
     "team": {"type": "object", "required": ["population", "tolerance"], "additionalProperties": False, "properties": {"population": {"type": "number", "exclusiveMinimum": 0}, "tolerance": NUM}},
     "sets": {"type": "object", "additionalProperties": {"type": "object", "required": ["rounding", "posts"], "additionalProperties": False, "properties": {
         "rounding": {"type": "string"}, "teams": {"type": "boolean"},

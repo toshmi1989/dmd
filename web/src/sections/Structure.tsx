@@ -5,7 +5,7 @@ import { errorText, get, patch, post, put } from '../lib/api';
 import { fmtDate, fmtInt, fmtRate } from '../lib/format';
 import type { Dependents, NodeType, NodeTypes, NodeWarning, OrgNode, Position, ProposalRow, Rule, StaffNode, Workplace } from '../lib/types';
 import { Icon } from '../ui/Icon';
-import { Btn, Confirm, Count, Empty, ErrorNote, Field, Flash, Form, Note, Select, Skeleton, Status, Tag } from '../ui/kit';
+import { Btn, Confirm, Count, Empty, ErrorNote, Field, Flash, Form, Note, Seg, Select, Skeleton, Status, Tag } from '../ui/kit';
 import { useToast } from '../ui/toast';
 import { useTree, useTypes } from './shared';
 
@@ -253,6 +253,20 @@ function StaffTable({ data, canManage, whole }: { data: StaffNode; canManage: bo
   );
 }
 
+/* Muassasa modeli (yagona standart 2026): amaldagi yoki yangi — shtat normalari va turni aniqlash shunga bogʻliq. */
+function ModelPick({ node }: { node: OrgNode }) {
+  const qc = useQueryClient();
+  const model = typeof node.params['model'] === 'string' ? (node.params['model'] as string) : 'new';
+  const save = useMutation({ mutationFn: (v: string) => patch<OrgNode>(`/api/org/nodes/${node.id}`, { params: { model: v } }), onSuccess: async () => { await qc.invalidateQueries({ queryKey: ['staff', 'node', node.id] }); await qc.invalidateQueries({ queryKey: ['org', 'tree'] }); } });
+  return (
+    <div className="stack stack--tight" data-model={model}>
+      <Seg name="node-model" label={t('model.label')} value={model} onChange={v => save.mutate(v)} options={[{ v: 'new', l: t('model.new') }, { v: 'current', l: t('model.current') }]} />
+      <p className="small muted">{t(model === 'new' ? 'model.newHint' : 'model.currentHint')}</p>
+      {save.isError && <Note kind="danger" title={errorText(save.error)} />}
+    </div>
+  );
+}
+
 function Population({ data, canManage, types }: { data: StaffNode; canManage: boolean; types: NodeTypes }) {
   const qc = useQueryClient();
   const saved = data.node.params['population'];
@@ -283,6 +297,7 @@ function Population({ data, canManage, types }: { data: StaffNode; canManage: bo
         {editable && dirty && <div className="field field--action enter"><Btn level="secondary" id="pop-save" busy={save.isPending} onClick={() => save.mutate()}>{t('staff.popSave')}</Btn></div>}
         {teams && <p className="grow field--action">{t('staff.teams')}: <b id="teams"><Count value={fmtInt(teams.count)} /></b> <span className="muted small">{t('staff.teams.rule', { n: fmtInt(teams.per_team) })}</span></p>}
       </div>
+      {editable && <ModelPick node={data.node} />}
       {save.isError && <Note kind="danger" title={errorText(save.error)} />}
       {warnings.map(w => (
         <Note key={w.code} kind="warn"

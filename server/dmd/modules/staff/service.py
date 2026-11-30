@@ -39,7 +39,7 @@ def occupied_by_post(db: Session, node_id: str) -> dict[str, float]:
 def proposal(db: Session, node_id: str) -> dict:
     """Что предлагает расчёт по нормативам для параметров узла."""
     node = org.node_info(db, node_id)
-    out = norms.calculate(published(db, "dict.staff.norms"), node["type"], node["params"], occupied_by_post(db, node_id))
+    out = norms.calculate(published(db, "dict.staff.norms"), node["type"], node["params"], occupied_by_post(db, node_id), org.model_info(db, node_id)["code"])
     return {"node": node, **out}
 
 
@@ -48,7 +48,7 @@ def save_positions(db: Session, actor: events.Actor, node_id: str, items: list[d
     node = org.node_info(db, node_id)
     if node["status"] != "active":
         raise Conflict("staff.node_inactive", "Узел приостановлен или в архиве. Менять его штат нельзя.")
-    whole_only = org.node_type_info(db, node["type"]).get("whole_rates_only", False)
+    whole_only = org.node_type_info(db, node["type"]).get("whole_rates_only", False) and org.model_info(db, node_id)["whole_rates_only"]
     prop = {r["post"]: r for r in proposal(db, node_id)["rows"]}
     existing = {p.post: p for p in positions(db, node_id)}
     seen, deviations = set(), []
@@ -134,7 +134,7 @@ def propose(db: Session, actor: events.Actor, *, position_id: str, person_id: st
     node = org.node_info(db, pos.node_id)
     if node["status"] != "active":
         raise Conflict("staff.node_inactive", "Узел приостановлен или в архиве. Назначать в него нельзя.")
-    if org.node_type_info(db, node["type"]).get("whole_rates_only") and rate != 1:
+    if org.node_type_info(db, node["type"]).get("whole_rates_only") and org.model_info(db, pos.node_id)["whole_rates_only"] and rate != 1:
         raise DomainError("staff.whole_rates_only", "В семейной поликлинике назначают только на полную ставку.")
     if kind not in ("main", "substitute"):
         raise DomainError("staff.bad_kind", "Вид назначения — основная ставка или замещение.")

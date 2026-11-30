@@ -39,6 +39,24 @@ def node_types(db: Session) -> dict:
     return published(db, "dict.org.node_types")["types"]
 
 
+def models(db: Session) -> dict:
+    """Модели учреждения ПМСП («amaldagi» / «yangi», единый стандарт 2026): флаги, зависящие от модели."""
+    d = published(db, "dict.org.models")
+    return {"default": d["default"], "items": d["items"]}
+
+
+def model_of(db: Session, node) -> dict:
+    """Модель узла и её флаги. Узлы без признака считаются новой моделью (так платформа строилась); филиал и подразделения наследуют модель родителя."""
+    m = models(db)
+    cur = node
+    while cur is not None:
+        code = (cur.params or {}).get("model")
+        if code in m["items"]:
+            return {"code": code, **m["items"][code]}
+        cur = get(db, cur.parent_id) if cur.parent_id else None
+    return {"code": m["default"], **m["items"][m["default"]]}
+
+
 def population_type(db: Session, population: int) -> str | None:
     """Тип поликлиники по числу прикреплённых (ТЗ 5.2): Платформа предлагает сама."""
     for code, t in node_types(db).items():
@@ -85,12 +103,14 @@ def update(db: Session, actor: events.Actor, node_id: str, *, name: str | None =
         changed["parent_id"] = [node.parent_id, parent_id]
         node.parent_id = parent_id
     if params is not None:
+        if params.get("model") is not None and params["model"] not in models(db)["items"]:
+            raise DomainError("org.node.unknown_model", "Неизвестная модель учреждения. Допустимо: действующая или новая.")
         merged = {**node.params, **params}
         if merged != node.params:
             changed["params"] = [node.params, merged]
             node.params = merged
         pop = merged.get("population")
-        if pop is not None and "population_min" in node_types(db).get(node.type, {}):
+        if pop is not None and "population_min" in node_types(db).get(node.type, {}) and model_of(db, node)["type_by_population"]:
             fit = population_type(db, int(pop))
             if fit and fit != node.type:   # порог перейдён — предупреждение руководителю (ТЗ 5.2)
                 warnings.append({"code": "org.node.type_threshold", "suggested_type": fit,

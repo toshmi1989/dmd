@@ -61,13 +61,15 @@ def _raw(rule: dict, p: dict, occupied: dict) -> Decimal | None:
     raise ValueError(f"неизвестный вид правила норматива: {t}")
 
 
-def calculate(norms: dict, node_type: str, params: dict, occupied: dict | None = None) -> dict:
+def calculate(norms: dict, node_type: str, params: dict, occupied: dict | None = None, model: str = "new") -> dict:
     """Предложение штата для узла. occupied — занятые ставки по должностям (для зависимых должностей)."""
     cfg = norms["sets"].get(node_type)
     if not cfg:
         return {"supported": False, "rows": [], "teams": None}
     mode, rows = norms["rounding"][cfg["rounding"]], []
+    over = norms.get("model_overrides", {}).get(model, {}).get("posts", {})
     for post in cfg["posts"]:
+        post = {**post, **over.get(post["post"], {})}      # переопределения модели: другая норма или «решает руководитель»
         rule = post["rule"]
         raw = _raw(rule, params, occupied or {})
         if raw is None:
@@ -82,7 +84,7 @@ def calculate(norms: dict, node_type: str, params: dict, occupied: dict | None =
                      "combined_with": post.get("combined_with"), "note": post.get("note"),
                      "raw": None if raw is None else float(round(raw, 3)), "rates": None if rates is None else float(rates)})
     team, teams = norms.get("team"), None
-    if team and cfg.get("teams"):
+    if team and cfg.get("teams") and model == "new":
         pop = D(str(params.get("population", 0)))
         teams = {"count": int(_round(pop / D(str(team["population"])), mode)), "per_team": team["population"], "tolerance": team["tolerance"]}
     return {"supported": True, "rows": rows, "teams": teams}

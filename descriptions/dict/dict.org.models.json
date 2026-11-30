@@ -1,0 +1,35 @@
+{
+  "code": "dict.org.models",
+  "version": 1,
+  "title": {
+    "ru": "Модели учреждения ПМСП",
+    "uz": "BTSY muassasa modellari"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Проект приказа МЗ (2026) «Единый стандарт ПМСП»",
+    "ref": "приказ, п. 2; прил. 8 пп. 2, 4–6, 8",
+    "note": "«Амалдаги» (действующая) и «янги» (новая) модели: общие требования едины, различаются штат, нормы прикрепления и типизация по населению. Для текущей модели нормы медсестёр и «только полные ставки» в акте не заданы — флаги временные до ответа заказчика."
+  },
+  "default": "new",
+  "items": {
+    "new": {
+      "title": {
+        "ru": "Новая модель",
+        "uz": "Yangi model"
+      },
+      "type_by_population": true,
+      "whole_rates_only": true,
+      "teams": true
+    },
+    "current": {
+      "title": {
+        "ru": "Действующая модель",
+        "uz": "Amaldagi model"
+      },
+      "type_by_population": false,
+      "whole_rates_only": false,
+      "teams": false
+    }
+  }
+}

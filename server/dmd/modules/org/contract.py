@@ -22,6 +22,11 @@ def node_info(db: Session, node_id: str) -> dict:
     return {"id": n.id, "type": n.type, "name": n.name, "status": n.status, "params": dict(n.params), "parent_id": n.parent_id}
 
 
+def model_info(db: Session, node_id: str) -> dict:
+    """Модель узла (code) и флаги: type_by_population, whole_rates_only, teams."""
+    return service.model_of(db, service.get(db, node_id))
+
+
 def node_types(db: Session) -> dict:
     return service.node_types(db)
 

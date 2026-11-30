@@ -1,0 +1,36 @@
+"""Единый стандарт 2026: модель учреждения («amaldagi» / «yangi») меняет нормы штата и типизацию (прил. 8)."""
+import sys
+sys.path.insert(0, "tests/acceptance")
+import pytest
+from _acc import *  # noqa: F401,F403
+from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
+
+pytestmark = pytest.mark.real_descriptions
+
+
+def _rows(c, node):
+    return {r["post"]: r for r in c["admin"].get(f"/api/staff/nodes/{node}")["proposal"]["rows"]}
+
+
+def test_the_current_model_uses_one_doctor_per_2000_and_leaves_nurses_to_the_head(clinic):
+    a, node = clinic["admin"], clinic["clinic"]["id"]
+    pop = a.get(f"/api/staff/nodes/{node}")["node"]["params"]["population"]
+    new = _rows(clinic, node)
+    assert new["family_doctor"]["rule"]["per"] == 3000 and new["practice_nurse"]["rates"] is not None
+    a.patch(f"/api/org/nodes/{node}", params={"model": "current"})
+    cur = _rows(clinic, node)
+    assert cur["family_doctor"]["rule"]["per"] == 2000 and cur["family_doctor"]["raw"] == round(pop / 2000, 3)
+    assert cur["practice_nurse"]["rates"] is None and cur["family_nurse"]["rates"] is None          # числа действующих норм акт не задаёт
+    assert a.get(f"/api/staff/nodes/{node}")["proposal"]["teams"] is None                            # бригады 1+1+3 — понятие новой модели
+    a.patch(f"/api/org/nodes/{node}", params={"model": "new"})
+    assert _rows(clinic, node)["family_doctor"]["rule"]["per"] == 3000
+
+
+def test_the_type_threshold_warning_is_only_for_the_new_model_and_unknown_models_are_refused(clinic):
+    a = clinic["admin"]
+    node = a.post("/api/org/nodes", 201, parent_id=clinic["district"]["id"], type="clinic1", name="Model sinovi", params={"population": 5000})
+    out = a.patch(f"/api/org/nodes/{node['id']}", params={"population": 20000})
+    assert [w["code"] for w in out["warnings"]] == ["org.node.type_threshold"]
+    a.patch(f"/api/org/nodes/{node['id']}", params={"model": "current"})
+    assert a.patch(f"/api/org/nodes/{node['id']}", params={"population": 21000})["warnings"] == []
+    assert a.patch(f"/api/org/nodes/{node['id']}", 400, params={"model": "weird"})["code"] == "org.node.unknown_model"
