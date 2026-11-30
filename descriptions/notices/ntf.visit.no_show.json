@@ -1,0 +1,26 @@
+{
+  "code": "ntf.visit.no_show",
+  "version": 1,
+  "title": {
+    "ru": "Приём закрыт — неявка",
+    "uz": "Qabul yopildi — kelmadi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "visits.stage_changed",
+  "when": {
+    "field": "to",
+    "eq": "no_show"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Приём закрыт: вы не явились.",
+    "uz": "Qabul yopildi: siz kelmadingiz."
+  }
+}

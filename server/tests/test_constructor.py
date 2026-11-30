@@ -281,3 +281,22 @@ def test_the_rules_sandbox_shows_what_fires_on_given_facts_including_drafts(clin
 def test_a_rule_that_a_scenario_relies_on_cannot_be_removed_silently(clinic):
     imp = clinic["admin"].get("/api/constructor/impact?target=rule.progn.dm2")
     assert any(x["code"] == "scn.dm2_risk" for x in imp)
+
+
+def test_a_notification_is_data_validated_against_the_event_and_previewed(clinic):
+    code = "ntf.booking.created"
+    pid = _pkg(clinic, "Текст записи")
+    d = copy.deepcopy(_current(clinic, code))
+    d["text"] = {"ru": "Вы записаны к {doctor} на {day}.", "uz": "Siz {doctor} ga {day} yozildingiz."}
+    _put(clinic, pid, d)
+    rep = clinic["admin"].post(f"/api/constructor/packages/{pid}/check")
+    assert rep["ok"] is False and "«{doctor}»" in " ".join(rep["items"][0]["errors"])
+    d["text"] = {"ru": "Запись на {day}, {time} — ждём вас!", "uz": "{day}, {time} ga yozildingiz — kutamiz!"}
+    _put(clinic, pid, d)
+    assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
+    pv = clinic["admin"].post(f"/api/constructor/packages/{pid}/notices/preview", code=code, payload={"day": "2026-12-01", "time": "09:30", "patient_id": "p"})
+    assert pv["ru"] == "Запись на 2026-12-01, 09:30 — ждём вас!" and pv["would_send"] is True
+    unknown = copy.deepcopy(d)
+    unknown["event"] = "visits.nothing"
+    _put(clinic, pid, unknown)
+    assert "не описано в dict.events" in " ".join(clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])

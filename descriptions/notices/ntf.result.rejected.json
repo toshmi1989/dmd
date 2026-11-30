@@ -1,0 +1,22 @@
+{
+  "code": "ntf.result.rejected",
+  "version": 1,
+  "title": {
+    "ru": "Анализ не принят",
+    "uz": "Tahlil qabul qilinmadi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "orders.rejected",
+  "kind": "result",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Анализ не принят лабораторией. Сдайте его повторно.",
+    "uz": "Tahlil laboratoriya tomonidan qabul qilinmadi. Uni qayta topshiring."
+  }
+}

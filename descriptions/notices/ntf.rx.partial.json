@@ -1,0 +1,26 @@
+{
+  "code": "ntf.rx.partial",
+  "version": 1,
+  "title": {
+    "ru": "Лекарство выдано частично",
+    "uz": "Dori qisman berildi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "pharmacy.rx_dispensed",
+  "when": {
+    "field": "state",
+    "eq": "partial"
+  },
+  "kind": "rx",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Лекарство выдано в аптеке частично.",
+    "uz": "Dori dorixonada qisman berildi."
+  }
+}

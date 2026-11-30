@@ -11,9 +11,11 @@ from sqlalchemy.orm import Session
 from dmd.core import clock, events
 from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, Forbidden, Unauthorized
+from dmd.modules.forms import contract as forms
 from dmd.modules.identity import contract as identity
 from dmd.modules.org import contract as org
 from dmd.modules.patients import contract as patients
+from dmd.modules.registry import contract as registry
 
 from . import telegram
 from .models import Notice, PatientAccount
@@ -120,64 +122,24 @@ def mark_read(db: Session, a: PatientAccount) -> None:
     db.flush()
 
 
-def notify(db: Session, patient_id: str, kind: str, ru: str, uz: str) -> None:
+def notify(db: Session, patient_id: str, kind: str, ru: str, uz: str, channels: tuple[str, ...] = ("cabinet", "telegram")) -> None:
     a = db.scalar(select(PatientAccount).where(PatientAccount.patient_id == patient_id))
     if not a:
         return
-    db.add(Notice(id=new_id(), patient_id=patient_id, at=clock.now(), kind=kind, text={"ru": ru, "uz": uz}, read=False))
-    db.flush()
-    if a.tg_chat_id:
+    if "cabinet" in channels:
+        db.add(Notice(id=new_id(), patient_id=patient_id, at=clock.now(), kind=kind, text={"ru": ru, "uz": uz}, read=False))
+        db.flush()
+    if a.tg_chat_id and "telegram" in channels:
         telegram.send(a.tg_chat_id, uz if a.lang == "uz" else ru)
 
 
-STAGE = {"nurse": ("Вас принимает медсестра.", "Sizni hamshira qabul qilyapti."), "doctor": ("Вас ждёт врач.", "Sizni shifokor kutmoqda."),
-         "emergency": ("Вызвана экстренная помощь (103).", "Tez yordam (103) chaqirildi."), "done": ("Приём завершён.", "Qabul tugadi."),
-         "no_show": ("Приём закрыт: вы не явились.", "Qabul yopildi: siz kelmadingiz.")}
-
-
-@events.subscribe("bookings.created")
-def _booked(db: Session, e: events.Event, actor: events.Actor) -> None:
-    p = e.payload
-    notify(db, p["patient_id"], "booking", f"Вы записаны на {p['day']} в {p['time']}.", f"Siz {p['day']} kuni soat {p['time']} ga yozildingiz.")
-
-
-@events.subscribe("bookings.cancelled")
-def _cancelled(db: Session, e: events.Event, actor: events.Actor) -> None:
-    p = e.payload
-    notify(db, p["patient_id"], "booking", f"Запись на {p['day']} {p['time']} отменена.", f"{p['day']} {p['time']} dagi yozuv bekor qilindi.")
-
-
-@events.subscribe("bookings.no_show")
-def _no_show(db: Session, e: events.Event, actor: events.Actor) -> None:
-    p = e.payload
-    notify(db, p["patient_id"], "booking", f"Вы не явились на приём {p['day']} в {p['time']}.", f"Siz {p['day']} kuni soat {p['time']} dagi qabulga kelmadingiz.")
-
-
-@events.subscribe("visits.stage_changed")
-def _stage(db: Session, e: events.Event, actor: events.Actor) -> None:
-    p, text = e.payload, STAGE.get(e.payload["to"])
-    if text and p.get("patient_id"):
-        notify(db, p["patient_id"], "visit", *text)
-
-
-@events.subscribe("visits.created")
-def _created(db: Session, e: events.Event, actor: events.Actor) -> None:
-    text = STAGE.get(e.payload["stage"]) if e.payload["stage"] in ("nurse", "doctor") else None     # сразу на этапе медсестры (онлайн-запись) или врача
-    if text and e.payload.get("patient_id"):
-        notify(db, e.payload["patient_id"], "visit", *text)
-
-
-@events.subscribe("orders.reviewed")
-def _result(db: Session, e: events.Event, actor: events.Actor) -> None:
-    notify(db, e.payload["patient_id"], "result", "Результат готов: врач его просмотрел. Откройте раздел «Результаты».", "Natija tayyor: shifokor koʻrib chiqdi. «Natijalar» boʻlimini oching.")
-
-
-@events.subscribe("orders.rejected")
-def _rejected(db: Session, e: events.Event, actor: events.Actor) -> None:
-    notify(db, e.payload["patient_id"], "result", "Анализ не принят лабораторией. Сдайте его повторно.", "Tahlil laboratoriya tomonidan qabul qilinmadi. Uni qayta topshiring.")
-
-
-@events.subscribe("pharmacy.rx_dispensed")
-def _rx(db: Session, e: events.Event, actor: events.Actor) -> None:
-    part = e.payload["state"] == "partial"
-    notify(db, e.payload["patient_id"], "rx", "Лекарство выдано в аптеке" + (" частично." if part else "."), "Dori dorixonada " + ("qisman berildi." if part else "berildi."))
+@events.sink
+def _by_descriptions(db: Session, e: events.Event, actor: events.Actor) -> None:
+    """Уведомления — данные (ТЗ 6.2.7): описания «ntf.*» говорят, на какое событие, при каком условии, по каким каналам и каким текстом."""
+    pid = e.payload.get("patient_id") if isinstance(e.payload, dict) else None
+    if not pid:
+        return
+    for n in registry.published_of_kind(db, "notice"):
+        if n["event"] != e.type or ("when" in n and not forms.evaluate(n["when"], e.payload, None)):
+            continue
+        notify(db, pid, n.get("kind", "visit"), registry.fill(n["text"].get("ru") or n["text"].get("uz", ""), e.payload), registry.fill(n["text"].get("uz") or n["text"].get("ru", ""), e.payload), tuple(n["channels"]))

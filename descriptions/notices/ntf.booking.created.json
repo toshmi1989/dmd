@@ -1,0 +1,22 @@
+{
+  "code": "ntf.booking.created",
+  "version": 1,
+  "title": {
+    "ru": "Запись создана",
+    "uz": "Yozuv yaratildi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "bookings.created",
+  "kind": "booking",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Вы записаны на {day} в {time}.",
+    "uz": "Siz {day} kuni soat {time} ga yozildingiz."
+  }
+}

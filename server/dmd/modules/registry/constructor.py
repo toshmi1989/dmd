@@ -159,6 +159,37 @@ def _form_tests(content: dict) -> list[str]:
     return errs
 
 
+def _event_fields(ov: dict[str, dict], event: str) -> list[str] | None:
+    row = next((i for i in ov.get("dict.events", {}).get("items", []) if i["code"] == event), None)
+    return row["payload"] if row else None
+
+
+def _notice_errors(content: dict, ov: dict[str, dict]) -> list[str]:
+    """Уведомление (ТЗ 6.2.7): событие известно, подстановки и условие берут только то, что событие несёт."""
+    from . import templating
+    if service.kind_of(content["code"]) != "notice":
+        return []
+    fields = _event_fields(ov, content["event"])
+    if fields is None:
+        return [f"событие «{content['event']}» не описано в dict.events"]
+    errs = [f"подстановка «{{{p}}}» в тексте: событие «{content['event']}» не несёт такого значения (есть: {', '.join(fields)})" for lang in ("ru", "uz")
+            for p in dict.fromkeys(templating.placeholders(content["text"].get(lang, ""))) if p not in fields]
+    errs += [f"условие: поле «{r}» не входит в данные события" for r in service._refs_in(content.get("when", {})) if r not in fields]
+    return list(dict.fromkeys(errs))
+
+
+def notice_preview(db: Session, p: Package, code: str, payload: dict) -> dict:
+    """Тестовая отправка себе: как выглядит текст на этих данных и дошло бы уведомление (условие выполнено)."""
+    from dmd.modules.forms import contract as forms
+    from . import templating
+    d = db.scalar(select(Draft).where(Draft.package_id == p.id, Draft.code == code))
+    n = d.content if d else (overlay(db, p).get(code))
+    if not n or service.kind_of(code) != "notice":
+        raise NotFound("constructor.preview_notice_only", "Тестовая отправка доступна для уведомления.")
+    return {"ru": templating.fill(n["text"].get("ru", ""), payload), "uz": templating.fill(n["text"].get("uz", ""), payload), "channels": n["channels"],
+            "would_send": "patient_id" in payload and ("when" not in n or forms.evaluate(n["when"], payload, None))}
+
+
 def fired(ov: dict[str, dict], given: dict, patient: dict | None) -> list[str]:
     """Какие правила срабатывают на фактах: условие каждого правила на значениях визита (ТЗ 6.2.4)."""
     from dmd.modules.forms import contract as forms
@@ -237,6 +268,7 @@ def check(db: Session, p: Package) -> dict:
         errs += _rule_tests(d.content) if not errs else []
         errs += _texts(d.content)
         errs += _basis(d.content)
+        errs += _notice_errors(d.content, ov)
         errs += _form_tests(d.content)
         affected = [x for x in deps.dependents(base, d.code) if x["code"] != d.code]
         items.append({"code": d.code, "kind": service.kind_of(d.code), "base_version": d.base_version, "version": d.content["version"], "errors": errs, "affected": affected})

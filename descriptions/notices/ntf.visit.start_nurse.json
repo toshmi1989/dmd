@@ -1,0 +1,26 @@
+{
+  "code": "ntf.visit.start_nurse",
+  "version": 1,
+  "title": {
+    "ru": "Визит начат у медсестры",
+    "uz": "Tashrif hamshirada boshlandi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "visits.created",
+  "when": {
+    "field": "stage",
+    "eq": "nurse"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Вас принимает медсестра.",
+    "uz": "Sizni hamshira qabul qilyapti."
+  }
+}

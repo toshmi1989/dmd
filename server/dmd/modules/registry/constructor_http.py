@@ -158,6 +158,16 @@ def rules_run(package_id: str, body: RulesRunIn, p: Principal = Depends(auth), d
     return constructor.rules_run(db, _p(db, p, package_id), body.given, body.patient)
 
 
+class NoticeTestIn(BaseModel):
+    code: str
+    payload: dict[str, Any] = {}
+
+
+@router.post("/packages/{package_id}/notices/preview")
+def notice_preview(package_id: str, body: NoticeTestIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return constructor.notice_preview(db, _p(db, p, package_id), body.code, body.payload)
+
+
 @router.get("/notices")
 def notices(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Предупреждение о скорой публикации — любому вошедшему: рабочее место показывает его вверху."""

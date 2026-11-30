@@ -37,7 +37,7 @@ function Leaf({ c, onChange, onRemove }: { c: Json; onChange: (c: Json) => void;
   );
 }
 
-function Node({ c, onChange, onRemove, depth }: { c: Json; onChange: (c: Json) => void; onRemove?: () => void; depth: number }) {
+export function ConditionNode({ c, onChange, onRemove, depth }: { c: Json; onChange: (c: Json) => void; onRemove?: () => void; depth: number }) {
   const group = (['all', 'any'] as const).find(k => k in c);
   if (!group && !('not' in c) && !('count' in c)) return <Leaf c={c} onChange={onChange} onRemove={onRemove ?? (() => undefined)} />;
   if (group) {
@@ -47,7 +47,7 @@ function Node({ c, onChange, onRemove, depth }: { c: Json; onChange: (c: Json) =
       <div className="card stack stack--tight" data-group={group} data-depth={depth}>
         <div className="row row--between"><Select id={`gr-${depth}-${kids.length}`} label={t('cn.rule.group')} value={group} onChange={v => onChange({ [v]: kids })} options={[{ v: 'all', l: t('cn.rule.all') }, { v: 'any', l: t('cn.rule.any') }]} />
           {onRemove && <Btn level="text" onClick={onRemove}>{t('cn.remove')}</Btn>}</div>
-        {kids.map((k, i) => <Node key={i} c={k} depth={depth + 1} onChange={n => put(kids.map((x, j) => (j === i ? n : x)))} onRemove={() => put(kids.filter((_, j) => j !== i))} />)}
+        {kids.map((k, i) => <ConditionNode key={i} c={k} depth={depth + 1} onChange={n => put(kids.map((x, j) => (j === i ? n : x)))} onRemove={() => put(kids.filter((_, j) => j !== i))} />)}
         <div className="row">
           <Btn level="secondary" icon="plus" onClick={() => put([...kids, { field: '', eq: 'yes' }])}>{t('cn.rule.addLeaf')}</Btn>
           <Btn level="secondary" icon="plus" onClick={() => put([...kids, { any: [{ field: '', eq: 'yes' }] }])}>{t('cn.rule.addGroup')}</Btn>
@@ -55,7 +55,7 @@ function Node({ c, onChange, onRemove, depth }: { c: Json; onChange: (c: Json) =
       </div>
     );
   }
-  if ('not' in c) return <div className="card stack stack--tight" data-group="not"><div className="row row--between"><span className="strong">{t('cn.rule.not')}</span>{onRemove && <Btn level="text" onClick={onRemove}>{t('cn.remove')}</Btn>}</div><Node c={c['not'] as Json} depth={depth + 1} onChange={n => onChange({ not: n })} /></div>;
+  if ('not' in c) return <div className="card stack stack--tight" data-group="not"><div className="row row--between"><span className="strong">{t('cn.rule.not')}</span>{onRemove && <Btn level="text" onClick={onRemove}>{t('cn.remove')}</Btn>}</div><ConditionNode c={c['not'] as Json} depth={depth + 1} onChange={n => onChange({ not: n })} /></div>;
   return <p className="small muted" data-count>{t('cn.rule.countJson')} <code className="mono">{JSON.stringify(c)}</code></p>;
 }
 
@@ -77,7 +77,7 @@ export function RuleEditor({ content, onChange, pkgId }: { content: Json; onChan
   const verdict = (x: Test) => { try { return evaluate(when as Cond, x.given as Values, (x.patient ?? {}) as Values) === x.expect; } catch { return false; } };
   return (
     <div className="stack" data-rule-editor>
-      <section className="stack stack--tight"><h4>{t('cn.rule.if')}</h4><Node c={root} depth={0} onChange={n => apply(c => { c['when'] = n; })} /></section>
+      <section className="stack stack--tight"><h4>{t('cn.rule.if')}</h4><ConditionNode c={root} depth={0} onChange={n => apply(c => { c['when'] = n; })} /></section>
       <section className="stack stack--tight" data-then><h4>{t('cn.rule.then')}</h4>
         {then.map((a, i) => (
           <div key={i} className="card stack stack--tight" data-action={Object.keys(a)[0]}>

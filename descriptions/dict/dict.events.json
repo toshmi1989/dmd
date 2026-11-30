@@ -1,0 +1,113 @@
+{
+  "code": "dict.events",
+  "version": 1,
+  "title": {
+    "ru": "События платформы для уведомлений",
+    "uz": "Bildirishnomalar uchun platforma hodisalari"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перечень событий и их данных — из контрактов модулей; нужен редактору уведомлений для проверки подстановок."
+  },
+  "items": [
+    {
+      "code": "bookings.created",
+      "title": {
+        "ru": "Пациент записан",
+        "uz": "Bemor yozildi"
+      },
+      "payload": [
+        "source",
+        "day",
+        "time",
+        "urgent",
+        "patient_id"
+      ]
+    },
+    {
+      "code": "bookings.cancelled",
+      "title": {
+        "ru": "Запись отменена",
+        "uz": "Yozuv bekor qilindi"
+      },
+      "payload": [
+        "day",
+        "time",
+        "patient_id"
+      ]
+    },
+    {
+      "code": "bookings.no_show",
+      "title": {
+        "ru": "Неявка на запись",
+        "uz": "Yozuvga kelmadi"
+      },
+      "payload": [
+        "day",
+        "time",
+        "patient_id"
+      ]
+    },
+    {
+      "code": "visits.created",
+      "title": {
+        "ru": "Визит начат",
+        "uz": "Tashrif boshlandi"
+      },
+      "payload": [
+        "stage",
+        "patient_id"
+      ]
+    },
+    {
+      "code": "visits.stage_changed",
+      "title": {
+        "ru": "Визит перешёл на другой этап",
+        "uz": "Tashrif boshqa bosqichga oʻtdi"
+      },
+      "payload": [
+        "from",
+        "to",
+        "patient_id"
+      ]
+    },
+    {
+      "code": "orders.reviewed",
+      "title": {
+        "ru": "Врач просмотрел результат",
+        "uz": "Shifokor natijani koʻrdi"
+      },
+      "payload": [
+        "code",
+        "kind",
+        "patient_id"
+      ]
+    },
+    {
+      "code": "orders.rejected",
+      "title": {
+        "ru": "Лаборатория отказала в анализе",
+        "uz": "Laboratoriya tahlilni qabul qilmadi"
+      },
+      "payload": [
+        "code",
+        "criterion",
+        "patient_id"
+      ]
+    },
+    {
+      "code": "pharmacy.rx_dispensed",
+      "title": {
+        "ru": "Лекарство выдано",
+        "uz": "Dori berildi"
+      },
+      "payload": [
+        "drug",
+        "packs",
+        "state",
+        "reimb",
+        "patient_id"
+      ]
+    }
+  ]
+}

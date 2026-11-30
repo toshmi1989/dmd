@@ -37,5 +37,16 @@ def published_by_prefix(db: Session, prefix: str) -> list[dict]:
     return [r.content for r in service.listing(db) if r.code.startswith(prefix)]
 
 
+def published_of_kind(db: Session, kind: str) -> list[dict]:
+    """Все действующие описания одного вида («notice», «document»…)."""
+    return [r.content for r in service.listing(db, kind)]
+
+
+def fill(text: str, values: dict) -> str:
+    """Подстановка значений в шаблон текста: «{day}», «{bmi:.1}»."""
+    from . import templating
+    return templating.fill(text, values)
+
+
 def exists(db: Session, code: str) -> bool:
     return service.current(db, code) is not None

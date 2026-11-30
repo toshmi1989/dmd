@@ -1,0 +1,26 @@
+{
+  "code": "ntf.visit.start_doctor",
+  "version": 1,
+  "title": {
+    "ru": "Визит начат у врача",
+    "uz": "Tashrif shifokorda boshlandi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "visits.created",
+  "when": {
+    "field": "stage",
+    "eq": "doctor"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Вас ждёт врач.",
+    "uz": "Sizni shifokor kutmoqda."
+  }
+}

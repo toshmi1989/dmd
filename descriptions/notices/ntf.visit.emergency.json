@@ -1,0 +1,26 @@
+{
+  "code": "ntf.visit.emergency",
+  "version": 1,
+  "title": {
+    "ru": "Экстренный путь",
+    "uz": "Shoshilinch yoʻl"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "visits.stage_changed",
+  "when": {
+    "field": "to",
+    "eq": "emergency"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Вызвана экстренная помощь (103).",
+    "uz": "Tez yordam (103) chaqirildi."
+  }
+}

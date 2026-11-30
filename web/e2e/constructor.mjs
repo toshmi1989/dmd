@@ -149,6 +149,26 @@ async function main() {
     await page.locator('#cn-publish').click();
     await page.locator('[data-package][data-state=published]').waitFor();
     ok('qoida chegarasi: buzuvchi oʻzgarish bloklandi, toʻgʻrisi eʼlon qilindi');
+    console.log('9. Bildirishnoma muharriri: matn, oʻzimga sinov, eʼlon');
+    await page.getByRole('button', { name: 'Paketlar roʻyxati' }).click().catch(() => undefined);
+    await page.locator('#cn-title').fill('Yozilish matni');
+    await page.locator('#cn-create').click();
+    await page.locator('[data-package][data-state=draft]').waitFor();
+    await page.locator('#cn-add').selectOption('ntf.booking.created');
+    await page.locator('#cn-add-do').click();
+    await page.locator('[data-notice-editor]').waitFor();
+    await page.locator('#nt-ru').fill('Запись на {day}, {time} — ждём вас!');
+    await page.locator('#nt-uz').fill('{day}, {time} ga yozildingiz — kutamiz!');
+    await page.getByRole('button', { name: 'Qoralamani saqlash' }).click();
+    await page.locator('#nt-sample').fill('day=2026-12-01\ntime=09:30\npatient_id=p');
+    await page.locator('#nt-run').click();
+    await page.locator('[data-preview] [data-uz]').getByText('2026-12-01, 09:30 ga yozildingiz — kutamiz!').waitFor();
+    await page.locator('#cn-check').click();
+    await page.locator('[data-report=ok]').waitFor();
+    await page.locator('#cn-comment').fill('Yozilish matni aniqlashtirildi');
+    await page.locator('#cn-publish').click();
+    await page.locator('[data-package][data-state=published]').waitFor();
+    ok('bildirishnoma matni sinovdan oʻtdi va eʼlon qilindi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

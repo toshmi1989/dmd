@@ -1,0 +1,22 @@
+{
+  "code": "ntf.booking.no_show",
+  "version": 1,
+  "title": {
+    "ru": "Неявка",
+    "uz": "Kelmadi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "bookings.no_show",
+  "kind": "booking",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Вы не явились на приём {day} в {time}.",
+    "uz": "Siz {day} kuni soat {time} dagi qabulga kelmadingiz."
+  }
+}

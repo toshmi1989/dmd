@@ -1,0 +1,26 @@
+{
+  "code": "ntf.visit.nurse",
+  "version": 1,
+  "title": {
+    "ru": "Приём у медсестры",
+    "uz": "Hamshira qabuli"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "visits.stage_changed",
+  "when": {
+    "field": "to",
+    "eq": "nurse"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Вас принимает медсестра.",
+    "uz": "Sizni hamshira qabul qilyapti."
+  }
+}

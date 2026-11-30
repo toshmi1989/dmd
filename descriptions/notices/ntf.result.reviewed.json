@@ -1,0 +1,22 @@
+{
+  "code": "ntf.result.reviewed",
+  "version": 1,
+  "title": {
+    "ru": "Результат просмотрен врачом",
+    "uz": "Natijani shifokor koʻrdi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "orders.reviewed",
+  "kind": "result",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Результат готов: врач его просмотрел. Откройте раздел «Результаты».",
+    "uz": "Natija tayyor: shifokor koʻrib chiqdi. «Natijalar» boʻlimini oching."
+  }
+}

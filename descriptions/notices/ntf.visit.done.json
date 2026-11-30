@@ -1,0 +1,26 @@
+{
+  "code": "ntf.visit.done",
+  "version": 1,
+  "title": {
+    "ru": "Приём завершён",
+    "uz": "Qabul tugadi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "visits.stage_changed",
+  "when": {
+    "field": "to",
+    "eq": "done"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Приём завершён.",
+    "uz": "Qabul tugadi."
+  }
+}

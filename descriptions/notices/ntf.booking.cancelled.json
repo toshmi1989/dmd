@@ -1,0 +1,22 @@
+{
+  "code": "ntf.booking.cancelled",
+  "version": 1,
+  "title": {
+    "ru": "Запись отменена",
+    "uz": "Yozuv bekor qilindi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Текст перенесён из кода кабинета пациента (этап 3, срез 7): уведомления — решение заказчика, ТЗ 6.2.7; нормативного текста нет."
+  },
+  "event": "bookings.cancelled",
+  "kind": "booking",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Запись на {day} {time} отменена.",
+    "uz": "{day} {time} dagi yozuv bekor qilindi."
+  }
+}

@@ -62,6 +62,10 @@ SCHEMAS = {
             "notify": {"type": "array", "items": {"type": "string"}}, "sla_minutes": {"type": "integer", "minimum": 1}}}},
         "cards": {"type": "object", "additionalProperties": {"type": "string"}}}},
     "dict": {"type": "object", "required": ["code", "version", "title"], "properties": HEAD},
+    # Уведомление (ТЗ 6.2.7): событие → условие по его данным → каналы → текст uz/ru с подстановками из данных события.
+    "notice": {"type": "object", "required": ["code", "version", "title", "event", "channels", "text"], "additionalProperties": False, "properties": {
+        **HEAD, "event": {"type": "string"}, "when": {"$ref": "condition"}, "kind": {"enum": ["booking", "visit", "result", "rx"]},
+        "channels": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"enum": ["cabinet", "telegram"]}}, "text": TEXT}},
     # Эталонный сценарий (ТЗ 6.4.5): факты визита → какие правила обязаны сработать / промолчать, как должен вести себя маршрут. Прогоняется на каждом пакете до публикации.
     "scenario": {"type": "object", "required": ["code", "version", "title", "given", "expect"], "additionalProperties": False, "properties": {
         **HEAD, "patient": {"type": "object"}, "given": {"type": "object"},
@@ -106,4 +110,4 @@ DICT_SCHEMAS = {"dict.staff.norms": {"type": "object", "required": ["code", "ver
         "posts": {"type": "array", "items": {"type": "object", "required": ["post", "title", "rule"], "additionalProperties": False, "properties": {
             "post": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT, "role": {"type": "string"}, "rule": NORM_RULE,
             "basis": {"type": "string"}, "note": {"type": "string"}, "combined_with": {"type": "string"}}}}}}}}}}
-PREFIX_KIND = {"card": "card", "scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace", "scn": "scenario"}
+PREFIX_KIND = {"card": "card", "scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace", "scn": "scenario", "ntf": "notice"}
