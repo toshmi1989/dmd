@@ -106,3 +106,30 @@ def test_an_institution_overrides_only_what_the_network_allows_and_sees_conflict
     a.post("/api/overrides/acknowledge", code="wp.family_doctor", level="node", target=node)
     assert a.get("/api/overrides/conflicts") == []
     assert net["nurse"].get(f"/api/overrides/node/{node}", 403)["code"] == "access.denied"
+
+
+def test_the_visit_is_exchanged_through_a_queue_so_an_offline_external_system_does_not_stop_the_visit(net):
+    from datetime import timedelta
+    from dmd.modules.integrations import adapters
+    a = net["admin"]
+    a.put("/api/integrations/dmed/online", online=False)
+    p, vid, signed = signed_visit(net)                                                    # приём прошёл, хотя система недоступна
+    assert signed["document_id"]
+    a.post("/api/integrations/drain")
+    q = [m for m in a.get("/api/integrations/queue") if m["obj"] == f"document:{signed['document_id']}"]
+    assert q and q[0]["state"] == "queued" and q[0]["attempts"] >= 1 and "не отвечает" in q[0]["last_error"]
+    a.put("/api/integrations/dmed/online", online=True)
+    travel(clock.now() + timedelta(minutes=5))
+    assert a.post("/api/integrations/drain")["sent"] >= 1
+    q = [m for m in a.get("/api/integrations/queue") if m["obj"] == f"document:{signed['document_id']}"]
+    assert q[0]["state"] == "sent" and ("dmed", "fhir.visit", f"document:{signed['document_id']}") in adapters.ACCEPTED
+
+
+def test_the_visit_record_is_exported_as_a_fhir_bundle(net):
+    p, vid, signed = signed_visit(net, dx="I10")
+    b = net["admin"].get(f"/api/integrations/fhir/document/{signed['document_id']}")
+    kinds = [e["resource"]["resourceType"] for e in b["entry"]]
+    assert b["resourceType"] == "Bundle" and kinds[0] == "Composition" and {"Patient", "Encounter", "Condition"} <= set(kinds)
+    cond = next(e["resource"] for e in b["entry"] if e["resource"]["resourceType"] == "Condition")
+    assert cond["code"]["coding"][0] == {"system": "http://hl7.org/fhir/sid/icd-10", "code": "I10", "display": cond["code"]["coding"][0]["display"]}
+    assert net["doctor"].get(f"/api/integrations/fhir/document/{signed['document_id']}", 403)["code"] == "access.denied"

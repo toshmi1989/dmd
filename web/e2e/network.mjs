@@ -99,6 +99,22 @@ async function main() {
     await roleLogin('3-son oilaviy poliklinika', /Oilaviy shifokor/);
     assert(await page.locator('.side__nav').getByRole('link', { name: 'Mening qabulim', exact: true }).count() === 0, 'boshqa muassasada nom oʻzgarmagan');
     ok('muassasa sozlamasi faqat oʻz muassasasiga taʼsir qildi');
+    console.log('5. Integratsiyalar: tashqi tizim javob bermasa navbat saqlanadi, yoqilgach yetkaziladi');
+    await page.locator('#logout').click();
+    await page.locator('#as-admin').click();
+    await page.locator('#login').fill(ADMIN.login);
+    await page.locator('#password').fill(ADMIN.password);
+    await page.locator('#auth-primary').click();
+    await page.locator('nav.side__nav a', { hasText: 'Integratsiyalar' }).click();
+    await page.locator('[data-adapter=dmed]').getByRole('button', { name: 'Javob bermasligini sinash' }).click();
+    await page.locator('[data-adapter=dmed][data-online=false]').waitFor();
+    await page.locator('#int-drain').click();
+    await page.locator('#int-queue [data-state=queued]').first().waitFor();
+    await page.locator('[data-adapter=dmed]').getByRole('button', { name: 'Qayta yoqish' }).click();
+    await page.locator('[data-adapter=dmed][data-online=true]').waitFor();
+    await page.locator('#int-drain').click();
+    await page.locator('#int-queue [data-state=sent]').first().waitFor();
+    ok('navbat: kutdi, keyin yetkazildi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

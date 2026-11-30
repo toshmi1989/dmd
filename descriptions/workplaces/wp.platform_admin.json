@@ -1,6 +1,6 @@
 {
   "code": "wp.platform_admin",
-  "version": 8,
+  "version": 9,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -115,6 +115,14 @@
         "uz": "Muassasa sozlamalari"
       },
       "icon": "edit"
+    },
+    {
+      "code": "integrations",
+      "title": {
+        "ru": "Интеграции",
+        "uz": "Integratsiyalar"
+      },
+      "icon": "link"
     }
   ]
 }

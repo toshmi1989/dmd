@@ -12,6 +12,7 @@ from dmd.modules.audit import http as audit_http
 from dmd.modules.cabinet import http as cabinet_http
 from dmd.modules.audit import service as _audit  # noqa: F401  подписка журнала на все события
 from dmd.modules.forms import http as forms_http
+from dmd.modules.integrations import http as integrations_http
 from dmd.modules.identity import access_http
 from dmd.modules.identity import http as identity_http
 from dmd.modules.orders import http as orders_http
@@ -50,6 +51,9 @@ def _run_due() -> None:
     from dmd.modules.registry import constructor
     with session_scope() as db:
         constructor.run_due(db)
+    with session_scope() as db:
+        from dmd.modules.integrations import service as integrations
+        integrations.drain(db)
 
 
 app = FastAPI(title="Platforma", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
@@ -68,6 +72,7 @@ app.include_router(pilot_http.router)
 app.include_router(reports_http.router)
 app.include_router(network_http.router)
 app.include_router(inherit_http.router)
+app.include_router(integrations_http.router)
 
 
 @app.exception_handler(DomainError)

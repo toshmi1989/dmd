@@ -44,6 +44,7 @@ forbidden_modules = [
   "dmd.modules.pilot.models", "dmd.modules.pilot.service", "dmd.modules.pilot.http",
   "dmd.modules.reports.service", "dmd.modules.reports.http",
   "dmd.modules.network.models", "dmd.modules.network.service", "dmd.modules.network.http",
+  "dmd.modules.integrations.models", "dmd.modules.integrations.service", "dmd.modules.integrations.http", "dmd.modules.integrations.adapters", "dmd.modules.integrations.fhir",
 ]
 ignore_imports = [
   "dmd.modules.identity.* -> dmd.modules.identity.*",
@@ -61,6 +62,7 @@ ignore_imports = [
   "dmd.modules.pilot.* -> dmd.modules.pilot.*",
   "dmd.modules.reports.* -> dmd.modules.reports.*",
   "dmd.modules.network.* -> dmd.modules.network.*",
+  "dmd.modules.integrations.* -> dmd.modules.integrations.*",
   "dmd.modules.documents.* -> dmd.modules.documents.*",
 ]
 
