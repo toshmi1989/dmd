@@ -20,6 +20,7 @@ from dmd.modules.org.models import Node
 from dmd.modules.patients import service as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.staff import service as staff
+from dmd.modules.visits import bookings
 from dmd.modules.visits import service as visits
 
 REGION = "Sinov viloyati"
@@ -157,7 +158,7 @@ def load(db: Session) -> dict:
         raise Conflict("demo.exists", f"Намуна-данные уже загружены: регион «{REGION}» есть в структуре.")
     names = _Names()
     region = org.create(db, SYSTEM, parent_id=None, type="region", name=REGION)
-    summary = {"region": REGION, "districts": [], "roles": 0, "patients": 0, "visits_open": 0, "visits_signed": 0}
+    summary = {"region": REGION, "districts": [], "roles": 0, "patients": 0, "visits_open": 0, "visits_signed": 0, "bookings": 0}
     clinics: dict[str, Node] = {}
     accounts: dict[str, dict] = {}
     plans = [("Shimoliy tuman", [("clinic1a", "clinic2", "1-son oilaviy poliklinika", {"population": 24000, "equipment": {"us": 1, "ecg": 1, "xray": 1}}),
@@ -237,4 +238,11 @@ def load(db: Session) -> dict:
         p, born, sex, c, chronic = pat[key]
         _walk(db, A, p.id, None, purpose="Profilaktik koʻrik", dx="__nurse__", age=age_on(born), sex=sex)
         summary["visits_open"] += 1
+    # Онлайн-записи на сегодня (пациент записался сам): регистратура их видит, принимает медсестра. Берутся ближайшие свободные времена; если день кончился — записей нет.
+    free = [x["time"] for x in bookings.slots(db, c1.id, bookings.today()) if x["free"]]
+    for (key, app), when in zip((("Mirzayev", {"problem": "Uchinchi kundan beri tomogʻim ogʻriyapti, harorat 38", "complaints": ["throat", "fever"], "duration": "d3", "height": 176, "weight": 82,
+                                                 "sys": 128, "dia": 82, "meds": "paratsetamol", "smoke": "never", "flags": {"chest": "no", "dysp": "no"}}),
+                                  ("Normatov", {"problem": "Ikki kundan beri yoʻtal", "complaints": ["cough"], "duration": "d3", "flags": {"dysp": "yes"}})), free[1::2]):
+        bookings.create(db, A1["reg"], patient_id=pat[key][0].id, day=bookings.today(), time=when, source="online", application=app)
+        summary["bookings"] += 1
     return summary

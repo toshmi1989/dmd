@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loc, locAny, t } from '../../i18n';
+import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, errorText, post, put } from '../../lib/api';
 import type { Json, Values } from '../../lib/conditions';
 import { fmtDate } from '../../lib/format';
@@ -24,6 +24,8 @@ type Kind = 'ok' | 'warn' | 'danger' | 'info';
 const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const sorted = (o: Record<string, number> | undefined) => Object.entries(o ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
 const sameRun = (a: Run, b: Run) => JSON.stringify([a.visible, a.missing, a.abnormal, a.results, a.complete, !!a.waiting, sorted(a.calc)]) === JSON.stringify([b.visible, b.missing, b.abnormal, b.results, b.complete, !!b.waiting, sorted(b.calc)]);
+
+const INFO: Record<string, Key> = { home_bp: 'visit.info.home_bp', meds: 'visit.info.meds', allergy: 'visit.info.allergy' };
 
 export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLeave: () => void; onStep?: (title: string) => void; reload: () => void }) {
   const qc = useQueryClient();
@@ -292,7 +294,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
           return (
             <div key={f.code} className={many ? 'card stack' : 'stack'} data-form-box={f.code} data-form-state={e.state}>
               {many && <div className="row row--between"><h3>{loc(f.form.title)}</h3>
-                {e.state === 'done' ? <Status kind="ok">{t('step.done')}</Status> : e.state === 'refused' ? <Tag icon="info">{t('visit.refusedSum')}</Tag> : e.state === 'carried' ? <Tag kind="info" icon="clock">{t('visit.carriedTag')}</Tag> : null}</div>}
+                {e.state === 'done' ? <Status kind="ok">{t('step.done')}</Status> : e.state === 'refused' ? <Tag icon="info">{t('visit.refusedSum')}</Tag> : e.state === 'carried' ? <Tag kind="info" icon="clock">{t('visit.carriedTag')}</Tag> : e.state === 'prefilled' ? <Tag kind="warn" icon="user">{t('visit.patientTag')}</Tag> : null}</div>}
               {ro ? <><FormRead item={f} answers={e.answers} run={r} refused={e.state === 'refused'} />{f.role && <p><Tag kind="info" icon="info">{t('common.fromNurse')}</Tag></p>}</>
                 : e.state === 'carried' ? <>
                     <Note kind="info" title={t('visit.carried', { date: fmtDate(f.carried_from) })} text={t('visit.carriedText')} />
@@ -304,6 +306,13 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
                     <div className="row"><Btn level="secondary" icon="refresh" onClick={() => reopen(f)}>{t('visit.reask')}</Btn></div>
                   </>
                 : <>
+                    {e.state === 'prefilled' && <Note kind="warn" title={t('visit.fromPatient')} text={t('visit.fromPatientText')} />}
+                    {f.info && Object.keys(f.info).length > 0 && (
+                      <section className="stack stack--tight" data-patient-info aria-label={t('visit.patientInfo')}>
+                        <p className="label-caps">{t('visit.patientInfo')}</p>
+                        <dl className="kv">{Object.entries(f.info).map(([k, v]) => <div key={k} className="kv__pair" data-info={k}><dt>{INFO[k] ? t(INFO[k]!) : k}</dt><dd>{v}</dd></div>)}</dl>
+                      </section>
+                    )}
                     <FormView item={f} answers={e.answers} run={r} own={f.own} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
                     {(r.complete || r.waiting) && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : res.level === 'wait' ? 'info' : 'warn'} title={locAny(res.text)} />)}
                     {screening && <div className="row"><Btn level="text" busy={busy} onClick={() => void refuse(f.code)}>{t('visit.refuse')}</Btn></div>}

@@ -8,13 +8,13 @@ export const QUEUE_POLL_SECONDS = 15;
 
 export type Sex = 'f' | 'm';
 export type Patient = { id: string; full_name: string; sex: Sex; birth_date: string; node_id: string; allergies: string[]; risk_group: number | null; age: number; age_months: number; pregnant: boolean; chronic: string[] };
-export type VisitSummary = { id: string; stage: string; urgent: boolean; purpose: string; signed: boolean; document_id: string | null; patient: Patient };
-export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: string; wait_minutes: number; patient: Pick<Patient, 'id' | 'full_name' | 'sex' | 'age' | 'allergies' | 'risk_group'> };
+export type VisitSummary = { id: string; stage: string; urgent: boolean; purpose: string; signed: boolean; document_id: string | null; patient: Patient; booking: { time: string; source: string } | null };
+export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: string; wait_minutes: number; booked: string | null; time: string | null; booking_id?: string; patient: Pick<Patient, 'id' | 'full_name' | 'sex' | 'age' | 'allergies' | 'risk_group'> };
 
-export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried';
+export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried' | 'prefilled';
 export const FILLED: readonly FormState[] = ['done', 'refused', 'carried'];
 /** readonly — roʻlga bu shakl faqat koʻrish uchun; own — shu rol soʻraydigan maydonlar (null — hammasi): boshqasining javobi oʻzgartirilmaydi. */
-export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run; readonly: boolean; own: string[] | null };
+export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run; readonly: boolean; own: string[] | null; source: string | null; info: Record<string, string> | null };
 export type Block = 'attention' | 'dx' | 'plan' | 'sign' | 'advice' | 'education' | 'rx';
 export type Step = { code: string; title: Text; readonly: boolean; block: Block | null; forms: FormItem[]; complete: boolean };
 export type Attention = { form: string; field: string | null; label: Text; value: Text | string | number | string[]; level: 'warn' | 'danger' };
@@ -24,7 +24,7 @@ export type Dx = { code: string; title: Text };
 export type Reason = { kind: 'form' | 'rule' | 'screening'; source: string; text: Text | string | null; basis?: { act?: string; ref?: string; state?: string } | null; sex?: Sex; age?: number };
 export type Order = { kind: string; code: string; reason: Reason | null; title?: Text | null };
 export type Suggestion = { kind: string; code: string; title: Text; reasons: Reason[] };
-export type TodoStep = { step: string; title: Text; forms: { code: string; missing: string[] }[] };
+export type TodoStep = { step: string; title: Text; forms: { code: string; missing: string[]; confirm: string | null }[] };
 export type Card = {
   visit: VisitSummary; card: { code: string; title: Text; role: string }; steps: Step[]; attention: Attention[]; danger: Danger[]; flags?: Flag[]; dx: Dx[]; orders: Order[]; todo: TodoStep[]; rx?: Rx[]; next?: { to: string; require: string[] }[];
 };

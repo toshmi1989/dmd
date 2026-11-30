@@ -30,9 +30,12 @@ def test_demo_data_gives_roles_by_place_a_queue_and_a_history(admin):
         return api
 
     nurse, doctor, reg = enter("role.nurse", "1-son oilaviy poliklinika"), enter("role.family_doctor", "1-son oilaviy poliklinika"), enter("role.registry", "1-son oilaviy poliklinika")
-    assert sorted(x["patient"]["full_name"].split()[0] for x in nurse.get("/api/visits/queue")) == ["Nazarova", "Tosheva", "Yusupov"]
-    q = doctor.get("/api/visits/queue")
+    first = lambda queue, booked: sorted(x["patient"]["full_name"].split()[0] for x in queue if bool(x.get("booked")) == booked)
+    assert first(nurse.get("/api/visits/queue"), False) == ["Nazarova", "Tosheva", "Yusupov"]
+    q = [x for x in doctor.get("/api/visits/queue") if not x.get("booked")]
     assert sorted(x["patient"]["full_name"].split()[0] for x in q) == ["Karimova", "Rahimov"] and q[0]["stage"] == "doctor"
+    # Онлайн-записи на сегодня — если в этот час остались свободные времена: видят и медсестра, и врач.
+    assert set(first(nurse.get("/api/visits/queue"), True)) <= {"Mirzayev", "Normatov"} and first(nurse.get("/api/visits/queue"), True) == first(doctor.get("/api/visits/queue"), True)
     # История Karimova: шесть подписанных карт, от старой к новой; три последние целиком (ТЗ 7.1 А).
     karimova = next(x for x in q if x["patient"]["full_name"].startswith("Karimova"))
     h = doctor.get(f"/api/visits/{karimova['id']}/history")

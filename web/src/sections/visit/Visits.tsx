@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { locAny, t, type Key } from '../../i18n';
-import { ApiError, errorCode, get, post } from '../../lib/api';
+import { ApiError, errorCode, errorText, get, post } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
 import { useFlip } from '../../lib/motion';
 import type { Workplace } from '../../lib/types';
@@ -23,12 +23,12 @@ export function Visits(_: { wp: Workplace }) {
   const { code, id } = useParams();
   const navigate = useNavigate();
   const back = useCallback(() => navigate(`/s/${code}`), [navigate, code]);
-  if (!id) return <Queue open={v => navigate(`/s/${code}/${v}`)} />;
+  if (!id) return <Queue open={v => navigate(`/s/${code}/${v}`)} doctor={code === 'visit'} />;
   return code === 'visit' ? <DoctorVisit key={id} id={id} onLeave={back} /> : <NurseVisit key={id} id={id} onLeave={back} />;
 }
 
 /* ───────── Navbat ───────── */
-function Queue({ open }: { open: (id: string) => void }) {
+function Queue({ open, doctor }: { open: (id: string) => void; doctor: boolean }) {
   const q = useQuery({ queryKey: ['visits', 'queue'], queryFn: () => get<QueueItem[]>('/api/visits/queue'), refetchInterval: QUEUE_POLL_SECONDS * 1000 });
   const [manual, setManual] = useState(false);
   const list = q.data ?? [];
@@ -42,7 +42,10 @@ function Queue({ open }: { open: (id: string) => void }) {
 
   const urgent = list.filter(x => x.urgent).length;
   const avg = list.length ? Math.round(list.reduce((a, x) => a + x.wait_minutes, 0) / list.length) : 0;
-  const first = list[0];
+  const first = list.find(x => !(doctor && x.booking_id));
+  // Onlayn yozilgan bemorni hamshira shu yerdan qabul qiladi: yozuv qabulga aylanadi, ariza kartaga tushadi.
+  const start = useMutation({ mutationFn: (bookingId: string) => post<VisitSummary>(`/api/bookings/${bookingId}/start`), onSuccess: v => { void q.refetch(); open(v.id); } });
+  const openItem = (x: QueueItem) => (x.booking_id ? start.mutate(x.booking_id) : open(x.id));
   const short = (name: string) => name.split(' ').slice(0, 2).join(' ');
   return (
     <>
@@ -51,7 +54,7 @@ function Queue({ open }: { open: (id: string) => void }) {
           <h1>{t('screen.queue')}</h1>
           <p className="muted" id="queue-stats">{t('queue.stat.waiting')}: <b id="c-wait"><Count value={list.length} /></b> · {t('queue.stat.urgent')}: <b id="c-urgent"><Count value={urgent} /></b> · {t('queue.stat.avg')}: <b id="c-avg"><Count value={avg} /></b> {t('common.min')}</p>
         </div>
-        <Btn level="primary" id="primary" icon="right" why={first ? [] : [t('queue.why.empty')]} whyLead={t('common.because')} onClick={() => first && open(first.id)}>
+        <Btn level="primary" id="primary" icon="right" why={first ? [] : [t('queue.why.empty')]} whyLead={t('common.because')} onClick={() => first && openItem(first)}>
           {first ? t('queue.openName', { name: short(first.patient.full_name) }) : t('queue.openVisit')}
         </Btn>
       </div>
@@ -60,6 +63,7 @@ function Queue({ open }: { open: (id: string) => void }) {
           <h2 id="h-wait">{t('queue.waiting')}</h2>
           <Btn level="text" icon="refresh" id="queue-refresh" onClick={() => { setManual(true); void q.refetch().finally(() => setManual(false)); }}>{t('common.refresh')}</Btn>
         </div>
+        {start.isError && <Note kind="danger" title={errorText(start.error)} />}
         {q.isPending || manual ? <Skeleton rows={Math.max(list.length, 2)} />
           : q.isError ? <ErrorNote error={q.error} retry={() => void q.refetch()} />
           : !list.length ? <Empty icon="check" title={t('queue.empty.title')} text={t('queue.empty.text')} />
@@ -68,11 +72,11 @@ function Queue({ open }: { open: (id: string) => void }) {
                 <li key={x.id} className={`q-row${x.urgent ? ' q-row--urgent' : ''}${fresh.has(x.id) ? ' enter' : ''}`} data-key={x.id} data-patient={x.patient.full_name}>
                   <span className="q-row__pos" aria-hidden="true">{i + 1}</span>
                   <div className="stack stack--tight">
-                    <div className="row"><span className="strong">{x.patient.full_name}</span><span className="muted">{t('patient.ageValue', { n: x.patient.age })}</span>{x.urgent && <Status kind="danger">{t('queue.urgent')}</Status>}</div>
+                    <div className="row"><span className="strong">{x.patient.full_name}</span><span className="muted">{t('patient.ageValue', { n: x.patient.age })}</span>{x.urgent && <Status kind="danger">{t('queue.urgent')}</Status>}{x.booked === 'online' && <Tag kind="info" icon="calendar">{t('queue.online')}{x.time ? ` · ${t('queue.bookedAt', { time: x.time })}` : ''}</Tag>}</div>
                     <span className="small muted">{t('queue.purpose')}: {x.purpose || t('queue.noPurpose')}</span>
                   </div>
                   <span className="q-row__wait"><Icon name="clock" sm />{t('queue.waitMin', { n: x.wait_minutes })}</span>
-                  <Btn level="secondary" icon="right" onClick={() => open(x.id)}>{t('queue.openVisit')}</Btn>
+                  <Btn level="secondary" icon="right" busy={start.isPending && start.variables === x.booking_id} why={doctor && x.booking_id ? [t('queue.why.onlyNurse')] : []} whyLead={t('common.because')} onClick={() => openItem(x)}>{x.booking_id && !doctor ? t('queue.start') : t('queue.openVisit')}</Btn>
                 </li>
               ))}
             </ol>}
