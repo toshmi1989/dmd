@@ -18,6 +18,7 @@ from dmd.modules.orders import http as orders_http
 from dmd.modules.org import http as org_http
 from dmd.modules.patients import http as patients_http
 from dmd.modules.pharmacy import http as pharmacy_http
+from dmd.modules.pilot import http as pilot_http
 from dmd.modules.registry import constructor_http
 from dmd.modules.registry import http as registry_http
 from dmd.modules.routes import http as routes_http
@@ -60,6 +61,7 @@ app.include_router(pharmacy_http.router)
 app.include_router(pharmacy_http.reqs)
 app.include_router(cabinet_http.router)
 app.include_router(constructor_http.router)
+app.include_router(pilot_http.router)
 
 
 @app.exception_handler(DomainError)

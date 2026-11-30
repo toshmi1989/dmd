@@ -1,6 +1,6 @@
 {
   "code": "role.clinic_head",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Заведующий поликлиникой",
     "uz": "Poliklinika mudiri"
@@ -8,7 +8,8 @@
   "permissions": [
     "org.view",
     "staff.view",
-    "workplace.use"
+    "workplace.use",
+    "pilot.manage"
   ],
   "workplace": "wp.clinic_head",
   "idle_minutes": 30

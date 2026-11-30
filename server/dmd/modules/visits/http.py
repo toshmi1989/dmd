@@ -309,4 +309,4 @@ def sign(visit_id: str, request: Request, body: SignIn | None = None, p: Princip
     if body and body.risk_group is not None:
         service.confirm_risk_group(db, actor(request, p), v, body.risk_group)
     doc = service.sign(db, actor(request, p), v, role, p.account.display_name)
-    return {"document_id": doc["id"], "sha256": doc["sha256"], "signature": doc["signature"], "signed_at": doc["signed_at"], "stage": v.stage}
+    return {"document_id": doc["id"], "sha256": doc["sha256"], "signature": doc["signature"], "signed_at": doc["signed_at"], "stage": v.stage, "visit_id": v.id, "text": doc["content"].get("text")}

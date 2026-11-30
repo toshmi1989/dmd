@@ -647,6 +647,11 @@ async function main() {
     });
     await page.locator('#signed').getByText('Koʻrik imzolandi').waitFor();
     await page.locator('#signed').getByText('Sinov imzosi — yuridik kuchga ega emas').waitFor();
+    await page.locator('#transfer-text').waitFor();
+    assert((await text('#transfer-text')).length > 50, 'koʻchirish uchun tayyor matn bor');
+    await page.locator('#transfer-copy').click();
+    await page.locator('#transfer-done').click();
+    await page.locator('#transfer').getByText(/Koʻchirish vaqti qayd etildi/).waitFor();
     await onePrimary();
     await page.locator('#signed #primary').click();
     await page.getByText('Navbat boʻsh').waitFor();

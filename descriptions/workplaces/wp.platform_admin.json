@@ -1,6 +1,6 @@
 {
   "code": "wp.platform_admin",
-  "version": 5,
+  "version": 6,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -91,6 +91,14 @@
       },
       "icon": "lock",
       "permission": "access.manage"
+    },
+    {
+      "code": "pilot",
+      "title": {
+        "ru": "Пилот",
+        "uz": "Pilot"
+      },
+      "icon": "info"
     }
   ]
 }

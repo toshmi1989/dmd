@@ -1,6 +1,6 @@
 {
   "code": "role.platform_admin",
-  "version": 5,
+  "version": 6,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -16,7 +16,8 @@
     "registry.view",
     "registry.manage",
     "staff.norms",
-    "access.manage"
+    "access.manage",
+    "pilot.manage"
   ],
   "workplace": "wp.platform_admin",
   "requires_2fa": false,

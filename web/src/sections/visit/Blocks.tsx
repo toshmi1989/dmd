@@ -7,6 +7,7 @@ import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type 
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { answerText } from './FormView';
+import { TransferBox } from '../pilot/Transfer';
 import { Btn, Confirm, Empty, ErrorNote, Note, Seg, Skeleton, Status, Tag, Tick } from '../../ui/kit';
 
 /* Shifokor kartasidagi bloklar (card.steps[].block): tashxis, reja, imzo. Hamshira maʼlumotlaridan «eʼtibor bering» roʻyxati. */
@@ -327,6 +328,7 @@ export function SignedView({ signed, onLeave }: { signed: Signed; onLeave: () =>
           <p className="small muted">{t('confirm.hash')} <code className="mono wrap">{signed.sha256}</code></p>
         </div>
       </div>
+      <TransferBox signed={signed} />
       <div className="row"><Btn level="primary" id="primary" icon="right" onClick={onLeave}>{t('visit.backToQueue')}</Btn></div>
     </div>
   );

@@ -18,6 +18,8 @@ import { ActsScreen } from '../sections/constructor/Acts';
 import { BankScreen } from '../sections/constructor/Bank';
 import { Constructor } from '../sections/constructor/Constructor';
 import { LinksScreen } from '../sections/constructor/Links';
+import { PilotBanners, RemarkButton } from '../sections/pilot/Feedback';
+import { PilotScreen } from '../sections/pilot/Pilot';
 import { Lab } from '../sections/lab/Lab';
 import { HnReqsScreen, PhMovesScreen, PhReqsScreen, PhRxScreen, PhStockScreen, RequestsScreen } from '../sections/pharmacy/Pharmacy';
 import { Courier, Incoming, Qc } from '../sections/lab/Logistics';
@@ -45,6 +47,7 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   descriptions: { wide: true, view: Descriptions },
   constructor: { wide: true, view: Constructor },   // konstruktor: paketlar, qoralamalar, eʼlon, qaytarish
   bank: { wide: true, view: BankScreen },           // savollar banki: «savol × kimga»
+  pilot: { wide: true, view: PilotScreen },         // pilot: mezonlar, izohlar, sozlama
   acts: { wide: true, view: ActsScreen },           // hujjatlar reyestri va qamrov
   links: { wide: true, view: LinksScreen },         // bogʻlanishlar paneli
   norms: { wide: true, view: Norms },
@@ -108,10 +111,12 @@ export function Shell({ me }: { me: Me }) {
           <p className="strong" id="user-name">{me.account.display_name}</p>
           {wp && <p className="small muted">{loc(wp.role_title)}{wp.node ? ` · ${wp.node.name}` : ''}</p>}
           {switchable && <Btn level="secondary" icon="refresh" id="switch-role" onClick={() => navigate('/roles')}>{t('roles.switch')}</Btn>}
+          <RemarkButton wp={wp} where={current?.code ?? ''} />
           <Btn level="text" icon="lock" id="logout" onClick={() => void logout()}>{t('common.logout')}</Btn>
         </div>
       </aside>
       <main className="main">
+        <PilotBanners wp={wp} />
         {notices.data?.map(n => <Note key={n.id} kind="warn" title={t('cn.notice', { title: n.title, n: n.minutes })} />)}
         <div className={`page${known?.wide || current?.code === 'home' ? ' page--wide' : ''} screen-enter`} key={`${wp?.grant_id}:${current?.code}`}>
           {!wp || !first

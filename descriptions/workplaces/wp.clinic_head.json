@@ -1,6 +1,6 @@
 {
   "code": "wp.clinic_head",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Заведующий поликлиникой",
     "uz": "Poliklinika mudiri"
@@ -14,6 +14,14 @@
       },
       "icon": "building",
       "permission": "org.view"
+    },
+    {
+      "code": "pilot",
+      "title": {
+        "ru": "Пилот",
+        "uz": "Pilot"
+      },
+      "icon": "info"
     }
   ]
 }
