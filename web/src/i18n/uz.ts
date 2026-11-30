@@ -703,6 +703,8 @@ export const UZ = {
   'int.retry': "Qayta urinish",
   'err.integrations.unknown_adapter': "Bunday adapter yoʻq.",
   'err.integrations.not_found': "Xabar topilmadi.",
+  'cn.new.fix': "Xatoni tuzatish (muzlatish davrida ham eʼlon qilinadi)",
+  'err.constructor.frozen': "Oʻzgarishlar muzlatilgan: faqat xatolarni tuzatish eʼlon qilinadi. Paketni «xatoni tuzatish» deb belgilang yoki muzlatish tugashini kuting.",
   'bank.orphan': 'kimga ham chiqmaydi', 'bank.unusedRoles': 'Savoli yoʻq lavozimlar', 'bank.toPackage': 'Paketga: {title}', 'bank.pickPackage': 'Paket tanlang yoki yangisini nomlang',
   'bank.save': 'Oʻzgarishlarni paketga yozish ({n})', 'bank.saved': 'Paketga yozildi: {n} ta shakl. Konstruktorda tekshirib eʼlon qiling.', 'bank.changed': 'oʻzgargan',
   'links.title': 'Bogʻlanishlar paneli', 'links.lead': 'Xarita tavsiflarning oʻzidan quriladi: har bir qism nimani beradi va nimani oladi.', 'links.green': 'bogʻlangan', 'links.yellow': 'chiqishi iste’molchisiz', 'links.red': 'kirishi yetishmaydi',

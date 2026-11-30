@@ -362,3 +362,17 @@ def test_a_report_is_data_computed_over_visits_with_drill_down_and_validated(cli
     _put(clinic, pid, bad)
     assert "«weight»" in " ".join(a.post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])
     assert clinic["nurse"].get("/api/reports", 403)["code"] == "access.denied"
+
+
+def test_a_change_freeze_lets_only_bug_fixes_through(clinic):
+    a = clinic["admin"]
+    a.put("/api/pilot/config", freeze_until="2026-12-12", transfer_limit_s=60)
+    try:
+        pid = _pkg(clinic, "Обычное изменение")
+        clinic["admin"].put(f"/api/constructor/packages/{pid}/drafts/{FORM}", content=_relabel(clinic, FORM, "weight", "Масса тела"))
+        assert a.post(f"/api/constructor/packages/{pid}/publish", 409, comment="Правка")["code"] == "constructor.frozen"
+        fix = a.post("/api/constructor/packages", 201, title="Исправление опечатки", fix=True)["id"]
+        a.put(f"/api/constructor/packages/{fix}/drafts/{FORM}", content=_relabel(clinic, FORM, "weight", "Вес"))
+        assert a.post(f"/api/constructor/packages/{fix}/publish", comment="Опечатка")["state"] == "published"
+    finally:
+        a.put("/api/pilot/config", transfer_limit_s=60)

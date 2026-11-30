@@ -45,6 +45,7 @@ class Package(Base):
     scheduled_by: Mapped[str | None] = mapped_column(String(36))
     notice_minutes: Mapped[int] = mapped_column(default=10, server_default="10")                 # за сколько минут предупредить пользователей
     schedule_comment: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    fix: Mapped[bool] = mapped_column(default=False, server_default="false")            # исправление ошибки: в период заморозки изменений публикуются только такие пакеты
     schedule_error: Mapped[str] = mapped_column(String(500), default="", server_default="")      # почему назначенная публикация не состоялась
 
 

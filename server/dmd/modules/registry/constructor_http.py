@@ -21,6 +21,7 @@ def _p(db: Session, p: Principal, package_id: str):
 
 class PackageIn(BaseModel):
     title: str
+    fix: bool = False
 
 
 def _locked(db: Session, p: Principal, pkg) -> None:
@@ -32,7 +33,7 @@ def _locked(db: Session, p: Principal, pkg) -> None:
 @router.post("/packages", status_code=201)
 def create(body: PackageIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, EDIT, None)
-    return constructor.package_out(db, constructor.create(db, actor(request, p), body.title))
+    return constructor.package_out(db, constructor.create(db, actor(request, p), body.title, body.fix))
 
 
 @router.get("/packages")

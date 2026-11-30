@@ -1,7 +1,7 @@
 import type { Text } from './forms';
 
 /* Konstruktor (4-bosqich): paketlar, qoralamalar, tekshiruv hisoboti, savollar banki, bogʻlanishlar paneli. */
-export type CnPackage = { id: string; title: string; state: 'draft' | 'published' | 'rolled_back'; comment: string; created_at: string; published_at: string | null; result: Record<string, [number | null, number]> | null; rollback_of: string | null; scheduled_at: string | null; notice_minutes: number; schedule_error: string; drafts: { code: string; base_version: number | null; version: number }[] };
+export type CnPackage = { id: string; title: string; state: 'draft' | 'published' | 'rolled_back'; comment: string; created_at: string; published_at: string | null; result: Record<string, [number | null, number]> | null; rollback_of: string | null; fix?: boolean; scheduled_at: string | null; notice_minutes: number; schedule_error: string; drafts: { code: string; base_version: number | null; version: number }[] };
 export type CnDraft = { code: string; base_version: number | null; version: number; content: Record<string, unknown> };
 export type CnPackageFull = Omit<CnPackage, 'drafts'> & { drafts: CnDraft[] };
 export type CnAffected = { code: string; kind: string; via: string };

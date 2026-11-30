@@ -123,7 +123,8 @@ export function Constructor({ wp }: { wp: Workplace }) {
   const list = useQuery({ queryKey: ['cn', 'list'], queryFn: () => get<CnPackage[]>('/api/constructor/packages') });
   const [open, setOpen] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const create = useMutation({ mutationFn: () => post<CnPackage>('/api/constructor/packages', { title }), onSuccess: p => { setTitle(''); void qc.invalidateQueries({ queryKey: ['cn'] }); setOpen(p.id); } });
+  const [fix, setFix] = useState(false);
+  const create = useMutation({ mutationFn: () => post<CnPackage>('/api/constructor/packages', { title, fix }), onSuccess: p => { setTitle(''); void qc.invalidateQueries({ queryKey: ['cn'] }); setOpen(p.id); } });
   return (
     <>
       <h1>{t('screen.constructor')}</h1>
@@ -139,6 +140,7 @@ export function Constructor({ wp }: { wp: Workplace }) {
           <section className="card stack" aria-label={t('cn.new')}>
             <h2>{t('cn.new')}</h2>
             <Field id="cn-title" label={t('cn.new.title')} value={title} onChange={setTitle} />
+            <label className="row" htmlFor="cn-fix"><input type="checkbox" id="cn-fix" checked={fix} onChange={e => setFix(e.target.checked)} /><span>{t('cn.new.fix')}</span></label>
             {create.isError && <Note kind="danger" title={errorText(create.error)} />}
             <div className="row"><Btn level="primary" id="cn-create" icon="plus" busy={create.isPending} why={title.trim() ? [] : [t('cn.new.title')]} whyLead={t('common.because')} onClick={() => create.mutate()}>{t('cn.create')}</Btn></div>
           </section>

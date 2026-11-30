@@ -34,10 +34,10 @@ def _unlocked(p: Package) -> None:
         raise Conflict("constructor.scheduled", "Публикация пакета назначена: сначала отмените её, потом правьте.")
 
 
-def create(db: Session, actor: events.Actor, title: str) -> Package:
+def create(db: Session, actor: events.Actor, title: str, fix: bool = False) -> Package:
     if not title.strip():
         raise DomainError("constructor.title_required", "Назовите пакет изменений: что и зачем меняется.")
-    p = Package(id=new_id(), title=title.strip()[:200], state="draft", created_by=actor.account_id, created_at=clock.now())
+    p = Package(id=new_id(), title=title.strip()[:200], state="draft", created_by=actor.account_id, created_at=clock.now(), fix=fix)
     db.add(p)
     db.flush()
     return p
@@ -332,8 +332,17 @@ def preview(db: Session, p: Package, code: str, answers: dict, patient: dict, ro
     return {**forms.run(d.content, answers, patient, role), "applies": forms.applies(d.content, patient)}
 
 
+def _freeze(db: Session, p: Package) -> None:
+    """Заморозка изменений пилота (ТЗ 14.2): до указанной даты публикуются только исправления ошибок."""
+    from dmd.modules.pilot import contract as pilot
+    until = pilot.frozen_until(db)
+    if until and not p.fix:
+        raise Conflict("constructor.frozen", f"Идёт заморозка изменений до {until.isoformat()}: публикуются только исправления ошибок. Отметьте пакет как исправление или дождитесь конца заморозки.", until=until.isoformat())
+
+
 def publish(db: Session, actor: events.Actor, p: Package, comment: str) -> Package:
     _open(p)
+    _freeze(db, p)
     if not comment.strip():
         raise DomainError("constructor.comment_required", "Напишите, зачем это изменение: комментарий обязателен.")
     report = check(db, p)
@@ -413,7 +422,7 @@ def diff(db: Session, code: str, v_from: int, v_to: int) -> list[dict]:
 def package_out(db: Session, p: Package) -> dict:
     return {"id": p.id, "title": p.title, "state": p.state, "comment": p.comment, "created_at": p.created_at.isoformat(), "created_by": p.created_by,
             "published_at": p.published_at.isoformat() if p.published_at else None, "result": p.result, "rollback_of": p.rollback_of,
-            "scheduled_at": p.scheduled_at.isoformat() if p.scheduled_at else None, "notice_minutes": p.notice_minutes, "schedule_error": p.schedule_error,
+            "fix": p.fix, "scheduled_at": p.scheduled_at.isoformat() if p.scheduled_at else None, "notice_minutes": p.notice_minutes, "schedule_error": p.schedule_error,
             "drafts": [{"code": d.code, "base_version": d.base_version, "version": d.content["version"]} for d in drafts(db, p)]}
 
 
@@ -517,6 +526,7 @@ def basis_report(db: Session) -> dict:
 def schedule(db: Session, actor: events.Actor, p: Package, at, notice_minutes: int, comment: str) -> Package:
     """Назначает публикацию на время at. Проверка идёт сразу, чтобы не узнать об ошибке в назначенный час; в срок она повторится."""
     _open(p)
+    _freeze(db, p)
     if not comment.strip():
         raise DomainError("constructor.comment_required", "Напишите, зачем это изменение: комментарий обязателен.")
     if at <= clock.now():
