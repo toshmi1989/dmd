@@ -12,6 +12,8 @@ import { Later } from '../sections/Later';
 import { Norms } from '../sections/Norms';
 import { Officials } from '../sections/Officials';
 import { Persons } from '../sections/Persons';
+import { Lab } from '../sections/lab/Lab';
+import { Results } from '../sections/lab/Results';
 import { Registry } from '../sections/visit/Registry';
 import { Visits } from '../sections/visit/Visits';
 import { Structure } from '../sections/Structure';
@@ -34,7 +36,9 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   norms: { wide: true, view: Norms },
   access: { view: Access },
   queue: { wide: true, view: Visits },      // hamshira: navbat va shifokorgacha koʻrik
-  visit: { wide: true, view: Visits },      // shifokor: navbat, kartalar tarixi va koʻrik
+  visit: { wide: true, view: Visits },
+  lab: { wide: true, view: Lab },           // laborant: tahlillar navbati va natijalar
+  results: { wide: true, view: Results },   // shifokor: kelgan natijalarni koʻrib chiqish      // shifokor: navbat, kartalar tarixi va koʻrik
 };
 
 const WP_KEY = 'dmd.workplace';

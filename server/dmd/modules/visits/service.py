@@ -921,6 +921,9 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     content["text"] = {lang: record_text(content, lang) for lang in ("uz", "ru")}
     doc = documents.sign(db, actor, kind="visit_record", patient_id=v.patient_id, visit_id=v.id, node_id=v.node_id, content=content, signer_name=signer_name)
     v.document_id = doc["id"]
+    issued = [{"kind": o["kind"], "code": o["code"], "reason": o.get("reason")} for o in content["orders"] if o["kind"] in ("lab", "fd", "referral")]
+    if issued:      # назначения уходят к исполнению: лаборатория, диагностика, специалист (модуль «Заказы и результаты»)
+        events.publish(db, events.Event("visits.orders_issued", {"visit_id": v.id, "patient_id": v.patient_id, "orders": issued, "urgent": v.urgent}, v.node_id, f"visit:{v.id}"), actor)
     if v.risk_group:
         patients.set_risk_group(db, v.patient_id, v.risk_group)      # подтверждённая группа становится группой пациента
     db.flush()

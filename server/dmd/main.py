@@ -9,6 +9,7 @@ from dmd.modules.audit import service as _audit  # noqa: F401  подписка 
 from dmd.modules.forms import http as forms_http
 from dmd.modules.identity import access_http
 from dmd.modules.identity import http as identity_http
+from dmd.modules.orders import http as orders_http
 from dmd.modules.org import http as org_http
 from dmd.modules.patients import http as patients_http
 from dmd.modules.registry import http as registry_http
@@ -19,6 +20,8 @@ from dmd.modules.visits import bookings_http, http as visits_http
 app = FastAPI(title="Platforma", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
 for m in (demo_http, identity_http, access_http, org_http, staff_http, audit_http, registry_http, forms_http, routes_http, patients_http, bookings_http, visits_http):
     app.include_router(m.router)
+app.include_router(orders_http.lab)
+app.include_router(orders_http.router)
 
 
 @app.exception_handler(DomainError)

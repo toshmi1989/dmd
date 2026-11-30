@@ -8,7 +8,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import settings
 
-SCHEMAS = ("identity", "org", "staff", "audit", "registry", "patients", "visits", "documents")
+SCHEMAS = ("identity", "org", "staff", "audit", "registry", "patients", "visits", "documents", "orders")
 
 
 class Base(DeclarativeBase):

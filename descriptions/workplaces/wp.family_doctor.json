@@ -1,6 +1,6 @@
 {
   "code": "wp.family_doctor",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Семейный врач",
     "uz": "Oilaviy shifokor"
@@ -13,6 +13,14 @@
         "uz": "Qabul"
       },
       "icon": "heart"
+    },
+    {
+      "code": "results",
+      "title": {
+        "ru": "Результаты",
+        "uz": "Natijalar"
+      },
+      "icon": "flask"
     },
     {
       "code": "district",

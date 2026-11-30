@@ -1,0 +1,18 @@
+{
+  "code": "wp.lab",
+  "version": 1,
+  "title": {
+    "ru": "Лаборатория",
+    "uz": "Laboratoriya"
+  },
+  "sections": [
+    {
+      "code": "lab",
+      "title": {
+        "ru": "Анализы",
+        "uz": "Tahlillar"
+      },
+      "icon": "flask"
+    }
+  ]
+}

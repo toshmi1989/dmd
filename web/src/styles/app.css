@@ -70,3 +70,26 @@ p.field--action { display: block; align-content: center; }
 .win[hidden] { display: none; }
 a.list-row { cursor: pointer; }
 .dock .btn-wrap { align-items: stretch; }
+
+/* Laboratoriya: idish rangi (rang — serverdan, katalog maʼlumoti) */
+.tube { display: inline-block; flex: none; width: var(--sp-4); height: var(--sp-4); border-radius: var(--radius-sm); border: var(--border-w) solid var(--color-border); }
+
+.tube[data-tube="edta"] { background: var(--tube-edta); }
+.tube[data-tube="cit"] { background: var(--tube-cit); }
+.tube[data-tube="ser"] { background: var(--tube-ser); }
+.tube[data-tube="flu"] { background: var(--tube-flu); }
+.tube[data-tube="hep"] { background: var(--tube-hep); }
+.tube[data-tube="abg"] { background: var(--tube-abg); }
+.tube[data-tube="bc"] { background: var(--tube-bc); }
+.tube[data-tube="cap"] { background: var(--tube-cap); }
+.tube[data-tube="urine"] { background: var(--tube-urine); }
+.tube[data-tube="urine8"] { background: var(--tube-urine8); }
+.tube[data-tube="stool"] { background: var(--tube-stool); }
+.tube[data-tube="sputum"] { background: var(--tube-sputum); }
+.tube[data-tube="slide"] { background: var(--tube-slide); }
+.tube[data-tube="semen"] { background: var(--tube-semen); }
+.tube[data-tube="vtm"] { background: var(--tube-vtm); }
+.tube[data-tube="amies"] { background: var(--tube-amies); }
+.tube[data-tube="csf"] { background: var(--tube-csf); }
+.tube[data-tube="punct"] { background: var(--tube-punct); }
+.tube[data-tube="lbc"] { background: var(--tube-lbc); }

@@ -1,0 +1,271 @@
+"""Назначения к исполнению: лаборатория (этап 3). Каталог исследований, референсы по полу, флаги, расчётные ЛПНП и СКФ, подтверждение, просмотр врачом.
+
+Что считается и как показывается — по каталогу `dict.lab.catalog`; здесь только исполнение: состояния, расчёты, права.
+"""
+import math
+from datetime import timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from dmd.core import clock, events
+from dmd.core.db import new_id
+from dmd.core.errors import Conflict, DomainError, Forbidden, NotFound
+from dmd.modules.org import contract as org
+from dmd.modules.patients import contract as patients
+from dmd.modules.registry import contract as registry
+
+from .models import Order
+
+CATALOG = "dict.lab.catalog"
+STATES = ("ordered", "collected", "resulted", "confirmed", "reviewed")
+OPEN = ("ordered", "collected", "resulted")
+FREE_TEXT = {"code": "text", "title": {"ru": "Результат (текст)", "uz": "Natija (matn)"}, "unit": "", "ref": {"text_only": True}}
+
+
+def get(db: Session, order_id: str) -> Order:
+    o = db.get(Order, order_id)
+    if not o:
+        raise NotFound("orders.not_found", "Назначение не найдено.")
+    return o
+
+
+# ── Создание: при подписании визита ──
+
+@events.subscribe("visits.orders_issued")
+def on_issued(db: Session, event: events.Event, actor: events.Actor) -> None:
+    p = event.payload
+    for it in p["orders"]:
+        if it["kind"] not in ("lab", "fd", "referral"):
+            continue
+        if db.scalar(select(Order.id).where(Order.visit_id == p["visit_id"], Order.kind == it["kind"], Order.code == it["code"])):
+            continue
+        o = Order(id=new_id(), visit_id=p["visit_id"], patient_id=p["patient_id"], node_id=event.node_id, kind=it["kind"], code=it["code"], state="ordered", reason=it.get("reason"),
+                  urgent=bool(p.get("urgent")), ordered_at=clock.now(), ordered_by=actor.account_id)
+        db.add(o)
+        db.flush()
+        events.publish(db, events.Event("orders.created", {"kind": o.kind, "code": o.code}, o.node_id, f"order:{o.id}"), actor)
+
+
+# ── Каталог ──
+
+def _catalog(db: Session) -> dict:
+    return registry.published(db, CATALOG)
+
+
+def test_ids(db: Session, code: str) -> list[str]:
+    cat = _catalog(db)
+    if code in cat.get("order_map", {}):
+        return cat["order_map"][code]
+    return [code[3:]] if code.startswith("lc_") and any(i["code"] == code[3:] for i in cat["items"]) else []
+
+
+def _tests(db: Session, code: str) -> list[dict]:
+    by = {i["code"]: i for i in _catalog(db)["items"]}
+    return [by[t] for t in test_ids(db, code) if t in by]
+
+
+def _num(v):
+    if v is None or v == "":
+        return None
+    try:
+        return float(str(v).replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _ref_for(param: dict, sex: str) -> dict:
+    r = param["ref"]
+    return {**{k: r[k] for k in ("lo", "hi") if k in r}, **r.get(sex, {})} if ("m" in r or "f" in r) else {k: r[k] for k in ("lo", "hi") if k in r}
+
+
+def _flag(param: dict, value, sex: str) -> str | None:
+    """N — в норме, L — ниже, H — выше, A — отклонение (выбор); None — флаг не ставится."""
+    if value is None or param.get("noflag") or param["ref"].get("text_only"):
+        return None
+    if "sel" in param["ref"]:
+        opt = next((s for s in param["ref"]["sel"] if s["code"] == value), None)
+        return None if opt is None else "N" if opt["normal"] else "A"
+    x, ref = _num(value), _ref_for(param, sex)
+    if x is None:
+        return None
+    if "lo" in ref and x < ref["lo"]:
+        return "L"
+    if "hi" in ref and x > ref["hi"]:
+        return "H"
+    return "N"
+
+
+def _calc(param: dict, vals: dict, age: int | None, sex: str):
+    """ЛПНП по Фридвальду (ТГ ≥ 4,5 — формула неприменима) и СКФ по CKD-EPI 2021 без расовой поправки."""
+    if param.get("calc") == "ldl":
+        l = vals.get("lipid", {})
+        tc, hdl, tg = _num(l.get("tc")), _num(l.get("hdl")), _num(l.get("tg"))
+        if tc is None or hdl is None or tg is None:
+            return None
+        return "TG" if tg >= 4.5 else tc - hdl - tg / 2.2
+    if param.get("calc") == "gfr":
+        cr = _num(vals.get("egfr", {}).get("cr"))
+        if cr is None or age is None or sex not in ("f", "m"):
+            return None
+        scr, k, a = cr / 88.4, 0.7 if sex == "f" else 0.9, -0.241 if sex == "f" else -0.302
+        return 142 * min(scr / k, 1) ** a * max(scr / k, 1) ** -1.2 * 0.9938 ** age * (1.012 if sex == "f" else 1)
+    return None
+
+
+def _round(x, digits: int | None):
+    if not isinstance(x, (int, float)):
+        return x
+    d = 0 if digits is None else digits
+    return round(x, d) if d else float(round(x))
+
+
+# ── Форма результата ──
+
+def level_of(db: Session, node_id: str) -> str | None:
+    return _catalog(db).get("node_levels", {}).get(org.node_info(db, node_id)["type"])
+
+
+def form(db: Session, o: Order) -> dict:
+    """Что показывать лаборанту и врачу: исследования заказа, параметры с референсом для этого пациента, значения, флаги, расчёты."""
+    pat = patients.info(db, o.patient_id)
+    cat = _catalog(db)
+    tests = _tests(db, o.code)
+    res = o.result or {}
+    vals, calc, flags = res.get("values", {}), res.get("calc", {}), res.get("flags", {})
+    out = []
+    for t in tests or [{"code": o.code, "title": {"ru": o.code, "uz": o.code}, "params": [FREE_TEXT], "tube": None, "prep": [], "levels": [], "material": None, "tat": None}]:
+        out.append({"code": t["code"], "title": t["title"], "material": t.get("material"), "tube": cat["tubes"].get(t.get("tube")), "tube_code": t.get("tube"), "tat": t.get("tat"),
+                    "prep": [cat["preps"][p] for p in t.get("prep", []) if p in cat["preps"]], "levels": t.get("levels", []),
+                    "params": [{"code": p["code"], "title": p["title"], "unit": p.get("unit", ""), "ref": _ref_for(p, pat["sex"]) | ({"sel": p["ref"]["sel"]} if "sel" in p["ref"] else {}) | ({"text_only": True} if p["ref"].get("text_only") else {}),
+                                "ref_text": p.get("ref_text"), "loinc": p.get("loinc"), "calc": p.get("calc"), "decimals": p.get("decimals"),
+                                "value": calc.get(t["code"], {}).get(p["code"]) if p.get("calc") else vals.get(t["code"], {}).get(p["code"]),
+                                "flag": flags.get(t["code"], {}).get(p["code"])} for p in t["params"]]})
+    node_level = level_of(db, o.node_id)
+    elsewhere = [t["title"] for t in tests if t.get("levels") and node_level and node_level not in t["levels"]]
+    valid_days = max([t.get("valid_days", 0) for t in tests] or [0])
+    return {"tests": out, "elsewhere": bool(elsewhere), "levels": cat["levels"] if elsewhere else [],
+            "valid_until": (o.confirmed_at + timedelta(days=valid_days)).isoformat() if o.confirmed_at and valid_days else None}
+
+
+def _brief(db: Session, o: Order) -> dict:
+    pat = patients.info(db, o.patient_id)
+    titles = [t["title"] for t in _tests(db, o.code)]
+    return {"id": o.id, "visit_id": o.visit_id, "kind": o.kind, "code": o.code, "state": o.state, "urgent": o.urgent, "reason": o.reason, "titles": titles,
+            "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age")}, "ordered_at": o.ordered_at.isoformat(), "reviewed": o.reviewed_at is not None,
+            "confirmed_at": o.confirmed_at.isoformat() if o.confirmed_at else None}
+
+
+def detail(db: Session, o: Order, *, hide_inputs: bool = False) -> dict:
+    return {**_brief(db, o), **form(db, o), "collected_at": o.collected_at.isoformat() if o.collected_at else None,
+            "resulted_at": o.resulted_at.isoformat() if o.resulted_at else None, "reviewed_at": o.reviewed_at.isoformat() if o.reviewed_at else None,
+            "confirmed": o.confirmed_at is not None}
+
+
+# ── Исполнение ──
+
+def _lab(o: Order) -> None:
+    if o.kind != "lab":
+        raise DomainError("orders.not_lab", "Это назначение не лабораторное.")
+
+
+def collect(db: Session, actor: events.Actor, o: Order) -> Order:
+    _lab(o)
+    if o.state != "ordered":
+        raise Conflict("orders.bad_state", "Проба уже взята или результат внесён.")
+    o.state, o.collected_at, o.collected_by = "collected", clock.now(), actor.account_id
+    db.flush()
+    events.publish(db, events.Event("orders.collected", {"code": o.code}, o.node_id, f"order:{o.id}"), actor)
+    return o
+
+
+def enter(db: Session, actor: events.Actor, o: Order, values: dict) -> Order:
+    """Внесение результатов: значения по исследованиям и параметрам; флаги и расчётные значения считаются здесь. Подтверждённый результат не правится."""
+    _lab(o)
+    if o.state in ("confirmed", "reviewed"):
+        raise Conflict("orders.locked", "Результат подтверждён — изменить его нельзя.")
+    pat = patients.info(db, o.patient_id)
+    tests = {t["code"]: t for t in _tests(db, o.code)} or {o.code: {"code": o.code, "params": [FREE_TEXT]}}
+    clean: dict = {}
+    for tcode, params in values.items():
+        if tcode not in tests:
+            raise DomainError("orders.unknown_test", "Такого исследования нет в этом назначении.", test=tcode)
+        known = {p["code"]: p for p in tests[tcode]["params"]}
+        for pcode, v in params.items():
+            if pcode not in known:
+                raise DomainError("orders.unknown_param", "Такого показателя нет в этом исследовании.", test=tcode, param=pcode)
+            p = known[pcode]
+            if v in (None, ""):
+                continue
+            if "sel" in p["ref"] and v not in {s["code"] for s in p["ref"]["sel"]}:
+                raise DomainError("orders.bad_value", "Недопустимый вариант ответа.", test=tcode, param=pcode)
+            if "sel" not in p["ref"] and not p["ref"].get("text_only") and _num(v) is None:
+                raise DomainError("orders.bad_value", "Значение должно быть числом.", test=tcode, param=pcode)
+            clean.setdefault(tcode, {})[pcode] = v if ("sel" in p["ref"] or p["ref"].get("text_only")) else _num(v)
+    calc, flags = {}, {}
+    for tcode, t in tests.items():
+        for p in t["params"]:
+            val = _calc(p, clean, pat["age"], pat["sex"]) if p.get("calc") else clean.get(tcode, {}).get(p["code"])
+            if p.get("calc"):
+                if val is not None:
+                    calc.setdefault(tcode, {})[p["code"]] = val if val == "TG" else _round(val, p.get("decimals", 1 if p["calc"] == "ldl" else 0))
+            f = _flag(p, calc.get(tcode, {}).get(p["code"]) if p.get("calc") else val, pat["sex"]) if val != "TG" else None
+            if f:
+                flags.setdefault(tcode, {})[p["code"]] = f
+    o.result = {"values": clean, "calc": calc, "flags": flags, "abnormal": sum(1 for t in flags.values() for f in t.values() if f != "N")}
+    o.state = "resulted" if clean else ("collected" if o.collected_at else "ordered")
+    if clean:
+        o.resulted_at, o.resulted_by = clock.now(), actor.account_id
+        if not o.collected_at:
+            o.collected_at, o.collected_by = clock.now(), actor.account_id
+    db.flush()
+    events.publish(db, events.Event("orders.resulted", {"code": o.code, "abnormal": o.result["abnormal"]}, o.node_id, f"order:{o.id}"), actor)
+    return o
+
+
+def confirm(db: Session, actor: events.Actor, o: Order) -> Order:
+    _lab(o)
+    if o.state != "resulted":
+        raise Conflict("orders.bad_state", "Подтверждать можно внесённый результат.")
+    o.state, o.confirmed_at, o.confirmed_by = "confirmed", clock.now(), actor.account_id
+    db.flush()
+    events.publish(db, events.Event("orders.confirmed", {"code": o.code}, o.node_id, f"order:{o.id}"), actor)
+    return o
+
+
+def review(db: Session, actor: events.Actor, o: Order) -> Order:
+    """Врач просмотрел пришедший результат: с этого момента его видит пациент."""
+    if o.state != "confirmed":
+        raise Conflict("orders.not_ready", "Просмотреть можно подтверждённый лабораторией результат.")
+    o.state, o.reviewed_at, o.reviewed_by = "reviewed", clock.now(), actor.account_id
+    db.flush()
+    events.publish(db, events.Event("orders.reviewed", {"code": o.code}, o.node_id, f"order:{o.id}"), actor)
+    return o
+
+
+# ── Выборки ──
+
+def worklist(db: Session, node_ids: list[str] | None, states: tuple[str, ...] = OPEN) -> list[dict]:
+    q = select(Order).where(Order.kind == "lab", Order.state.in_(states)).order_by(Order.urgent.desc(), Order.ordered_at)
+    if node_ids is not None:
+        q = q.where(Order.node_id.in_(node_ids))
+    return [_brief(db, o) for o in db.scalars(q)]
+
+
+def inbox(db: Session, node_ids: list[str] | None) -> list[Order]:
+    """Врачу: пришедшие результаты — сначала ждущие просмотра, затем недавно просмотренные."""
+    q = select(Order).where(Order.kind == "lab", Order.state.in_(("confirmed", "reviewed"))).order_by(Order.state, Order.confirmed_at.desc()).limit(100)
+    if node_ids is not None:
+        q = q.where(Order.node_id.in_(node_ids))
+    return list(db.scalars(q))
+
+
+def of_visit(db: Session, visit_id: str) -> list[Order]:
+    return list(db.scalars(select(Order).where(Order.visit_id == visit_id).order_by(Order.ordered_at, Order.code)))
+
+
+def of_patient(db: Session, patient_id: str, *, only_reviewed: bool = False) -> list[Order]:
+    q = select(Order).where(Order.patient_id == patient_id).order_by(Order.ordered_at.desc(), Order.code)
+    if only_reviewed:
+        q = q.where(Order.state == "reviewed")
+    return list(db.scalars(q))

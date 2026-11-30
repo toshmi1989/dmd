@@ -15,6 +15,27 @@
   --color-text-disabled: #8D99A2;
   --color-scrim: rgba(18, 28, 36, 0.48);
 
+  /* ── Laboratoriya idishlari qopqog‘i: xalqaro shartli ranglar (bu firma rangi emas; maʼlumot katalogdan: dict.lab.catalog) ── */
+  --tube-edta: #8E44AD;
+  --tube-cit: #4AA3DF;
+  --tube-ser: #E0B100;
+  --tube-flu: #8A9599;
+  --tube-hep: #2E9E5B;
+  --tube-abg: #156F5C;
+  --tube-bc: #34495E;
+  --tube-cap: #D9534F;
+  --tube-urine: #E8C547;
+  --tube-urine8: #E8C547;
+  --tube-stool: #8D6E63;
+  --tube-sputum: #9AA5AB;
+  --tube-slide: #B8C4C8;
+  --tube-semen: #90A4AE;
+  --tube-vtm: #5C6BC0;
+  --tube-amies: #7986CB;
+  --tube-csf: #A1887F;
+  --tube-punct: #A1887F;
+  --tube-lbc: #BA68C8;
+
   /* ── Firma aksenti (bitta): ko‘k ── */
   --color-accent: #1B55C0;
   --color-accent-hover: #153F92;

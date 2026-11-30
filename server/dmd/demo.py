@@ -127,7 +127,7 @@ def _fill(db: Session, actor: Actor, v, role: str, over_by_form: dict) -> None:
             visits.save_form(db, actor, v, role, item["code"], answers, finish=True)
 
 
-def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, purpose: str, dx: str | None, stop_at_doctor: bool = False, age: int, sex: str, overrides: dict | None = None):
+def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, purpose: str, dx: str | None, stop_at_doctor: bool = False, age: int, sex: str, overrides: dict | None = None, orders: list | None = None):
     """Один визит: запись → медсестра → врач → подпись (или остановка у врача, или у медсестры при dx=None и stop_at_doctor=False/..)."""
     ctx = clock.override(when) if when else None
     if ctx:
@@ -147,6 +147,8 @@ def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, 
         if h["required"] and not h["seen"]:
             visits.mark_history_seen(db, actors["doctor"], v)
         visits.dx_add(db, actors["doctor"], v, dx or "Z00.0")
+        if orders:
+            visits.set_orders(db, actors["doctor"], v, [{"kind": k, "code": c} for k, c in orders])
         visits.sign(db, actors["doctor"], v, "role.family_doctor", "Shifokor")
         return v
     finally:
@@ -228,7 +230,8 @@ def load(db: Session) -> dict:
     for key, day, dx in history:
         p, born, sex, c, chronic = pat[key]
         when = datetime(*map(int, day.split("-")), 10, 0, tzinfo=timezone.utc)
-        _walk(db, A1, p.id, when, purpose="Navbatdagi koʻrik", dx=dx, age=age_on(born), sex=sex)
+        _walk(db, A1, p.id, when, purpose="Navbatdagi koʻrik", dx=dx, age=age_on(born), sex=sex,
+              orders=[("lab", "oak"), ("lab", "lip"), ("lab", "creat")] if key == "Abdullayeva" else None)       # анализы ждут лабораторию
         summary["visits_signed"] += 1
     # Очередь на сегодня: двое у врача (с историей — Karimova и Rahimov), трое у медсестры в 1-й поликлинике, двое у медсестры в 3-й.
     for key in ("Karimova", "Rahimov"):
