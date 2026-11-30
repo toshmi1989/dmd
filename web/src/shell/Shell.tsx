@@ -12,6 +12,7 @@ import { Later } from '../sections/Later';
 import { Norms } from '../sections/Norms';
 import { Officials } from '../sections/Officials';
 import { Persons } from '../sections/Persons';
+import { Fd } from '../sections/lab/Fd';
 import { Lab } from '../sections/lab/Lab';
 import { Results } from '../sections/lab/Results';
 import { Registry } from '../sections/visit/Registry';
@@ -38,6 +39,7 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   queue: { wide: true, view: Visits },      // hamshira: navbat va shifokorgacha koʻrik
   visit: { wide: true, view: Visits },
   lab: { wide: true, view: Lab },           // laborant: tahlillar navbati va natijalar
+  fd: { wide: true, view: Fd },             // funksional diagnostika: bayonnomalar
   results: { wide: true, view: Results },   // shifokor: kelgan natijalarni koʻrib chiqish      // shifokor: navbat, kartalar tarixi va koʻrik
 };
 

@@ -231,7 +231,7 @@ def load(db: Session) -> dict:
         p, born, sex, c, chronic = pat[key]
         when = datetime(*map(int, day.split("-")), 10, 0, tzinfo=timezone.utc)
         _walk(db, A1, p.id, when, purpose="Navbatdagi koʻrik", dx=dx, age=age_on(born), sex=sex,
-              orders=[("lab", "oak"), ("lab", "lip"), ("lab", "creat")] if key == "Abdullayeva" else None)       # анализы ждут лабораторию
+              orders=[("lab", "oak"), ("lab", "lip"), ("lab", "creat"), ("fd", "ecg")] if key == "Abdullayeva" else None)       # анализы ждут лабораторию
         summary["visits_signed"] += 1
     # Очередь на сегодня: двое у врача (с историей — Karimova и Rahimov), трое у медсестры в 1-й поликлинике, двое у медсестры в 3-й.
     for key in ("Karimova", "Rahimov"):

@@ -21,6 +21,7 @@ app = FastAPI(title="Platforma", version="0.1.0", docs_url="/api/docs", openapi_
 for m in (demo_http, identity_http, access_http, org_http, staff_http, audit_http, registry_http, forms_http, routes_http, patients_http, bookings_http, visits_http):
     app.include_router(m.router)
 app.include_router(orders_http.lab)
+app.include_router(orders_http.fd)
 app.include_router(orders_http.router)
 
 

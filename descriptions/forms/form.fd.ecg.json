@@ -1,0 +1,202 @@
+{
+  "code": "form.fd.ecg",
+  "version": 1,
+  "title": {
+    "ru": "Протокол ЭКГ",
+    "uz": "EKG bayonnomasi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Состав полей протокола — рабочий образец Платформы по перечню показателей Прототипа (60-uzi-chain.js, tests/fd.js: ЧСС, ритм, QTc; ФВ ЛЖ, СДЛА). Подробные протоколы УЗИ в Прототипе — отдельный встроенный модуль, не перенесены. Утверждает клиницист через конструктор."
+  },
+  "fields": [
+    {
+      "code": "device",
+      "type": "text",
+      "required": false,
+      "label": {
+        "ru": "Электрокардиограф",
+        "uz": "Elektrokardiograf"
+      }
+    },
+    {
+      "code": "rhythm",
+      "type": "choice",
+      "required": true,
+      "label": {
+        "ru": "Ритм",
+        "uz": "Ritm"
+      },
+      "options": [
+        {
+          "code": "sinus",
+          "label": {
+            "ru": "Синусовый",
+            "uz": "Sinus"
+          }
+        },
+        {
+          "code": "afib",
+          "label": {
+            "ru": "Фибрилляция предсердий",
+            "uz": "Boʻlmachalar fibrilatsiyasi"
+          }
+        },
+        {
+          "code": "flutter",
+          "label": {
+            "ru": "Трепетание предсердий",
+            "uz": "Boʻlmachalar titrashi"
+          }
+        },
+        {
+          "code": "other",
+          "label": {
+            "ru": "Другой",
+            "uz": "Boshqa"
+          }
+        }
+      ]
+    },
+    {
+      "code": "hr",
+      "type": "number",
+      "unit": "ud/min",
+      "min": 20,
+      "max": 300,
+      "required": true,
+      "label": {
+        "ru": "ЧСС",
+        "uz": "YUCh"
+      }
+    },
+    {
+      "code": "pr",
+      "type": "number",
+      "unit": "ms",
+      "min": 50,
+      "max": 400,
+      "required": false,
+      "label": {
+        "ru": "PQ",
+        "uz": "PQ"
+      }
+    },
+    {
+      "code": "qrs",
+      "type": "number",
+      "unit": "ms",
+      "min": 40,
+      "max": 300,
+      "required": false,
+      "label": {
+        "ru": "QRS",
+        "uz": "QRS"
+      }
+    },
+    {
+      "code": "qtc",
+      "type": "number",
+      "unit": "ms",
+      "min": 200,
+      "max": 700,
+      "required": false,
+      "label": {
+        "ru": "QTc",
+        "uz": "QTc"
+      }
+    },
+    {
+      "code": "axis",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Электрическая ось",
+        "uz": "Elektr oʻqi"
+      },
+      "options": [
+        {
+          "code": "normal",
+          "label": {
+            "ru": "Нормальная",
+            "uz": "Normal"
+          }
+        },
+        {
+          "code": "left",
+          "label": {
+            "ru": "Отклонена влево",
+            "uz": "Chapga ogʻgan"
+          }
+        },
+        {
+          "code": "right",
+          "label": {
+            "ru": "Отклонена вправо",
+            "uz": "Oʻngga ogʻgan"
+          }
+        }
+      ]
+    },
+    {
+      "code": "ischemia",
+      "type": "choice",
+      "required": true,
+      "label": {
+        "ru": "Признаки ишемии",
+        "uz": "Ishemiya belgilari"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          }
+        },
+        {
+          "code": "unclear",
+          "label": {
+            "ru": "Неясно",
+            "uz": "Aniq emas"
+          }
+        }
+      ]
+    },
+    {
+      "code": "conclusion",
+      "type": "text",
+      "required": true,
+      "label": {
+        "ru": "Заключение",
+        "uz": "Xulosa"
+      }
+    },
+    {
+      "code": "rec",
+      "type": "text",
+      "required": false,
+      "label": {
+        "ru": "Рекомендации",
+        "uz": "Tavsiyalar"
+      }
+    },
+    {
+      "code": "urgent",
+      "type": "yesno",
+      "required": true,
+      "normal": "no",
+      "label": {
+        "ru": "Срочная находка (сообщить врачу немедленно)",
+        "uz": "Shoshilinch topilma (shifokorga darhol xabar bering)"
+      }
+    }
+  ]
+}

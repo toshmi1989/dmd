@@ -11,8 +11,9 @@ from dmd.modules.patients import contract as patients
 from . import service
 
 lab = APIRouter(prefix="/api/lab", tags=["lab"])
+fd = APIRouter(prefix="/api/fd", tags=["fd"])
 router = APIRouter(prefix="/api/orders", tags=["orders"])
-WORK, REVIEW = "lab.work", "orders.review"
+WORK, REVIEW, FD_WORK = "lab.work", "orders.review", "fd.work"
 
 
 def _order(db: Session, p: Principal, order_id: str, permission: str):
@@ -52,6 +53,32 @@ def results(order_id: str, body: ResultsIn, request: Request, p: Principal = Dep
 @lab.post("/orders/{order_id}/confirm")
 def confirm(order_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.detail(db, service.confirm(db, actor(request, p), _order(db, p, order_id, WORK)))
+
+
+# ── Функциональная диагностика ──
+
+@fd.get("/worklist")
+def fd_worklist(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.fd_worklist(db, scope_nodes(db, p, FD_WORK))
+
+
+@fd.get("/orders/{order_id}")
+def fd_order(order_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.detail(db, _order(db, p, order_id, FD_WORK))
+
+
+class ProtocolIn(BaseModel):
+    answers: dict[str, Any] = {}
+
+
+@fd.put("/orders/{order_id}/protocol")
+def fd_protocol(order_id: str, body: ProtocolIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.detail(db, service.fd_save(db, actor(request, p), _order(db, p, order_id, FD_WORK), body.answers))
+
+
+@fd.post("/orders/{order_id}/sign")
+def fd_sign(order_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.detail(db, service.fd_sign(db, actor(request, p), _order(db, p, order_id, FD_WORK), p.account.display_name))
 
 
 # ── Врач и пациент ──

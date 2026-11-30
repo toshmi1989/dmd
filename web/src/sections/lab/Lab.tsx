@@ -9,7 +9,7 @@ import { Btn, Empty, ErrorNote, Note, Skeleton, Status, Tag } from '../../ui/kit
 
 /* Laboratoriya stoli: navbat → buyurtma (idishlar, tayyorgarlik) → natijalarni kiritish (bayroqlar va hisoblangan qiymatlar serverdan) → tasdiqlash. */
 
-const STATE: Record<OrderBrief['state'], Key> = { ordered: 'lab.state.ordered', collected: 'lab.state.collected', resulted: 'lab.state.resulted', confirmed: 'lab.state.confirmed', reviewed: 'lab.state.reviewed' };
+const STATE: Record<OrderBrief['state'], Key> = { draft: 'fd.state.draft', ordered: 'lab.state.ordered', collected: 'lab.state.collected', resulted: 'lab.state.resulted', confirmed: 'lab.state.confirmed', reviewed: 'lab.state.reviewed' };
 export const FLAG_TEXT: Record<Flag, Key> = { N: 'lab.flag.N', L: 'lab.flag.L', H: 'lab.flag.H', A: 'lab.flag.A' };
 export const FLAG_MARK: Record<Flag, string> = { N: '', L: '↓', H: '↑', A: '!' };
 

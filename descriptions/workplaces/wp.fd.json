@@ -1,0 +1,18 @@
+{
+  "code": "wp.fd",
+  "version": 1,
+  "title": {
+    "ru": "Функциональная диагностика",
+    "uz": "Funksional diagnostika"
+  },
+  "sections": [
+    {
+      "code": "fd",
+      "title": {
+        "ru": "Исследования",
+        "uz": "Tekshiruvlar"
+      },
+      "icon": "heart"
+    }
+  ]
+}

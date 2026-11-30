@@ -18,6 +18,13 @@ function Result({ o }: { o: OrderDetail }) {
         <h3>{o.patient.full_name} · {o.titles.map(x => loc(x)).join(', ')}</h3>
         <Status kind={o.reviewed ? 'ok' : 'warn'}>{o.reviewed ? t('res.seen') : t('res.waiting')}</Status>
       </div>
+      {o.protocol && (
+        <div className="stack stack--tight" data-protocol={o.protocol.code}>
+          {o.urgent && <Status kind="danger">{t('fd.urgent')}</Status>}
+          <dl className="kv"><div className="kv__pair"><dt>{t('res.protocol')}</dt><dd>{o.protocol.conclusion}</dd></div>{o.protocol.rec && <div className="kv__pair"><dt>{t('res.rec')}</dt><dd>{o.protocol.rec}</dd></div>}</dl>
+          <p className="small muted">{o.protocol.code} · {o.protocol.doctor}</p>
+        </div>
+      )}
       {o.tests.map(tt => (
         <table key={tt.code} className="table" data-result-table={tt.code}><caption className="small muted">{locAny(tt.title)}</caption>
           <thead><tr><th>{t('lab.col.param')}</th><th>{t('lab.col.value')}</th><th>{t('lab.col.ref')}</th><th>{t('lab.col.flag')}</th></tr></thead>

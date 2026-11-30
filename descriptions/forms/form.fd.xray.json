@@ -1,0 +1,94 @@
+{
+  "code": "form.fd.xray",
+  "version": 1,
+  "title": {
+    "ru": "Протокол рентгена",
+    "uz": "Rentgen bayonnomasi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Состав полей протокола — рабочий образец Платформы по перечню показателей Прототипа (60-uzi-chain.js, tests/fd.js: ЧСС, ритм, QTc; ФВ ЛЖ, СДЛА). Подробные протоколы УЗИ в Прототипе — отдельный встроенный модуль, не перенесены. Утверждает клиницист через конструктор."
+  },
+  "fields": [
+    {
+      "code": "device",
+      "type": "text",
+      "required": false,
+      "label": {
+        "ru": "Рентген-аппарат",
+        "uz": "Rentgen apparati"
+      }
+    },
+    {
+      "code": "projection",
+      "type": "text",
+      "required": true,
+      "label": {
+        "ru": "Проекции",
+        "uz": "Proyeksiyalar"
+      }
+    },
+    {
+      "code": "description",
+      "type": "text",
+      "required": true,
+      "label": {
+        "ru": "Описание",
+        "uz": "Tavsif"
+      }
+    },
+    {
+      "code": "pathology",
+      "type": "choice",
+      "required": true,
+      "label": {
+        "ru": "Патологические изменения",
+        "uz": "Patologik oʻzgarishlar"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          }
+        }
+      ]
+    },
+    {
+      "code": "conclusion",
+      "type": "text",
+      "required": true,
+      "label": {
+        "ru": "Заключение",
+        "uz": "Xulosa"
+      }
+    },
+    {
+      "code": "rec",
+      "type": "text",
+      "required": false,
+      "label": {
+        "ru": "Рекомендации",
+        "uz": "Tavsiyalar"
+      }
+    },
+    {
+      "code": "urgent",
+      "type": "yesno",
+      "required": true,
+      "normal": "no",
+      "label": {
+        "ru": "Срочная находка (сообщить врачу немедленно)",
+        "uz": "Shoshilinch topilma (shifokorga darhol xabar bering)"
+      }
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { loc, locAny, t, type Key } from '../../i18n';
+import type { Values } from '../../lib/conditions';
+import { errorText, get, post, put } from '../../lib/api';
+import { run as runForm } from '../../lib/forms';
+import { ORDER_POLL_SECONDS, type OrderBrief, type OrderDetail } from '../../lib/orders';
+import type { Workplace } from '../../lib/types';
+import { Btn, Empty, ErrorNote, Note, Skeleton, Status, Tag } from '../../ui/kit';
+import { FormView } from '../visit/FormView';
+
+/* Funksional diagnostika stoli: navbat → bayonnoma (shakl tavsifdan) → imzo. «Bajarilgan» — faqat bayonnoma imzolangandan keyin. */
+
+const STATE: Record<string, Key> = { ordered: 'fd.state.ordered', draft: 'fd.state.draft' };
+
+function Detail({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['fd', 'order', id], queryFn: () => get<OrderDetail>(`/api/fd/orders/${id}`) });
+  const [answers, setAnswers] = useState<Values | null>(null);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const save = useMutation({ mutationFn: (a: Values) => put<OrderDetail>(`/api/fd/orders/${id}/protocol`, { answers: a }) });
+  const sign = useMutation({ mutationFn: () => post<OrderDetail>(`/api/fd/orders/${id}/sign`), onSuccess: d => { qc.setQueryData(['fd', 'order', id], d); void qc.invalidateQueries({ queryKey: ['fd', 'worklist'] }); } });
+  const o = q.data;
+  const cur = answers ?? (o?.protocol?.answers as Values | undefined) ?? {};
+  const run = useMemo(() => (o?.protocol ? runForm(o.protocol.form, cur, o.patient as unknown as Values, null) : null), [o, cur]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (q.isPending) return <Skeleton rows={4} />;
+  if (q.isError || !o?.protocol || !run) return <ErrorNote error={q.error ?? new Error('no protocol')} retry={() => void q.refetch()} />;
+  const p = o.protocol, signed = o.confirmed;
+  const set = (_f: string, field: string, value: unknown) => {
+    const next = Object.fromEntries(Object.entries({ ...cur, [field]: value }).filter(([, v]) => v !== undefined)) as Values;
+    setAnswers(next);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => save.mutate(next), 700);
+  };
+  const why = run.missing.map(c => loc(p.form.fields.find(f => f.code === c)?.label));
+  return (
+    <div className="stack" data-fd-order={o.id}>
+      <div className="row row--between"><h2>{o.patient.full_name}</h2><Tag kind="info">{p.code}</Tag></div>
+      <p className="muted">{locAny(p.title)} · {t('fd.done')}</p>
+      {o.prior && o.prior.length > 0 && (
+        <section className="card stack stack--tight" aria-label={t('fd.prior')}><p className="label-caps">{t('fd.prior')}</p>
+          {o.prior.map(x => <p key={x.id} className="small" data-prior>{x.date}: {x.conclusion}</p>)}</section>
+      )}
+      {signed
+        ? <>
+            <Note kind="ok" title={t('fd.signed')} text={t('fd.trial')} />
+            <dl className="kv"><div className="kv__pair"><dt>{t('res.protocol')}</dt><dd>{p.conclusion}</dd></div>{p.rec && <div className="kv__pair"><dt>{t('res.rec')}</dt><dd>{p.rec}</dd></div>}</dl>
+          </>
+        : <>
+            <FormView item={{ code: p.form.code, form: p.form }} answers={cur} run={run} set={set} />
+            {(save.isError || sign.isError) && <Note kind="danger" title={errorText(save.error ?? sign.error)} />}
+            <div className="row row--top"><Btn level="primary" id="primary" icon="check" busy={sign.isPending} why={why} whyLead={t('common.because')}
+              onClick={() => { window.clearTimeout(timer.current); save.mutateAsync(cur).then(() => sign.mutate()).catch(() => undefined); }}>{t('fd.sign')}</Btn></div>
+          </>}
+    </div>
+  );
+}
+
+export function Fd({ wp }: { wp: Workplace }) {
+  void wp;
+  const [sel, setSel] = useState<string | null>(null);
+  const list = useQuery({ queryKey: ['fd', 'worklist'], queryFn: () => get<OrderBrief[]>('/api/fd/worklist'), refetchInterval: ORDER_POLL_SECONDS * 1000 });
+  return (
+    <>
+      <h1>{t('screen.fd')}</h1>
+      <div className="cols cols--tree">
+        <section className="stack" aria-label={t('fd.queue')}>
+          <h2>{t('fd.queue')}</h2>
+          {list.isPending ? <Skeleton rows={3} /> : list.isError ? <ErrorNote error={list.error} retry={() => void list.refetch()} />
+            : !list.data.length ? <Empty icon="heart" title={t('fd.empty.title')} text={t('fd.empty.text')} />
+            : <ul className="plain-list card card--list" id="fd-worklist">
+                {list.data.map(o => (
+                  <li key={o.id} className="list-row" data-order={o.code} data-patient={o.patient.full_name} data-state={o.state}>
+                    <span className="grow stack stack--tight">
+                      <span className="strong">{o.patient.full_name}</span>
+                      <span className="small muted">{o.titles.map(x => loc(x)).join(', ') || o.code}</span>
+                      <span className="row"><Status kind={o.state === 'draft' ? 'warn' : 'info'}>{t(STATE[o.state] ?? 'fd.state.ordered')}</Status>
+                        <Btn level="secondary" icon="right" onClick={() => setSel(o.id)}>{t('queue.openVisit')}</Btn></span>
+                    </span>
+                  </li>
+                ))}
+              </ul>}
+        </section>
+        <section className="stack" aria-live="polite">{sel ? <Detail key={sel} id={sel} /> : <p className="muted">{t('lab.pick')}</p>}</section>
+      </div>
+    </>
+  );
+}

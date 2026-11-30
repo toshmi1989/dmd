@@ -75,8 +75,34 @@ async function main() {
     await card.getByText('Koʻrib chiqilgan — bemor koʻradi').waitFor();
     await shot('52-doctor-results');
     ok('shifokor koʻrib chiqdi — endi bemor koʻradi');
+    console.log('4. Funksional diagnostika: EKG bayonnomasi, imzo, shifokor koʻrib chiqadi');
+    await page.goto(BASE + '/#/roles');
+    await page.locator('#role-list').waitFor();
+    await enter(/Funksional diagnostika shifokori/);
+    await page.locator('#fd-worklist [data-order=ecg][data-patient^="Abdullayeva"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('[data-fd-order]').waitFor();
+    assert(await page.locator('#primary[aria-disabled=true]').count() === 1, 'toʻliq boʻlmagan bayonnoma imzolanmaydi');
+    await page.locator('[data-field="rhythm"] label', { hasText: 'Sinus' }).click();
+    await page.locator('#f-form-fd-ecg-hr').fill('78');
+    await page.locator('[data-field="ischemia"] label', { hasText: 'Yoʻq' }).click();
+    await page.locator('#f-form-fd-ecg-conclusion').fill('Sinus ritmi, ishemiya belgilari yoʻq');
+    await page.locator('[data-field="urgent"] label', { hasText: 'Yoʻq' }).click();
+    await page.locator('#primary:not([aria-disabled])').waitFor();
+    await shot('53-fd-protocol');
+    await page.locator('#primary').click();
+    await page.getByText('Sinov imzosi — yuridik kuchga ega emas').waitFor();
+    await page.goto(BASE + '/#/roles');
+    await page.locator('#role-list').waitFor();
+    await enter(/Oilaviy shifokor/);
+    await page.locator('nav.side__nav a', { hasText: 'Natijalar' }).click();
+    const ecg = page.locator('#results [data-result=ecg][data-patient^="Abdullayeva"]');
+    await ecg.waitFor();
+    assert((await ecg.innerText()).includes('Sinus ritmi'), 'shifokor EKG xulosasini koʻradi');
+    await ecg.getByRole('button', { name: 'Koʻrib chiqdim' }).click();
+    await ecg.getByText('Koʻrib chiqilgan — bemor koʻradi').waitFor();
+    ok('protokol imzolandi, shifokor koʻrib chiqdi');
     assert(errors.length === 0, `konsolda xato yoʻq, lekin: ${errors.join(' | ')}`);
-    console.log('\nOK: laboratoriya — 3 qadam, konsolda xato yoʻq');
+    console.log('\nOK: laboratoriya va diagnostika — 4 qadam, konsolda xato yoʻq');
   } finally { await browser.close(); server.kill('SIGTERM'); }
 }
 main().catch(e => { console.error(`\nXATO: ${e.stack ?? e}`); process.exit(1); });

@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from dmd.core import clock, events
 from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, Forbidden, NotFound
+from dmd.modules.documents import contract as documents
+from dmd.modules.forms import contract as forms
 from dmd.modules.org import contract as org
 from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
@@ -18,7 +20,9 @@ from dmd.modules.registry import contract as registry
 from .models import Order
 
 CATALOG = "dict.lab.catalog"
-STATES = ("ordered", "collected", "resulted", "confirmed", "reviewed")
+STATES = ("ordered", "collected", "draft", "resulted", "confirmed", "reviewed")      # draft — протокол функциональной диагностики начат, не подписан
+FD = "dict.fd.modules"
+FD_OPEN = ("ordered", "draft")
 OPEN = ("ordered", "collected", "resulted")
 FREE_TEXT = {"code": "text", "title": {"ru": "Результат (текст)", "uz": "Natija (matn)"}, "unit": "", "ref": {"text_only": True}}
 
@@ -148,15 +152,25 @@ def form(db: Session, o: Order) -> dict:
             "valid_until": (o.confirmed_at + timedelta(days=valid_days)).isoformat() if o.confirmed_at and valid_days else None}
 
 
+def _order_title(db: Session, o: Order) -> dict | None:
+    items = registry.published(db, "dict.orders")["items"] if registry.exists(db, "dict.orders") else []
+    return next((i["title"] for i in items if i["group"] == o.kind and i["code"] == o.code), None)
+
+
 def _brief(db: Session, o: Order) -> dict:
     pat = patients.info(db, o.patient_id)
-    titles = [t["title"] for t in _tests(db, o.code)]
+    titles = [t["title"] for t in _tests(db, o.code)] if o.kind == "lab" else [x for x in [_order_title(db, o)] if x]
     return {"id": o.id, "visit_id": o.visit_id, "kind": o.kind, "code": o.code, "state": o.state, "urgent": o.urgent, "reason": o.reason, "titles": titles,
             "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age")}, "ordered_at": o.ordered_at.isoformat(), "reviewed": o.reviewed_at is not None,
             "confirmed_at": o.confirmed_at.isoformat() if o.confirmed_at else None}
 
 
 def detail(db: Session, o: Order, *, hide_inputs: bool = False) -> dict:
+    if o.kind == "fd":
+        return {**_brief(db, o), **fd_detail(db, o), "confirmed": o.confirmed_at is not None, "reviewed_at": o.reviewed_at.isoformat() if o.reviewed_at else None,
+                "valid_until": None, "tests": []}
+    if o.kind != "lab":
+        return {**_brief(db, o), "tests": [], "confirmed": False, "reviewed_at": None, "valid_until": None}
     return {**_brief(db, o), **form(db, o), "collected_at": o.collected_at.isoformat() if o.collected_at else None,
             "resulted_at": o.resulted_at.isoformat() if o.resulted_at else None, "reviewed_at": o.reviewed_at.isoformat() if o.reviewed_at else None,
             "confirmed": o.confirmed_at is not None}
@@ -254,7 +268,7 @@ def worklist(db: Session, node_ids: list[str] | None, states: tuple[str, ...] = 
 
 def inbox(db: Session, node_ids: list[str] | None) -> list[Order]:
     """Врачу: пришедшие результаты — сначала ждущие просмотра, затем недавно просмотренные."""
-    q = select(Order).where(Order.kind == "lab", Order.state.in_(("confirmed", "reviewed"))).order_by(Order.state, Order.confirmed_at.desc()).limit(100)
+    q = select(Order).where(Order.kind.in_(("lab", "fd")), Order.state.in_(("confirmed", "reviewed"))).order_by(Order.state, Order.urgent.desc(), Order.confirmed_at.desc()).limit(100)
     if node_ids is not None:
         q = q.where(Order.node_id.in_(node_ids))
     return list(db.scalars(q))
@@ -269,3 +283,80 @@ def of_patient(db: Session, patient_id: str, *, only_reviewed: bool = False) -> 
     if only_reviewed:
         q = q.where(Order.state == "reviewed")
     return list(db.scalars(q))
+
+
+# ── Функциональная диагностика: протокол → подпись → «выполнено» ──
+
+def fd_module(db: Session, code: str) -> tuple[str, dict]:
+    cat = registry.published(db, FD)
+    key = cat["order_map"].get(code, "other")
+    return key, cat["modules"][key]
+
+
+def _protocol_form(db: Session, o: Order) -> dict:
+    return registry.published(db, fd_module(db, o.code)[1]["form"])
+
+
+def fd_detail(db: Session, o: Order) -> dict:
+    """Протокол исследования: форма, ответы, чего не хватает; прежние исследования того же вида."""
+    key, mod = fd_module(db, o.code)
+    f = _protocol_form(db, o)
+    if o.result and o.result.get("form_version"):
+        f = registry.version(db, f["code"], o.result["form_version"])       # начатый протокол дорабатывается по своей версии формы
+    answers = (o.result or {}).get("answers", {})
+    run = forms.run(f, answers, patients.info(db, o.patient_id))
+    prior = [{"id": x.id, "date": (x.confirmed_at or x.ordered_at).date().isoformat(), "conclusion": (x.result or {}).get("conclusion", "")}
+             for x in db.scalars(select(Order).where(Order.patient_id == o.patient_id, Order.kind == "fd", Order.id != o.id, Order.state.in_(("confirmed", "reviewed"))).order_by(Order.confirmed_at.desc()))
+             if fd_module(db, x.code)[0] == key][:5]
+    r = o.result or {}
+    return {"protocol": {"module": key, "code": mod["code"], "title": mod["title"], "form": f, "answers": answers, "run": run, "conclusion": r.get("conclusion"), "rec": r.get("rec"),
+                         "urgent": bool(r.get("urgent")), "doctor": r.get("doctor"), "document_id": r.get("document_id")},
+            "prior": prior, "collected_at": None, "resulted_at": None}
+
+
+def _fd(o: Order) -> None:
+    if o.kind != "fd":
+        raise DomainError("orders.not_fd", "Это назначение не функциональной диагностики.")
+    if o.state in ("confirmed", "reviewed"):
+        raise Conflict("orders.locked", "Протокол подписан — изменить его нельзя. Дополнение вносится отдельно.")
+
+
+def fd_save(db: Session, actor: events.Actor, o: Order, answers: dict) -> Order:
+    _fd(o)
+    f = _protocol_form(db, o)
+    known = {x["code"] for x in f["fields"]}
+    clean = {k: v for k, v in answers.items() if k in known and v not in (None, "")}
+    run = forms.run(f, clean, patients.info(db, o.patient_id))
+    if run["invalid"]:
+        raise DomainError("orders.bad_value", "Недопустимое значение. Исправьте отмеченные поля.", fields=run["invalid"])
+    o.result = {**(o.result or {}), "answers": {k: clean[k] for k in run["visible"] if k in clean}, "form_version": f["version"]}
+    o.state = "draft" if clean else "ordered"
+    db.flush()
+    return o
+
+
+def fd_sign(db: Session, actor: events.Actor, o: Order, signer_name: str) -> Order:
+    """Подпись протокола: только полный; после неё исследование «выполнено» и уходит врачу на просмотр."""
+    _fd(o)
+    f = registry.version(db, _protocol_form(db, o)["code"], (o.result or {}).get("form_version", _protocol_form(db, o)["version"]))
+    answers = (o.result or {}).get("answers", {})
+    pat = patients.info(db, o.patient_id)
+    run = forms.run(f, answers, pat)
+    if not run["complete"]:
+        raise DomainError("orders.protocol_incomplete", "Заполните обязательные поля протокола — они перечислены.", fields=run["missing"])
+    key, mod = fd_module(db, o.code)
+    content = {"order": {"id": o.id, "code": o.code, "kind": "fd"}, "module": key, "protocol_code": mod["code"], "patient": {k: pat[k] for k in ("id", "full_name", "sex", "birth_date")},
+               "form": f, "answers": answers, "conclusion": answers["conclusion"], "rec": answers.get("rec", ""), "urgent": answers.get("urgent") == "yes"}
+    doc = documents.sign(db, actor, kind="fd_protocol", patient_id=o.patient_id, visit_id=o.visit_id, node_id=o.node_id, content=content, signer_name=signer_name)
+    o.result = {**o.result, "conclusion": content["conclusion"], "rec": content["rec"], "urgent": content["urgent"], "doctor": signer_name, "document_id": doc["id"], "protocol_code": mod["code"]}
+    o.state, o.confirmed_at, o.confirmed_by, o.urgent = "confirmed", clock.now(), actor.account_id, content["urgent"]
+    db.flush()
+    events.publish(db, events.Event("orders.confirmed", {"code": o.code, "urgent": o.urgent}, o.node_id, f"order:{o.id}"), actor)
+    return o
+
+
+def fd_worklist(db: Session, node_ids: list[str] | None) -> list[dict]:
+    q = select(Order).where(Order.kind == "fd", Order.state.in_(FD_OPEN)).order_by(Order.urgent.desc(), Order.ordered_at)
+    if node_ids is not None:
+        q = q.where(Order.node_id.in_(node_ids))
+    return [_brief(db, o) for o in db.scalars(q)]

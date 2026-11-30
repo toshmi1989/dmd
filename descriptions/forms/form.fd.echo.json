@@ -1,0 +1,149 @@
+{
+  "code": "form.fd.echo",
+  "version": 1,
+  "title": {
+    "ru": "Протокол ЭхоКГ",
+    "uz": "ExoKG bayonnomasi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Состав полей протокола — рабочий образец Платформы по перечню показателей Прототипа (60-uzi-chain.js, tests/fd.js: ЧСС, ритм, QTc; ФВ ЛЖ, СДЛА). Подробные протоколы УЗИ в Прототипе — отдельный встроенный модуль, не перенесены. Утверждает клиницист через конструктор."
+  },
+  "fields": [
+    {
+      "code": "device",
+      "type": "text",
+      "required": false,
+      "label": {
+        "ru": "Аппарат, датчик",
+        "uz": "Apparat, datchik"
+      }
+    },
+    {
+      "code": "ef",
+      "type": "number",
+      "unit": "%",
+      "min": 10,
+      "max": 90,
+      "required": true,
+      "label": {
+        "ru": "ФВ ЛЖ",
+        "uz": "CHQ ChB"
+      }
+    },
+    {
+      "code": "lvedd",
+      "type": "number",
+      "unit": "mm",
+      "min": 20,
+      "max": 100,
+      "required": false,
+      "label": {
+        "ru": "КДР ЛЖ",
+        "uz": "CHQ ChB KDR"
+      }
+    },
+    {
+      "code": "la",
+      "type": "number",
+      "unit": "mm",
+      "min": 15,
+      "max": 80,
+      "required": false,
+      "label": {
+        "ru": "Левое предсердие",
+        "uz": "Chap boʻlmacha"
+      }
+    },
+    {
+      "code": "pasp",
+      "type": "number",
+      "unit": "mm Hg",
+      "min": 10,
+      "max": 150,
+      "required": false,
+      "label": {
+        "ru": "СДЛА",
+        "uz": "OAB sistolik bosimi"
+      }
+    },
+    {
+      "code": "valves",
+      "type": "choice",
+      "required": true,
+      "label": {
+        "ru": "Клапаны",
+        "uz": "Klapanlar"
+      },
+      "options": [
+        {
+          "code": "norm",
+          "label": {
+            "ru": "Без особенностей",
+            "uz": "Oʻziga xosliksiz"
+          }
+        },
+        {
+          "code": "changes",
+          "label": {
+            "ru": "Есть изменения",
+            "uz": "Oʻzgarishlar bor"
+          }
+        }
+      ]
+    },
+    {
+      "code": "effusion",
+      "type": "choice",
+      "required": true,
+      "label": {
+        "ru": "Жидкость в перикарде",
+        "uz": "Perikardda suyuqlik"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Есть",
+            "uz": "Bor"
+          }
+        }
+      ]
+    },
+    {
+      "code": "conclusion",
+      "type": "text",
+      "required": true,
+      "label": {
+        "ru": "Заключение",
+        "uz": "Xulosa"
+      }
+    },
+    {
+      "code": "rec",
+      "type": "text",
+      "required": false,
+      "label": {
+        "ru": "Рекомендации",
+        "uz": "Tavsiyalar"
+      }
+    },
+    {
+      "code": "urgent",
+      "type": "yesno",
+      "required": true,
+      "normal": "no",
+      "label": {
+        "ru": "Срочная находка (сообщить врачу немедленно)",
+        "uz": "Shoshilinch topilma (shifokorga darhol xabar bering)"
+      }
+    }
+  ]
+}

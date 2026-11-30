@@ -1,0 +1,81 @@
+{
+  "code": "dict.fd.modules",
+  "version": 1,
+  "title": {
+    "ru": "Функциональная диагностика: протоколы и коды",
+    "uz": "Funksional diagnostika: bayonnomalar va kodlar"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Соответствие назначений протоколам и коды протоколов — по Прототипу (tests/fd.js: ECG-01-01, ECHO-01-01, XR-01-01, XR-02-01). Остальные коды — рабочие."
+  },
+  "modules": {
+    "ecg": {
+      "form": "form.fd.ecg",
+      "code": "ECG-01-01",
+      "title": {
+        "ru": "ЭКГ",
+        "uz": "EKG"
+      }
+    },
+    "echo": {
+      "form": "form.fd.echo",
+      "code": "ECHO-01-01",
+      "title": {
+        "ru": "ЭхоКГ",
+        "uz": "ExoKG"
+      }
+    },
+    "xray": {
+      "form": "form.fd.xray",
+      "code": "XR-01-01",
+      "title": {
+        "ru": "Рентген грудной клетки",
+        "uz": "Koʻkrak qafasi rentgeni"
+      }
+    },
+    "xrbone": {
+      "form": "form.fd.xray",
+      "code": "XR-02-01",
+      "title": {
+        "ru": "Рентген костей",
+        "uz": "Suyaklar rentgeni"
+      }
+    },
+    "us": {
+      "form": "form.fd.us",
+      "code": "US-01-01",
+      "title": {
+        "ru": "УЗИ",
+        "uz": "UTT"
+      }
+    },
+    "other": {
+      "form": "form.fd.other",
+      "code": "FD-99-01",
+      "title": {
+        "ru": "Функциональное исследование",
+        "uz": "Funksional tekshiruv"
+      }
+    }
+  },
+  "order_map": {
+    "ecg": "ecg",
+    "echo": "echo",
+    "xray": "xray",
+    "xrbone": "xrbone",
+    "mammo": "xray",
+    "usabd": "us",
+    "uskid": "us",
+    "usthy": "us",
+    "usbca": "us",
+    "usleg": "us",
+    "usliv": "us",
+    "usbreast": "us",
+    "spiro": "other",
+    "holter": "other",
+    "abpm": "other",
+    "fundus": "other",
+    "enmg": "other"
+  }
+}
