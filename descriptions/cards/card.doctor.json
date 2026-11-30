@@ -1,6 +1,6 @@
 {
   "code": "card.doctor",
-  "version": 4,
+  "version": 5,
   "title": {
     "ru": "Осмотр врача",
     "uz": "Shifokor koʻrigi"
@@ -97,7 +97,24 @@
         "form.nurse.anthropometry",
         "form.nurse.glucose",
         "form.nurse.risk"
-      ]
+      ],
+      "took": false
+    },
+    {
+      "code": "nurse",
+      "title": {
+        "ru": "Доврачебный осмотр (заполняет врач)",
+        "uz": "Shifokorgacha koʻrik (shifokor toʻldiradi)"
+      },
+      "forms": [
+        "form.nurse.purpose",
+        "form.nurse.vitals",
+        "form.nurse.anthropometry",
+        "form.nurse.glucose",
+        "form.nurse.risk"
+      ],
+      "as_role": "role.nurse",
+      "took": true
     },
     {
       "code": "screening",

@@ -295,6 +295,8 @@ export const UZ = {
   'queue.stat.waiting': 'Kutmoqda', 'queue.stat.urgent': 'Shoshilinch', 'queue.stat.avg': "O'rtacha kutish",
   'queue.waiting': 'Kutayotganlar', 'queue.urgent': 'Shoshilinch', 'queue.purpose': 'Tashrif maqsadi', 'queue.noPurpose': "ko'rsatilmagan", 'queue.waitMin': '{n} daqiqa',
   'queue.online': 'Onlayn yozilgan', 'queue.bookedAt': 'soat {time}', 'queue.start': 'Qabulni boshlash', 'queue.why.onlyNurse': 'onlayn yozilgan bemorni hamshira qabul qiladi.',
+  'queue.take': 'Oʻzim qabul qilaman', 'queue.atNurse': 'Hamshirada', 'queue.takeHint': 'Hamshirani kutayotgan bemorni ham qabul qilish mumkin — shifokorgacha koʻrikni oʻzingiz toʻldirasiz.',
+  'err.visits.cannot_take': 'Bemorni hamshirani kutayotgan paytda oʻzi qabul qilish mumkin.',
   'queue.openVisit': "Ko'rikni ochish", 'queue.openName': "Ko'rikni ochish: {name}", 'queue.why.empty': "navbatda hech kim yo'q.",
   'queue.empty.title': "Navbat bo'sh", 'queue.empty.text': "Kutayotgan bemor yo'q. Yangi bemor qabulga yozilganda shu yerda ko'rinadi.",
   'visit.backToQueue': 'Navbatga qaytish', 'visit.finishStep': '«{step}» qadamini yakunlash', 'visit.closeStep': 'Qadamni yopish', 'visit.more': 'va yana {n} ta',

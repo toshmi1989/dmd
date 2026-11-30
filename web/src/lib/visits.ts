@@ -9,7 +9,7 @@ export const QUEUE_POLL_SECONDS = 15;
 export type Sex = 'f' | 'm';
 export type Patient = { id: string; full_name: string; sex: Sex; birth_date: string; node_id: string; allergies: string[]; risk_group: number | null; age: number; age_months: number; pregnant: boolean; chronic: string[] };
 export type VisitSummary = { id: string; stage: string; urgent: boolean; purpose: string; signed: boolean; document_id: string | null; patient: Patient; booking: { time: string; source: string } | null; kind?: VisitKind };
-export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: string; wait_minutes: number; booked: string | null; time: string | null; booking_id?: string; patient: Pick<Patient, 'id' | 'full_name' | 'sex' | 'age' | 'allergies' | 'risk_group'> };
+export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: string; wait_minutes: number; booked: string | null; time: string | null; booking_id?: string; can_take?: boolean; patient: Pick<Patient, 'id' | 'full_name' | 'sex' | 'age' | 'allergies' | 'risk_group'> };
 
 export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried' | 'prefilled';
 export const FILLED: readonly FormState[] = ['done', 'refused', 'carried'];

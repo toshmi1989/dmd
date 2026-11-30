@@ -31,6 +31,10 @@ def today() -> date:
     return local_now().date()
 
 
+def local_day(moment: datetime) -> date:
+    return moment.astimezone(ZoneInfo(settings.timezone)).date()
+
+
 def get(db: Session, booking_id: str) -> Booking:
     b = db.get(Booking, booking_id)
     if not b:

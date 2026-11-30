@@ -29,7 +29,7 @@ export function Visits(_: { wp: Workplace }) {
 
 /* ───────── Navbat ───────── */
 function Queue({ open, doctor }: { open: (id: string) => void; doctor: boolean }) {
-  const q = useQuery({ queryKey: ['visits', 'queue'], queryFn: () => get<QueueItem[]>('/api/visits/queue'), refetchInterval: QUEUE_POLL_SECONDS * 1000 });
+  const q = useQuery({ queryKey: ['visits', 'queue'], queryFn: () => get<QueueItem[]>(doctor ? '/api/visits/queue?with=nurse' : '/api/visits/queue'), refetchInterval: QUEUE_POLL_SECONDS * 1000 });
   const [manual, setManual] = useState(false);
   const list = q.data ?? [];
   const box = useRef<HTMLOListElement>(null);
@@ -42,10 +42,11 @@ function Queue({ open, doctor }: { open: (id: string) => void; doctor: boolean }
 
   const urgent = list.filter(x => x.urgent).length;
   const avg = list.length ? Math.round(list.reduce((a, x) => a + x.wait_minutes, 0) / list.length) : 0;
-  const first = list.find(x => !(doctor && x.booking_id));
+  const first = list.find(x => !(doctor && (x.booking_id || x.can_take)));
   // Onlayn yozilgan bemorni hamshira shu yerdan qabul qiladi: yozuv qabulga aylanadi, ariza kartaga tushadi.
   const start = useMutation({ mutationFn: (bookingId: string) => post<VisitSummary>(`/api/bookings/${bookingId}/start`), onSuccess: v => { void q.refetch(); open(v.id); } });
-  const openItem = (x: QueueItem) => (x.booking_id ? start.mutate(x.booking_id) : open(x.id));
+  const take = useMutation({ mutationFn: (visitId: string) => post<VisitSummary>(`/api/visits/${visitId}/take`), onSuccess: v => { void q.refetch(); open(v.id); } });
+  const openItem = (x: QueueItem) => (x.booking_id ? start.mutate(x.booking_id) : x.can_take ? take.mutate(x.id) : open(x.id));
   const short = (name: string) => name.split(' ').slice(0, 2).join(' ');
   return (
     <>
@@ -64,6 +65,8 @@ function Queue({ open, doctor }: { open: (id: string) => void; doctor: boolean }
           <Btn level="text" icon="refresh" id="queue-refresh" onClick={() => { setManual(true); void q.refetch().finally(() => setManual(false)); }}>{t('common.refresh')}</Btn>
         </div>
         {start.isError && <Note kind="danger" title={errorText(start.error)} />}
+        {take.isError && <Note kind="danger" title={errorText(take.error)} />}
+        {doctor && list.some(x => x.can_take) && <p className="small muted">{t('queue.takeHint')}</p>}
         {q.isPending || manual ? <Skeleton rows={Math.max(list.length, 2)} />
           : q.isError ? <ErrorNote error={q.error} retry={() => void q.refetch()} />
           : !list.length ? <Empty icon="check" title={t('queue.empty.title')} text={t('queue.empty.text')} />
@@ -72,11 +75,11 @@ function Queue({ open, doctor }: { open: (id: string) => void; doctor: boolean }
                 <li key={x.id} className={`q-row${x.urgent ? ' q-row--urgent' : ''}${fresh.has(x.id) ? ' enter' : ''}`} data-key={x.id} data-patient={x.patient.full_name}>
                   <span className="q-row__pos" aria-hidden="true">{i + 1}</span>
                   <div className="stack stack--tight">
-                    <div className="row"><span className="strong">{x.patient.full_name}</span><span className="muted">{t('patient.ageValue', { n: x.patient.age })}</span>{x.urgent && <Status kind="danger">{t('queue.urgent')}</Status>}{x.booked === 'online' && <Tag kind="info" icon="calendar">{t('queue.online')}{x.time ? ` · ${t('queue.bookedAt', { time: x.time })}` : ''}</Tag>}</div>
+                    <div className="row"><span className="strong">{x.patient.full_name}</span><span className="muted">{t('patient.ageValue', { n: x.patient.age })}</span>{x.urgent && <Status kind="danger">{t('queue.urgent')}</Status>}{x.can_take && <Tag kind="info" icon="clock">{t('queue.atNurse')}</Tag>}{x.booked === 'online' && <Tag kind="info" icon="calendar">{t('queue.online')}{x.time ? ` · ${t('queue.bookedAt', { time: x.time })}` : ''}</Tag>}</div>
                     <span className="small muted">{t('queue.purpose')}: {x.purpose || t('queue.noPurpose')}</span>
                   </div>
                   <span className="q-row__wait"><Icon name="clock" sm />{t('queue.waitMin', { n: x.wait_minutes })}</span>
-                  <Btn level="secondary" icon="right" busy={start.isPending && start.variables === x.booking_id} why={doctor && x.booking_id ? [t('queue.why.onlyNurse')] : []} whyLead={t('common.because')} onClick={() => openItem(x)}>{x.booking_id && !doctor ? t('queue.start') : t('queue.openVisit')}</Btn>
+                  <Btn level="secondary" icon="right" busy={start.isPending && start.variables === x.booking_id} why={doctor && x.booking_id ? [t('queue.why.onlyNurse')] : []} whyLead={t('common.because')} onClick={() => openItem(x)}>{x.booking_id && !doctor ? t('queue.start') : x.can_take ? t('queue.take') : t('queue.openVisit')}</Btn>
                 </li>
               ))}
             </ol>}

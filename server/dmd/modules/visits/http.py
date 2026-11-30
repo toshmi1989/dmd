@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -44,8 +44,11 @@ def create(body: VisitIn, request: Request, p: Principal = Depends(auth), db: Se
     node = patients.info(db, body.patient_id)["node_id"]
     require(db, p, "visits.create", node)
     route = service.registry.published(db, service.ROUTE)
-    role = next((r for r in roles_at(db, p, node) if any(r in t["who"] for t in route["transitions"] if t["from"] == route["stages"][0])), "")
-    return _summary(db, service.create(db, actor(request, p), role, patient_id=body.patient_id, purpose=body.purpose))
+    mine = roles_at(db, p, node)
+    role = next((r for r in mine if any(r in t["who"] for t in route["transitions"] if t["from"] == route["stages"][0])), "")
+    # Врач без регистратуры и медсестры: принимает пациента сам, визит сразу на его этапе, доврачебный осмотр заполняет он.
+    doctor = not role and (card := service.card_of_stage(db, route, route["stages"][2])) is not None and card["role"] in mine
+    return _summary(db, service.create(db, actor(request, p), role, patient_id=body.patient_id, purpose=body.purpose, took=doctor))
 
 
 @router.post("/{visit_id}/no-show")
@@ -76,9 +79,27 @@ def dynamics(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(
 
 
 @router.get("/queue")
-def queue(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
-    nodes = scope_nodes(db, p, "visits.work")
-    return service.queue(db, nodes, [r.code for _, r in p.grants])
+def queue(with_: str = Query("", alias="with"), p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Очередь роли. Регистратура видит всех, кто сейчас на приёме; врач с with=nurse — ещё и тех, кого можно принять самому."""
+    roles = [r.code for _, r in p.grants]
+    try:
+        nodes = scope_nodes(db, p, "visits.work")
+    except Forbidden:        # права работать с визитами нет — регистратура: общий список, без права открывать карточки
+        return service.queue(db, scope_nodes(db, p, "visits.create"), roles, everyone=True)
+    return service.queue(db, nodes, roles, with_nurse=with_ == "nurse")
+
+
+@router.get("/today")
+def today(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Регистратура: где сейчас каждый пациент сегодняшнего приёма."""
+    return service.today_list(db, scope_nodes(db, p, "visits.create"))
+
+
+@router.post("/{visit_id}/take")
+def take(visit_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Врач принимает пациента, который ждёт медсестру."""
+    v = _visit(db, p, visit_id)
+    return _summary(db, service.take(db, actor(request, p), v, roles_at(db, p, v.node_id)))
 
 
 @router.get("/{visit_id}")

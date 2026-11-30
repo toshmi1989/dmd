@@ -29,6 +29,7 @@ class Visit(Base):
     risk_group: Mapped[int | None] = mapped_column(Integer)                 # подтверждённая врачом группа риска этого визита
     document_id: Mapped[str | None] = mapped_column(String(36))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    took: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")     # врач принял пациента сам: доврачебный осмотр заполняет он
     kind: Mapped[str | None] = mapped_column(String(10))                    # first / repeated — выбирает врач; система только предлагает
     booking_id: Mapped[str | None] = mapped_column(String(36))              # запись на время, с которой начат визит
     application: Mapped[dict | None] = mapped_column(JSONB)                  # заявка пациента: то, что он написал сам (для просмотра медсестрой)

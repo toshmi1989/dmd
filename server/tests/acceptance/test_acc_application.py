@@ -77,7 +77,6 @@ def test_application_08_nurses_queue_shows_the_problem(clinic):
     assert [x["purpose"] for x in mine] == ["Третий день болит горло, температура 38"]
 
 
-@missing(F_REGLIST, "у регистратуры нет права visits.work: GET /api/visits/queue → 403")
 def test_application_09_registrys_queue_shows_the_problem_too(clinic):
     """application.09 · строка 2 · PASS «the registry's queue too»."""
     p = new_patient(clinic)

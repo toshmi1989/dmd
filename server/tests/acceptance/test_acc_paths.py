@@ -135,7 +135,6 @@ def test_paths_15_emergency_103_patient_is_not_in_the_doctors_queue(clinic):
     assert vid in {x["id"] for x in clinic["nurse"].get("/api/visits/queue")}             # пока вызов не оформлен, пациент остаётся у медсестры
 
 
-@missing(F_REGLIST)
 def test_paths_16_emergency_103_registry_sees_handed_over(clinic):
     """paths.16 · строка 15 · PASS «emergency (103): the registry sees «передан на экстренную помощь»»."""
     p = new_patient(clinic)

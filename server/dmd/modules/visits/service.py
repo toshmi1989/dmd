@@ -32,6 +32,11 @@ def get(db: Session, visit_id: str) -> Visit:
     return v
 
 
+def card_of_stage(db: Session, route: dict, stage: str) -> dict | None:
+    code = route.get("cards", {}).get(stage)
+    return registry.published(db, code) if code else None
+
+
 def route_of(db: Session, v: Visit) -> dict:
     return registry.version(db, v.route_code, v.route_version)
 
@@ -88,8 +93,11 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
     for step in card["steps"]:
         if step.get("kind") and step["kind"] != v.kind:      # шаг «Динамика» — только при повторном визите
             continue
+        if "took" in step and step["took"] != bool(v.took):  # «Доврачебный осмотр» врача — только если он принял пациента сам
+            continue
+        role = step.get("as_role", card["role"])             # врач заполняет доврачебный осмотр от имени медсестры
         items = []
-        for form in _step_forms(db, step, card["role"], pat):
+        for form in _step_forms(db, step, role, pat):
             row = rows.get(form["code"])
             if row is None and not step.get("readonly") and create_carried:
                 months = _period_months(db, step, form, pat)
@@ -104,12 +112,12 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
             if row is not None and row.form_version != form["version"]:
                 form = registry.version(db, form["code"], row.form_version)      # начатое дорабатывается по своей версии
             answers = dict(row.answers) if row else {}
-            own = _own(form, card["role"])
+            own = _own(form, role)
             ro = bool(step.get("readonly")) or (own is not None and not own)
-            run = forms.run(form, answers, pat, None if ro else card["role"])
+            run = forms.run(form, answers, pat, None if ro else role)
             items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty", "readonly": ro, "own": None if ro else own,
                           "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run,
-                          "source": row.source if row else None, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None})
+                          "source": row.source if row else None, "as_role": step.get("as_role"), "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None})
         done = bool(step.get("readonly") or step.get("block")) or all(_item_done(i) for i in items)
         out.append({"code": step["code"], "title": step["title"], "readonly": bool(step.get("readonly")), "block": step.get("block"), "forms": items, "complete": done})
     return out
@@ -140,6 +148,7 @@ def save_form(db: Session, actor: events.Actor, v: Visit, role: str, form_code: 
         # Ответы на вопросы другой роли не перезаписываются: «один задал — остальные видят ответ» (ТЗ 6.2.1).
         own = set(item["own"])
         answers = {**{k: val for k, val in answers.items() if k in own}, **{k: val for k, val in (row.answers if row else {}).items() if k not in own}}
+    role = item.get("as_role") or role
     run = forms.run(form, answers, patients.info(db, v.patient_id), role)
     if run["invalid"]:
         raise DomainError("visits.invalid_answers", "Недопустимое значение. Исправьте отмеченные поля.", fields=run["invalid"])
@@ -279,7 +288,7 @@ def state_data(db: Session, v: Visit) -> dict:
             "visit.danger": "yes" if danger(db, v) else "no", "visit.dx": "yes" if dx_list(db, v.id) else None, "visit.signed": "yes" if v.document_id else None, "visit.kind": v.kind}
 
 
-def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purpose: str, booking: Booking | None = None) -> Visit:
+def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purpose: str, booking: Booking | None = None, took: bool = False) -> Visit:
     """Приём пациента: визит создаётся на первом этапе маршрута и сразу передаётся дальше, если роль это может.
 
     Пациента, записавшегося онлайн, регистратура не принимает (booked_online); его принимает медсестра — визит сразу на её этапе, с заявкой пациента.
@@ -292,7 +301,7 @@ def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purp
     route = registry.published(db, ROUTE)
     online = booking is not None and booking.source == "online"
     now = clock.now()
-    v = Visit(id=new_id(), patient_id=patient_id, node_id=pat["node_id"], route_code=ROUTE, route_version=route["version"], stage=route["stages"][1 if online else 0], stage_since=now,
+    v = Visit(id=new_id(), patient_id=patient_id, node_id=pat["node_id"], route_code=ROUTE, route_version=route["version"], stage=route["stages"][2 if took else 1 if online else 0], stage_since=now, took=took,
               purpose=purpose.strip()[:500], created_at=now, created_by=actor.account_id, booking_id=booking.id if booking else None,
               application=booking.application if online else None, urgent=bool(booking and booking.urgent))
     db.add(v)
@@ -300,6 +309,8 @@ def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purp
     events.publish(db, events.Event("visits.created", {"stage": v.stage}, v.node_id, f"visit:{v.id}"), actor)
     if online:
         bookings.prefill(db, v, booking.application or {})
+        return v
+    if took:
         return v
     nxt = next((t["to"] for t in route["transitions"] if t["from"] == v.stage and role in t["who"]), None)
     if nxt:
@@ -373,7 +384,38 @@ def CARD_ROLES(db: Session) -> set[str]:
     return {registry.published(db, c)["role"] for c in registry.published(db, ROUTE).get("cards", {}).values()}
 
 
-def queue(db: Session, node_ids: list[str] | None, roles: list[str]) -> list[dict]:
+def take(db: Session, actor: events.Actor, v: Visit, roles: list[str]) -> Visit:
+    """Врач принимает пациента, который ждёт медсестру: доврачебный осмотр тогда заполняет он сам, у медсестры пациента больше нет."""
+    route = route_of(db, v)
+    nurse_stage, doctor_stage = route["stages"][1], route["stages"][2]
+    card = card_of(db, v, doctor_stage)
+    if not card or card["role"] not in roles:
+        raise Forbidden("visits.wrong_role", "Принять пациента без медсестры может врач.")
+    if v.stage != nurse_stage or v.closed_at:
+        raise Conflict("visits.cannot_take", "Пациента можно принять самому, пока он ждёт медсестру.")
+    old, v.stage, v.stage_since, v.took = v.stage, doctor_stage, clock.now(), True
+    db.flush()
+    events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": None, "notify": [], "took": True}, v.node_id, f"visit:{v.id}"), actor)
+    return v
+
+
+def today_list(db: Session, node_ids: list[str] | None) -> list[dict]:
+    """Список регистратуры за сегодня: где сейчас каждый пациент (у регистратуры, у медсестры, у врача, передан на экстренную помощь, принят, не явился)."""
+    day = bookings.today()
+    q = select(Visit).order_by(Visit.created_at)
+    if node_ids is not None:
+        q = q.where(Visit.node_id.in_(node_ids))
+    out = []
+    for v in db.scalars(q):
+        if bookings.local_day(v.created_at) != day and v.closed_at is not None:      # прежние дни — только то, что ещё не закрыто
+            continue
+        pat = patients.info(db, v.patient_id)
+        out.append({"id": v.id, "state": v.stage, "urgent": v.urgent, "purpose": v.purpose, "signed": v.document_id is not None, "booking": bookings.of_visit(db, v),
+                    "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age")}})
+    return out
+
+
+def queue(db: Session, node_ids: list[str] | None, roles: list[str], *, with_nurse: bool = False, everyone: bool = False) -> list[dict]:
     """Очередь роли: кто ждёт, сколько, что срочно. Срочные — первыми, дальше по времени ожидания."""
     q = select(Visit).where(Visit.closed_at.is_(None))
     if node_ids is not None:
@@ -381,13 +423,16 @@ def queue(db: Session, node_ids: list[str] | None, roles: list[str]) -> list[dic
     out, now = [], clock.now()
     for v in db.scalars(q):
         card = card_of(db, v)
-        if not card or card["role"] not in roles:
+        mine = bool(card) and card["role"] in roles
+        # Врач может принять и того, кто ещё ждёт медсестру («можно принять самому»): такие строки — только по запросу with=nurse.
+        takeable = with_nurse and not mine and v.stage == route_of(db, v)["stages"][1] and (dc := card_of(db, v, route_of(db, v)["stages"][2])) is not None and dc["role"] in roles
+        if not (mine or takeable or everyone):
             continue
         pat = patients.info(db, v.patient_id)
-        out.append({"id": v.id, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "wait_minutes": int((now - v.stage_since).total_seconds() // 60),
+        out.append({"id": v.id, "can_take": takeable, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "wait_minutes": int((now - v.stage_since).total_seconds() // 60),
                     "booked": (bookings.of_visit(db, v) or {}).get("source"), "time": (bookings.of_visit(db, v) or {}).get("time"),
                     "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age", "allergies", "risk_group")}})
-    if any(r in CARD_ROLES(db) for r in roles):     # онлайн-записи на сегодня: пациента ещё не приняли, но ждут и медсестра, и врач
+    if any(r in CARD_ROLES(db) for r in roles) and not everyone:     # онлайн-записи на сегодня: пациента ещё не приняли, но ждут и медсестра, и врач
         out += bookings.queue_items(db, node_ids)
     return sorted(out, key=lambda x: (not x["urgent"], -x["wait_minutes"], x.get("time") or ""))
 

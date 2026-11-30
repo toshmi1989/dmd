@@ -37,7 +37,6 @@ def test_flow_03_doctor_both_are_in_his_queue_too(clinic):
     assert {a["id"], b["id"]} <= {x["patient"]["id"] for x in clinic["doctor"].get("/api/visits/queue") if x.get("booked") == "online"}
 
 
-@missing(F_DOC_TAKES, "очередь врача показывает только визиты на его этапе")
 def test_flow_05_patient_taken_by_the_nurse_is_shown_to_the_doctor_as_at_the_nurse(clinic):
     """flow.05 · строка 2 · PASS «the nurse took the patient: she is no longer «online», she is «у медсестры» (the doctor may still take her)»."""
     p = new_patient(clinic)
@@ -46,7 +45,6 @@ def test_flow_05_patient_taken_by_the_nurse_is_shown_to_the_doctor_as_at_the_nur
     assert [(x["stage"], x["can_take"]) for x in mine] == [("nurse", True)]
 
 
-@missing(F_DOC_TAKES)
 def test_flow_06_doctor_takes_the_patient_no_registry_no_nurse(clinic):
     """flow.06 · строка 3 · PASS «the doctor took the patient: no registry, no nurse»."""
     p = new_patient(clinic)
@@ -55,7 +53,6 @@ def test_flow_06_doctor_takes_the_patient_no_registry_no_nurse(clinic):
     assert forms_of(clinic["doctor"].get(f"/api/visits/{v['id']}/card"))["form.nurse.vitals"]["state"] == "empty"
 
 
-@missing(F_DOC_TAKES)
 def test_flow_07_pre_visit_examination_is_the_doctors_to_fill(clinic):
     """flow.07 · строка 3 · PASS «the pre-visit examination is the doctor's to fill (the history comes first)» («Доврачебный осмотр не проводился — заполните здесь»)."""
     p = new_patient(clinic)
@@ -113,7 +110,6 @@ def test_flow_13_record_says_what_the_doctor_chose(clinic):
     assert record(clinic, p)["visit"]["kind"] == "first"
 
 
-@missing(F_DOC_TAKES)
 def test_flow_14_walk_in_waiting_at_the_nurse_is_offered_to_the_doctor(clinic):
     """flow.14 · строка 3 · PASS «doctor: the walk-in patient waiting at the nurse is offered («можно принять самому»)»."""
     p = new_patient(clinic, pinfl="30209610250031")
@@ -121,7 +117,6 @@ def test_flow_14_walk_in_waiting_at_the_nurse_is_offered_to_the_doctor(clinic):
     assert vid in {x["id"] for x in clinic["doctor"].get("/api/visits/queue?with=nurse") if x["stage"] == "nurse"}
 
 
-@missing(F_DOC_TAKES)
 def test_flow_15_the_doctor_took_him_from_the_nurse(clinic):
     """flow.15 · строка 3 · PASS «the doctor took him from the nurse»."""
     p = new_patient(clinic)
@@ -129,7 +124,6 @@ def test_flow_15_the_doctor_took_him_from_the_nurse(clinic):
     assert clinic["doctor"].post(f"/api/visits/{vid}/take")["stage"] == "doctor"
 
 
-@missing(F_DOC_TAKES)
 def test_flow_16_he_is_no_longer_in_the_nurses_queue(clinic):
     """flow.16 · строка 3 · PASS «he is no longer in the nurse's queue»."""
     p = new_patient(clinic)

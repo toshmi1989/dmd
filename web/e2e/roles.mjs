@@ -65,6 +65,8 @@ async function main() {
     await page.locator('#waiting').waitFor();
     const doctorQueue = await text('#waiting');
     assert(doctorQueue.includes('Karimova') && doctorQueue.includes('Rahimov'), 'shifokor navbatida Karimova va Rahimov');
+    assert((await text('#waiting [data-patient^="Yusupov"]')).includes('Hamshirada'), 'shifokor navbatida hamshirani kutayotgan bemor ham bor: «Hamshirada»');
+    assert(await page.locator('#waiting [data-patient^="Yusupov"]').getByRole('button', { name: 'Oʻzim qabul qilaman' }).count() === 1, 'uni shifokor oʻzi qabul qilishi mumkin');
     await page.locator('#waiting [data-patient^="Karimova"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('#hist-full [data-history]').first().waitFor();
     assert(await page.locator('#hist-full [data-history]').count() === 3 && await page.locator('[data-act=hist-group], [data-group]').count() >= 1, 'tarix: oxirgi 3 ta toʻliq, qolganlari guruhlangan');
