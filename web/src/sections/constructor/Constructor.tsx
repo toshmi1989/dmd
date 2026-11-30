@@ -1,0 +1,125 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { t, type Key } from '../../i18n';
+import { del, errorText, get, post, put } from '../../lib/api';
+import type { CnDraft, CnPackage, CnPackageFull, CnReport } from '../../lib/constructor';
+import { fmtDateTime } from '../../lib/format';
+import type { DescriptionRow, Workplace } from '../../lib/types';
+import { Btn, Empty, ErrorNote, Field, Note, Select, Skeleton, Status, Tag } from '../../ui/kit';
+import { DictEditor, FormEditor, JsonEditor } from './Editors';
+
+/* Konstruktor: oʻzgarishlar paketi — qoralama → bogʻlanishlarni tekshirish → eʼlon (izoh majburiy) → bir tugma bilan qaytarish. Qoralama ish joylariga koʻrinmaydi. */
+
+const STATE: Record<CnPackage['state'], Key> = { draft: 'cn.state.draft', published: 'cn.state.published', rolled_back: 'cn.state.rolled_back' };
+type Json = Record<string, unknown>;
+
+function DraftCard({ pkgId, d, open }: { pkgId: string; d: CnDraft; open: boolean }) {
+  const qc = useQueryClient();
+  const [content, setContent] = useState<Json>(d.content);
+  const [dirty, setDirty] = useState(false);
+  const save = useMutation({ mutationFn: () => put(`/api/constructor/packages/${pkgId}/drafts/${encodeURIComponent(d.code)}`, { content }), onSuccess: () => { setDirty(false); void qc.invalidateQueries({ queryKey: ['cn'] }); } });
+  const remove = useMutation({ mutationFn: () => del(`/api/constructor/packages/${pkgId}/drafts/${encodeURIComponent(d.code)}`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['cn'] }); } });
+  const change = (c: Json) => { setContent(c); setDirty(true); };
+  const editor = d.code.startsWith('form.') || d.code.startsWith('scr.') ? <FormEditor content={content} onChange={change} /> : d.code.startsWith('dict.') ? <DictEditor content={content} onChange={change} /> : <JsonEditor content={content} onChange={change} />;
+  return (
+    <article className="card stack" data-draft={d.code}>
+      <div className="row row--between"><h3><code className="mono">{d.code}</code></h3><Tag kind="info">{t('cn.version', { from: d.base_version ?? '—', to: d.version })}</Tag></div>
+      {open ? editor : null}
+      {save.isError && <Note kind="danger" title={errorText(save.error)} />}
+      {open && <div className="row"><Btn level="primary" icon="check" busy={save.isPending} why={dirty ? [] : [t('cn.saved')]} whyLead={t('common.because')} onClick={() => save.mutate()}>{t('cn.save')}</Btn>
+        <Btn level="text" busy={remove.isPending} onClick={() => remove.mutate()}>{t('cn.remove')}</Btn></div>}
+    </article>
+  );
+}
+
+function Report({ r }: { r: CnReport }) {
+  return (
+    <section className="stack" aria-label={t('cn.check')} data-report={r.ok ? 'ok' : 'fail'}>
+      <Note kind={r.empty ? 'info' : r.ok ? 'ok' : 'danger'} title={r.empty ? t('cn.check.empty') : r.ok ? t('cn.check.ok') : t('cn.check.fail')} />
+      {r.items.map(i => (
+        <article key={i.code} className="card stack stack--tight" data-report-item={i.code}>
+          <p className="strong"><code className="mono">{i.code}</code></p>
+          {i.errors.map((e, k) => <p key={k} className="small" data-error><Status kind="danger">{e}</Status></p>)}
+          {i.affected.length > 0 && <p className="small muted" data-affected>{t('cn.affected', { n: new Set(i.affected.map(a => a.code)).size })}: {[...new Set(i.affected.map(a => a.code))].slice(0, 12).join(', ')}</p>}
+        </article>
+      ))}
+      {r.broken_dependents.length > 0 && <Note kind="danger" title={t('cn.broken')}>{r.broken_dependents.map((b, k) => <p key={k} className="small"><code className="mono">{b.code}</code> → {b.target}</p>)}</Note>}
+    </section>
+  );
+}
+
+function PackageView({ id, back }: { id: string; back: () => void }) {
+  const qc = useQueryClient();
+  const pkg = useQuery({ queryKey: ['cn', 'pkg', id], queryFn: () => get<CnPackageFull>(`/api/constructor/packages/${id}`) });
+  const list = useQuery({ queryKey: ['descriptions'], queryFn: () => get<DescriptionRow[]>('/api/descriptions') });
+  const [pick, setPick] = useState('');
+  const [report, setReport] = useState<CnReport | null>(null);
+  const [comment, setComment] = useState('');
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ['cn'] }); void qc.invalidateQueries({ queryKey: ['descriptions'] }); };
+  const add = useMutation({ mutationFn: async () => { const cur = await get<{ content: Json }>(`/api/descriptions/${encodeURIComponent(pick)}`); return put(`/api/constructor/packages/${id}/drafts/${encodeURIComponent(pick)}`, { content: cur.content }); }, onSuccess: () => { setPick(''); setReport(null); refresh(); } });
+  const check = useMutation({ mutationFn: () => post<CnReport>(`/api/constructor/packages/${id}/check`), onSuccess: setReport });
+  const publish = useMutation({ mutationFn: () => post(`/api/constructor/packages/${id}/publish`, { comment }), onSuccess: () => { setComment(''); refresh(); } });
+  const rollback = useMutation({ mutationFn: () => post(`/api/constructor/packages/${id}/rollback`, { comment }), onSuccess: () => { setComment(''); refresh(); } });
+  if (pkg.isPending) return <Skeleton rows={4} />;
+  if (pkg.isError) return <ErrorNote error={pkg.error} retry={() => void pkg.refetch()} />;
+  const p = pkg.data, editable = p.state === 'draft';
+  const failed = publish.error && (publish.error as { details?: { report?: CnReport } }).details?.report;
+  return (
+    <div className="stack" data-package={p.id} data-state={p.state}>
+      <div className="row row--between"><h2>{p.title}</h2><Status kind={p.state === 'published' ? 'ok' : p.state === 'rolled_back' ? 'warn' : 'info'}>{t(STATE[p.state])}</Status></div>
+      <Btn level="text" icon="list" onClick={back}>{t('cn.back')}</Btn>
+      {p.result && <p className="small muted">{t('cn.result', { list: Object.entries(p.result).map(([c, [a, b]]) => `${c} ${a ?? '—'}→${b}`).join('; ') })}{p.comment ? ` · ${p.comment}` : ''}</p>}
+      {editable && <section className="card stack" aria-label={t('cn.add')}>
+        <Select id="cn-add" label={t('cn.add.pick')} value={pick} onChange={setPick} options={[{ v: '', l: '—' }, ...(list.data ?? []).filter(d => !p.drafts.some(x => x.code === d.code)).map(d => ({ v: d.code, l: d.code }))]} />
+        <div className="row"><Btn level="secondary" id="cn-add-do" icon="plus" busy={add.isPending} why={pick ? [] : [t('cn.add.pick')]} whyLead={t('common.because')} onClick={() => add.mutate()}>{t('cn.add.do')}</Btn></div>
+        {add.isError && <Note kind="danger" title={errorText(add.error)} />}
+      </section>}
+      <section className="stack" aria-labelledby="h-drafts"><h3 id="h-drafts">{t('cn.drafts')}</h3>
+        {!p.drafts.length ? <Empty icon="doc" title={t('cn.check.empty')} text={t('cn.add')} /> : p.drafts.map(d => <DraftCard key={`${d.code}:${d.version}`} pkgId={id} d={d} open={editable} />)}</section>
+      {editable && <section className="card stack" aria-label={t('cn.publish')}>
+        <div className="row"><Btn level="secondary" id="cn-check" icon="check" busy={check.isPending} onClick={() => check.mutate()}>{t('cn.check')}</Btn></div>
+        {check.isError && <Note kind="danger" title={errorText(check.error)} />}
+        {(report ?? (failed as CnReport | undefined)) && <Report r={(report ?? failed) as CnReport} />}
+        <Field id="cn-comment" label={t('cn.publish.comment')} value={comment} onChange={setComment} />
+        {publish.isError && !failed && <Note kind="danger" title={errorText(publish.error)} />}
+        <div className="row"><Btn level="primary" id="cn-publish" icon="check" busy={publish.isPending} why={[!report?.ok && t('cn.publish.why'), !comment.trim() && t('cn.publish.comment')].filter((x): x is string => !!x)} whyLead={t('common.because')} onClick={() => publish.mutate()}>{t('cn.publish')}</Btn></div>
+      </section>}
+      {p.state === 'published' && <section className="card stack" aria-label={t('cn.rollback')}>
+        <Field id="cn-rb-comment" label={t('cn.rollback.comment')} value={comment} onChange={setComment} />
+        {rollback.isError && <Note kind="danger" title={errorText(rollback.error)} />}
+        <div className="row"><Btn level="secondary" id="cn-rollback" icon="undo" busy={rollback.isPending} why={comment.trim() ? [] : [t('cn.rollback.comment')]} whyLead={t('common.because')} onClick={() => rollback.mutate()}>{t('cn.rollback')}</Btn></div>
+      </section>}
+    </div>
+  );
+}
+
+export function Constructor({ wp }: { wp: Workplace }) {
+  void wp;
+  const qc = useQueryClient();
+  const list = useQuery({ queryKey: ['cn', 'list'], queryFn: () => get<CnPackage[]>('/api/constructor/packages') });
+  const [open, setOpen] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const create = useMutation({ mutationFn: () => post<CnPackage>('/api/constructor/packages', { title }), onSuccess: p => { setTitle(''); void qc.invalidateQueries({ queryKey: ['cn'] }); setOpen(p.id); } });
+  return (
+    <>
+      <h1>{t('screen.constructor')}</h1>
+      {open ? <PackageView id={open} back={() => setOpen(null)} /> : (
+        <div className="cols">
+          <section className="stack" aria-labelledby="h-pk"><h2 id="h-pk">{t('cn.packages')}</h2>
+            {list.isPending ? <Skeleton rows={3} /> : list.isError ? <ErrorNote error={list.error} retry={() => void list.refetch()} />
+              : !list.data.length ? <Empty icon="doc" title={t('cn.packages')} text={t('cn.new.title')} />
+              : <ul className="plain-list card card--list" id="cn-packages">{list.data.map(p => (
+                  <li key={p.id} className="list-row" data-package-row={p.id} data-state={p.state}><span className="grow stack stack--tight"><span className="strong">{p.title}</span><span className="small muted">{p.drafts.map(d => d.code).join(', ')}{p.published_at ? ` · ${fmtDateTime(p.published_at)}` : ''}</span></span>
+                    <Status kind={p.state === 'published' ? 'ok' : p.state === 'rolled_back' ? 'warn' : 'info'}>{t(STATE[p.state])}</Status><Btn level="secondary" icon="right" onClick={() => setOpen(p.id)}>{t('cn.open')}</Btn></li>))}</ul>}
+          </section>
+          <section className="card stack" aria-label={t('cn.new')}>
+            <h2>{t('cn.new')}</h2>
+            <Field id="cn-title" label={t('cn.new.title')} value={title} onChange={setTitle} />
+            {create.isError && <Note kind="danger" title={errorText(create.error)} />}
+            <div className="row"><Btn level="primary" id="cn-create" icon="plus" busy={create.isPending} why={title.trim() ? [] : [t('cn.new.title')]} whyLead={t('common.because')} onClick={() => create.mutate()}>{t('cn.create')}</Btn></div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}

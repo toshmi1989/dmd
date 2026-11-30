@@ -119,3 +119,26 @@ def test_the_sandbox_runs_a_draft_form_as_a_role_without_publishing(clinic):
 def test_only_the_methodist_and_the_administrator_use_the_constructor(clinic):
     assert clinic["nurse"].get("/api/constructor/packages", 403)["code"] == "access.denied"
     assert clinic["doctor"].post("/api/constructor/packages", 403, title="x")["code"] == "access.denied"
+
+
+def test_the_question_bank_is_edited_in_one_place_and_the_change_reaches_the_form_after_publication(clinic):
+    bank = clinic["admin"].get("/api/constructor/bank")
+    row = next(r for r in bank["rows"] if r["form"] == "form.nurse.risk" and r["field"] == "act")
+    assert "role.nurse" in row["asks"] and "role.family_doctor" in row["sees"]
+    assert {r["code"] for r in bank["roles"]} >= {"role.nurse", "role.family_doctor"}
+    pid = _pkg(clinic, "Кто спрашивает про активность")
+    clinic["admin"].post(f"/api/constructor/packages/{pid}/bank", changes=[{"form": "form.nurse.risk", "field": "act", "asks": ["role.nurse", "role.patronage_nurse"], "sees": ["role.family_doctor"]}])
+    assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
+    clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", comment="Патронажная медсестра тоже спрашивает")
+    f = next(f for f in _current(clinic, "form.nurse.risk")["fields"] if f["code"] == "act")
+    assert f["asks"] == ["role.nurse", "role.patronage_nurse"]
+    assert clinic["admin"].post(f"/api/constructor/packages/{_pkg(clinic, 'x')}/bank", 400, changes=[{"form": "form.nurse.risk", "field": "act", "asks": ["role.ghost"]}])["code"] == "constructor.unknown_role"
+
+
+def test_the_links_panel_and_the_basis_report_are_built_from_the_descriptions(clinic):
+    panel = clinic["admin"].get("/api/constructor/links")
+    assert panel["summary"]["red"] == 0 and panel["summary"]["green"] > 50
+    node = next(n for n in panel["nodes"] if n["code"] == "form.nurse.risk")
+    assert {"card.nurse", "form.doctor.vitae"} <= set(node["used_by"]) and node["status"] == "green"
+    rep = clinic["admin"].get("/api/constructor/basis")
+    assert rep["total"] > 100 and rep["by_kind"]["form"] and all("code" in x for x in rep["undetermined"])

@@ -1,6 +1,6 @@
 {
   "code": "wp.platform_admin",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -41,6 +41,30 @@
       },
       "icon": "doc",
       "permission": "registry.view"
+    },
+    {
+      "code": "constructor",
+      "title": {
+        "ru": "Конструктор",
+        "uz": "Konstruktor"
+      },
+      "icon": "edit"
+    },
+    {
+      "code": "bank",
+      "title": {
+        "ru": "Банк вопросов",
+        "uz": "Savollar banki"
+      },
+      "icon": "list"
+    },
+    {
+      "code": "links",
+      "title": {
+        "ru": "Панель связей",
+        "uz": "Bogʻlanishlar paneli"
+      },
+      "icon": "link"
     },
     {
       "code": "audit",

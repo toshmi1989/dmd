@@ -13,6 +13,9 @@ import { Norms } from '../sections/Norms';
 import { Officials } from '../sections/Officials';
 import { Persons } from '../sections/Persons';
 import { Fd, Specialist } from '../sections/lab/Fd';
+import { BankScreen } from '../sections/constructor/Bank';
+import { Constructor } from '../sections/constructor/Constructor';
+import { LinksScreen } from '../sections/constructor/Links';
 import { Lab } from '../sections/lab/Lab';
 import { HnReqsScreen, PhMovesScreen, PhReqsScreen, PhRxScreen, PhStockScreen, RequestsScreen } from '../sections/pharmacy/Pharmacy';
 import { Courier, Incoming, Qc } from '../sections/lab/Logistics';
@@ -36,6 +39,9 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   appointments: { view: Appointments },
   audit: { wide: true, view: Audit },
   descriptions: { wide: true, view: Descriptions },
+  constructor: { wide: true, view: Constructor },   // konstruktor: paketlar, qoralamalar, eʼlon, qaytarish
+  bank: { wide: true, view: BankScreen },           // savollar banki: «savol × kimga»
+  links: { wide: true, view: LinksScreen },         // bogʻlanishlar paneli
   norms: { wide: true, view: Norms },
   access: { view: Access },
   queue: { wide: true, view: Visits },      // hamshira: navbat va shifokorgacha koʻrik

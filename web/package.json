@@ -8,13 +8,14 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "check:tokens": "node tools/check-tokens.mjs",
-    "e2e": "npm run build && node e2e/chain.mjs && node e2e/roles.mjs && node e2e/booking.mjs && node e2e/lab.mjs && node e2e/lab-trace.mjs && node e2e/pharmacy.mjs && node e2e/cabinet.mjs",
+    "e2e": "npm run build && node e2e/chain.mjs && node e2e/roles.mjs && node e2e/booking.mjs && node e2e/lab.mjs && node e2e/lab-trace.mjs && node e2e/pharmacy.mjs && node e2e/cabinet.mjs && node e2e/constructor.mjs",
     "e2e:roles": "npm run build && node e2e/roles.mjs",
     "e2e:booking": "npm run build && node e2e/booking.mjs",
     "e2e:lab": "npm run build && node e2e/lab.mjs",
     "e2e:trace": "npm run build && node e2e/lab-trace.mjs",
     "e2e:pharmacy": "npm run build && node e2e/pharmacy.mjs",
-    "e2e:cabinet": "npm run build && node e2e/cabinet.mjs"
+    "e2e:cabinet": "npm run build && node e2e/cabinet.mjs",
+    "e2e:constructor": "npm run build && node e2e/constructor.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

@@ -245,3 +245,90 @@ def packages(db: Session, limit: int = 50) -> list[Package]:
 
 def impact(db: Session, target: str) -> list[dict]:
     return deps.dependents({r.code: r.content for r in service.listing(db)}, target)
+
+
+# ── Банк вопросов: таблица «вопрос × кому» (ТЗ 6.2.1) ──
+
+def bank(db: Session, prefixes: tuple[str, ...] = ("form.", "scr.")) -> dict:
+    """Вопросы всех форм и опросников в одном списке; у каждого — кто задаёт и кто видит ответ. Строки без адресата и роли без вопросов отмечены."""
+    roles = {r.code: r.content["title"] for r in service.listing(db, "role")}
+    rows = []
+    for r in service.listing(db):
+        if not r.code.startswith(prefixes) or r.kind != "form":
+            continue
+        for f in r.content["fields"]:
+            if f["type"] in ("section", "note", "calc"):
+                continue
+            rows.append({"form": r.code, "form_title": r.content["title"], "field": f["code"], "type": f["type"], "label": f["label"], "asks": f.get("asks", []), "sees": f.get("sees", []),
+                         "orphan": not f.get("asks") and not f.get("sees") and not _derived(f)})
+    used = {x for row in rows for x in (*row["asks"], *row["sees"])}
+    return {"roles": [{"code": c, "title": t, "used": c in used} for c, t in sorted(roles.items())], "rows": rows,
+            "unused_roles": sorted(c for c in roles if c not in used)}
+
+
+def _derived(f: dict) -> bool:
+    return bool(f.get("from"))
+
+
+def bank_apply(db: Session, p: Package, changes: list[dict]) -> list[str]:
+    """Отметки таблицы «вопрос × кому» становятся черновиками форм пакета: меняется один вопрос — он меняется у всех адресатов после публикации."""
+    _open(p)
+    roles = {r.code for r in service.listing(db, "role")}
+    by_form: dict[str, list[dict]] = {}
+    for c in changes:
+        for r in (*c.get("asks", []), *c.get("sees", [])):
+            if r not in roles:
+                raise DomainError("constructor.unknown_role", f"Роли «{r}» нет.", role=r)
+        by_form.setdefault(c["form"], []).append(c)
+    touched = []
+    for code, items in by_form.items():
+        d = db.scalar(select(Draft).where(Draft.package_id == p.id, Draft.code == code))
+        content = copy.deepcopy(d.content if d else service.published(db, code))
+        fields = {f["code"]: f for f in content["fields"]}
+        for c in items:
+            f = fields.get(c["field"])
+            if not f:
+                raise DomainError("constructor.unknown_field", f"В форме «{code}» нет поля «{c['field']}».", field=c["field"])
+            for key in ("asks", "sees"):
+                if c.get(key):
+                    f[key] = sorted(set(c[key]))
+                else:
+                    f.pop(key, None)
+        save_draft(db, p, code, content)
+        touched.append(code)
+    return touched
+
+
+# ── Паспорта и панель связей (ТЗ 6.4а) ──
+
+def links(db: Session) -> dict:
+    """Карта платформы по самим описаниям: что каждое даёт и берёт; 🟢 связано · 🔴 не хватает входа · 🟡 выход без потребителя."""
+    ov = {r.code: r.content for r in service.listing(db)}
+    edges = {code: deps.edges_of(c) for code, c in ov.items()}
+    users: dict[str, set[str]] = {}
+    for code, es in edges.items():
+        for kind, target in es:
+            users.setdefault(target, set()).add(code)
+    nodes = []
+    for code, c in sorted(ov.items()):
+        kind = service.kind_of(code)
+        takes = [{"kind": k, "target": t, "ok": deps.exists(ov, (k, t))} for k, t in edges[code]]
+        gives = [f"{code}.{f['code']}" for f in c.get("fields", []) if f["type"] not in ("section", "note")] if kind == "form" else []
+        used_by = sorted(users.get(code, set()) | {u for g in gives for u in users.get(g, set())})
+        missing = [x for x in takes if not x["ok"]]
+        status = "red" if missing else "yellow" if kind in ("form", "card", "rule") and not used_by and kind != "rule" else "green"
+        nodes.append({"code": code, "kind": kind, "title": c.get("title"), "version": c["version"], "status": status, "takes": takes, "used_by": used_by, "gives": len(gives), "missing": missing})
+    return {"nodes": nodes, "summary": {s: sum(1 for n in nodes if n["status"] == s) for s in ("green", "yellow", "red")}}
+
+
+def basis_report(db: Session) -> dict:
+    """Нормативное основание каждого элемента: сколько описаний с определённым основанием, а сколько — нет (ТЗ 6.4б)."""
+    by_kind: dict[str, dict[str, int]] = {}
+    undetermined = []
+    for r in service.listing(db):
+        state = (r.content.get("basis") or {}).get("state", "none")
+        by_kind.setdefault(r.kind, {}).setdefault(state, 0)
+        by_kind[r.kind][state] += 1
+        if state in ("undetermined", "none"):
+            undetermined.append({"code": r.code, "kind": r.kind, "title": r.content.get("title"), "state": state, "note": ((r.content.get("basis") or {}).get("note") or "")[:200]})
+    return {"by_kind": by_kind, "total": sum(sum(v.values()) for v in by_kind.values()), "undetermined": undetermined}

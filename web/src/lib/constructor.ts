@@ -1,0 +1,14 @@
+import type { Text } from './forms';
+
+/* Konstruktor (4-bosqich): paketlar, qoralamalar, tekshiruv hisoboti, savollar banki, bogʻlanishlar paneli. */
+export type CnPackage = { id: string; title: string; state: 'draft' | 'published' | 'rolled_back'; comment: string; created_at: string; published_at: string | null; result: Record<string, [number | null, number]> | null; rollback_of: string | null; drafts: { code: string; base_version: number | null; version: number }[] };
+export type CnDraft = { code: string; base_version: number | null; version: number; content: Record<string, unknown> };
+export type CnPackageFull = Omit<CnPackage, 'drafts'> & { drafts: CnDraft[] };
+export type CnAffected = { code: string; kind: string; via: string };
+export type CnItem = { code: string; kind: string; base_version: number | null; version: number; errors: string[]; affected: CnAffected[] };
+export type CnReport = { ok: boolean; empty: boolean; items: CnItem[]; broken_dependents: { code: string; kind: string; target: string }[] };
+export type BankRow = { form: string; form_title: Text; field: string; type: string; label: Text; asks: string[]; sees: string[]; orphan: boolean };
+export type Bank = { roles: { code: string; title: Text; used: boolean }[]; rows: BankRow[]; unused_roles: string[] };
+export type LinkNode = { code: string; kind: string; title?: Text; version: number; status: 'green' | 'yellow' | 'red'; takes: { kind: string; target: string; ok: boolean }[]; used_by: string[]; gives: number; missing: { kind: string; target: string }[] };
+export type Links = { nodes: LinkNode[]; summary: { green: number; yellow: number; red: number } };
+export type BasisReport = { by_kind: Record<string, Record<string, number>>; total: number; undetermined: { code: string; kind: string; title?: Text; state: string; note: string }[] };

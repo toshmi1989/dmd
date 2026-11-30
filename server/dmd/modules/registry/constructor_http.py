@@ -98,3 +98,38 @@ def impact(target: str, p: Principal = Depends(auth), db: Session = Depends(get_
     """Анализ влияния: кто использует описание («form.nurse.risk») или его поле («form.nurse.risk.smoke»)."""
     require(db, p, EDIT, None)
     return constructor.impact(db, target)
+
+
+@router.get("/bank")
+def bank(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Единый банк вопросов: таблица «вопрос × кому»."""
+    require(db, p, EDIT, None)
+    return constructor.bank(db)
+
+
+class BankChange(BaseModel):
+    form: str
+    field: str
+    asks: list[str] = []
+    sees: list[str] = []
+
+
+class BankIn(BaseModel):
+    changes: list[BankChange]
+
+
+@router.post("/packages/{package_id}/bank")
+def bank_apply(package_id: str, body: BankIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return {"drafts": constructor.bank_apply(db, _p(db, p, package_id), [c.model_dump() for c in body.changes])}
+
+
+@router.get("/links")
+def links(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, EDIT, None)
+    return constructor.links(db)
+
+
+@router.get("/basis")
+def basis(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, EDIT, None)
+    return constructor.basis_report(db)
