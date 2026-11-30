@@ -1,0 +1,42 @@
+{
+  "code": "wp.pharmacy",
+  "version": 1,
+  "title": {
+    "ru": "Аптека",
+    "uz": "Dorixona"
+  },
+  "sections": [
+    {
+      "code": "ph_rx",
+      "title": {
+        "ru": "Рецепты к отпуску",
+        "uz": "Berilishi kerak retseptlar"
+      },
+      "icon": "doc"
+    },
+    {
+      "code": "ph_stock",
+      "title": {
+        "ru": "Остатки и сроки",
+        "uz": "Qoldiq va muddatlar"
+      },
+      "icon": "list"
+    },
+    {
+      "code": "ph_reqs",
+      "title": {
+        "ru": "Заявки кабинетов",
+        "uz": "Kabinet arizalari"
+      },
+      "icon": "message"
+    },
+    {
+      "code": "ph_moves",
+      "title": {
+        "ru": "Журнал и реимбурсация",
+        "uz": "Jurnal va reimbursatsiya"
+      },
+      "icon": "scale"
+    }
+  ]
+}

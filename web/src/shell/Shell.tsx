@@ -14,6 +14,7 @@ import { Officials } from '../sections/Officials';
 import { Persons } from '../sections/Persons';
 import { Fd, Specialist } from '../sections/lab/Fd';
 import { Lab } from '../sections/lab/Lab';
+import { HnReqsScreen, PhMovesScreen, PhReqsScreen, PhRxScreen, PhStockScreen, RequestsScreen } from '../sections/pharmacy/Pharmacy';
 import { Courier, Incoming, Qc } from '../sections/lab/Logistics';
 import { Results } from '../sections/lab/Results';
 import { Registry } from '../sections/visit/Registry';
@@ -40,6 +41,12 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   queue: { wide: true, view: Visits },      // hamshira: navbat va shifokorgacha koʻrik
   visit: { wide: true, view: Visits },
   lab: { wide: true, view: Lab },
+  ph_rx: { wide: true, view: PhRxScreen },
+  ph_stock: { wide: true, view: PhStockScreen },
+  ph_reqs: { wide: true, view: PhReqsScreen },
+  ph_moves: { wide: true, view: PhMovesScreen },
+  hn_reqs: { wide: true, view: HnReqsScreen },
+  requests: { wide: true, view: RequestsScreen },
   incoming: { wide: true, view: Incoming },   // markaziy laboratoriya: kelgan namunalarni qabul qilish
   qc: { wide: true, view: Qc },               // kundalik ichki nazorat va voz kechishlar hisoboti
   courier: { wide: true, view: Courier },     // kuryer: namunalarni tashish           // laborant: tahlillar navbati va natijalar

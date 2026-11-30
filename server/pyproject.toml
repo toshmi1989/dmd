@@ -39,6 +39,7 @@ forbidden_modules = [
   "dmd.modules.visits.models", "dmd.modules.visits.service", "dmd.modules.visits.http",
   "dmd.modules.documents.models", "dmd.modules.documents.service",
   "dmd.modules.orders.models", "dmd.modules.orders.service", "dmd.modules.orders.http",
+  "dmd.modules.pharmacy.models", "dmd.modules.pharmacy.service", "dmd.modules.pharmacy.http",
 ]
 ignore_imports = [
   "dmd.modules.identity.* -> dmd.modules.identity.*",
@@ -51,6 +52,7 @@ ignore_imports = [
   "dmd.modules.patients.* -> dmd.modules.patients.*",
   "dmd.modules.visits.* -> dmd.modules.visits.*",
   "dmd.modules.orders.* -> dmd.modules.orders.*",
+  "dmd.modules.pharmacy.* -> dmd.modules.pharmacy.*",
   "dmd.modules.documents.* -> dmd.modules.documents.*",
 ]
 

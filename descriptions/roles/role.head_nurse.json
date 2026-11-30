@@ -1,13 +1,14 @@
 {
   "code": "role.head_nurse",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Главная (старшая) медсестра",
     "uz": "Bosh (katta) hamshira"
   },
   "permissions": [
+    "requisition.approve",
     "workplace.use"
   ],
-  "workplace": "wp.basic",
+  "workplace": "wp.head_nurse",
   "idle_minutes": 30
 }

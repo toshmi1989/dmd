@@ -940,6 +940,10 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     issued = [{"kind": o["kind"], "code": o["code"], "reason": o.get("reason")} for o in content["orders"] if o["kind"] in ("lab", "fd", "referral")]
     if issued:      # назначения уходят к исполнению: лаборатория, диагностика, специалист (модуль «Заказы и результаты»)
         events.publish(db, events.Event("visits.orders_issued", {"visit_id": v.id, "patient_id": v.patient_id, "orders": issued, "urgent": v.urgent, "context": referral_context(db, v)}, v.node_id, f"visit:{v.id}"), actor)
+    prescriptions = rx_out(db, v.id)
+    if prescriptions:      # рецепты уходят в аптеку: электронный рецепт к отпуску (модуль «Аптека»)
+        events.publish(db, events.Event("visits.rx_issued", {"visit_id": v.id, "patient_id": v.patient_id, "rx": [{"code": x["code"], "dose": x["dose"], "line": x["line"], "freq": x["freq"], "days": x["days"]} for x in prescriptions]},
+                                        v.node_id, f"visit:{v.id}"), actor)
     if v.risk_group:
         patients.set_risk_group(db, v.patient_id, v.risk_group)      # подтверждённая группа становится группой пациента
     db.flush()

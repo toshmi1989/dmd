@@ -69,7 +69,8 @@ def clinic(fresh_db):
                                    ("doctor", "family_doctor", "Aliyev Bobur", "30505800000013"),
                                    ("lab", "lab_tech", "Qosimova Zulfiya", "40505800000014"),
                                    ("fd", "us_doctor", "Rahmatov Anvar", "30505800000015"),
-                                   ("spec", "obgyn", "Karimova Shahlo", "40505800000016")):
+                                   ("spec", "obgyn", "Karimova Shahlo", "40505800000016"),
+                                   ("hnurse", "head_nurse", "Ergasheva Malika", "40505800000017")):
         person = hr.post("/api/staff/persons", 201, **PERSON(name, ident))
         req = hr.post("/api/staff/assignments", 201, position_id=pos[post]["id"], person_id=person["id"], start_date="2026-11-28")
         acc = head.post(f"/api/staff/assignments/{req['id']}/approve")["account"]

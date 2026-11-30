@@ -5,6 +5,8 @@ import { fmtDateTime } from '../../lib/format';
 import { ORDER_POLL_SECONDS, type OrderDetail } from '../../lib/orders';
 import type { Workplace } from '../../lib/types';
 import { Btn, Empty, ErrorNote, Note, Skeleton, Status } from '../../ui/kit';
+import type { PhRx } from '../../lib/pharmacy';
+import type { Key } from '../../i18n';
 import { FlagTag, refText } from './Lab';
 
 /* Shifokor: kelgan natijalar. Bemor natijani shifokor koʻrib chiqqandan keyingina koʻradi (3-bosqich mezoni). */
@@ -39,6 +41,22 @@ function Result({ o }: { o: OrderDetail }) {
   );
 }
 
+const RX: Record<string, Key> = { issued: 'ph.rx.state.issued', partial: 'ph.rx.state.partial', dispensed: 'ph.rx.state.dispensed' };
+
+/** Shifokorga: retseptlar holati — «berilgan» yoki «qisman berilgan» (dorixona ishi). */
+function Prescriptions() {
+  const q = useQuery({ queryKey: ['ph', 'prescriptions'], queryFn: () => get<PhRx[]>('/api/pharmacy/prescriptions'), refetchInterval: ORDER_POLL_SECONDS * 1000 });
+  return (
+    <section className="stack" id="rx-status" aria-labelledby="h-rx">
+      <h2 id="h-rx">{t('rx.status')}</h2>
+      {!q.data?.length ? <p className="muted">{t('rx.status.empty')}</p>
+        : <ul className="plain-list card card--list">{q.data.map(r => (
+            <li key={r.id} className="list-row" data-rx={r.drug} data-state={r.state}><span className="grow stack stack--tight"><span className="strong">{r.patient.full_name}</span><span className="small" lang="la">{r.line}</span></span>
+              <Status kind={r.state === 'dispensed' ? 'ok' : r.state === 'partial' ? 'warn' : 'info'}>{t(RX[r.state] ?? 'ph.rx.state.issued')}</Status></li>))}</ul>}
+    </section>
+  );
+}
+
 export function Results({ wp }: { wp: Workplace }) {
   void wp;
   const q = useQuery({ queryKey: ['orders', 'inbox'], queryFn: () => get<OrderDetail[]>('/api/orders/inbox'), refetchInterval: ORDER_POLL_SECONDS * 1000 });
@@ -52,6 +70,7 @@ export function Results({ wp }: { wp: Workplace }) {
           : !q.data.length ? <Empty icon="flask" title={t('res.empty.title')} text={t('res.empty.text')} />
           : q.data.map(o => <Result key={o.id} o={o} />)}
       </section>
+      <Prescriptions />
     </>
   );
 }

@@ -1,0 +1,18 @@
+{
+  "code": "wp.head_nurse",
+  "version": 1,
+  "title": {
+    "ru": "Главная медсестра",
+    "uz": "Bosh hamshira"
+  },
+  "sections": [
+    {
+      "code": "hn_reqs",
+      "title": {
+        "ru": "Заявки кабинетов",
+        "uz": "Kabinet arizalari"
+      },
+      "icon": "message"
+    }
+  ]
+}

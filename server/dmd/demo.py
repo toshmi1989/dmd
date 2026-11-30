@@ -4,7 +4,7 @@
 настоящие назначения, а история карт — настоящие подписанные визиты. Все люди вымышленные; пациенты помечены как тестовые (песочница, ТЗ 6.5).
 Загрузка добавляет отдельный регион «Sinov viloyati» и ничего чужого не трогает; повторно не загружается.
 """
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -20,6 +20,8 @@ from dmd.modules.org.models import Node
 from dmd.modules.patients import service as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.staff import service as staff
+from dmd.modules.pharmacy import service as pharmacy
+from dmd.modules.pharmacy.models import Batch
 from dmd.modules.visits import bookings
 from dmd.modules.visits import service as visits
 
@@ -127,7 +129,7 @@ def _fill(db: Session, actor: Actor, v, role: str, over_by_form: dict) -> None:
             visits.save_form(db, actor, v, role, item["code"], answers, finish=True)
 
 
-def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, purpose: str, dx: str | None, stop_at_doctor: bool = False, age: int, sex: str, overrides: dict | None = None, orders: list | None = None):
+def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, purpose: str, dx: str | None, stop_at_doctor: bool = False, age: int, sex: str, overrides: dict | None = None, orders: list | None = None, rx: list | None = None):
     """Один визит: запись → медсестра → врач → подпись (или остановка у врача, или у медсестры при dx=None и stop_at_doctor=False/..)."""
     ctx = clock.override(when) if when else None
     if ctx:
@@ -147,6 +149,8 @@ def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, 
         if h["required"] and not h["seen"]:
             visits.mark_history_seen(db, actors["doctor"], v)
         visits.dx_add(db, actors["doctor"], v, dx or "Z00.0")
+        if rx:
+            visits.set_rx(db, actors["doctor"], v, rx)
         if orders:
             visits.set_orders(db, actors["doctor"], v, [{"kind": k, "code": c} for k, c in orders])
         visits.sign(db, actors["doctor"], v, "role.family_doctor", "Shifokor")
@@ -193,7 +197,7 @@ def load(db: Session) -> dict:
                     accounts[key].setdefault(post, (acc, person_name))
     # Служебные роли: методист и аудитор — на всю платформу; администратор учреждения — в 1-й поликлинике.
     for role, node, label in (("role.methodist", None, "Metodist"), ("role.auditor", None, "Auditor"), ("role.inst_admin", clinics["clinic1a"].id, "Muassasa administratori"),
-                              ("role.lab", places["hospital"].id, "Markaziy laborant"), ("role.lab_head", places["hospital"].id, "Laboratoriya mudiri"), ("role.courier", places["district"].id, "Kuryer")):
+                              ("role.pharmacist", clinics["clinic1a"].id, "Dorixonachi"), ("role.lab", places["hospital"].id, "Markaziy laborant"), ("role.lab_head", places["hospital"].id, "Laboratoriya mudiri"), ("role.courier", places["district"].id, "Kuryer")):
         name, _ = names.person()
         acc = identity.ensure_account(db, person_id=None, display_name=f"{name} ({label})", login_hint=name)
         identity.grant(db, SYSTEM, acc, role, node, "service", None)
@@ -238,7 +242,8 @@ def load(db: Session) -> dict:
         when = datetime(*map(int, day.split("-")), 10, 0, tzinfo=timezone.utc)
         _walk(db, A1, p.id, when, purpose="Navbatdagi koʻrik", dx=dx, age=age_on(born), sex=sex,
               orders=[("lab", "oak"), ("lab", "lip"), ("lab", "creat"), ("fd", "ecg"), ("referral", "endo")] if key == "Abdullayeva"
-              else [("lab", "lc_psa")] if (key, day) == ("Rahimov", "2026-09-22") else None)       # ПСА делается в центральной лаборатории: пункт сбора → курьер → больница       # анализы ждут лабораторию
+              else [("lab", "lc_psa")] if (key, day) == ("Rahimov", "2026-09-22") else None,
+              rx=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 30}, {"code": "amlo", "dose": "5 mg", "freq": 1, "days": 30}] if key == "Abdullayeva" else None)       # ПСА делается в центральной лаборатории: пункт сбора → курьер → больница       # анализы ждут лабораторию
         summary["visits_signed"] += 1
     # Очередь на сегодня: двое у врача (с историей — Karimova и Rahimov), трое у медсестры в 1-й поликлинике, двое у медсестры в 3-й.
     for key in ("Karimova", "Rahimov"):
@@ -249,6 +254,12 @@ def load(db: Session) -> dict:
         p, born, sex, c, chronic = pat[key]
         _walk(db, A, p.id, None, purpose="Profilaktik koʻrik", dx="__nurse__", age=age_on(born), sex=sex)
         summary["visits_open"] += 1
+    # Аптека 1-й поликлиники: остатки по партиям (часть ниже минимума, одна партия просрочена, одна скоро истекает) — для испытаний отпуска, списания, заявок.
+    today = bookings.today()
+    for code, it in {i["code"]: i for i in __import__("dmd.modules.registry.contract", fromlist=["published"]).published(db, "dict.pharmacy.catalog")["items"]}.items():
+        qty = {"empa": 3, "osel": 2}.get(code, max(it["min_packs"] * 3, 20))
+        pharmacy.receive(db, SYSTEM, c1.id, code, qty, today + timedelta(days=45 if code == "ator" else 500), f"D{code[:4].upper()}1")
+    db.add(Batch(id=__import__("dmd.core.db", fromlist=["new_id"]).new_id(), node_id=c1.id, drug="alc", batch="OLD-ALC", qty=12, expiry=today - timedelta(days=20), received_at=clock.now()))
     # Онлайн-записи на сегодня (пациент записался сам): регистратура их видит, принимает медсестра. Берутся ближайшие свободные времена; если день кончился — записей нет.
     free = [x["time"] for x in bookings.slots(db, c1.id, bookings.today()) if x["free"]]
     for (key, app), when in zip((("Mirzayev", {"problem": "Uchinchi kundan beri tomogʻim ogʻriyapti, harorat 38", "complaints": ["throat", "fever"], "duration": "d3", "height": 176, "weight": 82,
