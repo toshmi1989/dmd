@@ -41,7 +41,10 @@ def node_types(db: Session) -> dict:
 
 def models(db: Session) -> dict:
     """Модели учреждения ПМСП («amaldagi» / «yangi», единый стандарт 2026): флаги, зависящие от модели."""
-    d = published(db, "dict.org.models")
+    try:
+        d = published(db, "dict.org.models")
+    except NotFound:       # справочник не загружен (например, минимальный реестр в тестах): платформа строилась под новую модель
+        return {"default": "new", "items": {"new": {"title": {"ru": "Новая модель"}, "type_by_population": True, "whole_rates_only": True, "teams": True}}}
     return {"default": d["default"], "items": d["items"]}
 
 

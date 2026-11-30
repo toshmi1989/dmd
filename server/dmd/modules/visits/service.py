@@ -439,7 +439,7 @@ def today_list(db: Session, node_ids: list[str] | None) -> list[dict]:
 
 def _priority(db: Session, pat: dict) -> list[str]:
     """Приоритет в очереди (прил. 13 п. 4, прил. 14 п. 10): явные признаки из карты + беременность и возраст (порог — в справочнике)."""
-    cfg = registry.published(db, "dict.queue.priority")
+    cfg = registry.published(db, "dict.queue.priority") if registry.exists(db, "dict.queue.priority") else {}
     out = set(pat.get("priority") or [])
     if pat.get("pregnant"):
         out.add("pregnant")
