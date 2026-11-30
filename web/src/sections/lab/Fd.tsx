@@ -8,6 +8,7 @@ import { ORDER_POLL_SECONDS, type OrderBrief, type OrderDetail } from '../../lib
 import type { Workplace } from '../../lib/types';
 import { Btn, Empty, ErrorNote, Note, Skeleton, Status, Tag } from '../../ui/kit';
 import { FormView } from '../visit/FormView';
+import { RefContextCard } from './Lab';
 
 /* Funksional diagnostika stoli: navbat → bayonnoma (shakl tavsifdan) → imzo. «Bajarilgan» — faqat bayonnoma imzolangandan keyin. */
 
@@ -38,6 +39,7 @@ function Detail({ id }: { id: string }) {
     <div className="stack" data-fd-order={o.id}>
       <div className="row row--between"><h2>{o.patient.full_name}</h2><Tag kind="info">{p.code}</Tag></div>
       <p className="muted">{locAny(p.title)} · {t('fd.done')}</p>
+      <RefContextCard o={o} />
       {o.prior && o.prior.length > 0 && (
         <section className="card stack stack--tight" aria-label={t('fd.prior')}><p className="label-caps">{t('fd.prior')}</p>
           {o.prior.map(x => <p key={x.id} className="small" data-prior>{x.date}: {x.conclusion}</p>)}</section>

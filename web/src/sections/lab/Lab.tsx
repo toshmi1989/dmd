@@ -28,6 +28,29 @@ export function FlagTag({ flag }: { flag: Flag | null }) {
 
 const shown = (p: LabParam): string => (p.value === null || p.value === undefined ? '' : typeof p.value === 'number' ? String(p.value).replace('.', ',') : String(p.value));
 
+/** Yoʻllanma konteksti: ijrochi nima uchun va kim uchun tekshirayotganini biladi (TZ, B.3, 40-qator). */
+export function RefContextCard({ o }: { o: OrderBrief }) {
+  const c = o.context;
+  if (!c) return null;
+  const v = c.vitals ?? {};
+  const reason = c.reason?.text ? (typeof c.reason.text === 'string' ? c.reason.text : locAny(c.reason.text)) : t('ctx.doctor');
+  const n = (x: number | null | undefined) => (x == null ? '' : String(x).replace('.', ','));
+  const meas = [v.sys != null && v.dia != null ? `${t('ctx.bp')} ${v.sys}/${v.dia}` : '', v.hr != null ? `${t('ctx.hr')} ${v.hr}` : '', v.temp != null ? `${t('ctx.temp')} ${n(v.temp)}` : '', v.bmi != null ? `${t('ctx.bmi')} ${n(v.bmi)}` : ''].filter(Boolean).join(' · ');
+  return (
+    <section className="card stack stack--tight" aria-label={t('ctx.title')} data-ref-context>
+      <p className="label-caps">{t('ctx.title')}</p>
+      <dl className="kv">
+        <div className="kv__pair"><dt>{t('ctx.reason')}</dt><dd>{reason}</dd></div>
+        {c.purpose && <div className="kv__pair"><dt>{t('ctx.purpose')}</dt><dd>{c.purpose}</dd></div>}
+        {c.diagnosis.length > 0 && <div className="kv__pair"><dt>{t('ctx.dx')}</dt><dd>{c.diagnosis.map(d => `${d.code} ${locAny(d.title)}`).join('; ')}</dd></div>}
+        {c.complaints.length > 0 && <div className="kv__pair"><dt>{t('ctx.complaints')}</dt><dd>{c.complaints.map(x => locAny(x)).join(', ')}</dd></div>}
+        {meas && <div className="kv__pair"><dt>{t('ctx.vitals')}</dt><dd>{meas}</dd></div>}
+        {(o.prior_orders ?? []).length > 0 && <div className="kv__pair" data-prior-orders><dt>{t('ctx.prior')}</dt><dd>{(o.prior_orders ?? []).map(x => `${x.date}${x.abnormal ? ` (${t('ctx.priorAbn', { n: x.abnormal })})` : ''}`).join('; ')}</dd></div>}
+      </dl>
+    </section>
+  );
+}
+
 function Entry({ order, onChange }: { order: OrderDetail; onChange: (d: OrderDetail) => void }) {
   const [vals, setVals] = useState<LabValues>(() => Object.fromEntries(order.tests.map(tt => [tt.code, Object.fromEntries(tt.params.filter(p => !p.calc && p.value !== null).map(p => [p.code, p.value as string | number]))])));
   const save = useMutation({ mutationFn: (v: LabValues) => put<OrderDetail>(`/api/lab/orders/${order.id}/results`, { values: v }), onSuccess: d => onChange(d) });
@@ -85,6 +108,7 @@ function Detail({ id }: { id: string }) {
   return (
     <div className="stack" data-lab-order={o.id}>
       <div className="row row--between"><h2>{o.patient.full_name}</h2><Status kind={o.state === 'confirmed' || o.state === 'reviewed' ? 'ok' : 'info'}>{t(STATE[o.state])}</Status></div>
+      <RefContextCard o={o} />
       {o.elsewhere && <Note kind="info" title={t('lab.elsewhere')} />}
       <section className="card stack stack--tight" aria-label={t('lab.prep')}>
         {o.tests.map(tt => (

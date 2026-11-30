@@ -663,6 +663,22 @@ def _grounds(rule: dict, vals: dict, pat: dict) -> list[dict]:
     return [{lang: _fill(g["text"][lang], vals) for lang in g["text"]} for g in rule.get("grounds", []) if forms.evaluate(g["when"], vals, pat)]
 
 
+def referral_context(db: Session, v: Visit) -> dict:
+    """Что должен знать исполнитель направления: показание, диагнозы, жалобы, измерения (ТЗ, Б.3, строка 40). Снимок на момент подписи."""
+    vals, rows = values(db, v), _rows(db, v.id)
+    complaints = []
+    row = rows.get("form.doctor.complaints")
+    if row:
+        form = registry.version(db, row.form_code, row.form_version)
+        complaints = [f["label"] for f in form["fields"] if f["type"] == "yesno" and f["code"] != "none" and row.answers.get(f["code"]) == "yes"][:12]
+        if row.answers.get("other"):
+            complaints.append({"ru": row.answers["other"], "uz": row.answers["other"]})
+    pick = lambda k: vals.get(f"form.nurse.vitals.{k}")
+    return {"purpose": v.purpose, "diagnosis": [{"code": d.code, "title": d.title, "kind": d.kind} for d in dx_list(db, v.id)], "complaints": complaints,
+            "vitals": {"sys": pick("sys"), "dia": pick("dia"), "hr": pick("hr"), "temp": pick("temp"), "height": vals.get("height"), "weight": vals.get("weight"),
+                       "bmi": vals.get("form.nurse.anthropometry.bmi")}}
+
+
 def advice(db: Session, v: Visit) -> dict:
     """Прогноз и пояснения по правилам (ТЗ, Б.1, строка 13): предупреждения и заметки, каждое — с правилом-источником и основанием."""
     pat, vals, warnings, notes = patients.info(db, v.patient_id), values(db, v), [], []
@@ -923,7 +939,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     v.document_id = doc["id"]
     issued = [{"kind": o["kind"], "code": o["code"], "reason": o.get("reason")} for o in content["orders"] if o["kind"] in ("lab", "fd", "referral")]
     if issued:      # назначения уходят к исполнению: лаборатория, диагностика, специалист (модуль «Заказы и результаты»)
-        events.publish(db, events.Event("visits.orders_issued", {"visit_id": v.id, "patient_id": v.patient_id, "orders": issued, "urgent": v.urgent}, v.node_id, f"visit:{v.id}"), actor)
+        events.publish(db, events.Event("visits.orders_issued", {"visit_id": v.id, "patient_id": v.patient_id, "orders": issued, "urgent": v.urgent, "context": referral_context(db, v)}, v.node_id, f"visit:{v.id}"), actor)
     if v.risk_group:
         patients.set_risk_group(db, v.patient_id, v.risk_group)      # подтверждённая группа становится группой пациента
     db.flush()

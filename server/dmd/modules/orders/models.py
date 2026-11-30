@@ -25,6 +25,7 @@ class Order(Base):
     state: Mapped[str] = mapped_column(String(12), index=True)
     reason: Mapped[dict | None] = mapped_column(JSONB)
     urgent: Mapped[bool] = mapped_column(Boolean, default=False)
+    context: Mapped[dict | None] = mapped_column(JSONB)                      # контекст направления: показание, диагнозы, жалобы, измерения — снимок на момент подписи
     result: Mapped[dict | None] = mapped_column(JSONB)                       # значения, расчёты, флаги — снимок результата
     ordered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ordered_by: Mapped[str | None] = mapped_column(String(36))

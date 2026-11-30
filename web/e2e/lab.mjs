@@ -52,6 +52,7 @@ async function main() {
     await page.locator('#lab-worklist [data-patient^="Abdullayeva"][data-order=oak]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('[data-lab-order]').waitFor();
     assert((await text('[data-lab-order]')).includes('Bemorni tayyorlash') || (await page.locator('[data-prep]').count()) >= 1, 'tayyorgarlik koʻrsatilgan');
+    assert((await text('[data-ref-context]')).includes('I10'), 'yoʻllanma konteksti: tashxis I10 koʻrinadi');
     await page.getByRole('button', { name: 'Namuna olindi' }).click();
     await page.locator('[data-lab-order] [data-test=cbc]').waitFor();
     await page.locator('[data-param="cbc.hb"] input').fill('98');
@@ -81,6 +82,7 @@ async function main() {
     await enter(/Funksional diagnostika shifokori/);
     await page.locator('#fd-worklist [data-order=ecg][data-patient^="Abdullayeva"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('[data-fd-order]').waitFor();
+    assert((await text('[data-ref-context]')).includes('I10'), 'EKG yoʻllanmasi ham kontekstni olib keladi');
     assert(await page.locator('#primary[aria-disabled=true]').count() === 1, 'toʻliq boʻlmagan bayonnoma imzolanmaydi');
     await page.locator('[data-field="rhythm"] label', { hasText: 'Sinus' }).click();
     await page.locator('#f-form-fd-ecg-hr').fill('78');

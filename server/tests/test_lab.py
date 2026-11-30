@@ -98,3 +98,20 @@ def test_the_doctors_inbox_lists_confirmed_results_first(clinic, signed):
     clinic["lab"].post(f"/api/lab/orders/{o['id']}/confirm")
     box = clinic["doctor"].get("/api/orders/inbox")
     assert o["id"] in [x["id"] for x in box] and box[0]["state"] == "confirmed"
+
+
+def test_the_referral_carries_its_context(clinic):
+    p = new_patient(clinic, "f", 50)
+    _, vid, _ = signed_visit(clinic, p, given={"form.nurse.vitals": {"sys": 150, "dia": 95, "hr": 78}}, dgiven={"form.doctor.complaints": {"weak": "yes", "other": "Боль при глотании"}},
+                             dx="I10", orders=[("lab", "oak"), ("fd", "ecg")])
+    for api, path in ((clinic["lab"], "/api/lab/worklist"), (clinic["fd"], "/api/fd/worklist")):
+        o = next(x for x in api.get(path) if x["visit_id"] == vid)
+        ctx = o["context"]
+        assert [d["code"] for d in ctx["diagnosis"]] == ["I10"] and ctx["vitals"]["sys"] == 150 and ctx["vitals"]["dia"] == 95
+        assert any("Боль при глотании" in c["ru"] for c in ctx["complaints"])
+    first = next(x for x in clinic["lab"].get("/api/lab/worklist") if x["visit_id"] == vid)
+    clinic["lab"].put(f"/api/lab/orders/{first['id']}/results", values={"cbc": {"hb": 98}})
+    clinic["lab"].post(f"/api/lab/orders/{first['id']}/confirm")
+    _, v2, _ = signed_visit(clinic, p, orders=[("lab", "oak")])
+    again = next(x for x in clinic["lab"].get("/api/lab/worklist") if x["visit_id"] == v2)
+    assert [x["id"] for x in again["prior_orders"]] == [first["id"]] and again["prior_orders"][0]["abnormal"] == 1

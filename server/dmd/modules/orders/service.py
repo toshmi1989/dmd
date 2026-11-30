@@ -45,7 +45,7 @@ def on_issued(db: Session, event: events.Event, actor: events.Actor) -> None:
         if db.scalar(select(Order.id).where(Order.visit_id == p["visit_id"], Order.kind == it["kind"], Order.code == it["code"])):
             continue
         o = Order(id=new_id(), visit_id=p["visit_id"], patient_id=p["patient_id"], node_id=event.node_id, kind=it["kind"], code=it["code"], state="ordered", reason=it.get("reason"),
-                  urgent=bool(p.get("urgent")), ordered_at=clock.now(), ordered_by=actor.account_id)
+                  urgent=bool(p.get("urgent")), context={**(p.get("context") or {}), "reason": it.get("reason")}, ordered_at=clock.now(), ordered_by=actor.account_id)
         db.add(o)
         db.flush()
         events.publish(db, events.Event("orders.created", {"kind": o.kind, "code": o.code}, o.node_id, f"order:{o.id}"), actor)
@@ -157,11 +157,18 @@ def _order_title(db: Session, o: Order) -> dict | None:
     return next((i["title"] for i in items if i["group"] == o.kind and i["code"] == o.code), None)
 
 
+def _prior(db: Session, o: Order) -> list[dict]:
+    """Прежние исследования того же назначения у этого пациента: дата и сколько показателей было вне нормы."""
+    rows = db.scalars(select(Order).where(Order.patient_id == o.patient_id, Order.kind == o.kind, Order.code == o.code, Order.id != o.id,
+                                          Order.state.in_(("confirmed", "reviewed"))).order_by(Order.confirmed_at.desc()).limit(3))
+    return [{"id": x.id, "date": x.confirmed_at.date().isoformat(), "abnormal": (x.result or {}).get("abnormal"), "conclusion": (x.result or {}).get("conclusion")} for x in rows]
+
+
 def _brief(db: Session, o: Order) -> dict:
     pat = patients.info(db, o.patient_id)
     titles = [t["title"] for t in _tests(db, o.code)] if o.kind == "lab" else [x for x in [_order_title(db, o)] if x]
     return {"id": o.id, "visit_id": o.visit_id, "kind": o.kind, "code": o.code, "state": o.state, "urgent": o.urgent, "reason": o.reason, "titles": titles,
-            "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age")}, "ordered_at": o.ordered_at.isoformat(), "reviewed": o.reviewed_at is not None,
+            "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age")}, "context": o.context, "prior_orders": _prior(db, o), "ordered_at": o.ordered_at.isoformat(), "reviewed": o.reviewed_at is not None,
             "confirmed_at": o.confirmed_at.isoformat() if o.confirmed_at else None}
 
 
