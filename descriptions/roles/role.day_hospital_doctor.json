@@ -1,0 +1,16 @@
+{
+  "code": "role.day_hospital_doctor",
+  "version": 1,
+  "title": {
+    "ru": "Врач дневного стационара",
+    "uz": "Kunduzgi statsionar shifokori"
+  },
+  "permissions": [
+    "workplace.use",
+    "network.receive",
+    "network.view",
+    "patients.view"
+  ],
+  "workplace": "wp.day_hospital",
+  "idle_minutes": 30
+}

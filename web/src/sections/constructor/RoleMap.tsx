@@ -42,13 +42,6 @@ export function RoleMap({ working, ensure, openEditor, openPackage }: { working:
     onSuccess: () => { setErr(''); void qc.invalidateQueries({ queryKey: ['cn'] }); },
     onError: e => setErr(errorText(e)),
   });
-  if (map.isPending) return <Skeleton rows={6} />;
-  if (map.isError) return <ErrorNote error={map.error} retry={() => void map.refetch()} />;
-  const data = map.data;
-  const role: MapRole | undefined = data.roles.find(r => r.code === sel) ?? data.roles[0];
-  const forms = data.forms;
-  const changes = pkg.data?.drafts.length ?? 0;
-  const run = (code: string, fn: (c: Json) => void) => edit.mutate({ code, fn });
   /* Umumiy ish oʻrnidan ajratish: rolga oʻz ish oʻrni (boʻlimlar nusxasi bilan) beriladi — boshqa rollar oʻzgarmaydi. */
   const separate = useMutation({
     mutationFn: async (r: MapRole) => {
@@ -61,6 +54,13 @@ export function RoleMap({ working, ensure, openEditor, openPackage }: { working:
     onSuccess: () => { setErr(''); void qc.invalidateQueries({ queryKey: ['cn'] }); },
     onError: e => setErr(errorText(e)),
   });
+  if (map.isPending) return <Skeleton rows={6} />;
+  if (map.isError) return <ErrorNote error={map.error} retry={() => void map.refetch()} />;
+  const data = map.data;
+  const role: MapRole | undefined = data.roles.find(r => r.code === sel) ?? data.roles[0];
+  const forms = data.forms;
+  const changes = pkg.data?.drafts.length ?? 0;
+  const run = (code: string, fn: (c: Json) => void) => edit.mutate({ code, fn });
   const shared = role?.workplace ? (data.workplace_users[role.workplace.code] ?? []).filter(x => x !== role.code) : [];
 
   const moveSection = (wp: string, i: number, d: number) => run(wp, c => { const s = c['sections'] as Json[]; const j = i + d; if (j >= 0 && j < s.length) [s[i], s[j]] = [s[j]!, s[i]!]; });

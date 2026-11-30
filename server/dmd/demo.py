@@ -197,7 +197,7 @@ def load(db: Session) -> dict:
                     accounts[key].setdefault(post, (acc, person_name))
     # Служебные роли: методист и аудитор — на всю платформу; администратор учреждения — в 1-й поликлинике.
     for role, node, label in (("role.methodist", None, "Metodist"), ("role.auditor", None, "Auditor"), ("role.inst_admin", clinics["clinic1a"].id, "Muassasa administratori"),
-                              ("role.pharmacist", clinics["clinic1a"].id, "Dorixonachi"), ("role.lab", places["hospital"].id, "Markaziy laborant"), ("role.lab_head", places["hospital"].id, "Laboratoriya mudiri"), ("role.specialist", places["hospital"].id, "Markaziy maslahatchi"), ("role.hospital_doctor", places["hospital"].id, "Statsionar shifokori"), ("role.courier", places["district"].id, "Kuryer")):
+                              ("role.pharmacist", clinics["clinic1a"].id, "Dorixonachi"), ("role.lab", places["hospital"].id, "Markaziy laborant"), ("role.lab_head", places["hospital"].id, "Laboratoriya mudiri"), ("role.specialist", places["hospital"].id, "Markaziy maslahatchi"), ("role.hospital_doctor", places["hospital"].id, "Statsionar shifokori"), ("role.day_hospital_doctor", places["hospital"].id, "Kunduzgi statsionar shifokori"), ("role.courier", places["district"].id, "Kuryer")):
         name, _ = names.person()
         acc = identity.ensure_account(db, person_id=None, display_name=f"{name} ({label})", login_hint=name)
         identity.grant(db, SYSTEM, acc, role, node, "service", None)

@@ -178,3 +178,29 @@ def test_a_change_of_attachment_follows_the_rules_decision_limit_minors(net):
         assert ex.value.code == "patients.attach_quarter"
         travel(clock.now() + timedelta(days=100))
         assert at.request(db, Actor.system(), adult["id"], other["id"], "через квартал").state == "pending"
+
+
+def test_day_hospital_course_needs_a_plan_consent_and_a_final_summary(net):
+    head = net["head"]
+    head.put(f"/api/staff/nodes/{net['hosp']['id']}/positions", positions=[
+        {"post": "consultant", "rates": 2, "title": {"ru": "Консультант", "uz": "Maslahatchi"}, "role_code": "role.specialist"},
+        {"post": "ward_doctor", "rates": 2, "title": {"ru": "Врач стационара", "uz": "Statsionar shifokori"}, "role_code": "role.hospital_doctor"},
+        {"post": "day_doctor", "rates": 1, "title": {"ru": "Врач дневного стационара", "uz": "Kunduzgi statsionar shifokori"}, "role_code": "role.day_hospital_doctor"}])
+    day = _hire(net, net["hosp"], "day_doctor", None, None, "Ismoilova Zarina", "40505800000051")
+    p, vid, _ = signed_visit(net)
+    d = net["doctor"]
+    r = d.post("/api/network/referrals", 201, kind="day", patient_id=p["id"], to_node_id=net["hosp"]["id"], reason="Курс капельниц: нужно наблюдение")
+    day.post(f"/api/network/referrals/{r['id']}/move", to="accepted")
+    miss = day.post(f"/api/network/referrals/{r['id']}/move", 400, to="admitted", data={"plan.goal": "Снизить давление", "plan.duration_days": 10})["details"]["missing"]
+    assert set(miss) == {"plan.criteria", "plan.stop_conditions", "consent.signed"}          # цель, критерии, условия прекращения и согласие обязательны (прил. 24 пп. 10, 13)
+    adm = day.post(f"/api/network/referrals/{r['id']}/move", to="admitted", data={"plan.goal": "Снизить давление", "plan.duration_days": 10, "plan.criteria": "АД < 140/90", "plan.stop_conditions": "ухудшение", "consent.signed": "yes"})
+    assert adm["plan"]["goal"] == "Снизить давление" and adm["plan"]["signed"] == "yes"
+    done = day.post(f"/api/network/referrals/{r['id']}/move", to="completed", data={"epicrisis.diagnosis": "I10", "epicrisis.outcome": "улучшение"})
+    assert done["epicrisis"]["document_id"]
+    assert d.post(f"/api/network/referrals/{r['id']}/move", to="closed")["state"] == "closed"
+    r2 = d.post("/api/network/referrals", 201, kind="day", patient_id=p["id"], to_node_id=net["hosp"]["id"], reason="Второй курс")
+    day.post(f"/api/network/referrals/{r2['id']}/move", to="accepted")
+    day.post(f"/api/network/referrals/{r2['id']}/move", to="admitted", data={"plan.goal": "g", "plan.duration_days": 5, "plan.criteria": "c", "plan.stop_conditions": "s", "consent.signed": "yes"})
+    assert day.post(f"/api/network/referrals/{r2['id']}/move", 400, to="interrupted")["details"]["missing"] == ["interrupt.reason"]
+    out = day.post(f"/api/network/referrals/{r2['id']}/move", to="interrupted", data={"interrupt.reason": "Ухудшение, перевод в стационар"})
+    assert out["plan"]["reason"].startswith("Ухудшение")

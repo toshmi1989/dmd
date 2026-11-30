@@ -1,0 +1,80 @@
+{
+  "code": "dict.patronage.schedule",
+  "version": 1,
+  "title": {
+    "ru": "График универсального патронажа",
+    "uz": "Universal patronaj jadvali"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ № 175 от 20.06.2025",
+    "ref": "прил. 2",
+    "note": "ТЗ, Приложение Ж.4. Единый стандарт (2026, прил. 15 п. 19) отдаёт сроки и периодичность «нормативам модели»: числа сохраняются из № 175 до получения новых. С 2 лет при посещении детсада визиты на дом не проводятся (не автоматизировано)."
+  },
+  "pregnant": {
+    "weeks": [
+      12,
+      32
+    ]
+  },
+  "postpartum": {
+    "days_after_discharge": [
+      3,
+      15
+    ],
+    "months_after_discharge": [
+      1
+    ]
+  },
+  "child": {
+    "days": [
+      3,
+      15
+    ],
+    "months": [
+      1,
+      3,
+      6,
+      9,
+      12,
+      18,
+      24,
+      36,
+      48,
+      60
+    ]
+  },
+  "risk_levels": [
+    {
+      "code": "none",
+      "title": {
+        "ru": "Нет риска — консультация по темам срока",
+        "uz": "Xavf yoʻq — muddat mavzulari boʻyicha maslahat"
+      }
+    },
+    {
+      "code": "medium",
+      "title": {
+        "ru": "Средний — индивидуальный план и прогрессивный патронаж",
+        "uz": "Oʻrtacha — individual reja va progressiv patronaj"
+      }
+    },
+    {
+      "code": "high",
+      "title": {
+        "ru": "Высокий — скорая или срочная консультация, уведомление врача и старшей медсестры",
+        "uz": "Yuqori — tez yordam yoki shoshilinch maslahat, shifokor va katta hamshiraga xabar"
+      }
+    }
+  ],
+  "visit_minutes": {
+    "first": [
+      40,
+      60
+    ],
+    "repeat": [
+      15,
+      30
+    ]
+  }
+}

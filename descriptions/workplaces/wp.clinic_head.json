@@ -1,6 +1,6 @@
 {
   "code": "wp.clinic_head",
-  "version": 5,
+  "version": 6,
   "title": {
     "ru": "Заведующий поликлиникой",
     "uz": "Poliklinika mudiri"
@@ -38,6 +38,22 @@
         "uz": "Biriktirish arizalari"
       },
       "icon": "users"
+    },
+    {
+      "code": "care_work",
+      "title": {
+        "ru": "Рабочий список (патронаж, диспансер, прививки)",
+        "uz": "Ish roʻyxati (patronaj, dispanser, emlash)"
+      },
+      "icon": "calendar"
+    },
+    {
+      "code": "outreach",
+      "title": {
+        "ru": "Выездная служба",
+        "uz": "Sayyor xizmat"
+      },
+      "icon": "link"
     }
   ],
   "overridable": [

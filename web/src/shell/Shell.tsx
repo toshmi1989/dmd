@@ -18,6 +18,7 @@ import { ActsScreen } from '../sections/constructor/Acts';
 import { BankScreen } from '../sections/constructor/Bank';
 import { Constructor } from '../sections/constructor/Constructor';
 import { LinksScreen } from '../sections/constructor/Links';
+import { CarePatient, CareWork, OutreachScreen } from '../sections/care/Care';
 import { Attachments } from '../sections/Attachments';
 import { Integrations } from '../sections/Integrations';
 import { Overrides } from '../sections/constructor/Overrides';
@@ -54,6 +55,9 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   bank: { wide: true, view: BankScreen },           // savollar banki: «savol × kimga»
   referrals: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="out" /> },   // chiquvchi yoʻllanmalar
   net_in: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="in" /> },        // kiruvchi yoʻllanmalar
+  care_work: { wide: true, view: CareWork },         // ish roʻyxati: patronaj, dispanser, emlash
+  care_patient: { wide: true, view: CarePatient },   // bemor kuzatuv kartasi
+  outreach: { wide: true, view: OutreachScreen },    // sayyor xizmat
   attachments: { wide: true, view: Attachments },   // biriktirish arizalari
   integrations: { wide: true, view: Integrations }, // integratsiyalar: navbat, adapterlar
   overrides: { wide: true, view: Overrides },       // muassasa sozlamalari: tarmoq → tur → muassasa

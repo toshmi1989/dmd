@@ -1,0 +1,87 @@
+{
+  "code": "dict.vaccines",
+  "version": 1,
+  "title": {
+    "ru": "Вакцины",
+    "uz": "Vaksinalar"
+  },
+  "basis": {
+    "state": "waiting_text",
+    "act": "Национальный календарь профилактических прививок",
+    "note": "Календарь (возрасты, интервалы, схемы, противопоказания) не получен: дозы и сроки не заданы и платформой не придумываются. Перечень — только названия для учёта; схемы вносит методист в конструкторе (поле doses)."
+  },
+  "items": [
+    {
+      "code": "bcg",
+      "title": {
+        "ru": "БЦЖ",
+        "uz": "BCG"
+      },
+      "doses": []
+    },
+    {
+      "code": "hepb",
+      "title": {
+        "ru": "Гепатит B",
+        "uz": "Gepatit B"
+      },
+      "doses": []
+    },
+    {
+      "code": "dtp",
+      "title": {
+        "ru": "АКДС / пентавалентная",
+        "uz": "AKDS / pentavalent"
+      },
+      "doses": []
+    },
+    {
+      "code": "opv",
+      "title": {
+        "ru": "Полиомиелит",
+        "uz": "Poliomielit"
+      },
+      "doses": []
+    },
+    {
+      "code": "mmr",
+      "title": {
+        "ru": "Корь–краснуха–паротит",
+        "uz": "Qizamiq–qizilcha–parotit"
+      },
+      "doses": []
+    },
+    {
+      "code": "flu",
+      "title": {
+        "ru": "Грипп",
+        "uz": "Gripp"
+      },
+      "doses": []
+    },
+    {
+      "code": "hpv",
+      "title": {
+        "ru": "ВПЧ",
+        "uz": "OIV"
+      },
+      "doses": []
+    },
+    {
+      "code": "td",
+      "title": {
+        "ru": "АДС-М (столбняк–дифтерия)",
+        "uz": "ADS-M (qoqshol–difteriya)"
+      },
+      "doses": []
+    },
+    {
+      "code": "covid",
+      "title": {
+        "ru": "COVID-19",
+        "uz": "COVID-19"
+      },
+      "doses": []
+    }
+  ]
+}

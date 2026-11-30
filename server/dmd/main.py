@@ -10,6 +10,7 @@ from dmd.core.errors import DomainError
 from dmd import demo_http
 from dmd.modules.audit import http as audit_http
 from dmd.modules.cabinet import http as cabinet_http
+from dmd.modules.care import http as care_http
 from dmd.modules.audit import service as _audit  # noqa: F401  подписка журнала на все события
 from dmd.modules.forms import http as forms_http
 from dmd.modules.integrations import http as integrations_http
@@ -54,6 +55,9 @@ def _run_due() -> None:
     with session_scope() as db:
         from dmd.modules.integrations import service as integrations
         integrations.drain(db)
+    with session_scope() as db:
+        from dmd.modules.care import service as care
+        care.sweep(db)
 
 
 app = FastAPI(title="Platforma", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
@@ -73,6 +77,7 @@ app.include_router(reports_http.router)
 app.include_router(network_http.router)
 app.include_router(inherit_http.router)
 app.include_router(integrations_http.router)
+app.include_router(care_http.router)
 
 
 @app.exception_handler(DomainError)

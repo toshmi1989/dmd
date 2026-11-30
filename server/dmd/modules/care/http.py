@@ -1,0 +1,212 @@
+from datetime import date
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from dmd.core.db import get_db
+from dmd.core.errors import NotFound
+from dmd.modules.identity.contract import Principal, actor, auth, require, scope_nodes
+from dmd.modules.patients import contract as patients
+from dmd.modules.registry import contract as registry
+
+from . import service
+from .models import CareEvent, Dispensary, Outreach, Pregnancy
+
+router = APIRouter(prefix="/api/care", tags=["care"])
+WORK, DISP, VAC, OUT = "care.work", "care.dispensary", "care.vaccinate", "care.outreach"
+
+
+def _pnode(db: Session, patient_id: str) -> str:
+    return patients.info(db, patient_id)["node_id"]
+
+
+@router.get("/worklist")
+def worklist(kind: str | None = None, days: int = 14, state: str = "planned", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.worklist(db, scope_nodes(db, p, WORK), kind, min(max(days, 0), 365), state)
+
+
+class DoneIn(BaseModel):
+    risk: str | None = None
+    notes: str = ""
+    next_on: date | None = None
+    record: dict[str, Any] | None = None
+
+
+def _event(db: Session, p: Principal, event_id: str) -> CareEvent:
+    e = db.get(CareEvent, event_id)
+    if not e:
+        raise NotFound("care.event_not_found", "Контакт не найден.")
+    require(db, p, WORK, e.node_id)
+    return e
+
+
+@router.post("/events/{event_id}/done")
+def done(event_id: str, body: DoneIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.out(db, service.complete(db, actor(request, p), _event(db, p, event_id), risk=body.risk, notes=body.notes, next_on=body.next_on, record=body.record))
+
+
+class MissIn(BaseModel):
+    reason: str
+    notes: str = ""
+
+
+@router.post("/events/{event_id}/miss")
+def miss(event_id: str, body: MissIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.out(db, service.miss(db, actor(request, p), _event(db, p, event_id), body.reason, body.notes))
+
+
+@router.get("/patient/{patient_id}")
+def patient_card(patient_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, WORK, _pnode(db, patient_id))
+    evs = db.scalars(select(CareEvent).where(CareEvent.patient_id == patient_id).order_by(CareEvent.due_date))
+    preg = db.scalars(select(Pregnancy).where(Pregnancy.patient_id == patient_id).order_by(Pregnancy.registered_on.desc()))
+    return {"patient": patients.info(db, patient_id), "events": [service.out(db, e, False) for e in evs], "pregnancies": [service.pregnancy_out(db, g) for g in preg],
+            "dispensary": service.dispensary_of(db, patient_id), "vaccinations": service.vaccinations_of(db, patient_id)}
+
+
+@router.post("/patient/{patient_id}/child-plan", status_code=201)
+def child_plan(patient_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """График универсального патронажа ребёнка по дате рождения (дети до 5 лет)."""
+    info = patients.info(db, patient_id)
+    require(db, p, WORK, info["node_id"])
+    from datetime import date as d
+    return {"created": service.child_schedule(db, patient_id, info["node_id"], d.fromisoformat(info["birth_date"]))}
+
+
+class PregnancyIn(BaseModel):
+    edd: date | None = None
+    weeks: int | None = None
+    risk: str = "low"
+    factors: list[str] = []
+
+
+@router.post("/patient/{patient_id}/pregnancy", status_code=201)
+def pregnancy(patient_id: str, body: PregnancyIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, WORK, _pnode(db, patient_id))
+    return service.pregnancy_out(db, service.register_pregnancy(db, actor(request, p), patient_id, edd=body.edd, weeks=body.weeks, risk=body.risk, factors=body.factors))
+
+
+class DeliverIn(BaseModel):
+    on: date
+    discharge_on: date | None = None
+    outcome: str = ""
+    child_name: str | None = None
+    child_sex: str | None = None
+
+
+@router.post("/pregnancy/{pregnancy_id}/deliver")
+def deliver(pregnancy_id: str, body: DeliverIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    g = db.get(Pregnancy, pregnancy_id)
+    if not g:
+        raise NotFound("care.pregnancy_not_found", "Беременность не найдена.")
+    require(db, p, WORK, g.node_id)
+    child = {"full_name": body.child_name, "sex": body.child_sex} if body.child_name and body.child_sex else None
+    return service.pregnancy_out(db, service.deliver(db, actor(request, p), g, on=body.on, discharge_on=body.discharge_on, outcome=body.outcome, child=child))
+
+
+@router.get("/dispensary/registry")
+def registry_list(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    scope_nodes(db, p, WORK)
+    d = registry.published(db, "dict.dispensary.registry")
+    return {"items": [{"code": i["code"], "no": i["no"], "icd": i["icd"], "title": i["title"], "min_per_year": i["min_per_year"], "duration": i["duration"]} for i in d["items"]], "multimorbidity_min": d["multimorbidity_min"]}
+
+
+class EnrolIn(BaseModel):
+    nosology: str
+    basis: str
+    started_on: date | None = None
+
+
+@router.post("/patient/{patient_id}/dispensary", status_code=201)
+def enrol(patient_id: str, body: EnrolIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, DISP, _pnode(db, patient_id))
+    service.enrol(db, actor(request, p), patient_id, body.nosology, body.basis, body.started_on)
+    return service.dispensary_of(db, patient_id)
+
+
+class ExitIn(BaseModel):
+    reason: str
+    on: date | None = None
+
+
+@router.post("/dispensary/{dispensary_id}/exit")
+def exit_(dispensary_id: str, body: ExitIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    d = db.get(Dispensary, dispensary_id)
+    if not d:
+        raise NotFound("care.dispensary_not_found", "Запись диспансерного учёта не найдена.")
+    require(db, p, DISP, d.node_id)
+    service.exit_dispensary(db, actor(request, p), d, body.reason, body.on)
+    return service.dispensary_of(db, d.patient_id)
+
+
+class VaccinationIn(BaseModel):
+    vaccine: str
+    state: str = "done"
+    dose_no: int = 1
+    given_on: date | None = None
+    series: str = ""
+    expiry: date | None = None
+    site: str = ""
+    route: str = ""
+    reaction: str = ""
+    reason: str = ""
+    review_on: date | None = None
+    consent: bool = False
+
+
+@router.post("/patient/{patient_id}/vaccination", status_code=201)
+def vaccination(patient_id: str, body: VaccinationIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, VAC, _pnode(db, patient_id))
+    service.vaccinate(db, actor(request, p), patient_id, **body.model_dump())
+    return service.vaccinations_of(db, patient_id)
+
+
+@router.get("/vaccines")
+def vaccines(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    scope_nodes(db, p, WORK)
+    return registry.published(db, "dict.vaccines")["items"]
+
+
+class OutreachIn(BaseModel):
+    node_id: str
+    day: date
+    mahalla: str
+    time_from: str = ""
+    time_to: str = ""
+    staff: list[str] = []
+    services: list[str] = []
+    reason: str = "distance"
+    order_no: str = ""
+
+
+@router.post("/outreach", status_code=201)
+def outreach_plan(body: OutreachIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, OUT, body.node_id)
+    service.outreach_plan(db, actor(request, p), **body.model_dump())
+    return service.outreach_month(db, [body.node_id], body.day.strftime("%Y-%m"))
+
+
+class ReportIn(BaseModel):
+    served: int
+    services: dict[str, int] = {}
+    diseases: str = ""
+    plans: str = ""
+    referrals: int = 0
+
+
+@router.post("/outreach/{outreach_id}/report")
+def outreach_report(outreach_id: str, body: ReportIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    o = db.get(Outreach, outreach_id)
+    if not o:
+        raise NotFound("care.outreach_not_found", "Выезд не найден.")
+    require(db, p, OUT, o.node_id)
+    service.outreach_report(db, actor(request, p), o, body.model_dump())
+    return service.outreach_month(db, [o.node_id], o.day.strftime("%Y-%m"))
+
+
+@router.get("/outreach/month")
+def outreach_month(month: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.outreach_month(db, scope_nodes(db, p, OUT), month)

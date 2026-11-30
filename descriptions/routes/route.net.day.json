@@ -1,0 +1,109 @@
+{
+  "code": "route.net.day",
+  "version": 1,
+  "title": {
+    "ru": "Дневной стационар",
+    "uz": "Kunduzgi statsionar"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Проект приказа МЗ (2026), прил. 24",
+    "ref": "пп. 8–11, 18, 20–22",
+    "note": "Дневной стационар: направление врача, решение врача ДС после осмотра, индивидуальный план (цель, длительность курса, критерии, условия прекращения), согласие перед процедурами, итоговое заключение семейному врачу. Сроки (SLA) — предложение исполнителя: числа в акте нет."
+  },
+  "stages": [
+    "sent",
+    "accepted",
+    "declined",
+    "admitted",
+    "completed",
+    "interrupted",
+    "closed"
+  ],
+  "transitions": [
+    {
+      "from": "sent",
+      "to": "accepted",
+      "who": [
+        "role.day_hospital_doctor"
+      ],
+      "sla_minutes": 1440,
+      "notify": [
+        "patient.net_accepted"
+      ]
+    },
+    {
+      "from": "sent",
+      "to": "declined",
+      "who": [
+        "role.day_hospital_doctor"
+      ],
+      "require": [
+        "decline.reason"
+      ]
+    },
+    {
+      "from": "accepted",
+      "to": "admitted",
+      "who": [
+        "role.day_hospital_doctor"
+      ],
+      "require": [
+        "plan.goal",
+        "plan.duration_days",
+        "plan.criteria",
+        "plan.stop_conditions",
+        "consent.signed"
+      ],
+      "sla_minutes": 4320,
+      "notify": [
+        "patient.net_admitted"
+      ]
+    },
+    {
+      "from": "admitted",
+      "to": "completed",
+      "who": [
+        "role.day_hospital_doctor"
+      ],
+      "require": [
+        "epicrisis.diagnosis",
+        "epicrisis.outcome"
+      ],
+      "notify": [
+        "patient.net_discharged"
+      ]
+    },
+    {
+      "from": "admitted",
+      "to": "interrupted",
+      "who": [
+        "role.day_hospital_doctor"
+      ],
+      "require": [
+        "interrupt.reason"
+      ]
+    },
+    {
+      "from": "completed",
+      "to": "closed",
+      "who": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "from": "interrupted",
+      "to": "closed",
+      "who": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "from": "declined",
+      "to": "closed",
+      "who": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

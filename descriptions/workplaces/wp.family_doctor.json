@@ -1,6 +1,6 @@
 {
   "code": "wp.family_doctor",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Семейный врач",
     "uz": "Oilaviy shifokor"
@@ -45,6 +45,22 @@
         "uz": "Yoʻllanmalar"
       },
       "icon": "link"
+    },
+    {
+      "code": "care_work",
+      "title": {
+        "ru": "Рабочий список (патронаж, диспансер, прививки)",
+        "uz": "Ish roʻyxati (patronaj, dispanser, emlash)"
+      },
+      "icon": "calendar"
+    },
+    {
+      "code": "care_patient",
+      "title": {
+        "ru": "Карта наблюдения пациента",
+        "uz": "Bemorni kuzatish kartasi"
+      },
+      "icon": "users"
     }
   ],
   "overridable": [

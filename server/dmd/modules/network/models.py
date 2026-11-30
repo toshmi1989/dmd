@@ -27,6 +27,7 @@ class Referral(Base):
     conclusion: Mapped[dict | None] = mapped_column(JSONB)                   # заключение консультанта
     decline: Mapped[dict | None] = mapped_column(JSONB)
     epicrisis: Mapped[dict | None] = mapped_column(JSONB)                    # выписной эпикриз
+    plan: Mapped[dict | None] = mapped_column(JSONB)                         # индивидуальный план дневного стационара и причина прерывания курса
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)   # срок текущего этапа (SLA маршрута)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[str | None] = mapped_column(String(36))

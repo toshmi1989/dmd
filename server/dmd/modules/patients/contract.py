@@ -41,3 +41,23 @@ def allergy_hit(allergies: list[str], drug: dict) -> str | None:
         if any(k and (k in low or low[:6] in k) for k in keys if len(low) >= 4):
             return a
     return None
+
+
+def set_pregnant(db: Session, actor, patient_id: str, value: bool) -> None:
+    """Признак беременности ведёт модуль «Сопровождение»: он ставит и снимает его вместе с учётом беременности."""
+    from dmd.core import events
+    p = service.get(db, patient_id)
+    if value and p.sex != "f":
+        from dmd.core.errors import DomainError
+        raise DomainError("patients.bad_pregnant", "Беременность отмечается только у пациентки.")
+    if p.pregnant != value:
+        p.pregnant = value
+        db.flush()
+        events.publish(db, events.Event("patients.pregnancy_flag", {"value": value}, p.node_id, f"patient:{p.id}"), actor)
+
+
+def create_newborn(db: Session, actor, mother_id: str, *, full_name: str, sex: str, birth_date) -> dict:
+    """Карта новорождённого в учреждении матери (без ПИНФЛ: его выдают позже)."""
+    mother = service.get(db, mother_id)
+    child = service.create(db, actor, full_name=full_name, sex=sex, birth_date=birth_date, node_id=mother.node_id)
+    return info(db, child.id)

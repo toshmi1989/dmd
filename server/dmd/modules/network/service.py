@@ -16,7 +16,7 @@ from dmd.modules.routes import contract as routes
 
 from .models import CardAccess, Referral, Step
 
-ROUTES = {"consult": "route.net.consult", "hosp": "route.net.hosp"}
+ROUTES = {"consult": "route.net.consult", "hosp": "route.net.hosp", "day": "route.net.day"}
 FINAL = "closed"
 
 
@@ -104,6 +104,9 @@ def move(db: Session, actor: events.Actor, p, r: Referral, to: str, data: dict) 
         doc = documents.sign(db, actor, kind="net_conclusion", patient_id=r.patient_id, visit_id=None, node_id=r.to_node_id,
                              content={"referral": r.id, "kind": r.kind, "patient": r.package["patient"], "from_node": org.node_info(db, r.from_node_id)["name"], "to_node": org.node_info(db, r.to_node_id)["name"], "conclusion": r.conclusion}, signer_name=p.account.display_name)
         r.conclusion = {**r.conclusion, "document_id": doc["id"]}            # заключение попадает в карту пациента подписанным документом (новый словарь: JSONB не видит правки на месте)
+    plan = {k.split(".", 1)[1]: v for k, v in data.items() if k.startswith(("plan.", "interrupt.", "consent.")) and v not in (None, "")}
+    if plan:
+        r.plan = {**(r.plan or {}), **plan}                 # план курса (цель, длительность, критерии, условия прекращения), согласие, причина прерывания
     if "decline.reason" in tr.get("require", []):
         r.decline = {"reason": data["decline.reason"], "by": actor.account_id, "at": clock.now().isoformat()}
     if "epicrisis.diagnosis" in tr.get("require", []):
@@ -154,7 +157,7 @@ def out(db: Session, r: Referral, full: bool = False) -> dict:
     if full:
         route = _route(db, r)
         steps = [{"from": s.frm, "to": s.to, "at": s.at.isoformat(), "role": s.role_code} for s in db.scalars(select(Step).where(Step.referral_id == r.id).order_by(Step.seq))]
-        base |= {"package": r.package, "conclusion": r.conclusion, "decline": r.decline, "epicrisis": r.epicrisis, "steps": steps, "route": r.route_code,
+        base |= {"package": r.package, "conclusion": r.conclusion, "decline": r.decline, "epicrisis": r.epicrisis, "plan": r.plan, "steps": steps, "route": r.route_code,
                  "moves": [{"to": t["to"], "who": t["who"], "require": t.get("require", [])} for t in route["transitions"] if t["from"] == r.state]}
     return base
 

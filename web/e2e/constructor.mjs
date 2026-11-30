@@ -25,7 +25,7 @@ async function main() {
     const page = await (await browser.newContext({ locale: 'uz-UZ', viewport: { width: 1280, height: 900 } })).newPage();
     page.setDefaultTimeout(10_000);
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => { console.log('PAGEERROR', e.message.slice(0, 300)); errors.push(e.message); });
     page.on('console', m => { if (m.type() === 'error' && !/status of 401/.test(m.text())) errors.push(m.text()); });
     const text = sel => page.locator(sel).innerText();
     const shot = async name => { if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${name}.png`) }); };

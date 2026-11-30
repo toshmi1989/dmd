@@ -1,13 +1,16 @@
 {
   "code": "role.patronage_nurse",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Семейная (патронажная) медсестра",
     "uz": "Oilaviy (patronaj) hamshira"
   },
   "permissions": [
-    "workplace.use"
+    "workplace.use",
+    "care.work",
+    "care.vaccinate",
+    "patients.view"
   ],
-  "workplace": "wp.basic",
+  "workplace": "wp.patronage_nurse",
   "idle_minutes": 30
 }

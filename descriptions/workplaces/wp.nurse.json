@@ -1,6 +1,6 @@
 {
   "code": "wp.nurse",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Доврачебный осмотр",
     "uz": "Shifokorgacha koʻrik"
@@ -29,6 +29,22 @@
         "uz": "Arizalar"
       },
       "icon": "message"
+    },
+    {
+      "code": "care_work",
+      "title": {
+        "ru": "Рабочий список (патронаж, диспансер, прививки)",
+        "uz": "Ish roʻyxati (patronaj, dispanser, emlash)"
+      },
+      "icon": "calendar"
+    },
+    {
+      "code": "care_patient",
+      "title": {
+        "ru": "Карта наблюдения пациента",
+        "uz": "Bemorni kuzatish kartasi"
+      },
+      "icon": "users"
     }
   ],
   "overridable": [
