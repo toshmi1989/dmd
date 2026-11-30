@@ -1,6 +1,6 @@
 {
   "code": "dict.inn",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "МНН для рецепта",
     "uz": "Retsept uchun XPN"
@@ -245,7 +245,14 @@
         "400 mg"
       ],
       "freq_per_day": 3,
-      "days": 5
+      "days": 5,
+      "allergens": [
+        "nsvp",
+        "нпвс",
+        "nosteroid",
+        "aspirin",
+        "аспирин"
+      ]
     },
     {
       "code": "amox",
@@ -259,7 +266,14 @@
         "500 mg"
       ],
       "freq_per_day": 3,
-      "days": 7
+      "days": 7,
+      "allergens": [
+        "penitsill",
+        "пенициллин",
+        "penicill",
+        "betalaktam",
+        "бета-лактам"
+      ]
     },
     {
       "code": "amoxc",
@@ -273,7 +287,14 @@
         "875/125 mg"
       ],
       "freq_per_day": 2,
-      "days": 7
+      "days": 7,
+      "allergens": [
+        "penitsill",
+        "пенициллин",
+        "penicill",
+        "betalaktam",
+        "бета-лактам"
+      ]
     },
     {
       "code": "azit",
@@ -287,7 +308,11 @@
         "500 mg"
       ],
       "freq_per_day": 1,
-      "days": 3
+      "days": 3,
+      "allergens": [
+        "makrolid",
+        "макролид"
+      ]
     },
     {
       "code": "omep",
@@ -354,7 +379,11 @@
         "500 mg"
       ],
       "freq_per_day": 2,
-      "days": 7
+      "days": 7,
+      "allergens": [
+        "makrolid",
+        "макролид"
+      ]
     },
     {
       "code": "inn_cefur",
@@ -368,7 +397,16 @@
         "500 mg"
       ],
       "freq_per_day": 2,
-      "days": 7
+      "days": 7,
+      "allergens": [
+        "penitsill",
+        "пенициллин",
+        "penicill",
+        "betalaktam",
+        "бета-лактам",
+        "sefalosp",
+        "цефалосп"
+      ]
     },
     {
       "code": "inn_cipro",
@@ -382,7 +420,13 @@
         "500 mg"
       ],
       "freq_per_day": 2,
-      "days": 5
+      "days": 5,
+      "allergens": [
+        "xinolon",
+        "хинолон",
+        "ftorxinolon",
+        "фторхинолон"
+      ]
     },
     {
       "code": "inn_nitro",
@@ -560,7 +604,14 @@
         "75 mg"
       ],
       "freq_per_day": 2,
-      "days": 5
+      "days": 5,
+      "allergens": [
+        "nsvp",
+        "нпвс",
+        "nosteroid",
+        "aspirin",
+        "аспирин"
+      ]
     },
     {
       "code": "inn_napro",
@@ -574,7 +625,14 @@
         "500 mg"
       ],
       "freq_per_day": 2,
-      "days": 5
+      "days": 5,
+      "allergens": [
+        "nsvp",
+        "нпвс",
+        "nosteroid",
+        "aspirin",
+        "аспирин"
+      ]
     },
     {
       "code": "inn_predn",

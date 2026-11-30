@@ -815,7 +815,10 @@ def rx_list(db: Session, visit_id: str) -> list[VisitRx]:
 
 
 def rx_out(db: Session, visit_id: str) -> list[dict]:
-    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa} for r in rx_list(db, visit_id)]
+    rows = rx_list(db, visit_id)
+    inn = {i["code"]: i for i in registry.published(db, "dict.inn")["items"]} if rows else {}
+    allergies = patients.info(db, rows[0].patient_id)["allergies"] if rows else []
+    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa, "allergy": patients.allergy_hit(allergies, inn.get(r.code, {}))} for r in rows]
 
 
 def rx_catalog(db: Session) -> dict:

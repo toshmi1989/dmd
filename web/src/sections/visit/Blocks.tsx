@@ -525,7 +525,7 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
             {seg(r.code, 'dose', t('rx.dose'), r.dose, [...new Set([...(item?.doses ?? []), r.dose])].map(d => ({ v: d, l: d })), v => change(r.code, { dose: v }))}
             {seg(r.code, 'freq', t('rx.freqLabel'), String(r.freq), opts(catalog.data.freq_options, r.freq, freqText), v => change(r.code, { freq: Number(v) }))}
             {seg(r.code, 'days', t('rx.daysLabel'), String(r.days), opts(catalog.data.days_options, r.days, daysText), v => change(r.code, { days: Number(v) }))}
-            <p data-rx-line><span lang="la" className="mono rx__line">{r.line}</span> <span>{loc(r.signa)}</span></p>
+            <p data-rx-line><span lang="la" className="mono rx__line">{r.line}</span> <span>{loc(r.signa)}</span>{r.allergy && <> <Tag kind="danger" icon="alert">{t('ph.allergy', { a: r.allergy })}</Tag></>}</p>
           </section>
         );
       })}

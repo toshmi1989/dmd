@@ -28,3 +28,16 @@ def by_pinfl(db: Session, pinfl: str) -> str | None:
 
     from .models import Patient
     return db.scalar(select(Patient.id).where(Patient.pinfl == pinfl))
+
+
+def allergy_hit(allergies: list[str], drug: dict) -> str | None:
+    """Совпадает ли аллергия пациента с препаратом: по названию (рус., лат., узб.), по группе (allergens из справочника МНН). Возвращает совпавшую запись аллергии."""
+    keys = [str(k).lower() for k in drug.get("allergens", [])]
+    for part in (drug.get("latin"), (drug.get("title") or {}).get("ru"), (drug.get("title") or {}).get("uz")):
+        if part and len(str(part)) >= 5:
+            keys.append(str(part).lower()[:6])
+    for a in allergies:
+        low = str(a).lower()
+        if any(k and (k in low or low[:6] in k) for k in keys if len(low) >= 4):
+            return a
+    return None

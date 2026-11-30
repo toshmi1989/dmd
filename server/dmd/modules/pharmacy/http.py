@@ -32,13 +32,14 @@ def rx_to_dispense(p: Principal = Depends(auth), db: Session = Depends(get_db, s
 
 class DispenseIn(BaseModel):
     packs: int | None = None
+    allergy_reason: str = ""
 
 
 @router.post("/rx/{rx_id}/dispense")
 def dispense(rx_id: str, request: Request, body: DispenseIn | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     r = service.get_rx(db, rx_id)
     require(db, p, WORK, r.node_id)
-    return service.rx_out(db, service.dispense(db, actor(request, p), r, body.packs if body else None))
+    return service.rx_out(db, service.dispense(db, actor(request, p), r, body.packs if body else None, body.allergy_reason if body else ""))
 
 
 @router.get("/prescriptions")

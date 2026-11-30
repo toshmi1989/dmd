@@ -133,3 +133,4 @@ def test_the_visit_record_is_exported_as_a_fhir_bundle(net):
     cond = next(e["resource"] for e in b["entry"] if e["resource"]["resourceType"] == "Condition")
     assert cond["code"]["coding"][0] == {"system": "http://hl7.org/fhir/sid/icd-10", "code": "I10", "display": cond["code"]["coding"][0]["display"]}
     assert net["doctor"].get(f"/api/integrations/fhir/document/{signed['document_id']}", 403)["code"] == "access.denied"
+

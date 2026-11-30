@@ -30,8 +30,8 @@ def pharm(clinic):
     return api
 
 
-def _signed_with_rx(clinic, drug="enal", freq=2, days=30, dose="10 mg"):
-    p, vid = to_doctor(clinic, new_patient(clinic, "f", 55))
+def _signed_with_rx(clinic, drug="enal", freq=2, days=30, dose="10 mg", **pk):
+    p, vid = to_doctor(clinic, new_patient(clinic, "f", 55, **pk))
     doctor_fill(clinic, vid)
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="I10")
     clinic["doctor"].put(f"/api/visits/{vid}/rx", items=[{"code": drug, "dose": dose, "freq": freq, "days": days}])
@@ -116,3 +116,19 @@ def test_a_requisition_that_the_stock_cannot_cover_is_not_issued_halfway(clinic,
 def test_only_the_pharmacist_works_the_stock(clinic, pharm):
     assert clinic["nurse"].get("/api/pharmacy/stock", 403)["code"] == "access.denied"
     assert clinic["doctor"].post("/api/pharmacy/receive", 403, drug="enal", qty=1, expiry=LATER)["code"] == "access.denied"
+
+
+def test_allergy_is_shown_to_the_doctor_and_blocks_dispensing_until_a_reason_is_written(clinic, pharm):
+    pharm.post("/api/pharmacy/receive", 201, drug="amox", qty=5, expiry=LATER)
+    p, vid = to_doctor(clinic, new_patient(clinic, "f", 55, allergies=["Penitsillin"]))
+    doctor_fill(clinic, vid)
+    clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="J06.9")
+    put = clinic["doctor"].put(f"/api/visits/{vid}/rx", items=[{"code": "amox", "dose": "500 mg", "freq": 3, "days": 7}])
+    assert (put["items"] if isinstance(put, dict) else put)[0]["allergy"] == "Penitsillin"              # врач видит предупреждение у назначения
+    clinic["doctor"].post(f"/api/visits/{vid}/sign")
+    r = _rx(pharm, vid)
+    assert r["allergy"] == "Penitsillin"
+    err = pharm.post(f"/api/pharmacy/rx/{r['id']}/dispense", 409)
+    assert err["code"] == "pharmacy.allergy" and err["details"]["allergy"] == "Penitsillin"
+    assert pharm.post(f"/api/pharmacy/rx/{r['id']}/dispense", 409, allergy_reason="нет")["code"] == "pharmacy.allergy"      # причина должна быть содержательной
+    assert pharm.post(f"/api/pharmacy/rx/{r['id']}/dispense", allergy_reason="Согласовано с врачом по телефону")["state"] in ("dispensed", "partial")

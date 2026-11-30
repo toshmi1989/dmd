@@ -17,7 +17,8 @@ export function PhRxScreen({ wp }: { wp: Workplace }) {
   void wp;
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ['ph', 'rx'], queryFn: () => get<PhRx[]>('/api/pharmacy/rx'), refetchInterval: PH_POLL_SECONDS * 1000 });
-  const give = useMutation({ mutationFn: (id: string) => post<PhRx>(`/api/pharmacy/rx/${id}/dispense`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['ph'] }); } });
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const give = useMutation({ mutationFn: (r: PhRx) => post<PhRx>(`/api/pharmacy/rx/${r.id}/dispense`, r.allergy ? { allergy_reason: reasons[r.id] ?? '' } : undefined), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['ph'] }); } });
   return (
     <>
       <h1>{t('screen.phRx')}</h1>
@@ -31,9 +32,10 @@ export function PhRxScreen({ wp }: { wp: Workplace }) {
                     <span className="row"><span className="strong">{r.patient.full_name}</span><Status kind={r.state === 'partial' ? 'warn' : 'info'}>{t(RX_STATE[r.state] ?? 'ph.rx.state.issued')}</Status>
                       {r.reimb && <Tag kind="ok" icon="check">{t('ph.reimb')}</Tag>}{!r.in_catalog && <Tag kind="warn" icon="alert">{t('ph.notCatalog')}</Tag>}</span>
                     <span className="small" lang="la">{r.line}</span>
+                    {r.allergy && <span className="stack stack--tight" data-allergy={r.allergy}><Tag kind="danger" icon="alert">{t('ph.allergy', { a: r.allergy })}</Tag><Field id={`al-${r.id}`} label={t('ph.allergy.reason')} value={reasons[r.id] ?? ''} onChange={v => setReasons({ ...reasons, [r.id]: v })} /></span>}
                     <span className="small muted">{t('ph.packs', { given: r.packs_given, need: r.packs_needed })} · {t('ph.avail', { n: r.available })}</span>
                   </span>
-                  <Btn level="primary" icon="check" busy={give.isPending} why={r.available > 0 ? [] : [t('ph.avail', { n: 0 })]} whyLead={t('common.because')} onClick={() => give.mutate(r.id)}>{t('ph.dispense')}</Btn>
+                  <Btn level="primary" icon="check" busy={give.isPending} why={[...(r.available > 0 ? [] : [t('ph.avail', { n: 0 })]), ...(r.allergy && (reasons[r.id] ?? '').trim().length < 5 ? [t('ph.allergy.reason')] : [])]} whyLead={t('common.because')} onClick={() => give.mutate(r)}>{t('ph.dispense')}</Btn>
                 </li>
               ))}
             </ul>}

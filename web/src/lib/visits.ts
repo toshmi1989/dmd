@@ -48,7 +48,7 @@ export type CatalogItem = { kind: string; code: string; title: Text };
 /** Shifokor rejasiga kiradigan tayinlov turlari; oʻqitish mavzulari (education) alohida saqlanadi. */
 export const PLAN_KINDS: readonly string[] = ['lab', 'fd', 'referral'];
 /* Retseptlar: faqat XPN (xalqaro patentlanmagan nom) boʻyicha; lotincha qatorni server tuzadi. */
-export type Rx = { code: string; dose: string; freq: number; days: number; line: string; signa: Text };
+export type Rx = { allergy?: string | null; code: string; dose: string; freq: number; days: number; line: string; signa: Text };
 export type RxCatalog = { items: { code: string; title: Text; latin: string; form?: string; doses: string[]; freq_per_day?: number; days?: number }[]; freq_options: number[]; days_options: number[] };
 export type RecordSection = { title: string; lines: string[] };
 export type RiskGroup = {

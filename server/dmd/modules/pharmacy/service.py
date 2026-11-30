@@ -63,7 +63,8 @@ def rx_out(db: Session, r: Rx) -> dict:
     pat = patients.info(db, r.patient_id)
     return {"id": r.id, "visit_id": r.visit_id, "drug": r.drug, "title": it["title"] if it else None, "line": r.line, "dose": r.dose, "packs_needed": r.packs_needed, "packs_given": r.packs_given,
             "state": r.state, "reimb": r.reimb, "in_catalog": it is not None, "issued_at": r.issued_at.isoformat(), "dispensed_at": r.dispensed_at.isoformat() if r.dispensed_at else None,
-            "available": available(db, r.node_id, r.drug) if it else 0, "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age")}}
+            "available": available(db, r.node_id, r.drug) if it else 0, "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age")},
+            "allergy": patients.allergy_hit(pat["allergies"], next((i for i in registry.published(db, "dict.inn")["items"] if i["code"] == r.drug), {}))}
 
 
 def rx_list(db: Session, node_ids: list[str] | None, states: tuple[str, ...] = ("issued", "partial")) -> list[Rx]:
@@ -167,11 +168,17 @@ def moves(db: Session, node_ids: list[str] | None, limit: int = 100) -> list[dic
 
 # ── Отпуск ──
 
-def dispense(db: Session, actor: events.Actor, r: Rx, packs: int | None = None) -> Rx:
+def dispense(db: Session, actor: events.Actor, r: Rx, packs: int | None = None, allergy_reason: str = "") -> Rx:
     """Полный или частичный отпуск по рецепту. Нет на остатке — 409; отпущено меньше нужного — «отпущен частично»."""
     if r.state == "dispensed":
         raise Conflict("pharmacy.already_dispensed", "Рецепт уже отпущен полностью.")
     item(db, r.drug)
+    inn = next((i for i in registry.published(db, "dict.inn")["items"] if i["code"] == r.drug), {})
+    hit = patients.allergy_hit(patients.info(db, r.patient_id)["allergies"], inn)
+    if hit and len(allergy_reason.strip()) < 5:
+        raise Conflict("pharmacy.allergy", f"У пациента аллергия «{hit}»: препарат может быть опасен. Отпуск только после согласования с врачом — запишите причину.", allergy=hit)
+    if hit:
+        events.publish(db, events.Event("pharmacy.allergy_overridden", {"drug": r.drug, "allergy": hit, "reason": allergy_reason.strip()[:300], "patient_id": r.patient_id}, r.node_id, f"rx:{r.id}"), actor)
     want = min(packs or r.packs_needed - r.packs_given, r.packs_needed - r.packs_given)
     got = take(db, actor, r.node_id, r.drug, want, "rx", r.id, r.reimb, r.line)
     if not got:
