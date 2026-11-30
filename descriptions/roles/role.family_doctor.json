@@ -1,6 +1,6 @@
 {
   "code": "role.family_doctor",
-  "version": 4,
+  "version": 5,
   "title": {
     "ru": "Семейный врач",
     "uz": "Oilaviy shifokor"
@@ -11,7 +11,9 @@
     "visits.work",
     "visits.sign",
     "visits.create",
-    "orders.review"
+    "orders.review",
+    "network.send",
+    "network.view"
   ],
   "workplace": "wp.family_doctor",
   "idle_minutes": 30

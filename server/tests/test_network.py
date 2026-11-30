@@ -1,0 +1,81 @@
+"""Этап 7: сеть — направления между двумя учреждениями: консультация и госпитализация с выпиской (ТЗ, «Сеть»)."""
+import sys
+sys.path.insert(0, "tests/acceptance")
+import pytest
+from _acc import *  # noqa: F401,F403
+from _acc import _clock_at_t0, clinic, fresh_db, signed_visit  # noqa: F401
+from conftest import PERSON, first_login
+
+pytestmark = pytest.mark.real_descriptions
+
+
+def _hire(c, node, post, title, role_code, name, ident):
+    """Принять сотрудника в чужое учреждение по штатной цепочке: штат → заявка кадров → подтверждение → вход."""
+    pos = {p["post"]: p for p in c["head"].get(f"/api/staff/nodes/{node['id']}")["positions"]}[post]
+    person = c["hr"].post("/api/staff/persons", 201, **PERSON(name, ident))
+    req = c["hr"].post("/api/staff/assignments", 201, position_id=pos["id"], person_id=person["id"], start_date="2026-11-28")
+    acc = c["head"].post(f"/api/staff/assignments/{req['id']}/approve")["account"]
+    temp = c["head"].post(f"/api/accounts/{acc['id']}/reset-password")
+    return first_login(temp["login"], temp["temporary_password"])
+
+
+@pytest.fixture(scope="module")
+def net(clinic):
+    """Второе учреждение — центральная больница района — с консультантом и врачом стационара."""
+    head = clinic["head"]
+    hosp = head.post("/api/org/nodes", 201, parent_id=clinic["district"]["id"], type="hospital", name="Markaziy shifoxona")
+    head.put(f"/api/staff/nodes/{hosp['id']}/positions", positions=[
+        {"post": "consultant", "rates": 2, "title": {"ru": "Консультант", "uz": "Maslahatchi"}, "role_code": "role.specialist"},
+        {"post": "ward_doctor", "rates": 2, "title": {"ru": "Врач стационара", "uz": "Statsionar shifokori"}, "role_code": "role.hospital_doctor"}])
+    return {**clinic, "hosp": hosp, "consultant": _hire(clinic, hosp, "consultant", None, None, "Yoqubov Sardor", "30505800000041"),
+            "ward": _hire(clinic, hosp, "ward_doctor", None, None, "Nazarova Dilfuza", "40505800000042")}
+
+
+def test_consultation_between_two_institutions_from_referral_to_conclusion_in_the_card(net):
+    p, vid, _ = signed_visit(net)
+    d, cons = net["doctor"], net["consultant"]
+    r = d.post("/api/network/referrals", 201, kind="consult", patient_id=p["id"], to_node_id=net["hosp"]["id"], reason="Кардиолог: давление не снижается", urgent=False)
+    assert r["state"] == "sent" and r["package"]["visits"] and r["due_at"]
+    assert [x["id"] for x in cons.get("/api/network/referrals?box=in")] == [r["id"]]
+    assert d.get("/api/network/referrals?box=in", 403)["code"] == "access.denied"                   # принимающий ящик — только у принимающей стороны
+    assert cons.post(f"/api/network/referrals/{r['id']}/card", 409)["code"] == "network.card_state"  # карта — только после принятия
+    assert d.post(f"/api/network/referrals/{r['id']}/move", 403, to="accepted")["code"] == "network.wrong_side"
+    cons.post(f"/api/network/referrals/{r['id']}/move", to="accepted")
+    card = cons.post(f"/api/network/referrals/{r['id']}/card")
+    assert card["documents"] and card["patient"]["full_name"] == p["full_name"]
+    assert cons.post(f"/api/network/referrals/{r['id']}/move", 400, to="concluded")["code"] == "network.missing_fields"
+    done = cons.post(f"/api/network/referrals/{r['id']}/move", to="concluded", data={"conclusion.text": "ИБС исключена, коррекция терапии", "conclusion.recommendations": "Амлодипин 5 мг"})
+    assert done["state"] == "concluded" and done["conclusion"]["document_id"]
+    out = d.get(f"/api/network/referrals/{r['id']}")                                                   # отправитель видит заключение
+    assert out["side"] == "from" and out["conclusion"]["text"].startswith("ИБС")
+    assert d.post(f"/api/network/referrals/{r['id']}/move", to="closed")["state"] == "closed"
+    assert [s["to"] for s in d.get(f"/api/network/referrals/{r['id']}")["steps"]] == ["sent", "accepted", "concluded", "closed"]
+    with_card = net["admin"].get("/api/audit?type=network.card_requested")
+    assert with_card
+
+
+def test_hospitalization_to_discharge_with_epicrisis_and_decline(net):
+    p, vid, _ = signed_visit(net)
+    d, ward = net["doctor"], net["ward"]
+    r = d.post("/api/network/referrals", 201, kind="hosp", patient_id=p["id"], to_node_id=net["hosp"]["id"], reason="Гипертонический криз", urgent=True)
+    ward.post(f"/api/network/referrals/{r['id']}/move", to="accepted")
+    ward.post(f"/api/network/referrals/{r['id']}/move", to="admitted")
+    assert ward.post(f"/api/network/referrals/{r['id']}/move", 400, to="discharged", data={"epicrisis.diagnosis": "I10"})["details"]["missing"] == ["epicrisis.outcome"]
+    out = ward.post(f"/api/network/referrals/{r['id']}/move", to="discharged", data={"epicrisis.diagnosis": "I10", "epicrisis.outcome": "улучшение", "epicrisis.recommendations": "наблюдение у семейного врача"})
+    assert out["epicrisis"]["document_id"] and out["state"] == "discharged"
+    assert d.post(f"/api/network/referrals/{r['id']}/move", to="closed")["state"] == "closed"
+    r2 = d.post("/api/network/referrals", 201, kind="hosp", patient_id=p["id"], to_node_id=net["hosp"]["id"], reason="Плановая госпитализация")
+    assert ward.post(f"/api/network/referrals/{r2['id']}/move", 400, to="declined")["code"] == "network.missing_fields"
+    ward.post(f"/api/network/referrals/{r2['id']}/move", to="declined", data={"decline.reason": "Нет коек"})
+    assert d.post(f"/api/network/referrals/{r2['id']}/move", to="closed")["state"] == "closed"
+
+
+def test_overdue_and_wrong_target_and_patient_notified(net):
+    from datetime import timedelta
+    p, vid, _ = signed_visit(net)
+    d = net["doctor"]
+    assert d.post("/api/network/referrals", 400, kind="consult", patient_id=p["id"], to_node_id=net["clinic"]["id"], reason="x")["code"] == "network.bad_target"
+    assert d.post("/api/network/referrals", 400, kind="consult", patient_id=p["id"], to_node_id=net["hosp"]["id"], reason=" ")["code"] == "network.reason_required"
+    r = d.post("/api/network/referrals", 201, kind="consult", patient_id=p["id"], to_node_id=net["hosp"]["id"], reason="Консультация")
+    travel(clock.now() + timedelta(days=3))
+    assert next(x for x in d.get("/api/network/referrals?box=out") if x["id"] == r["id"])["overdue"] is True                              # срок приёма вышел

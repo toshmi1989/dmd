@@ -1,0 +1,26 @@
+{
+  "code": "ntf.net.discharged",
+  "version": 1,
+  "title": {
+    "ru": "Вы выписаны. Рекомендации передадим вашему врачу.",
+    "uz": "Siz chiqarildingiz. Tavsiyalar shifokoringizga yuboriladi."
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Уведомление пациенту о движении направления — решение заказчика, ТЗ 6.2.7."
+  },
+  "event": "network.referral_moved",
+  "when": {
+    "field": "to",
+    "eq": "discharged"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Вы выписаны. Рекомендации передадим вашему врачу.",
+    "uz": "Siz chiqarildingiz. Tavsiyalar shifokoringizga yuboriladi."
+  }
+}

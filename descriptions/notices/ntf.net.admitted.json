@@ -1,0 +1,26 @@
+{
+  "code": "ntf.net.admitted",
+  "version": 1,
+  "title": {
+    "ru": "Вы госпитализированы.",
+    "uz": "Siz shifoxonaga yotqizildingiz."
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Уведомление пациенту о движении направления — решение заказчика, ТЗ 6.2.7."
+  },
+  "event": "network.referral_moved",
+  "when": {
+    "field": "to",
+    "eq": "admitted"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Вы госпитализированы.",
+    "uz": "Siz shifoxonaga yotqizildingiz."
+  }
+}

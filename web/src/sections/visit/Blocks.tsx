@@ -7,6 +7,7 @@ import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type 
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { answerText } from './FormView';
+import { ReferBox } from '../network/Refer';
 import { PrintBox } from '../print/PrintBox';
 import { TransferBox } from '../pilot/Transfer';
 import { Btn, Confirm, Empty, ErrorNote, Note, Seg, Skeleton, Status, Tag, Tick } from '../../ui/kit';
@@ -331,6 +332,7 @@ export function SignedView({ signed, onLeave }: { signed: Signed; onLeave: () =>
       </div>
       <TransferBox signed={signed} />
       {signed.visit_id && <PrintBox visitId={signed.visit_id} />}
+      {signed.visit_id && <ReferBox visitId={signed.visit_id} />}
       <div className="row"><Btn level="primary" id="primary" icon="right" onClick={onLeave}>{t('visit.backToQueue')}</Btn></div>
     </div>
   );

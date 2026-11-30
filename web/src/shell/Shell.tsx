@@ -18,6 +18,7 @@ import { ActsScreen } from '../sections/constructor/Acts';
 import { BankScreen } from '../sections/constructor/Bank';
 import { Constructor } from '../sections/constructor/Constructor';
 import { LinksScreen } from '../sections/constructor/Links';
+import { NetworkScreen } from '../sections/network/Network';
 import { Indicators } from '../sections/reports/Indicators';
 import { PilotBanners, RemarkButton } from '../sections/pilot/Feedback';
 import { PilotScreen } from '../sections/pilot/Pilot';
@@ -48,6 +49,8 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   descriptions: { wide: true, view: Descriptions },
   constructor: { wide: true, view: Constructor },   // konstruktor: paketlar, qoralamalar, eʼlon, qaytarish
   bank: { wide: true, view: BankScreen },           // savollar banki: «savol × kimga»
+  referrals: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="out" /> },   // chiquvchi yoʻllanmalar
+  net_in: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="in" /> },        // kiruvchi yoʻllanmalar
   indicators: { wide: true, view: Indicators },     // koʻrsatkichlar va hisobotlar
   pilot: { wide: true, view: PilotScreen },         // pilot: mezonlar, izohlar, sozlama
   acts: { wide: true, view: ActsScreen },           // hujjatlar reyestri va qamrov

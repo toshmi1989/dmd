@@ -1,0 +1,16 @@
+{
+  "code": "role.hospital_doctor",
+  "version": 1,
+  "title": {
+    "ru": "Врач стационара",
+    "uz": "Statsionar shifokori"
+  },
+  "permissions": [
+    "workplace.use",
+    "network.receive",
+    "network.view",
+    "patients.view"
+  ],
+  "workplace": "wp.hospital",
+  "idle_minutes": 30
+}

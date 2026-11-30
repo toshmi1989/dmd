@@ -15,6 +15,7 @@ from dmd.modules.forms import http as forms_http
 from dmd.modules.identity import access_http
 from dmd.modules.identity import http as identity_http
 from dmd.modules.orders import http as orders_http
+from dmd.modules.network import http as network_http
 from dmd.modules.org import http as org_http
 from dmd.modules.patients import http as patients_http
 from dmd.modules.pharmacy import http as pharmacy_http
@@ -64,6 +65,7 @@ app.include_router(cabinet_http.router)
 app.include_router(constructor_http.router)
 app.include_router(pilot_http.router)
 app.include_router(reports_http.router)
+app.include_router(network_http.router)
 
 
 @app.exception_handler(DomainError)

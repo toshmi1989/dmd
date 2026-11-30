@@ -1,0 +1,72 @@
+{
+  "code": "route.net.consult",
+  "version": 1,
+  "title": {
+    "ru": "Консультация в другом учреждении",
+    "uz": "Boshqa muassasada maslahat"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ № 175 от 20.06.2025",
+    "ref": "прил. 15, п. 7; прил. 5",
+    "note": "Электронные направления между уровнями (Д.1, строка 15; 64): состояния, исполнители и сроки — решение заказчика, сроки приёма и заключения — предложение до утверждения МЗ."
+  },
+  "stages": [
+    "sent",
+    "accepted",
+    "declined",
+    "concluded",
+    "closed"
+  ],
+  "transitions": [
+    {
+      "from": "sent",
+      "to": "accepted",
+      "who": [
+        "role.specialist"
+      ],
+      "sla_minutes": 1440,
+      "notify": [
+        "patient.net_accepted"
+      ]
+    },
+    {
+      "from": "sent",
+      "to": "declined",
+      "who": [
+        "role.specialist"
+      ],
+      "require": [
+        "decline.reason"
+      ]
+    },
+    {
+      "from": "accepted",
+      "to": "concluded",
+      "who": [
+        "role.specialist"
+      ],
+      "require": [
+        "conclusion.text"
+      ],
+      "sla_minutes": 4320,
+      "notify": [
+        "patient.net_concluded"
+      ]
+    },
+    {
+      "from": "concluded",
+      "to": "closed",
+      "who": [
+        "role.family_doctor"
+      ]
+    },
+    {
+      "from": "declined",
+      "to": "closed",
+      "who": [
+        "role.family_doctor"
+      ]
+    }
+  ]
+}

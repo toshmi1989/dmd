@@ -1,6 +1,6 @@
 {
   "code": "wp.specialist",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Специалист",
     "uz": "Mutaxassis"
@@ -13,6 +13,14 @@
         "uz": "Yoʻllangan bemorlar"
       },
       "icon": "users"
+    },
+    {
+      "code": "net_in",
+      "title": {
+        "ru": "Входящие направления",
+        "uz": "Kiruvchi yoʻllanmalar"
+      },
+      "icon": "doc"
     }
   ]
 }

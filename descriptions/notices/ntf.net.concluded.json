@@ -1,0 +1,26 @@
+{
+  "code": "ntf.net.concluded",
+  "version": 1,
+  "title": {
+    "ru": "Консультация проведена: заключение готово, врач его просмотрит.",
+    "uz": "Maslahat oʻtkazildi: xulosa tayyor, shifokor koʻrib chiqadi."
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Уведомление пациенту о движении направления — решение заказчика, ТЗ 6.2.7."
+  },
+  "event": "network.referral_moved",
+  "when": {
+    "field": "to",
+    "eq": "concluded"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Консультация проведена: заключение готово, врач его просмотрит.",
+    "uz": "Maslahat oʻtkazildi: xulosa tayyor, shifokor koʻrib chiqadi."
+  }
+}

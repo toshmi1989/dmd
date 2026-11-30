@@ -1,0 +1,26 @@
+{
+  "code": "ntf.net.accepted",
+  "version": 1,
+  "title": {
+    "ru": "Ваше направление принято.",
+    "uz": "Yoʻllanmangiz qabul qilindi."
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Уведомление пациенту о движении направления — решение заказчика, ТЗ 6.2.7."
+  },
+  "event": "network.referral_moved",
+  "when": {
+    "field": "to",
+    "eq": "accepted"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Ваше направление принято.",
+    "uz": "Yoʻllanmangiz qabul qilindi."
+  }
+}

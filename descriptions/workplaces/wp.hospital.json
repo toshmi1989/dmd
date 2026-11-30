@@ -1,0 +1,18 @@
+{
+  "code": "wp.hospital",
+  "version": 1,
+  "title": {
+    "ru": "Врач стационара",
+    "uz": "Statsionar shifokori"
+  },
+  "sections": [
+    {
+      "code": "net_in",
+      "title": {
+        "ru": "Входящие направления",
+        "uz": "Kiruvchi yoʻllanmalar"
+      },
+      "icon": "doc"
+    }
+  ]
+}

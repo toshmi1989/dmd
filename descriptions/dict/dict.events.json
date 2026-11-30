@@ -1,6 +1,6 @@
 {
   "code": "dict.events",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "События платформы для уведомлений",
     "uz": "Bildirishnomalar uchun platforma hodisalari"
@@ -106,6 +106,21 @@
         "packs",
         "state",
         "reimb",
+        "patient_id"
+      ]
+    },
+    {
+      "code": "network.referral_moved",
+      "title": {
+        "ru": "Направление между учреждениями перешло в другое состояние",
+        "uz": "Muassasalararo yoʻllanma boshqa holatga oʻtdi"
+      },
+      "payload": [
+        "referral",
+        "kind",
+        "from",
+        "to",
+        "urgent",
         "patient_id"
       ]
     }
