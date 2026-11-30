@@ -230,3 +230,21 @@ def test_the_acts_registry_gives_a_coverage_report(clinic):
     covered = next(r for r in cov["requirements"] if r["covered"])
     assert covered["covered_by"] and not covered["missing"]
     assert sum(cov["by_state"].values()) > 100
+
+
+def test_a_route_with_an_unreachable_stage_or_a_dead_end_is_blocked_and_a_valid_change_is_published(clinic):
+    code = "route.clinic.visit"
+    pid = _pkg(clinic, "Маршрут")
+    d = copy.deepcopy(_current(clinic, code))
+    d["stages"].insert(-1, "waiting")                         # этап без входа и без выхода
+    _put(clinic, pid, d)
+    errs = " | ".join(clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])
+    assert "«waiting» недостижим" in errs and "«waiting» — тупик" in errs
+    d = copy.deepcopy(_current(clinic, code))
+    next(t for t in d["transitions"] if t["from"] == "nurse" and t["to"] == "doctor")["sla_minutes"] = 25
+    _put(clinic, pid, d)
+    rep = clinic["admin"].post(f"/api/constructor/packages/{pid}/check")
+    assert rep["ok"] is True, (rep["items"][0]["errors"], rep["scenarios"])
+    clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", comment="Срок ожидания врача — 25 минут")
+    now = _current(clinic, code)
+    assert next(t for t in now["transitions"] if t["from"] == "nurse" and t["to"] == "doctor")["sla_minutes"] == 25

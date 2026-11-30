@@ -6,7 +6,7 @@ import type { CnDraft, CnPackage, CnPackageFull, CnReport } from '../../lib/cons
 import { fmtDateTime } from '../../lib/format';
 import type { DescriptionRow, Workplace } from '../../lib/types';
 import { Btn, Empty, ErrorNote, Field, Note, Seg, Select, Skeleton, Status, Tag } from '../../ui/kit';
-import { BasisEditor, DictEditor, FormEditor, JsonEditor, TextsEditor, WorkplaceEditor } from './Editors';
+import { BasisEditor, DictEditor, FormEditor, JsonEditor, RouteEditor, TextsEditor, WorkplaceEditor } from './Editors';
 
 /* Konstruktor: oʻzgarishlar paketi — qoralama → bogʻlanishlarni tekshirish → eʼlon (izoh majburiy) → bir tugma bilan qaytarish. Qoralama ish joylariga koʻrinmaydi. */
 
@@ -21,8 +21,9 @@ function DraftCard({ pkgId, d, open }: { pkgId: string; d: CnDraft; open: boolea
   const remove = useMutation({ mutationFn: () => del(`/api/constructor/packages/${pkgId}/drafts/${encodeURIComponent(d.code)}`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['cn'] }); } });
   const change = (c: Json) => { setContent(c); setDirty(true); };
   const [view, setView] = useState('edit');
+  const roles = useQuery({ queryKey: ['cn', 'roles'], queryFn: () => get<DescriptionRow[]>('/api/descriptions?kind=role'), enabled: d.code.startsWith('route.'), staleTime: 600_000 });
   const basisKind = /^(form|scr|rule|dict|route|card)\./.test(d.code) && d.code !== 'dict.acts';
-  const main = d.code.startsWith('form.') || d.code.startsWith('scr.') ? <FormEditor content={content} onChange={change} /> : d.code.startsWith('dict.') ? <DictEditor content={content} onChange={change} /> : d.code.startsWith('wp.') ? <WorkplaceEditor content={content} onChange={change} /> : <JsonEditor content={content} onChange={change} />;
+  const main = d.code.startsWith('form.') || d.code.startsWith('scr.') ? <FormEditor content={content} onChange={change} /> : d.code.startsWith('dict.') ? <DictEditor content={content} onChange={change} /> : d.code.startsWith('wp.') ? <WorkplaceEditor content={content} onChange={change} /> : d.code.startsWith('route.') ? <RouteEditor content={content} onChange={change} roles={(roles.data ?? []).map(r => r.code)} /> : <JsonEditor content={content} onChange={change} />;
   const editor = (
     <div className="stack">
       <Seg name={`view-${d.code}`} label={t('cn.view')} value={view} onChange={setView} options={[{ v: 'edit', l: t('cn.view.edit') }, { v: 'texts', l: t('cn.view.texts') }, { v: 'json', l: t('cn.view.json') }]} />

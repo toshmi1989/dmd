@@ -177,3 +177,87 @@ export function WorkplaceEditor({ content, onChange }: { content: Json; onChange
     </div>
   );
 }
+
+/* Marshrut muharriri (ТЗ 6.2.2): bosqichlar grafi (SVG), oʻtishlar — kim, shart, majburiy maydonlar, bildirishnoma, muddat; «zanjir» rejimi. */
+type Branch = { when: { field?: string; eq?: string } & Json; to: string; urgent?: boolean };
+type Trans = { from: string; to: string; who: string[]; require?: string[]; branch?: Branch[]; notify?: string[]; sla_minutes?: number };
+const BOX_W = 128, BOX_H = 44, GAP_X = 72, GAP_Y = 28;
+
+function layout(stages: string[], trs: Trans[]) {
+  const depth: Record<string, number> = { [stages[0] ?? '']: 0 };
+  for (let pass = 0; pass < stages.length; pass++) for (const tr of trs) for (const to of [tr.to, ...(tr.branch ?? []).map(b => b.to)]) {
+    const d = depth[tr.from];
+    if (d !== undefined && (depth[to] === undefined || (depth[to]! < d + 1 && d + 1 <= stages.length))) depth[to] = d + 1;
+  }
+  const cols: Record<number, string[]> = {};
+  for (const s of stages) (cols[depth[s] ?? 0] ??= []).push(s);
+  const pos: Record<string, { x: number; y: number }> = {};
+  for (const [d, list] of Object.entries(cols)) list.forEach((s, i) => { pos[s] = { x: Number(d) * (BOX_W + GAP_X) + 8, y: i * (BOX_H + GAP_Y) + 8 }; });
+  const w = (Math.max(0, ...Object.keys(cols).map(Number)) + 1) * (BOX_W + GAP_X), h = Math.max(1, ...Object.values(cols).map(l => l.length)) * (BOX_H + GAP_Y) + 16;
+  return { pos, w, h };
+}
+
+function chainOf(sel: string, trs: Trans[]): Set<string> {
+  const next = (s: string) => trs.filter(x => x.from === s).flatMap(x => [x.to, ...(x.branch ?? []).map(b => b.to)]);
+  const prev = (s: string) => trs.filter(x => x.to === s || (x.branch ?? []).some(b => b.to === s)).map(x => x.from);
+  const out = new Set([sel]);
+  for (const step of [next, prev]) { const todo = [sel]; const seen = new Set([sel]); while (todo.length) for (const n of step(todo.pop()!)) if (!seen.has(n)) { seen.add(n); out.add(n); todo.push(n); } }
+  return out;
+}
+
+export function RouteEditor({ content, onChange, roles }: { content: Json; onChange: (c: Json) => void; roles: string[] }) {
+  const stages = content['stages'] as string[];
+  const trs = content['transitions'] as Trans[];
+  const cards = (content['cards'] as Record<string, string> | undefined) ?? {};
+  const [sel, setSel] = useState(stages[0] ?? '');
+  const [chain, setChain] = useState(false);
+  const [ns, setNs] = useState('');
+  const g = layout(stages, trs);
+  const lit = chain ? chainOf(sel, trs) : null;
+  const apply = (fn: (c: Json) => void) => { const c = clone(content); fn(c); onChange(c); };
+  const edit = (i: number, patch: Partial<Trans>) => apply(c => { const tr = (c['transitions'] as Trans[])[i]!; Object.assign(tr, patch); for (const k of ['require', 'notify', 'branch'] as const) if (Array.isArray(tr[k]) && !tr[k]!.length) delete tr[k]; if (!tr.sla_minutes) delete tr.sla_minutes; });
+  const mine = trs.map((x, i) => ({ x, i })).filter(({ x }) => x.from === sel);
+  const list = (v: string) => v.split(',').map(x => x.trim()).filter(Boolean);
+  return (
+    <div className="stack" data-route-editor>
+      <label className="row" htmlFor="rt-chain"><input type="checkbox" id="rt-chain" checked={chain} onChange={e => setChain(e.target.checked)} /><span>{t('cn.route.chain')}</span></label>
+      <div className="scroll-x"><svg className="route-graph" role="img" aria-label={t('cn.route.graph')} width={g.w} height={g.h} viewBox={`0 0 ${g.w} ${g.h}`}>
+        <defs><marker id="rt-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" className="route-graph__head" /></marker></defs>
+        {trs.flatMap((x, i) => [[x.to, false] as const, ...(x.branch ?? []).map(b => [b.to, true] as const)].map(([to, br], k) => {
+          const a = g.pos[x.from], b = g.pos[to]; if (!a || !b) return null;
+          const forward = b.x > a.x, x1 = forward ? a.x + BOX_W : a.x + BOX_W / 2, y1 = forward ? a.y + BOX_H / 2 : a.y + BOX_H, x2 = forward ? b.x : b.x + BOX_W / 2, y2 = forward ? b.y + BOX_H / 2 : b.y;
+          const off = (br ? 1 : 0) * 10, dim = lit && !(lit.has(x.from) && lit.has(to));
+          return <path key={`${i}-${k}`} className={`route-graph__edge${br ? ' route-graph__edge--branch' : ''}${dim ? ' route-graph__edge--dim' : ''}`} d={`M${x1} ${y1 + off} C${x1 + 36} ${y1 + off} ${x2 - 36} ${y2} ${x2} ${y2}`} markerEnd="url(#rt-arrow)" data-edge={`${x.from}>${to}`} />;
+        }))}
+        {stages.map(s => { const p = g.pos[s]; if (!p) return null; const dim = lit && !lit.has(s);
+          return <g key={s} className={`route-graph__node${s === sel ? ' route-graph__node--sel' : ''}${dim ? ' route-graph__node--dim' : ''}`} transform={`translate(${p.x} ${p.y})`} data-stage-node={s} tabIndex={0} role="button" aria-label={s} onClick={() => setSel(s)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setSel(s); }}>
+            <rect width={BOX_W} height={BOX_H} rx="8" /><text x={BOX_W / 2} y={BOX_H / 2 + 4} textAnchor="middle">{s}</text></g>; })}
+      </svg></div>
+      <section className="card stack stack--tight" data-stage-edit={sel} aria-label={sel}>
+        <h4><code className="mono">{sel}</code></h4>
+        <Field id="rt-card" label={t('cn.route.card')} value={cards[sel] ?? ''} onChange={v => apply(c => { const k = ((c['cards'] as Record<string, string> | undefined) ?? {}); if (v) k[sel] = v; else delete k[sel]; if (Object.keys(k).length) c['cards'] = k; else delete c['cards']; })} mono />
+        {mine.length === 0 && <p className="muted small">{t('cn.route.noOut')}</p>}
+        {mine.map(({ x, i }) => (
+          <div key={i} className="card stack stack--tight" data-transition={`${x.from}>${x.to}`}>
+            <div className="row row--between"><Select id={`rt-to-${i}`} label={t('cn.route.to')} value={x.to} onChange={v => edit(i, { to: v })} options={stages.map(s => ({ v: s, l: s }))} />
+              <Btn level="text" onClick={() => apply(c => { (c['transitions'] as Trans[]).splice(i, 1); })}>{t('cn.remove')}</Btn></div>
+            <fieldset className="stack stack--tight"><legend className="label-caps">{t('cn.route.who')}</legend>
+              <div className="row">{roles.map(r => <label key={r} className="row small" htmlFor={`rt-who-${i}-${r}`}><input type="checkbox" id={`rt-who-${i}-${r}`} checked={x.who.includes(r)} onChange={e => edit(i, { who: e.target.checked ? [...x.who, r] : x.who.filter(w => w !== r) })} /><span>{r.replace('role.', '')}</span></label>)}</div></fieldset>
+            <Field id={`rt-req-${i}`} label={t('cn.route.require')} value={(x.require ?? []).join(', ')} onChange={v => edit(i, { require: list(v) })} mono />
+            <Field id={`rt-notify-${i}`} label={t('cn.route.notify')} value={(x.notify ?? []).join(', ')} onChange={v => edit(i, { notify: list(v) })} mono />
+            <Field id={`rt-sla-${i}`} label={t('cn.route.sla')} value={x.sla_minutes ? String(x.sla_minutes) : ''} onChange={v => edit(i, { sla_minutes: num(v) })} inputMode="numeric" />
+            {(x.branch ?? []).map((b, j) => (
+              <div key={j} className="row small" data-branch={j}><code className="mono">{b.when.field ?? JSON.stringify(b.when)}</code><span>{b.when.eq !== undefined ? `= ${b.when.eq}` : ''}</span><span>→</span>
+                <Select id={`rt-bto-${i}-${j}`} label={t('cn.route.to')} value={b.to} onChange={v => edit(i, { branch: (x.branch ?? []).map((y, k) => (k === j ? { ...y, to: v } : y)) })} options={stages.map(s => ({ v: s, l: s }))} />
+                <Btn level="text" onClick={() => edit(i, { branch: (x.branch ?? []).filter((_, k) => k !== j) })}>{t('cn.remove')}</Btn></div>))}
+          </div>))}
+        <div className="row"><Btn level="secondary" icon="plus" id="rt-add-tr" onClick={() => apply(c => { (c['transitions'] as Trans[]).push({ from: sel, to: stages.find(s => s !== sel) ?? sel, who: [roles[0] ?? 'role.nurse'] }); })}>{t('cn.route.addTr')}</Btn></div>
+      </section>
+      <section className="card stack stack--tight" data-stage-new>
+        <div className="row"><Field id="rt-new" label={t('cn.route.newStage')} value={ns} onChange={v => setNs(v.toLowerCase())} mono pattern={/^[a-z0-9_]*$/} />
+          <Btn level="secondary" icon="plus" id="rt-add-stage" why={ns && !stages.includes(ns) ? [] : [t('cn.route.newStage')]} whyLead={t('common.because')} onClick={() => { apply(c => { const s = c['stages'] as string[]; s.splice(s.length - 1, 0, ns); }); setSel(ns); setNs(''); }}>{t('cn.route.addStage')}</Btn></div>
+        <p className="small muted">{t('cn.route.endHint')}</p>
+      </section>
+    </div>
+  );
+}

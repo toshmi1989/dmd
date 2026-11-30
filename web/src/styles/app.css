@@ -104,3 +104,15 @@ a.list-row { cursor: pointer; }
 .m-tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding: var(--sp-2) var(--sp-1); border: 0; background: none; color: var(--color-text-muted); font-size: var(--text-sm); cursor: pointer; }
 .m-tab[aria-current="page"] { color: var(--color-accent); font-weight: var(--weight-strong); }
 .m-badge { position: absolute; top: var(--sp-1); right: calc(50% - var(--sp-6)); min-width: var(--sp-4); padding-inline: var(--sp-1); border-radius: var(--radius-pill); background: var(--color-danger); color: var(--color-on-accent); font-size: var(--text-sm); text-align: center; }
+
+/* Marshrut grafi (konstruktor) */
+.route-graph { display: block; max-width: none; }
+.route-graph__node rect { fill: var(--color-surface); stroke: var(--color-border-strong); stroke-width: 1.5; }
+.route-graph__node text { fill: var(--color-text); font-family: var(--font-family); font-size: var(--text-sm); }
+.route-graph__node { cursor: pointer; }
+.route-graph__node:focus-visible rect { stroke: var(--color-accent); stroke-width: 3; }
+.route-graph__node--sel rect { fill: var(--color-accent-soft); stroke: var(--color-accent); stroke-width: 2.5; }
+.route-graph__node--dim, .route-graph__edge--dim { opacity: 0.25; }
+.route-graph__edge { fill: none; stroke: var(--color-border-strong); stroke-width: 1.8; }
+.route-graph__edge--branch { stroke: var(--color-warn); stroke-dasharray: 6 4; }
+.route-graph__head { fill: var(--color-border-strong); }

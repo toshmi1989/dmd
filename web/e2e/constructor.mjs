@@ -102,6 +102,27 @@ async function main() {
     await page.reload();
     await page.getByText(/Tez orada oʻzgarish/).first().waitFor({ timeout: 40_000 });
     ok('asos muharriri, qamrov hisoboti, belgilangan eʼlon va ogohlantirish');
+    console.log('7. Marshrut muharriri: grafik, zanjir rejimi, muddatni oʻzgartirib eʼlon qilish');
+    await page.locator('nav.side__nav a', { hasText: 'Konstruktor' }).click();
+    await page.getByRole('button', { name: 'Paketlar roʻyxati' }).click().catch(() => undefined);
+    await page.locator('#cn-title').fill('Marshrut muddati');
+    await page.locator('#cn-create').click();
+    await page.locator('[data-package][data-state=draft]').waitFor();
+    await page.locator('#cn-add').selectOption('route.clinic.visit');
+    await page.locator('#cn-add-do').click();
+    await page.locator('[data-route-editor]').waitFor();
+    assert(await page.locator('[data-stage-node]').count() === 5, 'grafda 5 bosqich');
+    await page.locator('[data-stage-node=nurse]').click();
+    await page.locator('#rt-chain').check();
+    assert(await page.locator('.route-graph__node--dim').count() === 0, 'zanjir: hamma bosqich hamshiraga bogʻliq');
+    await page.locator('[data-transition="nurse>doctor"] input[id^=rt-sla]').fill('25');
+    await page.getByRole('button', { name: 'Qoralamani saqlash' }).click();
+    await page.locator('#cn-check').click();
+    await page.locator('[data-report=ok]').waitFor();
+    await page.locator('#cn-comment').fill('Shifokorni kutish — 25 daqiqa');
+    await page.locator('#cn-publish').click();
+    await page.locator('[data-package][data-state=published]').waitFor();
+    ok('marshrut muddati oʻzgartirildi va eʼlon qilindi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

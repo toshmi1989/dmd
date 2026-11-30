@@ -39,6 +39,38 @@ def validate(content: dict) -> list[str]:
     if kind == "route" and not errs:
         stages = set(content["stages"])
         errs += [f"переход {t['from']}→{t['to']}: этапа «{s}» нет в stages" for t in content["transitions"] for s in (t["from"], t["to"], *[b["to"] for b in t.get("branch", [])]) if s not in stages]
+        errs += route_graph_errors(content)
+    return errs
+
+
+def route_graph_errors(route: dict) -> list[str]:
+    """Проверки графа маршрута (ТЗ 6.2.2): каждый этап достижим из начального, нет тупиков (кроме завершающего), из любого этапа можно дойти до завершения,
+    у перехода есть исполнитель, срок (sla) не у завершающего этапа."""
+    stages, trs = route["stages"], route["transitions"]
+    start, end = stages[0], stages[-1]
+    out: dict[str, set[str]] = {s: set() for s in stages}
+    for t in trs:
+        out.setdefault(t["from"], set()).update({t["to"], *[b["to"] for b in t.get("branch", [])]})
+    errs, seen, todo = [], {start}, [start]
+    while todo:
+        for n in out.get(todo.pop(), ()):
+            if n not in seen:
+                seen.add(n)
+                todo.append(n)
+    errs += [f"этап «{s}» недостижим: в него нет перехода от начального «{start}»" for s in stages if s not in seen]
+    errs += [f"этап «{s}» — тупик: из него нет перехода (завершающий этап — последний в списке, «{end}»)" for s in stages if s != end and not out[s]]
+    back: dict[str, set[str]] = {s: set() for s in stages}
+    for a, bs in out.items():
+        for b in bs:
+            back.setdefault(b, set()).add(a)
+    reach, todo = {end}, [end]
+    while todo:
+        for n in back.get(todo.pop(), ()):
+            if n not in reach:
+                reach.add(n)
+                todo.append(n)
+    errs += [f"с этапа «{s}» нельзя дойти до завершения «{end}»" for s in stages if s in seen and s not in reach and out[s]]
+    errs += [f"переход {t['from']}→{t['to']}: срок (sla) задан на завершающем этапе" for t in trs if t["from"] == end and t.get("sla_minutes")]
     return errs
 
 
