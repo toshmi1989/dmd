@@ -437,6 +437,17 @@ def today_list(db: Session, node_ids: list[str] | None) -> list[dict]:
     return out
 
 
+def _priority(db: Session, pat: dict) -> list[str]:
+    """Приоритет в очереди (прил. 13 п. 4, прил. 14 п. 10): явные признаки из карты + беременность и возраст (порог — в справочнике)."""
+    cfg = registry.published(db, "dict.queue.priority")
+    out = set(pat.get("priority") or [])
+    if pat.get("pregnant"):
+        out.add("pregnant")
+    if pat.get("age", 0) >= cfg.get("elderly_age", 65):
+        out.add("elderly")
+    return sorted(out)
+
+
 def queue(db: Session, node_ids: list[str] | None, roles: list[str], *, with_nurse: bool = False, everyone: bool = False) -> list[dict]:
     """Очередь роли: кто ждёт, сколько, что срочно. Срочные — первыми, дальше по времени ожидания."""
     q = select(Visit).where(Visit.closed_at.is_(None))
@@ -451,12 +462,15 @@ def queue(db: Session, node_ids: list[str] | None, roles: list[str], *, with_nur
         if not (mine or takeable or everyone):
             continue
         pat = patients.info(db, v.patient_id)
-        out.append({"id": v.id, "can_take": takeable, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "wait_minutes": int((now - v.stage_since).total_seconds() // 60),
+        wait = int((now - v.stage_since).total_seconds() // 60)
+        sla = min((t["sla_minutes"] for t in route_of(db, v)["transitions"] if t["from"] == v.stage and t.get("sla_minutes")), default=None)
+        out.append({"id": v.id, "can_take": takeable, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "wait_minutes": wait, "sla_minutes": sla, "wait_exceeded": bool(sla and wait > sla),
+                    "priority": _priority(db, pat),
                     "booked": (bookings.of_visit(db, v) or {}).get("source"), "time": (bookings.of_visit(db, v) or {}).get("time"),
                     "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age", "allergies", "risk_group")}})
     if any(r in CARD_ROLES(db) for r in roles) and not everyone:     # онлайн-записи на сегодня: пациента ещё не приняли, но ждут и медсестра, и врач
         out += bookings.queue_items(db, node_ids)
-    return sorted(out, key=lambda x: (not x["urgent"], -x["wait_minutes"], x.get("time") or ""))
+    return sorted(out, key=lambda x: (not x["urgent"], not x.get("priority"), -x["wait_minutes"], x.get("time") or ""))
 
 
 # ── История амбулаторных карт перед визитом (ТЗ 7.1 А) ──

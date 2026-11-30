@@ -21,6 +21,7 @@ class Patient(Base):
     chronic: Mapped[list] = mapped_column(JSONB, default=list)        # диагнозы на учёте: коды МКБ
     pregnant: Mapped[bool] = mapped_column(Boolean, default=False)
     risk_group: Mapped[int | None] = mapped_column(Integer)
+    priority: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")     # приоритет в очереди: инвалидность, подвижность, цифровая помощь (единый стандарт, прил. 13)
     sandbox: Mapped[bool] = mapped_column(Boolean, default=False)     # тестовый пациент песочницы (ТЗ 6.5)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 

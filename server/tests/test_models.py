@@ -42,3 +42,18 @@ def test_the_mandatory_lab_list_of_the_standard_is_tagged_in_the_catalog_and_the
     assert len(tiers) == 35 and tiers["hba1c"] == "mandatory" and tiers["hiv"] == "sample_only" and tiers["thy"] == "if_capable"
     norms = {i["code"]: i for i in clinic["admin"].get("/api/descriptions/dict.visit.norms")["content"]["items"]}
     assert (norms["family_doctor"]["minutes"], norms["family_doctor"]["per_hour"]) == (20, 3) and (norms["dentist"]["minutes"], norms["dentist"]["per_hour"]) == (30, 2)
+
+
+def test_queue_priority_goes_after_urgency_and_the_wait_limit_of_the_route_is_reported(clinic):
+    from _acc import new_patient, to_doctor
+    young = new_patient(clinic, "m", 30)
+    old = new_patient(clinic, "m", 70)
+    for pt in (young, old):
+        clinic["reg"].post("/api/visits", 201, patient_id=pt["id"], purpose="Qabul")
+    assert clinic["reg"].put(f"/api/patients/{young['id']}/priority", 400, codes=["pregnant"])["code"] == "patients.bad_priority"      # беременность берётся из карты сама
+    q = clinic["nurse"].get("/api/visits/queue")
+    names = [x["patient"]["id"] for x in q if x["patient"]["id"] in (young["id"], old["id"])]
+    assert names[0] == old["id"] and "elderly" in next(x for x in q if x["patient"]["id"] == old["id"])["priority"]               # пожилой идёт раньше при равной срочности
+    assert next(x for x in q if x["patient"]["id"] == young["id"])["sla_minutes"] == 30
+    clinic["reg"].put(f"/api/patients/{young['id']}/priority", codes=["disabled"])
+    assert "disabled" in next(x for x in clinic["nurse"].get("/api/visits/queue") if x["patient"]["id"] == young["id"])["priority"]

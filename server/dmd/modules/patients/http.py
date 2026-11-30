@@ -48,6 +48,19 @@ def attach_request(patient_id: str, body: AttachIn, request: Request, p: Princip
     return attachment.out(db, attachment.request(db, actor(request, p), patient_id, body.to_node_id, body.reason))
 
 
+class PriorityIn(BaseModel):
+    codes: list[str] = []
+
+
+@router.put("/{patient_id}/priority")
+def set_priority(patient_id: str, body: PriorityIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    from dmd.modules.registry import contract as registry
+    require(db, p, "patients.manage", info(db, patient_id)["node_id"])
+    allowed = {i["code"] for i in registry.published(db, "dict.queue.priority")["items"]} - {"pregnant", "elderly"}      # эти два берутся из карты
+    service.set_priority(db, actor(request, p), patient_id, body.codes, allowed)
+    return info(db, patient_id)
+
+
 @router.get("/attachments/queue")
 def attach_queue(state: str | None = "pending", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Заявления в мою поликлинику: решает принимающая сторона."""

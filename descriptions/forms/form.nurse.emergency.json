@@ -1,13 +1,15 @@
 {
   "code": "form.nurse.emergency",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Вызов экстренной помощи (103)",
     "uz": "Shoshilinch yordam chaqiruvi (103)"
   },
   "basis": {
-    "state": "institution_decision",
-    "note": "Решение заказчика 30.11.2026: при экстренном состоянии 103 вызывает медсестра, визит закрывается у неё. Состав полей — исполнитель; уточнить в конструкторе."
+    "state": "by_act",
+    "act": "Проект приказа МЗ (2026), прил. 25",
+    "ref": "пп. 12, 15–16, 22",
+    "note": "Учёт неотложной помощи: время выявления, жалобы и показатели, время вызова 103, меры, препараты, динамика, время передачи, принимающая сторона. Помощь не откладывается ради оформления: все новые поля необязательные."
   },
   "fields": [
     {
@@ -71,6 +73,101 @@
         "field": "called",
         "eq": "not_called"
       }
+    },
+    {
+      "code": "onset",
+      "type": "text",
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "label": {
+        "ru": "Время начала симптомов или когда пациента видели здоровым последний раз (ЧЧ:ММ) — инсульт, ОКС",
+        "uz": "Simptomlar boshlangan vaqt yoki oxirgi marta sogʻ koʻrilgan vaqt (SS:DD) — insult, OKS"
+      }
+    },
+    {
+      "code": "drugs",
+      "type": "text",
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "label": {
+        "ru": "Введённые препараты и оказанная помощь",
+        "uz": "Yuborilgan dorilar va koʻrsatilgan yordam"
+      }
+    },
+    {
+      "code": "dynamics",
+      "type": "text",
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "label": {
+        "ru": "Динамика состояния до передачи",
+        "uz": "Topshirishgacha holat dinamikasi"
+      }
+    },
+    {
+      "code": "handed_at",
+      "type": "text",
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "label": {
+        "ru": "Время передачи бригаде (ЧЧ:ММ)",
+        "uz": "Brigadaga topshirish vaqti (SS:DD)"
+      }
+    },
+    {
+      "code": "receiver",
+      "type": "text",
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "label": {
+        "ru": "Принимающая сторона (бригада, номер вызова, учреждение)",
+        "uz": "Qabul qiluvchi tomon (brigada, chaqiruv raqami, muassasa)"
+      }
+    },
+    {
+      "code": "outcome",
+      "type": "choice",
+      "required": false,
+      "asks": [
+        "role.nurse"
+      ],
+      "label": {
+        "ru": "Исход на месте",
+        "uz": "Joyidagi natija"
+      },
+      "options": [
+        {
+          "code": "transferred",
+          "label": {
+            "ru": "Передан бригаде 103",
+            "uz": "103 brigadasiga topshirildi"
+          }
+        },
+        {
+          "code": "stabilized",
+          "label": {
+            "ru": "Стабилизирован, наблюдение продолжается",
+            "uz": "Barqarorlashtirildi, kuzatuv davom etadi"
+          }
+        },
+        {
+          "code": "refused",
+          "label": {
+            "ru": "Отказ от госпитализации",
+            "uz": "Yotqizishdan bosh tortdi"
+          }
+        }
+      ]
     },
     {
       "code": "note",

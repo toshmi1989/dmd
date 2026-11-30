@@ -1,0 +1,52 @@
+{
+  "code": "dict.queue.priority",
+  "version": 1,
+  "title": {
+    "ru": "Приоритет в очереди",
+    "uz": "Navbatdagi ustuvorlik"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Проект приказа МЗ (2026)",
+    "ref": "прил. 13 п. 4, 9–11; прил. 14 п. 10",
+    "note": "Приоритет — после срочности. Возрастной порог «пожилой» акт не задаёт: 65 лет — временное значение (elderly_age), уточняется заказчиком."
+  },
+  "elderly_age": 65,
+  "items": [
+    {
+      "code": "disabled",
+      "title": {
+        "ru": "Лицо с инвалидностью",
+        "uz": "Nogironligi bor shaxs"
+      }
+    },
+    {
+      "code": "limited_mobility",
+      "title": {
+        "ru": "Ограниченная подвижность",
+        "uz": "Harakatlanishi cheklangan"
+      }
+    },
+    {
+      "code": "elderly",
+      "title": {
+        "ru": "Пожилой",
+        "uz": "Keksa yoshdagi"
+      }
+    },
+    {
+      "code": "pregnant",
+      "title": {
+        "ru": "Беременная",
+        "uz": "Homilador"
+      }
+    },
+    {
+      "code": "digital_help",
+      "title": {
+        "ru": "Не владеет цифровыми сервисами",
+        "uz": "Raqamli xizmatlardan foydalana olmaydi"
+      }
+    }
+  ]
+}

@@ -10,7 +10,7 @@ def info(db: Session, patient_id: str) -> dict:
     """Шапка пациента и то, что нужно условиям форм: пол, возраст, состояния."""
     p = service.get(db, patient_id)
     return {"id": p.id, "full_name": p.full_name, "sex": p.sex, "birth_date": p.birth_date.isoformat(), "node_id": p.node_id,
-            "allergies": list(p.allergies), "risk_group": p.risk_group, **service.context(p)}
+            "allergies": list(p.allergies), "risk_group": p.risk_group, "priority": list(p.priority or []), **service.context(p)}
 
 
 def set_risk_group(db: Session, patient_id: str, group: int | None) -> None:

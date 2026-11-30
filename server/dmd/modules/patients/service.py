@@ -59,3 +59,15 @@ def search(db: Session, node_ids: list[str] | None, q: str) -> list[Patient]:
     if node_ids is not None:
         query = query.where(Patient.node_id.in_(node_ids))
     return list(db.scalars(query))
+
+
+def set_priority(db: Session, actor: events.Actor, patient_id: str, codes: list[str], allowed: set[str]) -> Patient:
+    """Приоритет в очереди ставит регистратура или менеджер по подтверждающим данным; беременность и возраст берутся из карты сами."""
+    bad = [c for c in codes if c not in allowed]
+    if bad:
+        raise DomainError("patients.bad_priority", f"Неизвестный приоритет: {', '.join(bad)}.")
+    p = get(db, patient_id)
+    p.priority = sorted(set(codes))
+    db.flush()
+    events.publish(db, events.Event("patients.priority_set", {"codes": p.priority}, p.node_id, f"patient:{p.id}"), actor)
+    return p
