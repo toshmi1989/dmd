@@ -17,7 +17,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from . import bookings
+from . import bookings, specialists
 from .models import Booking, Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
@@ -597,6 +597,10 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
             if sex and sex != pat["sex"]:
                 continue                                  # диагноз не по полу не подсказывается
         out.append(s)
+    if db.scalar(select(VisitOrder.id).where(VisitOrder.visit_id == v.id, VisitOrder.kind == "referral")):
+        # Есть направление — повторный приём назначает специалист: врач его не выбирает, а получает дату из записи.
+        out.append({"kind": "followup", "code": "spec", "title": {"ru": "Повторный приём — по назначению специалиста", "uz": "Takroriy qabul — mutaxassis tayinlashi boʻyicha"},
+                    "reasons": [{"kind": "rule", "source": "referral", "text": {"ru": "Выдано направление к специалисту", "uz": "Mutaxassisga yoʻllanma berilgan"}}]})
     return out
 
 
@@ -620,8 +624,8 @@ def orders(db: Session, visit_id: str) -> list[VisitOrder]:
 
 def orders_out(db: Session, visit_id: str) -> list[dict]:
     """Назначения с названиями: запись визита читается без справочника под рукой."""
-    titles = _order_titles(db)
-    return [{"kind": o.kind, "code": o.code, "title": titles.get((o.kind, o.code)), "reason": o.reason} for o in orders(db, visit_id)]
+    titles, booked = _order_titles(db), specialists.of_visit(db, visit_id)
+    return [{"kind": o.kind, "code": o.code, "title": titles.get((o.kind, o.code)), "reason": o.reason, **({"booking": booked.get(o.code)} if o.kind == "referral" else {})} for o in orders(db, visit_id)]
 
 
 def catalog(db: Session) -> list[dict]:
@@ -652,6 +656,9 @@ def set_orders(db: Session, actor: events.Actor, v: Visit, items: list[dict], ed
     cur = {(o.kind, o.code): o for o in orders(db, v.id)}
     for key, o in cur.items():
         if key not in wanted and key[0] in scope:
+            if key[0] == "referral":       # направление снято — запись к специалисту тоже
+                for b in db.scalars(select(specialists.ReferralBooking).where(specialists.ReferralBooking.visit_id == v.id, specialists.ReferralBooking.code == key[1])):
+                    db.delete(b)
             db.delete(o)
     for key in wanted:
         if key not in cur:

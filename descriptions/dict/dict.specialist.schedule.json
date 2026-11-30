@@ -1,0 +1,331 @@
+{
+  "code": "dict.specialist.schedule",
+  "version": 1,
+  "title": {
+    "ru": "Расписание специалистов для записи по направлению",
+    "uz": "Yoʻllanma boʻyicha mutaxassislar jadvali"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Расписание специалистов в Прототипе вымышленное (SPECDOC); здесь — образец для испытаний: по два специалиста каждого профиля, приём по будням. Настоящий график заказчик вносит в конструкторе."
+  },
+  "days_ahead": 7,
+  "weekdays": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "start": "09:00",
+  "end": "13:00",
+  "step_minutes": 30,
+  "specialists": {
+    "card": [
+      {
+        "id": "card-1",
+        "name": {
+          "ru": "Кардиолог №1",
+          "uz": "Kardiolog №1"
+        },
+        "room": "310"
+      },
+      {
+        "id": "card-2",
+        "name": {
+          "ru": "Кардиолог №2",
+          "uz": "Kardiolog №2"
+        },
+        "room": "320"
+      }
+    ],
+    "endo": [
+      {
+        "id": "endo-1",
+        "name": {
+          "ru": "Эндокринолог №1",
+          "uz": "Endokrinolog №1"
+        },
+        "room": "311"
+      },
+      {
+        "id": "endo-2",
+        "name": {
+          "ru": "Эндокринолог №2",
+          "uz": "Endokrinolog №2"
+        },
+        "room": "321"
+      }
+    ],
+    "neur": [
+      {
+        "id": "neur-1",
+        "name": {
+          "ru": "Невролог №1",
+          "uz": "Nevrolog №1"
+        },
+        "room": "312"
+      },
+      {
+        "id": "neur-2",
+        "name": {
+          "ru": "Невролог №2",
+          "uz": "Nevrolog №2"
+        },
+        "room": "322"
+      }
+    ],
+    "eye": [
+      {
+        "id": "eye-1",
+        "name": {
+          "ru": "Офтальмолог №1",
+          "uz": "Oftalmolog №1"
+        },
+        "room": "313"
+      },
+      {
+        "id": "eye-2",
+        "name": {
+          "ru": "Офтальмолог №2",
+          "uz": "Oftalmolog №2"
+        },
+        "room": "323"
+      }
+    ],
+    "ent": [
+      {
+        "id": "ent-1",
+        "name": {
+          "ru": "ЛОР-врач №1",
+          "uz": "LOR-shifokor №1"
+        },
+        "room": "314"
+      },
+      {
+        "id": "ent-2",
+        "name": {
+          "ru": "ЛОР-врач №2",
+          "uz": "LOR-shifokor №2"
+        },
+        "room": "324"
+      }
+    ],
+    "gast": [
+      {
+        "id": "gast-1",
+        "name": {
+          "ru": "Гастроэнтеролог №1",
+          "uz": "Gastroenterolog №1"
+        },
+        "room": "315"
+      },
+      {
+        "id": "gast-2",
+        "name": {
+          "ru": "Гастроэнтеролог №2",
+          "uz": "Gastroenterolog №2"
+        },
+        "room": "325"
+      }
+    ],
+    "surg": [
+      {
+        "id": "surg-1",
+        "name": {
+          "ru": "Хирург №1",
+          "uz": "Jarroh №1"
+        },
+        "room": "316"
+      },
+      {
+        "id": "surg-2",
+        "name": {
+          "ru": "Хирург №2",
+          "uz": "Jarroh №2"
+        },
+        "room": "326"
+      }
+    ],
+    "uro": [
+      {
+        "id": "uro-1",
+        "name": {
+          "ru": "Уролог №1",
+          "uz": "Urolog №1"
+        },
+        "room": "317"
+      },
+      {
+        "id": "uro-2",
+        "name": {
+          "ru": "Уролог №2",
+          "uz": "Urolog №2"
+        },
+        "room": "327"
+      }
+    ],
+    "gyn": [
+      {
+        "id": "gyn-1",
+        "name": {
+          "ru": "Гинеколог №1",
+          "uz": "Ginekolog №1"
+        },
+        "room": "318"
+      },
+      {
+        "id": "gyn-2",
+        "name": {
+          "ru": "Гинеколог №2",
+          "uz": "Ginekolog №2"
+        },
+        "room": "328"
+      }
+    ],
+    "derm": [
+      {
+        "id": "derm-1",
+        "name": {
+          "ru": "Дерматолог №1",
+          "uz": "Dermatolog №1"
+        },
+        "room": "310"
+      },
+      {
+        "id": "derm-2",
+        "name": {
+          "ru": "Дерматолог №2",
+          "uz": "Dermatolog №2"
+        },
+        "room": "320"
+      }
+    ],
+    "pulm": [
+      {
+        "id": "pulm-1",
+        "name": {
+          "ru": "Пульмонолог №1",
+          "uz": "Pulmonolog №1"
+        },
+        "room": "311"
+      },
+      {
+        "id": "pulm-2",
+        "name": {
+          "ru": "Пульмонолог №2",
+          "uz": "Pulmonolog №2"
+        },
+        "room": "321"
+      }
+    ],
+    "neph": [
+      {
+        "id": "neph-1",
+        "name": {
+          "ru": "Нефролог №1",
+          "uz": "Nefrolog №1"
+        },
+        "room": "312"
+      },
+      {
+        "id": "neph-2",
+        "name": {
+          "ru": "Нефролог №2",
+          "uz": "Nefrolog №2"
+        },
+        "room": "322"
+      }
+    ],
+    "rheum": [
+      {
+        "id": "rheum-1",
+        "name": {
+          "ru": "Ревматолог №1",
+          "uz": "Revmatolog №1"
+        },
+        "room": "313"
+      },
+      {
+        "id": "rheum-2",
+        "name": {
+          "ru": "Ревматолог №2",
+          "uz": "Revmatolog №2"
+        },
+        "room": "323"
+      }
+    ],
+    "psy": [
+      {
+        "id": "psy-1",
+        "name": {
+          "ru": "Психотерапевт №1",
+          "uz": "Psixoterapevt №1"
+        },
+        "room": "314"
+      },
+      {
+        "id": "psy-2",
+        "name": {
+          "ru": "Психотерапевт №2",
+          "uz": "Psixoterapevt №2"
+        },
+        "room": "324"
+      }
+    ],
+    "foot": [
+      {
+        "id": "foot-1",
+        "name": {
+          "ru": "Кабинет диабетической стопы №1",
+          "uz": "Diabetik tovon kabineti №1"
+        },
+        "room": "315"
+      },
+      {
+        "id": "foot-2",
+        "name": {
+          "ru": "Кабинет диабетической стопы №2",
+          "uz": "Diabetik tovon kabineti №2"
+        },
+        "room": "325"
+      }
+    ],
+    "onc": [
+      {
+        "id": "onc-1",
+        "name": {
+          "ru": "Онколог №1",
+          "uz": "Onkolog №1"
+        },
+        "room": "316"
+      },
+      {
+        "id": "onc-2",
+        "name": {
+          "ru": "Онколог №2",
+          "uz": "Onkolog №2"
+        },
+        "room": "326"
+      }
+    ],
+    "mamm": [
+      {
+        "id": "mamm-1",
+        "name": {
+          "ru": "Маммолог №1",
+          "uz": "Mammolog №1"
+        },
+        "room": "317"
+      },
+      {
+        "id": "mamm-2",
+        "name": {
+          "ru": "Маммолог №2",
+          "uz": "Mammolog №2"
+        },
+        "room": "327"
+      }
+    ]
+  }
+}

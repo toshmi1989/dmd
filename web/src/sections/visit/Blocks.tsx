@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
-import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type Attention, type Dynamics, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Reason, type Signed, type Suggestion } from '../../lib/visits';
+import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type Attention, type Dynamics, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Reason, type Signed, type Suggestion } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { answerText } from './FormView';
@@ -128,6 +128,26 @@ function Basis({ r }: { r: Reason }) {
   );
 }
 
+/** Mutaxassisga yozish: yoʻllanma saqlangach — mutaxassislar va boʻsh vaqtlar; yozilgan sana «keyingi qabul»ga tushadi. */
+function SpecBook({ id, code, booking, onBooked }: { id: string; code: string; booking: SpecBooking | null | undefined; onBooked: (b: SpecBooking) => void }) {
+  const [open, setOpen] = useState(false);
+  const slots = useQuery({ queryKey: ['visits', id, 'slots', code], enabled: open, queryFn: () => get<SpecSlot[]>(`/api/visits/${id}/referrals/${code}/slots`), gcTime: 0 });
+  const book = useMutation({ mutationFn: (slot: string) => post<SpecBooking>(`/api/visits/${id}/referrals/${code}/book`, { slot }), onSuccess: b => { setOpen(false); onBooked(b); } });
+  return (
+    <div className="stack stack--tight" data-spec-book={code}>
+      {booking && <p data-booked><Status kind="ok">{t('spec.booked', { doctor: locAny(booking.doctor.name), room: booking.room, date: booking.date, time: booking.time })}</Status></p>}
+      <div className="row"><Btn level="secondary" icon="calendar" onClick={() => setOpen(o => !o)}>{booking ? t('spec.change') : t('spec.book')}</Btn></div>
+      {open && (slots.isPending ? <Skeleton rows={2} /> : slots.isError ? <ErrorNote error={slots.error} retry={() => void slots.refetch()} />
+        : !slots.data.length ? <p className="muted">{t('spec.none')}</p>
+        : <div className="stack stack--tight" role="group" aria-label={t('spec.pick')}>
+            <div className="row" data-slots>{slots.data.slice(0, 24).map(s => (
+              <Btn key={s.id} level="secondary" onClick={() => book.mutate(s.id)}>{`${s.date.slice(5)} ${s.time} · ${locAny(s.doctor.name)} · ${s.room}`}</Btn>))}</div>
+          </div>)}
+      {book.isError && <Note kind="danger" title={errorText(book.error)} />}
+    </div>
+  );
+}
+
 /** Reja: taklif qilingan tekshiruv va yoʻllanmalar — har biri sababi bilan va alohida qabul qilinadi. */
 export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; orders: Order[]; setOrders: (o: Order[], titles: Record<string, string>) => void; onDone: () => void }) {
   const id = card.visit.id;
@@ -137,10 +157,16 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
   // Shifokor oʻzi qoʻshgan tayinlovlar (taklifda yoʻq): sababi — «shifokor qarori».
   const [extra, setExtra] = useState<CatalogItem[]>([]);
   const [q, setQ] = useState('');
+  const [booked, setBooked] = useState<Record<string, SpecBooking>>({});
+  const [wentOn, setWentOn] = useState(false);
   const catalog = useQuery({ queryKey: ['visits', id, 'catalog'], queryFn: () => get<CatalogItem[]>(`/api/visits/${id}/catalog`), staleTime: Infinity });
   const save = useMutation({
     mutationFn: (items: { kind: string; code: string }[]) => put<Order[]>(`/api/visits/${id}/orders`, { items }),
-    onSuccess: saved => { setOrders(saved, Object.fromEntries((sugg.data ?? []).map(x => [x.code, loc(x.title) || x.code]))); void qc.invalidateQueries({ queryKey: ['visits', id, 'suggestions'] }); onDone(); },
+    onSuccess: saved => {
+      setOrders(saved, Object.fromEntries((sugg.data ?? []).map(x => [x.code, loc(x.title) || x.code])));
+      void qc.invalidateQueries({ queryKey: ['visits', id, 'suggestions'] });
+      if (saved.some(o => o.kind === 'referral' && !o.booking && !booked[o.code]) && !wentOn) setWentOn(true); else onDone();      // yoʻllanma bor, yozilish yoʻq: avval yozish imkoni
+    },
   });
   if (sugg.isPending) return <Skeleton rows={3} />;
   if (sugg.isError) return <ErrorNote error={sugg.error} retry={() => void sugg.refetch()} />;
@@ -178,6 +204,7 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
                           {!r.reasons.length && <span className="small muted" data-reason="doctor">{t('order.why.doctor')}</span>}
                         </label>
                         <span className="row">{r.reasons.filter(x => x.kind === 'screening').slice(0, 1).map((x, i) => <Basis key={i} r={x} />)}</span>
+                        {r.kind === 'referral' && orders.some(o => key(o) === k) && <SpecBook id={id} code={r.code} booking={booked[r.code] ?? orders.find(o => key(o) === k)?.booking} onBooked={b => setBooked(prev => ({ ...prev, [r.code]: b }))} />}
                       </div>
                     );
                   })}
@@ -204,6 +231,7 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
         )}
       </section>
       {save.isError && <Note kind="danger" title={errorText(save.error)} />}
+      {wentOn && <Note kind="info" title={t('spec.savedFirst')} />}
       <div className="row row--top">
         <Btn level="primary" id="primary" icon="check" busy={save.isPending} onClick={() => save.mutate(rows.filter(r => chosen.has(key(r))).map(r => ({ kind: r.kind, code: r.code })))}>
           {t('order.save', { n: rows.filter(r => chosen.has(key(r))).length })}

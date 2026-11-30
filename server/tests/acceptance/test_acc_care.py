@@ -384,7 +384,6 @@ def _with_referral(c):
     return p, vid
 
 
-@missing(F_SPEC_BOOK, "расписание специалистов не переносилось (журнал переноса, разд. 6: SPECDOC — вымышленные данные)")
 def test_care_35_referral_offers_the_booking_at_once(clinic):
     """care.35 · строка 31 · PASS «a referral offers the booking at once: the cardiologists, their rooms, the free times» (два кардиолога, «каб. 301»)."""
     p, vid = _with_referral(clinic)
@@ -392,7 +391,6 @@ def test_care_35_referral_offers_the_booking_at_once(clinic):
     assert len({s["doctor"]["id"] for s in slots}) >= 1 and all(s["room"] and s["date"] and s["time"] for s in slots)
 
 
-@missing(F_SPEC_BOOK)
 def test_care_36_booked(clinic):
     """care.36 · строка 31 · PASS «booked: {doc, d, t}» («Записан»)."""
     p, vid = _with_referral(clinic)
@@ -410,7 +408,6 @@ def test_care_37_with_a_referral_there_is_no_advice_card(clinic):
     assert "advice" not in clinic["doctor"].get(f"/api/visits/{vid}/card")["plan"]["sections"]          # с направлением — нет
 
 
-@missing(F_FOLLOWUP)
 def test_care_38_return_visit_by_the_appointment_of_the_specialist(clinic):
     """care.38 · строка 33 · PASS «the return visit «по назначению специалиста» is offered»."""
     p, vid = _with_referral(clinic)
@@ -474,7 +471,6 @@ def test_care_42_record_has_the_prescription_line(clinic):
     assert text_of(rec)["Рецепты"] == ["Rp.: Tab. Enalaprili 0,02 N. 30 D.S. По 1 табл. 1 раз в день, 30 дней"]
 
 
-@missing(F_FOLLOWUP, "зависит от записи к специалисту, которой нет")
 def test_care_43_date_of_the_return_visit_comes_from_the_specialists_appointment(clinic):
     """care.43 · строка 33 · PASS «the date of the return visit is taken from the appointment of the specialist» («Приём у специалиста»)."""
     p, vid = _with_referral(clinic)
@@ -484,7 +480,6 @@ def test_care_43_date_of_the_return_visit_comes_from_the_specialists_appointment
     assert out["answers"]["next"] == s["date"]
 
 
-@missing(F_SPEC_BOOK)
 def test_care_44_order_of_the_referral_keeps_the_booking(clinic):
     """care.44 · строка 31 · PASS «the order of the referral keeps the booking» («запись: …»)."""
     p, vid = _with_referral(clinic)

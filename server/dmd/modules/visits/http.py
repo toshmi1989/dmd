@@ -59,6 +59,25 @@ def no_show(visit_id: str, request: Request, p: Principal = Depends(auth), db: S
     return _summary(db, service.no_show(db, actor(request, p), v))
 
 
+@router.get("/{visit_id}/referrals/{code}/slots")
+def referral_slots(visit_id: str, code: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Свободные времена специалистов профиля, на которого выдано направление."""
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    return service.specialists.slots(db, v, code)
+
+
+class BookIn(BaseModel):
+    slot: str
+
+
+@router.post("/{visit_id}/referrals/{code}/book", status_code=201)
+def referral_book(visit_id: str, code: str, body: BookIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    return service.specialists.book(db, v, code, body.slot)
+
+
 class KindIn(BaseModel):
     value: str
 

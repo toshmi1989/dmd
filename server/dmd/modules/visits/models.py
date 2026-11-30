@@ -53,6 +53,22 @@ class Booking(Base):
     created_by: Mapped[str | None] = mapped_column(String(36))
 
 
+class ReferralBooking(Base):
+    """Запись к специалисту по направлению: специалист, кабинет, дата и время (ТЗ, Б.2, строка 31)."""
+    __tablename__ = "referral_booking"
+    __table_args__ = (UniqueConstraint("visit_id", "code"), S)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    visit_id: Mapped[str] = mapped_column(ForeignKey("visits.visit.id"), index=True)
+    patient_id: Mapped[str] = mapped_column(String(36), index=True)
+    code: Mapped[str] = mapped_column(String(60))                          # профиль специалиста, как в направлении
+    doctor_id: Mapped[str] = mapped_column(String(60), index=True)
+    doctor_name: Mapped[dict] = mapped_column(JSONB)
+    room: Mapped[str] = mapped_column(String(20))
+    day: Mapped[date] = mapped_column(Date, index=True)
+    time: Mapped[str] = mapped_column(String(5))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class VisitForm(Base):
     """Ответы одной формы в визите. Хранит версию формы, по которой заполнена."""
     __tablename__ = "visit_form"
