@@ -1,0 +1,26 @@
+{
+  "code": "scn.dm2_silent",
+  "version": 1,
+  "title": {
+    "ru": "Нормальная масса тела: риск диабета не подсвечивается",
+    "uz": "Normal vazn: diabet xavfi koʻrsatilmaydi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Эталонный сценарий платформы: проверяет поведение уже перенесённых правил и маршрута (ТЗ 6.4.5); сам нормативным требованием не является."
+  },
+  "patient": {
+    "sex": "f",
+    "age": 45
+  },
+  "given": {
+    "bmi": 22.0,
+    "form.nurse.risk.fdm": "yes"
+  },
+  "expect": {
+    "silent": [
+      "rule.progn.dm2",
+      "rule.dx.obesity"
+    ]
+  }
+}

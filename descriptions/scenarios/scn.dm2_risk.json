@@ -1,0 +1,29 @@
+{
+  "code": "scn.dm2_risk",
+  "version": 1,
+  "title": {
+    "ru": "Женщина 45 лет, ИМТ 31, наследственность по диабету",
+    "uz": "45 yoshli ayol, TVI 31, diabetga irsiyat"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Эталонный сценарий платформы: проверяет поведение уже перенесённых правил и маршрута (ТЗ 6.4.5); сам нормативным требованием не является."
+  },
+  "patient": {
+    "sex": "f",
+    "age": 45
+  },
+  "given": {
+    "bmi": 31.2,
+    "form.nurse.risk.fdm": "yes"
+  },
+  "expect": {
+    "fires": [
+      "rule.progn.dm2",
+      "rule.dx.obesity"
+    ],
+    "silent": [
+      "rule.suggest.byc.hba1c"
+    ]
+  }
+}

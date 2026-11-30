@@ -1,0 +1,25 @@
+{
+  "code": "scn.thirst",
+  "version": 1,
+  "title": {
+    "ru": "Жажда: предлагаются глюкоза и HbA1c",
+    "uz": "Chanqoqlik: glyukoza va HbA1c tavsiya etiladi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Эталонный сценарий платформы: проверяет поведение уже перенесённых правил и маршрута (ТЗ 6.4.5); сам нормативным требованием не является."
+  },
+  "patient": {
+    "sex": "m",
+    "age": 50
+  },
+  "given": {
+    "form.doctor.complaints.thirst": "yes"
+  },
+  "expect": {
+    "fires": [
+      "rule.suggest.byc.glu",
+      "rule.suggest.byc.hba1c"
+    ]
+  }
+}

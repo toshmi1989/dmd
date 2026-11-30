@@ -61,6 +61,9 @@ def edges_of(content: dict) -> list[Edge]:
                 out.append(("role", s["as_role"]))
             if s.get("period_dict"):
                 out.append(("dict", s["period_dict"]))
+    elif kind == "scenario":
+        out += [("rule", c) for k in ("fires", "silent") for c in content["expect"].get(k, [])]
+        out += [("route", r["route"]) for r in content["expect"].get("route", [])]
     elif kind == "role":
         if content.get("workplace"):
             out.append(("workplace", content["workplace"]))

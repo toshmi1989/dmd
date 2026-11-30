@@ -159,6 +159,47 @@ def _form_tests(content: dict) -> list[str]:
     return errs
 
 
+def fired(ov: dict[str, dict], given: dict, patient: dict | None) -> list[str]:
+    """Какие правила срабатывают на фактах: условие каждого правила на значениях визита (ТЗ 6.2.4)."""
+    from dmd.modules.forms import contract as forms
+    return sorted(c for c, d in ov.items() if service.kind_of(c) == "rule" and forms.evaluate(d["when"], given, patient))
+
+
+def scenario_errors(ov: dict[str, dict]) -> dict[str, list[str]]:
+    """Прогон эталонных сценариев на описаниях «как будет после публикации». Возвращает только упавшие: код сценария → что не сошлось."""
+    from dmd.modules.routes import contract as routes
+    bad: dict[str, list[str]] = {}
+    for code, s in ov.items():
+        if service.kind_of(code) != "scenario":
+            continue
+        errs, now = [], set(fired(ov, s["given"], s.get("patient")))
+        errs += [f"правило «{r}» должно сработать, но не сработало" for r in s["expect"].get("fires", []) if r not in now]
+        errs += [f"правило «{r}» должно молчать, но сработало" for r in s["expect"].get("silent", []) if r in now]
+        for step in s["expect"].get("route", []):
+            route = ov.get(step["route"])
+            if not route:
+                errs.append(f"маршрута «{step['route']}» нет")
+                continue
+            got = routes.check(route, frm=step["from"], to=step["to"], role=step["role"], data={**s["given"], **step.get("data", {})})
+            if got["allowed"] is not step["allowed"]:
+                errs.append(f"переход {step['from']}→{step['to']} ({step['role']}): ожидалось allowed={step['allowed']}, получилось {got['allowed']}")
+            elif step.get("lands") and got.get("to") != step["lands"]:
+                errs.append(f"переход {step['from']}→{step['to']}: пациент должен оказаться на «{step['lands']}», а оказался на «{got.get('to')}»")
+        if errs:
+            bad[code] = errs
+    return bad
+
+
+def rules_run(db: Session, p: Package, given: dict, patient: dict | None) -> dict:
+    """Песочница правил: что сработает на заданных фактах — по действующим правилам с учётом черновиков пакета."""
+    ov = overlay(db, p)
+    out = []
+    for c in fired(ov, given, patient):
+        r = ov[c]
+        out.append({"code": c, "title": r.get("title"), "explain": r.get("explain"), "then": r["then"], "draft": c in {d.code for d in drafts(db, p)}})
+    return {"fired": out}
+
+
 def _texts(content: dict) -> list[str]:
     """У каждого текста должен быть узбекский вариант (ТЗ 6.4)."""
     errs = []
@@ -202,13 +243,16 @@ def check(db: Session, p: Package) -> dict:
     # Правка не должна ломать тех, кто ссылается: после публикации у всех ссылок описаний пакета-соседей по-прежнему есть цель.
     touched = {d.code for d in ds}
     broken = [x for x in deps.problems(ov, [c for c in ov if c not in touched]) if any(x["target"] == t or x["target"].startswith(t + ".") for t in touched)]
+    # Эталонные сценарии платформы (ТЗ 6.4.5) идут на каждом пакете: правило, форма или маршрут не должны ломать то, что уже проверено.
+    scen = scenario_errors(ov)
     # Эталонные сценарии затронутых: формы, которые берут поля правленых форм, прогоняются по своим примерам уже на новых описаниях.
     scenarios = []
     for code in sorted({x["code"] for i in items for x in i["affected"] if service.kind_of(x["code"]) == "form"} - touched):
         errs = _form_tests(ov[code])
         scenarios.append({"code": code, "errors": errs})
+    scenarios += [{"code": c, "errors": e} for c, e in scen.items()]
     ok = bool(ds) and not broken and all(not i["errors"] for i in items) and all(not s["errors"] for s in scenarios)
-    return {"ok": ok, "empty": not ds, "items": items, "broken_dependents": broken, "scenarios": scenarios}
+    return {"ok": ok, "empty": not ds, "items": items, "broken_dependents": broken, "scenarios": scenarios, "scenarios_run": sum(1 for c in ov if service.kind_of(c) == "scenario")}
 
 
 def preview(db: Session, p: Package, code: str, answers: dict, patient: dict, role: str | None) -> dict:

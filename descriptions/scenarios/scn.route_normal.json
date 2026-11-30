@@ -1,0 +1,39 @@
+{
+  "code": "scn.route_normal",
+  "version": 1,
+  "title": {
+    "ru": "Маршрут: обычный пациент идёт от медсестры к врачу, без карточки — нельзя",
+    "uz": "Marshrut: oddiy bemor hamshiradan shifokorga oʻtadi, kartasiz — mumkin emas"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Эталонный сценарий платформы: проверяет поведение уже перенесённых правил и маршрута (ТЗ 6.4.5); сам нормативным требованием не является."
+  },
+  "patient": {
+    "sex": "f",
+    "age": 35
+  },
+  "given": {},
+  "expect": {
+    "route": [
+      {
+        "route": "route.clinic.visit",
+        "from": "nurse",
+        "to": "doctor",
+        "role": "role.nurse",
+        "data": {
+          "card.complete": "yes"
+        },
+        "allowed": true,
+        "lands": "doctor"
+      },
+      {
+        "route": "route.clinic.visit",
+        "from": "nurse",
+        "to": "doctor",
+        "role": "role.nurse",
+        "allowed": false
+      }
+    ]
+  }
+}

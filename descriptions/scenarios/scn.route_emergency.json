@@ -1,0 +1,44 @@
+{
+  "code": "scn.route_emergency",
+  "version": 1,
+  "title": {
+    "ru": "Маршрут: красный флаг уводит пациента на экстренный путь",
+    "uz": "Marshrut: qizil bayroq bemorni shoshilinch yoʻlga yoʻnaltiradi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Эталонный сценарий платформы: проверяет поведение уже перенесённых правил и маршрута (ТЗ 6.4.5); сам нормативным требованием не является."
+  },
+  "patient": {
+    "sex": "m",
+    "age": 60
+  },
+  "given": {
+    "form.nurse.routing.urgency": "emergency"
+  },
+  "expect": {
+    "route": [
+      {
+        "route": "route.clinic.visit",
+        "from": "nurse",
+        "to": "doctor",
+        "role": "role.nurse",
+        "data": {
+          "card.complete": "yes"
+        },
+        "allowed": true,
+        "lands": "emergency"
+      },
+      {
+        "route": "route.clinic.visit",
+        "from": "nurse",
+        "to": "doctor",
+        "role": "role.registry",
+        "data": {
+          "card.complete": "yes"
+        },
+        "allowed": false
+      }
+    ]
+  }
+}

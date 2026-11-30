@@ -6,6 +6,7 @@ import type { CnDraft, CnPackage, CnPackageFull, CnReport } from '../../lib/cons
 import { fmtDateTime } from '../../lib/format';
 import type { DescriptionRow, Workplace } from '../../lib/types';
 import { Btn, Empty, ErrorNote, Field, Note, Seg, Select, Skeleton, Status, Tag } from '../../ui/kit';
+import { RuleEditor } from './RuleEditor';
 import { BasisEditor, DictEditor, FormEditor, JsonEditor, RouteEditor, TextsEditor, WorkplaceEditor } from './Editors';
 
 /* Konstruktor: oʻzgarishlar paketi — qoralama → bogʻlanishlarni tekshirish → eʼlon (izoh majburiy) → bir tugma bilan qaytarish. Qoralama ish joylariga koʻrinmaydi. */
@@ -23,7 +24,7 @@ function DraftCard({ pkgId, d, open }: { pkgId: string; d: CnDraft; open: boolea
   const [view, setView] = useState('edit');
   const roles = useQuery({ queryKey: ['cn', 'roles'], queryFn: () => get<DescriptionRow[]>('/api/descriptions?kind=role'), enabled: d.code.startsWith('route.'), staleTime: 600_000 });
   const basisKind = /^(form|scr|rule|dict|route|card)\./.test(d.code) && d.code !== 'dict.acts';
-  const main = d.code.startsWith('form.') || d.code.startsWith('scr.') ? <FormEditor content={content} onChange={change} /> : d.code.startsWith('dict.') ? <DictEditor content={content} onChange={change} /> : d.code.startsWith('wp.') ? <WorkplaceEditor content={content} onChange={change} /> : d.code.startsWith('route.') ? <RouteEditor content={content} onChange={change} roles={(roles.data ?? []).map(r => r.code)} /> : <JsonEditor content={content} onChange={change} />;
+  const main = d.code.startsWith('form.') || d.code.startsWith('scr.') ? <FormEditor content={content} onChange={change} /> : d.code.startsWith('dict.') ? <DictEditor content={content} onChange={change} /> : d.code.startsWith('wp.') ? <WorkplaceEditor content={content} onChange={change} /> : d.code.startsWith('rule.') ? <RuleEditor content={content} onChange={change} pkgId={pkgId} /> : d.code.startsWith('route.') ? <RouteEditor content={content} onChange={change} roles={(roles.data ?? []).map(r => r.code)} /> : <JsonEditor content={content} onChange={change} />;
   const editor = (
     <div className="stack">
       <Seg name={`view-${d.code}`} label={t('cn.view')} value={view} onChange={setView} options={[{ v: 'edit', l: t('cn.view.edit') }, { v: 'texts', l: t('cn.view.texts') }, { v: 'json', l: t('cn.view.json') }]} />
@@ -52,6 +53,7 @@ function Report({ r }: { r: CnReport }) {
           {i.affected.length > 0 && <p className="small muted" data-affected>{t('cn.affected', { n: new Set(i.affected.map(a => a.code)).size })}: {[...new Set(i.affected.map(a => a.code))].slice(0, 12).join(', ')}</p>}
         </article>
       ))}
+      {r.scenarios_run ? <p className="small muted" data-scenarios-run>{t('cn.scenarios.run', { n: r.scenarios_run })}</p> : null}
       {(r.scenarios ?? []).filter(x => x.errors.length).map(x => <article key={x.code} className="card stack stack--tight" data-scenario={x.code}><p className="strong"><code className="mono">{x.code}</code> · {t('cn.scenario')}</p>{x.errors.map((e, k) => <p key={k} className="small" data-error><Status kind="danger">{e}</Status></p>)}</article>)}
       {r.broken_dependents.length > 0 && <Note kind="danger" title={t('cn.broken')}>{r.broken_dependents.map((b, k) => <p key={k} className="small"><code className="mono">{b.code}</code> → {b.target}</p>)}</Note>}
     </section>

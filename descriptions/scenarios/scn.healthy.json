@@ -1,0 +1,24 @@
+{
+  "code": "scn.healthy",
+  "version": 1,
+  "title": {
+    "ru": "Здоровый взрослый без жалоб: подсказок нет",
+    "uz": "Shikoyatsiz sogʻlom kattalar: tavsiyalar yoʻq"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Эталонный сценарий платформы: проверяет поведение уже перенесённых правил и маршрута (ТЗ 6.4.5); сам нормативным требованием не является."
+  },
+  "patient": {
+    "sex": "m",
+    "age": 30
+  },
+  "given": {},
+  "expect": {
+    "silent": [
+      "rule.progn.dm2",
+      "rule.suggest.byc.hba1c",
+      "rule.dx.obesity"
+    ]
+  }
+}

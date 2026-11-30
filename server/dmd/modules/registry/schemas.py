@@ -62,6 +62,14 @@ SCHEMAS = {
             "notify": {"type": "array", "items": {"type": "string"}}, "sla_minutes": {"type": "integer", "minimum": 1}}}},
         "cards": {"type": "object", "additionalProperties": {"type": "string"}}}},
     "dict": {"type": "object", "required": ["code", "version", "title"], "properties": HEAD},
+    # Эталонный сценарий (ТЗ 6.4.5): факты визита → какие правила обязаны сработать / промолчать, как должен вести себя маршрут. Прогоняется на каждом пакете до публикации.
+    "scenario": {"type": "object", "required": ["code", "version", "title", "given", "expect"], "additionalProperties": False, "properties": {
+        **HEAD, "patient": {"type": "object"}, "given": {"type": "object"},
+        "expect": {"type": "object", "additionalProperties": False, "properties": {
+            "fires": {"type": "array", "items": {"type": "string"}}, "silent": {"type": "array", "items": {"type": "string"}},
+            "route": {"type": "array", "items": {"type": "object", "required": ["route", "from", "to", "role", "allowed"], "additionalProperties": False, "properties": {
+                "route": {"type": "string"}, "from": {"type": "string"}, "to": {"type": "string"}, "role": {"type": "string"}, "data": {"type": "object"},
+                "allowed": {"type": "boolean"}, "lands": {"type": "string"}}}}}}}},
     "role": {"type": "object", "required": ["code", "version", "title", "permissions"], "additionalProperties": False, "properties": {
         **HEAD, "permissions": {"type": "array", "items": {"type": "string"}}, "requires_2fa": {"type": "boolean"}, "requires_password": {"type": "boolean"},
         "idle_minutes": {"type": "integer", "minimum": 1}, "workplace": {"type": "string"}, "service": {"type": "boolean"}}},
@@ -98,4 +106,4 @@ DICT_SCHEMAS = {"dict.staff.norms": {"type": "object", "required": ["code", "ver
         "posts": {"type": "array", "items": {"type": "object", "required": ["post", "title", "rule"], "additionalProperties": False, "properties": {
             "post": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT, "role": {"type": "string"}, "rule": NORM_RULE,
             "basis": {"type": "string"}, "note": {"type": "string"}, "combined_with": {"type": "string"}}}}}}}}}}
-PREFIX_KIND = {"card": "card", "scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace"}
+PREFIX_KIND = {"card": "card", "scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace", "scn": "scenario"}

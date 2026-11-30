@@ -147,6 +147,17 @@ def unschedule(package_id: str, request: Request, p: Principal = Depends(auth), 
     return constructor.package_out(db, constructor.unschedule(db, actor(request, p), _p(db, p, package_id)))
 
 
+class RulesRunIn(BaseModel):
+    given: dict[str, Any] = {}
+    patient: dict[str, Any] = {}
+
+
+@router.post("/packages/{package_id}/rules/run")
+def rules_run(package_id: str, body: RulesRunIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Песочница правил: что сработает на заданных фактах — по действующим правилам и черновикам этого пакета."""
+    return constructor.rules_run(db, _p(db, p, package_id), body.given, body.patient)
+
+
 @router.get("/notices")
 def notices(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Предупреждение о скорой публикации — любому вошедшему: рабочее место показывает его вверху."""
