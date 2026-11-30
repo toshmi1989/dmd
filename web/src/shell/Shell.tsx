@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useRolePicker } from '../auth/RolePicker';
@@ -13,6 +14,7 @@ import { Norms } from '../sections/Norms';
 import { Officials } from '../sections/Officials';
 import { Persons } from '../sections/Persons';
 import { Fd, Specialist } from '../sections/lab/Fd';
+import { ActsScreen } from '../sections/constructor/Acts';
 import { BankScreen } from '../sections/constructor/Bank';
 import { Constructor } from '../sections/constructor/Constructor';
 import { LinksScreen } from '../sections/constructor/Links';
@@ -25,7 +27,9 @@ import { Visits } from '../sections/visit/Visits';
 import { Structure } from '../sections/Structure';
 import { Vacancies } from '../sections/Vacancies';
 import { Icon, isIcon } from '../ui/Icon';
-import { Btn, Empty, Select } from '../ui/kit';
+import { get } from '../lib/api';
+import type { Notice } from '../lib/constructor';
+import { Btn, Empty, Note, Select } from '../ui/kit';
 import { Access } from '../sections/Access';
 
 /* B. Qobiq: chapda — ish joyining boʻlimlari (ish joyi lavozim roli bilan belgilanadi), oʻngda — boʻlim ekrani.
@@ -41,6 +45,7 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   descriptions: { wide: true, view: Descriptions },
   constructor: { wide: true, view: Constructor },   // konstruktor: paketlar, qoralamalar, eʼlon, qaytarish
   bank: { wide: true, view: BankScreen },           // savollar banki: «savol × kimga»
+  acts: { wide: true, view: ActsScreen },           // hujjatlar reyestri va qamrov
   links: { wide: true, view: LinksScreen },         // bogʻlanishlar paneli
   norms: { wide: true, view: Norms },
   access: { view: Access },
@@ -65,6 +70,7 @@ const WP_KEY = 'dmd.workplace';
 
 export function Shell({ me }: { me: Me }) {
   const { logout } = useAuth();
+  const notices = useQuery({ queryKey: ['cn', 'notices'], queryFn: () => get<Notice[]>('/api/constructor/notices'), refetchInterval: 30_000, retry: false });
   const { code } = useParams();
   const navigate = useNavigate();
   const switchable = !!useRolePicker().data;      // sinov rejimi: rolni tezda almashtirish
@@ -106,6 +112,7 @@ export function Shell({ me }: { me: Me }) {
         </div>
       </aside>
       <main className="main">
+        {notices.data?.map(n => <Note key={n.id} kind="warn" title={t('cn.notice', { title: n.title, n: n.minutes })} />)}
         <div className={`page${known?.wide || current?.code === 'home' ? ' page--wide' : ''} screen-enter`} key={`${wp?.grant_id}:${current?.code}`}>
           {!wp || !first
             ? <><h1>{t('shell.noWorkplaceTitle')}</h1><Empty icon="lock" title={t('shell.noWorkplaceTitle')} text={t('shell.noWorkplaceText')} /></>

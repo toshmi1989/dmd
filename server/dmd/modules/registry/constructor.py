@@ -29,6 +29,11 @@ def _open(p: Package) -> None:
         raise Conflict("constructor.package_closed", "Пакет уже опубликован или откачен — изменить его нельзя. Заведите новый.")
 
 
+def _unlocked(p: Package) -> None:
+    if p.scheduled_at:
+        raise Conflict("constructor.scheduled", "Публикация пакета назначена: сначала отмените её, потом правьте.")
+
+
 def create(db: Session, actor: events.Actor, title: str) -> Package:
     if not title.strip():
         raise DomainError("constructor.title_required", "Назовите пакет изменений: что и зачем меняется.")
@@ -45,6 +50,7 @@ def drafts(db: Session, p: Package) -> list[Draft]:
 def save_draft(db: Session, p: Package, code: str, content: dict) -> Draft:
     """Сохраняет черновик (его ошибки не мешают сохранить — они показываются при проверке). Версию ставит конструктор: опубликованная + 1."""
     _open(p)
+    _unlocked(p)
     content = copy.deepcopy(content)
     if content.get("code") != code:
         raise DomainError("constructor.code_mismatch", "Код внутри описания не совпадает с кодом черновика.")
@@ -60,6 +66,7 @@ def save_draft(db: Session, p: Package, code: str, content: dict) -> Draft:
 
 def delete_draft(db: Session, p: Package, code: str) -> None:
     _open(p)
+    _unlocked(p)
     for d in db.scalars(select(Draft).where(Draft.package_id == p.id, Draft.code == code)):
         db.delete(d)
     db.flush()
@@ -72,7 +79,7 @@ def overlay(db: Session, p: Package) -> dict[str, dict]:
     return out
 
 
-def _evolution(old: dict, new: dict) -> list[str]:
+def _evolution(old: dict, new: dict, base_all: dict | None = None) -> list[str]:
     """Правила эволюции данных (ТЗ 6.4.4): поле и вариант ответа не удаляются, тип поля не меняется."""
     if service.kind_of(new["code"]) != "form":
         return []
@@ -81,10 +88,14 @@ def _evolution(old: dict, new: dict) -> list[str]:
     for f in old.get("fields", []):
         n = nf.get(f["code"])
         if not n:
-            errs.append(f"поле «{f['code']}» нельзя удалить: оно используется в старых картах. Скройте его или заведите новое")
+            errs.append(f"поле «{f['code']}» нельзя удалить: оно есть в старых картах. Выведите его из использования (retired) или заведите новое")
             continue
         if n["type"] != f["type"]:
             errs.append(f"у поля «{f['code']}» нельзя менять тип ({f['type']} → {n['type']}): заведите новое поле")
+        if n.get("retired") and not f.get("retired"):
+            users = [x for x in deps.dependents(base_all, f"{new['code']}.{f['code']}") if x["code"] != new["code"]]
+            if users:
+                errs.append(f"поле «{f['code']}» нельзя вывести из использования: его берут {', '.join(sorted({x['code'] for x in users})[:6])}")
         lost = {o["code"] for o in f.get("options", [])} - {o["code"] for o in n.get("options", [])}
         if lost:
             errs.append(f"у поля «{f['code']}» нельзя удалять варианты ответа ({', '.join(sorted(lost))}): они есть в старых картах")
@@ -103,9 +114,56 @@ def _rule_tests(content: dict) -> list[str]:
     return errs
 
 
+BASIS_KINDS = ("form", "rule", "dict", "route", "card")
+BASIS_STATES = ("by_act", "institution_decision", "waiting_text", "undetermined", "diverges")
+
+
+def _basis(content: dict) -> list[str]:
+    """Нормативное основание (ТЗ 6.4б): элемент без основания и без записанного решения учреждения не публикуется."""
+    if service.kind_of(content["code"]) not in BASIS_KINDS:
+        return []
+    b = content.get("basis") or {}
+    st = b.get("state")
+    if st not in BASIS_STATES:
+        return ["нет основания: укажите акт и пункт либо запишите решение учреждения (state: by_act / institution_decision)"]
+    if st == "institution_decision" and not str(b.get("note", "")).strip():
+        return ["решение учреждения: напишите, кем и почему принято (note)"]
+    if st in ("by_act", "diverges") and not (b.get("act") or b.get("ref")):
+        return ["по акту: укажите акт и пункт"]
+    if st == "diverges" and not str(b.get("note", "")).strip():
+        return ["расхождение с актом: запишите причину и согласование (note)"]
+    return []
+
+
+def _form_tests(content: dict) -> list[str]:
+    """Эталонные примеры формы: given — ответы, expect — complete / missing / results (уровни) / visible / hidden."""
+    from dmd.modules.forms import contract as forms
+    if service.kind_of(content["code"]) != "form":
+        return []
+    errs = []
+    for i, t in enumerate(content.get("tests", []), 1):
+        got = forms.run(content, t["given"], t.get("patient"), t.get("role"))
+        e = t["expect"]
+        if "complete" in e and got["complete"] is not e["complete"]:
+            errs.append(f"пример {i} формы не прошёл: complete ожидалось {e['complete']}, получилось {got['complete']}")
+        if "missing" in e and sorted(got["missing"]) != sorted(e["missing"]):
+            errs.append(f"пример {i} формы не прошёл: не заполнено {sorted(got['missing'])}, ожидалось {sorted(e['missing'])}")
+        if "levels" in e and [r["level"] for r in got["results"]] != e["levels"]:
+            errs.append(f"пример {i} формы не прошёл: результат {[r['level'] for r in got['results']]}, ожидалось {e['levels']}")
+        for c in e.get("visible", []):
+            if c not in got["visible"]:
+                errs.append(f"пример {i} формы не прошёл: поле «{c}» должно быть видно")
+        for c in e.get("hidden", []):
+            if c in got["visible"]:
+                errs.append(f"пример {i} формы не прошёл: поле «{c}» должно быть скрыто")
+    return errs
+
+
 def _texts(content: dict) -> list[str]:
     """У каждого текста должен быть узбекский вариант (ТЗ 6.4)."""
     errs = []
+    if content["code"] == "dict.acts":      # цитаты актов остаются на языке акта
+        return errs
 
     def walk(node, path):
         if isinstance(node, dict):
@@ -134,16 +192,23 @@ def check(db: Session, p: Package) -> dict:
         errs = [f"схема: {e}" for e in service.validate(d.content)]
         errs += [f"связка: {x['kind']} «{x['target']}» не существует" for x in unresolved if x["code"] == d.code]
         if d.code in base:
-            errs += _evolution(base[d.code], d.content)
+            errs += _evolution(base[d.code], d.content, base)
         errs += _rule_tests(d.content) if not errs else []
         errs += _texts(d.content)
+        errs += _basis(d.content)
+        errs += _form_tests(d.content)
         affected = [x for x in deps.dependents(base, d.code) if x["code"] != d.code]
         items.append({"code": d.code, "kind": service.kind_of(d.code), "base_version": d.base_version, "version": d.content["version"], "errors": errs, "affected": affected})
     # Правка не должна ломать тех, кто ссылается: после публикации у всех ссылок описаний пакета-соседей по-прежнему есть цель.
     touched = {d.code for d in ds}
     broken = [x for x in deps.problems(ov, [c for c in ov if c not in touched]) if any(x["target"] == t or x["target"].startswith(t + ".") for t in touched)]
-    ok = bool(ds) and not broken and all(not i["errors"] for i in items)
-    return {"ok": ok, "empty": not ds, "items": items, "broken_dependents": broken}
+    # Эталонные сценарии затронутых: формы, которые берут поля правленых форм, прогоняются по своим примерам уже на новых описаниях.
+    scenarios = []
+    for code in sorted({x["code"] for i in items for x in i["affected"] if service.kind_of(x["code"]) == "form"} - touched):
+        errs = _form_tests(ov[code])
+        scenarios.append({"code": code, "errors": errs})
+    ok = bool(ds) and not broken and all(not i["errors"] for i in items) and all(not s["errors"] for s in scenarios)
+    return {"ok": ok, "empty": not ds, "items": items, "broken_dependents": broken, "scenarios": scenarios}
 
 
 def preview(db: Session, p: Package, code: str, answers: dict, patient: dict, role: str | None) -> dict:
@@ -236,6 +301,7 @@ def diff(db: Session, code: str, v_from: int, v_to: int) -> list[dict]:
 def package_out(db: Session, p: Package) -> dict:
     return {"id": p.id, "title": p.title, "state": p.state, "comment": p.comment, "created_at": p.created_at.isoformat(), "created_by": p.created_by,
             "published_at": p.published_at.isoformat() if p.published_at else None, "result": p.result, "rollback_of": p.rollback_of,
+            "scheduled_at": p.scheduled_at.isoformat() if p.scheduled_at else None, "notice_minutes": p.notice_minutes, "schedule_error": p.schedule_error,
             "drafts": [{"code": d.code, "base_version": d.base_version, "version": d.content["version"]} for d in drafts(db, p)]}
 
 
@@ -332,3 +398,80 @@ def basis_report(db: Session) -> dict:
         if state in ("undetermined", "none"):
             undetermined.append({"code": r.code, "kind": r.kind, "title": r.content.get("title"), "state": state, "note": ((r.content.get("basis") or {}).get("note") or "")[:200]})
     return {"by_kind": by_kind, "total": sum(sum(v.values()) for v in by_kind.values()), "undetermined": undetermined}
+
+
+# ── Публикация по расписанию и предупреждение пользователей (ТЗ 6.3) ──
+
+def schedule(db: Session, actor: events.Actor, p: Package, at, notice_minutes: int, comment: str) -> Package:
+    """Назначает публикацию на время at. Проверка идёт сразу, чтобы не узнать об ошибке в назначенный час; в срок она повторится."""
+    _open(p)
+    if not comment.strip():
+        raise DomainError("constructor.comment_required", "Напишите, зачем это изменение: комментарий обязателен.")
+    if at <= clock.now():
+        raise DomainError("constructor.schedule_past", "Время публикации должно быть в будущем.")
+    report = check(db, p)
+    if not report["ok"]:
+        raise DomainError("constructor.check_failed", "Пакет не прошёл проверку связок: назначить публикацию нельзя.", report=report)
+    p.scheduled_at, p.scheduled_by, p.notice_minutes, p.schedule_comment, p.schedule_error = at, actor.account_id, max(0, min(notice_minutes, 240)), comment.strip()[:300], ""
+    db.flush()
+    events.publish(db, events.Event("registry.package.scheduled", {"package": p.id, "title": p.title, "at": at.isoformat()}, None, f"package:{p.id}"), actor)
+    return p
+
+
+def unschedule(db: Session, actor: events.Actor, p: Package) -> Package:
+    _open(p)
+    p.scheduled_at = None
+    db.flush()
+    events.publish(db, events.Event("registry.package.unscheduled", {"package": p.id, "title": p.title}, None, f"package:{p.id}"), actor)
+    return p
+
+
+def notices(db: Session) -> list[dict]:
+    """Что скоро изменится: пакеты, у которых до публикации осталось не больше срока предупреждения. Видят все работающие в системе."""
+    now = clock.now()
+    out = []
+    for p in db.scalars(select(Package).where(Package.state == "draft", Package.scheduled_at.is_not(None)).order_by(Package.scheduled_at)):
+        left = (p.scheduled_at - now).total_seconds() / 60
+        if left <= p.notice_minutes:
+            out.append({"id": p.id, "title": p.title, "at": p.scheduled_at.isoformat(), "minutes": max(0, int(left + 0.999))})
+    return out
+
+
+def run_due(db: Session) -> list[str]:
+    """Публикует пакеты, чей час настал. Не прошедший проверку остаётся черновиком с записанной причиной — рабочие места не страдают."""
+    done = []
+    for p in list(db.scalars(select(Package).where(Package.state == "draft", Package.scheduled_at <= clock.now()))):
+        by, comment = p.scheduled_by, p.schedule_comment
+        p.scheduled_at = None
+        try:
+            with db.begin_nested():
+                publish(db, events.Actor(by, None), p, comment)
+            done.append(p.id)
+        except DomainError as e:
+            p.schedule_error = f"{e.code}: {e.message}"[:500]
+    db.flush()
+    return done
+
+
+# ── Реестр актов и покрытие требований (ТЗ 6.4б) ──
+
+def coverage(db: Session) -> dict:
+    """Покрытие: требования акта без исполнения, элементы без основания, ждущие текста акта и расходящиеся с ним."""
+    rows = {r.code: r.content for r in service.listing(db)}
+    acts = rows.get("dict.acts") or {}
+    reqs = []
+    for r in acts.get("requirements", []):
+        cov = r.get("covered_by", [])
+        missing = [c for c in cov if c not in rows]
+        reqs.append({"code": r["code"], "no": r.get("no"), "title": r["title"], "basis": r.get("basis"), "covered_by": cov, "missing": missing, "covered": bool(cov) and not missing})
+    elements, by_state = [], {}
+    for code, c in sorted(rows.items()):
+        if service.kind_of(code) not in BASIS_KINDS or code == "dict.acts":
+            continue
+        b = c.get("basis") or {}
+        st = b.get("state") or ("by_act" if b.get("ref") else "none")
+        by_state[st] = by_state.get(st, 0) + 1
+        if st in ("none", "undetermined", "waiting_text", "diverges"):
+            elements.append({"code": code, "state": st, "title": c.get("title"), "note": str(b.get("note", ""))[:200]})
+    return {"requirements": reqs, "uncovered": sum(1 for r in reqs if not r["covered"]), "total": len(reqs), "by_state": by_state, "elements": elements,
+            "acts": acts.get("acts", [])}

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -127,6 +128,35 @@ def bank_apply(package_id: str, body: BankIn, p: Principal = Depends(auth), db: 
 def links(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, EDIT, None)
     return constructor.links(db)
+
+
+class ScheduleIn(BaseModel):
+    at: datetime
+    notice_minutes: int = 10
+    comment: str
+
+
+@router.post("/packages/{package_id}/schedule")
+def schedule(package_id: str, body: ScheduleIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    at = body.at if body.at.tzinfo else body.at.replace(tzinfo=timezone.utc)
+    return constructor.package_out(db, constructor.schedule(db, actor(request, p), _p(db, p, package_id), at, body.notice_minutes, body.comment))
+
+
+@router.delete("/packages/{package_id}/schedule")
+def unschedule(package_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return constructor.package_out(db, constructor.unschedule(db, actor(request, p), _p(db, p, package_id)))
+
+
+@router.get("/notices")
+def notices(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Предупреждение о скорой публикации — любому вошедшему: рабочее место показывает его вверху."""
+    return constructor.notices(db)
+
+
+@router.get("/coverage")
+def coverage(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, EDIT, None)
+    return constructor.coverage(db)
 
 
 @router.get("/basis")

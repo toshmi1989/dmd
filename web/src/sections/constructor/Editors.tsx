@@ -19,7 +19,7 @@ function TextPair({ id, label, value, onChange }: { id: string; label: string; v
 }
 
 type Option = { code: string; label: Text; level?: string };
-type FieldDesc = { code: string; type: string; label: Text; required?: boolean; unit?: string; min?: number; max?: number; normal?: string; options?: Option[] } & Json;
+type FieldDesc = { code: string; type: string; label: Text; required?: boolean; retired?: boolean; unit?: string; min?: number; max?: number; normal?: string; options?: Option[] } & Json;
 const TYPES = ['text', 'number', 'yesno', 'choice', 'multi', 'date'];
 
 export function FormEditor({ content, onChange }: { content: Json; onChange: (c: Json) => void }) {
@@ -43,6 +43,8 @@ export function FormEditor({ content, onChange }: { content: Json; onChange: (c:
           <section className="card stack" data-field-edit={f.code}>
             <h3><code className="mono">{f.code}</code> · {f.type}</h3>
             <TextPair id="fe-label" label={t('cn.field.label')} value={f.label ?? {}} onChange={v => edit({ label: v })} />
+            <label className="row" htmlFor="fe-retired"><input type="checkbox" id="fe-retired" checked={!!f.retired} onChange={e => edit({ retired: e.target.checked || undefined })} /><span>{t('cn.field.retired')}</span></label>
+            {f.retired && <p className="small muted">{t('cn.field.retired.hint')}</p>}
             {f.type !== 'calc' && <label className="row" htmlFor="fe-req"><input type="checkbox" id="fe-req" checked={!!f.required} onChange={e => edit({ required: e.target.checked })} /><span>{t('cn.field.required')}</span></label>}
             {f.type === 'number' && <div className="row">
               <Field id="fe-unit" label={t('cn.field.unit')} value={f.unit ?? ''} onChange={v => edit({ unit: v || undefined })} />
@@ -112,6 +114,66 @@ export function JsonEditor({ content, onChange }: { content: Json; onChange: (c:
         try { onChange(JSON.parse(e.target.value) as Json); setErr(''); } catch (x) { setErr((x as Error).message); }
       }} />
       {err && <Note kind="danger" title={t('cn.json.bad', { msg: err })} />}
+    </div>
+  );
+}
+
+/* Asos (ТЗ 6.4б): har bir element uchun — hujjat va band yoki muassasa qarori. Asossiz element eʼlon qilinmaydi. */
+const BASIS_STATES = [['by_act', t('cn.basis.by_act')], ['institution_decision', t('cn.basis.institution_decision')], ['waiting_text', t('cn.basis.waiting_text')], ['undetermined', t('cn.basis.undetermined')], ['diverges', t('cn.basis.diverges')]] as const;
+export function BasisEditor({ content, onChange }: { content: Json; onChange: (c: Json) => void }) {
+  const b = (content['basis'] as Json | undefined) ?? {};
+  const set = (patch: Json) => { const c = clone(content); const nb: Json = { ...b, ...patch }; for (const k of Object.keys(nb)) if (nb[k] === '') delete nb[k]; c['basis'] = nb; onChange(c); };
+  return (
+    <section className="card stack stack--tight" data-basis-editor aria-label={t('cn.basis')}>
+      <p className="label-caps">{t('cn.basis')}</p>
+      <Select id="ba-state" label={t('cn.basis.state')} value={String(b['state'] ?? '')} onChange={v => set({ state: v })} options={[{ v: '', l: '—' }, ...BASIS_STATES.map(([v, l]) => ({ v, l }))]} />
+      <div className="row"><Field id="ba-act" label={t('cn.basis.act')} value={String(b['act'] ?? '')} onChange={v => set({ act: v })} /><Field id="ba-ref" label={t('cn.basis.ref')} value={String(b['ref'] ?? '')} onChange={v => set({ ref: v })} /></div>
+      <Field id="ba-note" label={t('cn.basis.note')} value={String(b['note'] ?? '')} onChange={v => set({ note: v })} />
+    </section>
+  );
+}
+
+/* Matnlar muharriri: tavsifdagi barcha ru/uz matnlar bir ro‘yxatda — tarjimon va metodist uchun. */
+type TextAt = { path: (string | number)[]; value: Text };
+function collect(node: unknown, path: (string | number)[], out: TextAt[]): void {
+  if (Array.isArray(node)) node.forEach((v, i) => collect(v, [...path, i], out));
+  else if (node && typeof node === 'object') {
+    const o = node as Json, keys = Object.keys(o);
+    if (keys.length && keys.every(k => k === 'ru' || k === 'uz') && keys.some(k => typeof o[k] === 'string')) { out.push({ path, value: o as Text }); return; }
+    for (const k of keys) collect(o[k], [...path, k], out);
+  }
+}
+export function TextsEditor({ content, onChange }: { content: Json; onChange: (c: Json) => void }) {
+  const list: TextAt[] = []; collect(content, [], list);
+  const put = (at: TextAt, v: Text) => { const c = clone(content); let cur: any = c; for (const k of at.path.slice(0, -1)) cur = cur[k]; cur[at.path[at.path.length - 1]!] = v; onChange(c); };
+  return (
+    <div className="stack" data-texts-editor>
+      <p className="muted small">{t('cn.texts.count', { n: list.length })}</p>
+      {list.slice(0, 200).map(at => { const id = `tx-${at.path.join('-')}`; return <div key={id} className="stack stack--tight"><code className="mono small">{at.path.join(' › ')}</code><TextPair id={id} label="" value={at.value} onChange={v => put(at, v)} /></div>; })}
+    </div>
+  );
+}
+
+/* Ish oʻrni muharriri: boʻlimlar tartibi, nomi, olib tashlash va qoʻshish. */
+type Sect = { code: string; title: Text; icon?: string };
+export function WorkplaceEditor({ content, onChange }: { content: Json; onChange: (c: Json) => void }) {
+  const secs = (content['sections'] as Sect[]) ?? [];
+  const [nw, setNw] = useState({ code: '', ru: '', uz: '' });
+  const apply = (next: Sect[]) => { const c = clone(content); c['sections'] = next; onChange(c); };
+  const move = (i: number, d: number) => { const n = [...secs]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j]!, n[i]!]; apply(n); };
+  return (
+    <div className="stack" data-workplace-editor>
+      <TextPair id="wp-title" label={t('cn.dict.title')} value={(content['title'] as Text) ?? {}} onChange={v => { const c = clone(content); c['title'] = v; onChange(c); }} />
+      <ul className="plain-list stack stack--tight">{secs.map((s, i) => (
+        <li key={s.code} className="card stack stack--tight" data-section={s.code}>
+          <div className="row row--between"><code className="mono">{s.code}</code>
+            <span className="row"><Btn level="text" onClick={() => move(i, -1)}>{t('cn.wp.up')}</Btn><Btn level="text" onClick={() => move(i, 1)}>{t('cn.wp.down')}</Btn><Btn level="text" onClick={() => apply(secs.filter((_, j) => j !== i))}>{t('cn.remove')}</Btn></span></div>
+          <TextPair id={`ws-${i}`} label={t('cn.field.label')} value={s.title ?? {}} onChange={v => apply(secs.map((x, j) => (j === i ? { ...x, title: v } : x)))} />
+        </li>))}</ul>
+      <section className="card stack stack--tight" data-section-new>
+        <div className="row"><Field id="ws-new-code" label={t('cn.field.code')} value={nw.code} onChange={v => setNw({ ...nw, code: v })} mono /><Field id="ws-new-ru" label="ru" value={nw.ru} onChange={v => setNw({ ...nw, ru: v })} /><Field id="ws-new-uz" label="uz" value={nw.uz} onChange={v => setNw({ ...nw, uz: v })} /></div>
+        <div className="row"><Btn level="secondary" icon="plus" id="ws-add" why={nw.code.trim() && nw.ru.trim() && nw.uz.trim() && !secs.some(s => s.code === nw.code.trim()) ? [] : [t('cn.field.code')]} whyLead={t('common.because')} onClick={() => { apply([...secs, { code: nw.code.trim(), title: { ru: nw.ru, uz: nw.uz } }]); setNw({ code: '', ru: '', uz: '' }); }}>{t('cn.wp.add')}</Btn></div>
+      </section>
     </div>
   );
 }

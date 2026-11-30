@@ -95,7 +95,7 @@ export function Flash({ watch, children }: { watch: string | number; children: R
 }
 
 type FieldProps = {
-  label: string; value: string; onChange: (v: string) => void; id?: string; type?: 'text' | 'password' | 'date' | 'search';
+  label: string; value: string; onChange: (v: string) => void; id?: string; type?: 'text' | 'password' | 'date' | 'search' | 'datetime-local';
   hint?: string; autoComplete?: string; inputMode?: 'numeric' | 'decimal' | 'text'; pattern?: RegExp; autoFocus?: boolean; readOnly?: boolean; name?: string;
   mono?: boolean; onEnter?: () => void;
 };

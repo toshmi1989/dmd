@@ -1,5 +1,9 @@
 """Платформа: приложение. Модульный монолит (ТЗ 3.1): одно развёртываемое приложение, внутри — модули с контрактами."""
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from dmd.core.errors import DomainError
@@ -20,7 +24,31 @@ from dmd.modules.routes import http as routes_http
 from dmd.modules.staff import http as staff_http
 from dmd.modules.visits import bookings_http, http as visits_http
 
-app = FastAPI(title="Platforma", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Назначенные публикации конструктора: раз в 20 секунд (ТЗ 6.3). Сбой не роняет приложение.
+    async def tick():
+        while True:
+            await asyncio.sleep(20)
+            try:
+                await run_in_threadpool(_run_due)
+            except Exception:  # noqa: BLE001
+                pass
+    task = asyncio.create_task(tick())
+    yield
+    task.cancel()
+
+
+def _run_due() -> None:
+    from dmd.core.db import session_scope
+    from dmd.modules.registry import constructor
+    with session_scope() as db:
+        constructor.run_due(db)
+
+
+app = FastAPI(title="Platforma", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
 for m in (demo_http, identity_http, access_http, org_http, staff_http, audit_http, registry_http, forms_http, routes_http, patients_http, bookings_http, visits_http):
     app.include_router(m.router)
 app.include_router(orders_http.lab)

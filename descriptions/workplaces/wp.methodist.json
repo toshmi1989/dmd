@@ -1,6 +1,6 @@
 {
   "code": "wp.methodist",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Методист",
     "uz": "Metodist"
@@ -29,6 +29,14 @@
         "uz": "Bogʻlanishlar paneli"
       },
       "icon": "link"
+    },
+    {
+      "code": "acts",
+      "title": {
+        "ru": "Акты и покрытие",
+        "uz": "Hujjatlar va qamrov"
+      },
+      "icon": "doc"
     },
     {
       "code": "descriptions",

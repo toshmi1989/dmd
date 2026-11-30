@@ -5,8 +5,8 @@ import { del, errorText, get, post, put } from '../../lib/api';
 import type { CnDraft, CnPackage, CnPackageFull, CnReport } from '../../lib/constructor';
 import { fmtDateTime } from '../../lib/format';
 import type { DescriptionRow, Workplace } from '../../lib/types';
-import { Btn, Empty, ErrorNote, Field, Note, Select, Skeleton, Status, Tag } from '../../ui/kit';
-import { DictEditor, FormEditor, JsonEditor } from './Editors';
+import { Btn, Empty, ErrorNote, Field, Note, Seg, Select, Skeleton, Status, Tag } from '../../ui/kit';
+import { BasisEditor, DictEditor, FormEditor, JsonEditor, TextsEditor, WorkplaceEditor } from './Editors';
 
 /* Konstruktor: oʻzgarishlar paketi — qoralama → bogʻlanishlarni tekshirish → eʼlon (izoh majburiy) → bir tugma bilan qaytarish. Qoralama ish joylariga koʻrinmaydi. */
 
@@ -20,7 +20,15 @@ function DraftCard({ pkgId, d, open }: { pkgId: string; d: CnDraft; open: boolea
   const save = useMutation({ mutationFn: () => put(`/api/constructor/packages/${pkgId}/drafts/${encodeURIComponent(d.code)}`, { content }), onSuccess: () => { setDirty(false); void qc.invalidateQueries({ queryKey: ['cn'] }); } });
   const remove = useMutation({ mutationFn: () => del(`/api/constructor/packages/${pkgId}/drafts/${encodeURIComponent(d.code)}`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['cn'] }); } });
   const change = (c: Json) => { setContent(c); setDirty(true); };
-  const editor = d.code.startsWith('form.') || d.code.startsWith('scr.') ? <FormEditor content={content} onChange={change} /> : d.code.startsWith('dict.') ? <DictEditor content={content} onChange={change} /> : <JsonEditor content={content} onChange={change} />;
+  const [view, setView] = useState('edit');
+  const basisKind = /^(form|scr|rule|dict|route|card)\./.test(d.code) && d.code !== 'dict.acts';
+  const main = d.code.startsWith('form.') || d.code.startsWith('scr.') ? <FormEditor content={content} onChange={change} /> : d.code.startsWith('dict.') ? <DictEditor content={content} onChange={change} /> : d.code.startsWith('wp.') ? <WorkplaceEditor content={content} onChange={change} /> : <JsonEditor content={content} onChange={change} />;
+  const editor = (
+    <div className="stack">
+      <Seg name={`view-${d.code}`} label={t('cn.view')} value={view} onChange={setView} options={[{ v: 'edit', l: t('cn.view.edit') }, { v: 'texts', l: t('cn.view.texts') }, { v: 'json', l: t('cn.view.json') }]} />
+      {view === 'texts' ? <TextsEditor key="tx" content={content} onChange={change} /> : view === 'json' ? <JsonEditor key={`js${dirty}`} content={content} onChange={change} /> : main}
+      {basisKind && <BasisEditor content={content} onChange={change} />}
+    </div>);
   return (
     <article className="card stack" data-draft={d.code}>
       <div className="row row--between"><h3><code className="mono">{d.code}</code></h3><Tag kind="info">{t('cn.version', { from: d.base_version ?? '—', to: d.version })}</Tag></div>
@@ -43,6 +51,7 @@ function Report({ r }: { r: CnReport }) {
           {i.affected.length > 0 && <p className="small muted" data-affected>{t('cn.affected', { n: new Set(i.affected.map(a => a.code)).size })}: {[...new Set(i.affected.map(a => a.code))].slice(0, 12).join(', ')}</p>}
         </article>
       ))}
+      {(r.scenarios ?? []).filter(x => x.errors.length).map(x => <article key={x.code} className="card stack stack--tight" data-scenario={x.code}><p className="strong"><code className="mono">{x.code}</code> · {t('cn.scenario')}</p>{x.errors.map((e, k) => <p key={k} className="small" data-error><Status kind="danger">{e}</Status></p>)}</article>)}
       {r.broken_dependents.length > 0 && <Note kind="danger" title={t('cn.broken')}>{r.broken_dependents.map((b, k) => <p key={k} className="small"><code className="mono">{b.code}</code> → {b.target}</p>)}</Note>}
     </section>
   );
@@ -59,6 +68,10 @@ function PackageView({ id, back }: { id: string; back: () => void }) {
   const add = useMutation({ mutationFn: async () => { const cur = await get<{ content: Json }>(`/api/descriptions/${encodeURIComponent(pick)}`); return put(`/api/constructor/packages/${id}/drafts/${encodeURIComponent(pick)}`, { content: cur.content }); }, onSuccess: () => { setPick(''); setReport(null); refresh(); } });
   const check = useMutation({ mutationFn: () => post<CnReport>(`/api/constructor/packages/${id}/check`), onSuccess: setReport });
   const publish = useMutation({ mutationFn: () => post(`/api/constructor/packages/${id}/publish`, { comment }), onSuccess: () => { setComment(''); refresh(); } });
+  const [at, setAt] = useState('');
+  const [notice, setNotice] = useState('10');
+  const schedule = useMutation({ mutationFn: () => post(`/api/constructor/packages/${id}/schedule`, { at: new Date(at).toISOString(), notice_minutes: Number(notice) || 0, comment }), onSuccess: () => { setComment(''); refresh(); } });
+  const unschedule = useMutation({ mutationFn: () => del(`/api/constructor/packages/${id}/schedule`), onSuccess: refresh });
   const rollback = useMutation({ mutationFn: () => post(`/api/constructor/packages/${id}/rollback`, { comment }), onSuccess: () => { setComment(''); refresh(); } });
   if (pkg.isPending) return <Skeleton rows={4} />;
   if (pkg.isError) return <ErrorNote error={pkg.error} retry={() => void pkg.refetch()} />;
@@ -82,6 +95,11 @@ function PackageView({ id, back }: { id: string; back: () => void }) {
         {(report ?? (failed as CnReport | undefined)) && <Report r={(report ?? failed) as CnReport} />}
         <Field id="cn-comment" label={t('cn.publish.comment')} value={comment} onChange={setComment} />
         {publish.isError && !failed && <Note kind="danger" title={errorText(publish.error)} />}
+        {p.scheduled_at ? <div className="stack stack--tight" data-scheduled><Note kind="info" title={t('cn.scheduled', { at: fmtDateTime(p.scheduled_at), n: p.notice_minutes })} /><div className="row"><Btn level="secondary" id="cn-unschedule" icon="undo" busy={unschedule.isPending} onClick={() => unschedule.mutate()}>{t('cn.unschedule')}</Btn></div></div>
+          : <div className="stack stack--tight" data-schedule><div className="row"><Field id="cn-at" type="datetime-local" label={t('cn.schedule.at')} value={at} onChange={setAt} /><Field id="cn-notice" label={t('cn.schedule.notice')} value={notice} onChange={setNotice} inputMode="numeric" pattern={/^\d{0,3}$/} /></div>
+            {p.schedule_error && <Note kind="danger" title={t('cn.schedule.failed', { msg: p.schedule_error })} />}
+            {schedule.isError && !schedule.error?.toString().includes('check_failed') && <Note kind="danger" title={errorText(schedule.error)} />}
+            <div className="row"><Btn level="secondary" id="cn-schedule" icon="clock" busy={schedule.isPending} why={[!report?.ok && t('cn.publish.why'), !at && t('cn.schedule.at'), !comment.trim() && t('cn.publish.comment')].filter((x): x is string => !!x)} whyLead={t('common.because')} onClick={() => schedule.mutate()}>{t('cn.schedule')}</Btn></div></div>}
         <div className="row"><Btn level="primary" id="cn-publish" icon="check" busy={publish.isPending} why={[!report?.ok && t('cn.publish.why'), !comment.trim() && t('cn.publish.comment')].filter((x): x is string => !!x)} whyLead={t('common.because')} onClick={() => publish.mutate()}>{t('cn.publish')}</Btn></div>
       </section>}
       {p.state === 'published' && <section className="card stack" aria-label={t('cn.rollback')}>

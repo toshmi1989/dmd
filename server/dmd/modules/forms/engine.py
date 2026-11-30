@@ -169,6 +169,8 @@ def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = No
     patient = patient or {}
     visible, values = [], dict(context or {})
     for f in form["fields"]:
+        if f.get("retired"):
+            continue
         if "show_if" in f and not evaluate(f["show_if"], values, patient):
             continue
         visible.append(f["code"])

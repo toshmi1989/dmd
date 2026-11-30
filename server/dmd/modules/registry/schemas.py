@@ -23,7 +23,9 @@ FIELD = {
     "properties": {
         "code": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"},      # постоянный код поля (ТЗ 3.3)
         "type": {"enum": ["text", "number", "choice", "multi", "yesno", "date", "calc", "section", "note"]},
-        "label": TEXT, "hint": TEXT, "required": {"type": "boolean"}, "normal": {"type": "string"},
+        "label": TEXT, "hint": TEXT, "required": {"type": "boolean"},
+        # Вывод из использования: поле не показывается и не требуется, но остаётся в схеме — старые карты его хранят (ТЗ 6.4.4).
+        "retired": {"type": "boolean"}, "normal": {"type": "string"},
         "unit": {"type": "string"}, "min": {"type": "number"}, "max": {"type": "number"},
         # У варианта — постоянный код; правила сравнивают код, не текст (ТЗ 3.3).
         "options": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "label"], "additionalProperties": False,
@@ -43,6 +45,8 @@ SCHEMAS = {
         "fields": {"type": "array", "minItems": 1, "items": FIELD},
         # Что показать вместо результата, пока ответы другой роли не получены («Врач дополнит при осмотре»).
         "waiting_text": TEXT,
+        # Примеры формы: ответы → что должно получиться; прогоняются при проверке пакета (эталонные сценарии).
+        "tests": {"type": "array", "items": {"type": "object", "required": ["given", "expect"]}},
         "result": {"type": "array", "items": {"type": "object", "required": ["level", "when", "text"], "additionalProperties": False, "properties": {
             "level": {"enum": ["ok", "warn", "bad"]}, "when": {"$ref": "condition"}, "text": TEXT,
             "suggest": {"type": "array", "items": {"type": "object", "minProperties": 1, "maxProperties": 1}}}}}}},

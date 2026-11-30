@@ -41,6 +41,11 @@ class Package(Base):
     rolled_back_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rollback_of: Mapped[str | None] = mapped_column(String(36))      # откат — тоже пакет: ссылка на откатываемый
     result: Mapped[dict | None] = mapped_column(JSONB)               # что опубликовано: {code: [старая версия, новая версия]}
+    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)   # публикация по расписанию (ТЗ 6.3)
+    scheduled_by: Mapped[str | None] = mapped_column(String(36))
+    notice_minutes: Mapped[int] = mapped_column(default=10, server_default="10")                 # за сколько минут предупредить пользователей
+    schedule_comment: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    schedule_error: Mapped[str] = mapped_column(String(500), default="", server_default="")      # почему назначенная публикация не состоялась
 
 
 class Draft(Base):

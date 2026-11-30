@@ -142,3 +142,91 @@ def test_the_links_panel_and_the_basis_report_are_built_from_the_descriptions(cl
     assert {"card.nurse", "form.doctor.vitae"} <= set(node["used_by"]) and node["status"] == "green"
     rep = clinic["admin"].get("/api/constructor/basis")
     assert rep["total"] > 100 and rep["by_kind"]["form"] and all("code" in x for x in rep["undetermined"])
+
+
+def _put(c, pid, d):
+    c["admin"].put(f"/api/constructor/packages/{pid}/drafts/{d['code']}", content=d)
+
+
+def test_a_field_is_retired_not_deleted_and_disappears_from_new_visits(clinic):
+    pid = _pkg(clinic, "Вывести поле")
+    d = copy.deepcopy(_current(clinic, FORM))
+    free = next(f["code"] for f in d["fields"] if f["type"] not in ("section", "note") and not clinic["admin"].get(f"/api/constructor/impact?target={FORM}.{f['code']}"))
+    next(f for f in d["fields"] if f["code"] == free)["retired"] = True
+    _put(clinic, pid, d)
+    rep = clinic["admin"].post(f"/api/constructor/packages/{pid}/check")
+    assert rep["ok"] is True, (rep["items"][0]["errors"], rep["scenarios"])
+    clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", comment="Талию больше не меряем")
+    from dmd.modules.forms import contract as forms
+    assert free not in forms.run(_current(clinic, FORM), {}, {})["visible"]
+
+
+def test_a_field_used_by_others_cannot_be_retired(clinic):
+    pid = _pkg(clinic, "Вывести занятое")
+    form = "form.nurse.risk"
+    used = next(n for n in clinic["admin"].get("/api/constructor/links")["nodes"] if n["code"] == form)["used_by"]
+    assert used
+    d = copy.deepcopy(_current(clinic, form))
+    # поле, на которое ссылаются соседи
+    target = next(f["code"] for f in d["fields"] if clinic["admin"].get(f"/api/constructor/impact?target={form}.{f['code']}"))
+    next(f for f in d["fields"] if f["code"] == target)["retired"] = True
+    _put(clinic, pid, d)
+    rep = clinic["admin"].post(f"/api/constructor/packages/{pid}/check")
+    assert rep["ok"] is False and "нельзя вывести из использования" in " ".join(rep["items"][0]["errors"])
+
+
+def test_an_element_without_a_basis_is_not_published(clinic):
+    pid = _pkg(clinic, "Без основания")
+    d = copy.deepcopy(_current(clinic, FORM))
+    d.pop("basis", None)
+    _put(clinic, pid, d)
+    assert "нет основания" in " ".join(clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])
+    d["basis"] = {"state": "institution_decision"}
+    _put(clinic, pid, d)
+    assert "напишите, кем и почему" in " ".join(clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])
+    d["basis"] = {"state": "institution_decision", "note": "Решение главного врача, протокол № 3"}
+    _put(clinic, pid, d)
+    assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
+
+
+def test_form_examples_are_reference_scenarios_that_block_a_broken_change(clinic):
+    pid = _pkg(clinic, "Примеры формы")
+    d = copy.deepcopy(_current(clinic, FORM))
+    from dmd.modules.forms import contract as forms
+    seen = forms.run(d, {}, {})["visible"][0]
+    d["tests"] = [{"given": {}, "expect": {"hidden": [seen]}}]            # видимое поле названо скрытым: пример неверный
+    _put(clinic, pid, d)
+    rep = clinic["admin"].post(f"/api/constructor/packages/{pid}/check")
+    assert rep["ok"] is False and "пример 1 формы не прошёл" in " ".join(rep["items"][0]["errors"])
+
+
+def test_publication_by_schedule_warns_users_and_runs_when_due(clinic):
+    from datetime import timedelta
+    from dmd.core import clock
+    from dmd.core.db import session_scope
+    from dmd.modules.registry import constructor
+    before = _current(clinic, FORM)["version"]
+    pid = _pkg(clinic, "По расписанию")
+    clinic["admin"].put(f"/api/constructor/packages/{pid}/drafts/{FORM}", content=_relabel(clinic, FORM, "height", "Рост (по расписанию)"))
+    at = clock.now() + timedelta(minutes=30)
+    out = clinic["admin"].post(f"/api/constructor/packages/{pid}/schedule", notice_minutes=10, comment="Вне приёма", at=at.isoformat())
+    assert out["scheduled_at"] and clinic["admin"].put(f"/api/constructor/packages/{pid}/drafts/{FORM}", 409, content=_current(clinic, FORM))["code"] == "constructor.scheduled"
+    assert clinic["admin"].get("/api/constructor/notices") == []                          # до срока предупреждения — тихо
+    clock.set_now(at - timedelta(minutes=5))
+    assert [n["minutes"] for n in clinic["admin"].get("/api/constructor/notices")] == [5]
+    with session_scope() as db:
+        assert constructor.run_due(db) == []                                              # час ещё не настал
+    assert _current(clinic, FORM)["version"] == before
+    clock.set_now(at + timedelta(minutes=1))
+    with session_scope() as db:
+        assert constructor.run_due(db) == [pid]
+    assert _current(clinic, FORM)["version"] == before + 1
+    assert clinic["admin"].get(f"/api/constructor/packages/{pid}")["state"] == "published"
+
+
+def test_the_acts_registry_gives_a_coverage_report(clinic):
+    cov = clinic["admin"].get("/api/constructor/coverage")
+    assert cov["total"] == 64 and 0 < cov["uncovered"] < 64 and cov["acts"]
+    covered = next(r for r in cov["requirements"] if r["covered"])
+    assert covered["covered_by"] and not covered["missing"]
+    assert sum(cov["by_state"].values()) > 100

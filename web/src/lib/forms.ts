@@ -7,7 +7,7 @@ export type Text = { uz?: string; ru?: string };
 export type Option = { code: string; label: Text; level?: 'warn' | 'danger' };
 export type FieldType = 'text' | 'number' | 'yesno' | 'choice' | 'multi' | 'date' | 'section' | 'note' | 'calc';
 export type Field = {
-  code: string; type: FieldType; label: Text; hint?: Text; required?: boolean; options?: Option[]; normal?: Json; unit?: string; min?: number; max?: number;
+  code: string; type: FieldType; label: Text; hint?: Text; required?: boolean; retired?: boolean; options?: Option[]; normal?: Json; unit?: string; min?: number; max?: number;
   show_if?: Cond; require_if?: Cond; asks?: string[]; sees?: string[]; formula?: string;
 };
 export type ResultRule = { level: string; when: Cond; text: Text; suggest?: Record<string, string>[] };
@@ -61,6 +61,7 @@ export function run(form: FormDesc, answers: Values, patient?: Values | null, ro
   const pat = patient ?? {};
   const visible: string[] = [], values: Values = { ...(context ?? {}) };
   for (const f of form.fields) {
+    if (f.retired) continue;
     if (f.show_if && !evaluate(f.show_if, values, pat)) continue;
     visible.push(f.code);
     if (Object.prototype.hasOwnProperty.call(answers, f.code) && answered(answers[f.code])) values[f.code] = answers[f.code];
