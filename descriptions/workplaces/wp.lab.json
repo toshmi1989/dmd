@@ -1,6 +1,6 @@
 {
   "code": "wp.lab",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Лаборатория",
     "uz": "Laboratoriya"
@@ -13,6 +13,22 @@
         "uz": "Tahlillar"
       },
       "icon": "flask"
+    },
+    {
+      "code": "incoming",
+      "title": {
+        "ru": "Поступившие пробы",
+        "uz": "Kelgan namunalar"
+      },
+      "icon": "link"
+    },
+    {
+      "code": "qc",
+      "title": {
+        "ru": "Контроль качества",
+        "uz": "Sifat nazorati"
+      },
+      "icon": "check"
     }
   ]
 }

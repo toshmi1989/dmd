@@ -14,6 +14,7 @@ import { Officials } from '../sections/Officials';
 import { Persons } from '../sections/Persons';
 import { Fd, Specialist } from '../sections/lab/Fd';
 import { Lab } from '../sections/lab/Lab';
+import { Courier, Incoming, Qc } from '../sections/lab/Logistics';
 import { Results } from '../sections/lab/Results';
 import { Registry } from '../sections/visit/Registry';
 import { Visits } from '../sections/visit/Visits';
@@ -38,7 +39,10 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   access: { view: Access },
   queue: { wide: true, view: Visits },      // hamshira: navbat va shifokorgacha koʻrik
   visit: { wide: true, view: Visits },
-  lab: { wide: true, view: Lab },           // laborant: tahlillar navbati va natijalar
+  lab: { wide: true, view: Lab },
+  incoming: { wide: true, view: Incoming },   // markaziy laboratoriya: kelgan namunalarni qabul qilish
+  qc: { wide: true, view: Qc },               // kundalik ichki nazorat va voz kechishlar hisoboti
+  courier: { wide: true, view: Courier },     // kuryer: namunalarni tashish           // laborant: tahlillar navbati va natijalar
   specialist: { wide: true, view: Specialist },   // mutaxassis: yoʻllangan bemorlar va xulosa
   fd: { wide: true, view: Fd },             // funksional diagnostika: bayonnomalar
   results: { wide: true, view: Results },   // shifokor: kelgan natijalarni koʻrib chiqish      // shifokor: navbat, kartalar tarixi va koʻrik

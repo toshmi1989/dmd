@@ -163,6 +163,7 @@ def load(db: Session) -> dict:
     region = org.create(db, SYSTEM, parent_id=None, type="region", name=REGION)
     summary = {"region": REGION, "districts": [], "roles": 0, "patients": 0, "visits_open": 0, "visits_signed": 0, "bookings": 0}
     clinics: dict[str, Node] = {}
+    places: dict[str, Node] = {}      # больница и район, где работают центральная лаборатория и курьер
     accounts: dict[str, dict] = {}
     plans = [("Shimoliy tuman", [("clinic1a", "clinic2", "1-son oilaviy poliklinika", {"population": 24000, "equipment": {"us": 1, "ecg": 1, "xray": 1}}),
                                   ("clinic3", "clinic1", "3-son oilaviy poliklinika", {"population": 8000}),
@@ -171,6 +172,8 @@ def load(db: Session) -> dict:
              ("Janubiy tuman", [("clinic5", "clinic2", "5-son oilaviy poliklinika", {"population": 15000, "equipment": {"ecg": 1}})])]
     for dname, inst in plans:
         d = org.create(db, SYSTEM, parent_id=region.id, type="district", name=dname)
+        if dname == "Shimoliy tuman":
+            places["district"] = d
         officials = {}
         for kind, post, title, role in (("head", "dept_head", {"ru": "Начальник отдела здравоохранения", "uz": "Sogʻliqni saqlash boʻlimi boshligʻi"}, "role.dept_head"),
                                         ("hr", "hr_officer", {"ru": "Специалист службы управления персоналом", "uz": "Kadrlar xizmati mutaxassisi"}, "role.hr")):
@@ -181,13 +184,16 @@ def load(db: Session) -> dict:
         summary["districts"].append(dname)
         for key, ntype, name, params in inst:
             node = org.create(db, SYSTEM, parent_id=d.id, type=ntype, name=name, params=params)
+            if ntype == "hospital" and dname == "Shimoliy tuman":
+                places["hospital"] = node
             if key:
                 clinics[key] = node
                 accounts[key] = {}
                 for post, acc, person_name in _staff_node(db, names, node, STAFFING[key], officials["hr"], officials["head"]):
                     accounts[key].setdefault(post, (acc, person_name))
     # Служебные роли: методист и аудитор — на всю платформу; администратор учреждения — в 1-й поликлинике.
-    for role, node, label in (("role.methodist", None, "Metodist"), ("role.auditor", None, "Auditor"), ("role.inst_admin", clinics["clinic1a"].id, "Muassasa administratori")):
+    for role, node, label in (("role.methodist", None, "Metodist"), ("role.auditor", None, "Auditor"), ("role.inst_admin", clinics["clinic1a"].id, "Muassasa administratori"),
+                              ("role.lab", places["hospital"].id, "Markaziy laborant"), ("role.lab_head", places["hospital"].id, "Laboratoriya mudiri"), ("role.courier", places["district"].id, "Kuryer")):
         name, _ = names.person()
         acc = identity.ensure_account(db, person_id=None, display_name=f"{name} ({label})", login_hint=name)
         identity.grant(db, SYSTEM, acc, role, node, "service", None)
@@ -231,7 +237,8 @@ def load(db: Session) -> dict:
         p, born, sex, c, chronic = pat[key]
         when = datetime(*map(int, day.split("-")), 10, 0, tzinfo=timezone.utc)
         _walk(db, A1, p.id, when, purpose="Navbatdagi koʻrik", dx=dx, age=age_on(born), sex=sex,
-              orders=[("lab", "oak"), ("lab", "lip"), ("lab", "creat"), ("fd", "ecg"), ("referral", "endo")] if key == "Abdullayeva" else None)       # анализы ждут лабораторию
+              orders=[("lab", "oak"), ("lab", "lip"), ("lab", "creat"), ("fd", "ecg"), ("referral", "endo")] if key == "Abdullayeva"
+              else [("lab", "lc_psa")] if (key, day) == ("Rahimov", "2026-09-22") else None)       # ПСА делается в центральной лаборатории: пункт сбора → курьер → больница       # анализы ждут лабораторию
         summary["visits_signed"] += 1
     # Очередь на сегодня: двое у врача (с историей — Karimova и Rahimov), трое у медсестры в 1-й поликлинике, двое у медсестры в 3-й.
     for key in ("Karimova", "Rahimov"):

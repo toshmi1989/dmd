@@ -8,10 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "check:tokens": "node tools/check-tokens.mjs",
-    "e2e": "npm run build && node e2e/chain.mjs && node e2e/roles.mjs && node e2e/booking.mjs && node e2e/lab.mjs",
+    "e2e": "npm run build && node e2e/chain.mjs && node e2e/roles.mjs && node e2e/booking.mjs && node e2e/lab.mjs && node e2e/lab-trace.mjs",
     "e2e:roles": "npm run build && node e2e/roles.mjs",
     "e2e:booking": "npm run build && node e2e/booking.mjs",
-    "e2e:lab": "npm run build && node e2e/lab.mjs"
+    "e2e:lab": "npm run build && node e2e/lab.mjs",
+    "e2e:trace": "npm run build && node e2e/lab-trace.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

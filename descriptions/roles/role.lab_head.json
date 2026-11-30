@@ -1,0 +1,15 @@
+{
+  "code": "role.lab_head",
+  "version": 1,
+  "title": {
+    "ru": "Заведующий лабораторией",
+    "uz": "Laboratoriya mudiri"
+  },
+  "permissions": [
+    "workplace.use",
+    "lab.work",
+    "lab.approve"
+  ],
+  "workplace": "wp.lab",
+  "idle_minutes": 30
+}

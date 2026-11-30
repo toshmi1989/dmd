@@ -1,0 +1,14 @@
+{
+  "code": "role.courier",
+  "version": 1,
+  "title": {
+    "ru": "Курьер лаборатории",
+    "uz": "Laboratoriya kuryeri"
+  },
+  "permissions": [
+    "workplace.use",
+    "logistics.work"
+  ],
+  "workplace": "wp.courier",
+  "idle_minutes": 30
+}

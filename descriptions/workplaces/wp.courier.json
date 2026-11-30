@@ -1,0 +1,18 @@
+{
+  "code": "wp.courier",
+  "version": 1,
+  "title": {
+    "ru": "Курьер",
+    "uz": "Kuryer"
+  },
+  "sections": [
+    {
+      "code": "courier",
+      "title": {
+        "ru": "Перевозка проб",
+        "uz": "Namunalarni tashish"
+      },
+      "icon": "link"
+    }
+  ]
+}

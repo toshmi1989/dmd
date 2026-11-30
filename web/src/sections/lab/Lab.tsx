@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { Select } from '../../ui/kit';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { errorText, get, post, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
-import { ORDER_POLL_SECONDS, type Flag, type LabParam, type LabValues, type OrderBrief, type OrderDetail } from '../../lib/orders';
+import { ORDER_POLL_SECONDS, type Flag, type LabParam, type LabProcess, type LabValues, type OrderBrief, type OrderDetail } from '../../lib/orders';
 import type { Workplace } from '../../lib/types';
 import { Btn, Empty, ErrorNote, Note, Skeleton, Status, Tag } from '../../ui/kit';
 
 /* Laboratoriya stoli: navbat → buyurtma (idishlar, tayyorgarlik) → natijalarni kiritish (bayroqlar va hisoblangan qiymatlar serverdan) → tasdiqlash. */
 
-const STATE: Record<OrderBrief['state'], Key> = { draft: 'fd.state.draft', ordered: 'lab.state.ordered', collected: 'lab.state.collected', resulted: 'lab.state.resulted', confirmed: 'lab.state.confirmed', reviewed: 'lab.state.reviewed' };
+const STATE: Record<OrderBrief['state'], Key> = { draft: 'fd.state.draft', sent: 'lab.state.sent', received: 'lab.state.received', rejected: 'lab.state.rejected', ordered: 'lab.state.ordered', collected: 'lab.state.collected', resulted: 'lab.state.resulted', confirmed: 'lab.state.confirmed', reviewed: 'lab.state.reviewed' };
 export const FLAG_TEXT: Record<Flag, Key> = { N: 'lab.flag.N', L: 'lab.flag.L', H: 'lab.flag.H', A: 'lab.flag.A' };
 export const FLAG_MARK: Record<Flag, string> = { N: '', L: '↓', H: '↑', A: '!' };
 
@@ -97,12 +98,44 @@ function Entry({ order, onChange }: { order: OrderDetail; onChange: (d: OrderDet
   );
 }
 
+const STEP: Record<string, Key> = { collected: 'lab.step.collected', centrifuged: 'lab.step.centrifuged', handed_over: 'lab.step.handed_over', received: 'lab.step.received', rejected: 'lab.step.rejected', resulted: 'lab.step.resulted', confirmed: 'lab.step.confirmed' };
+
+/** Namuna yoʻli: har bir bosqich vaqti bilan (buyruq № 197). */
+function Trace({ o }: { o: OrderDetail }) {
+  if (!o.trace?.length) return null;
+  return (
+    <section className="card stack stack--tight" aria-label={t('lab.trace')} data-trace>
+      <p className="label-caps">{t('lab.trace')}{o.barcode ? ` · ${t('lab.barcode')} ${o.barcode}` : ''}</p>
+      <ol className="plain-list stack stack--tight">{o.trace.map((e, i) => <li key={i} className="small" data-step={e.step}>{t('lab.trace.at', { step: t(STEP[e.step] ?? 'lab.step.collected'), time: fmtDateTime(e.at) })}</li>)}</ol>
+    </section>
+  );
+}
+
+/** Tahlildan voz kechish: mezonlar tavsifdan; bemorga qayta yoʻllanma avtomatik. */
+function Reject({ o, onDone }: { o: OrderDetail; onDone: (d: OrderDetail) => void }) {
+  const proc = useQuery({ queryKey: ['lab', 'process'], queryFn: () => get<LabProcess>('/api/lab/process'), staleTime: Infinity });
+  const [crit, setCrit] = useState('');
+  const [note, setNote] = useState('');
+  const rej = useMutation({ mutationFn: () => post<OrderDetail>(`/api/lab/orders/${o.id}/reject`, { criterion: crit, note }), onSuccess: onDone });
+  if (!proc.data) return null;
+  return (
+    <details className="card stack stack--tight" data-reject>
+      <summary className="strong">{t('lab.reject')}</summary>
+      <Select id="reject-criterion" label={t('lab.reject.criterion')} value={crit} onChange={setCrit} options={[{ v: '', l: '—' }, ...proc.data.rejection.map(c => ({ v: c.code, l: locAny(c.title) }))]} />
+      <label className="field" htmlFor="reject-note"><span className="field__label">{t('lab.reject.note')}</span><input className="input" id="reject-note" value={note} onChange={e => setNote(e.target.value)} /></label>
+      {rej.isError && <Note kind="danger" title={errorText(rej.error)} />}
+      <div className="row"><Btn level="secondary" busy={rej.isPending} why={crit ? [] : [t('lab.reject.criterion')]} whyLead={t('common.because')} onClick={() => rej.mutate()}>{t('lab.reject.do')}</Btn></div>
+    </details>
+  );
+}
+
 function Detail({ id }: { id: string }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['lab', 'order', id], queryFn: () => get<OrderDetail>(`/api/lab/orders/${id}`) });
   const refresh = (d: OrderDetail) => { qc.setQueryData(['lab', 'order', id], d); void qc.invalidateQueries({ queryKey: ['lab', 'worklist'] }); };
   const collect = useMutation({ mutationFn: () => post<OrderDetail>(`/api/lab/orders/${id}/collect`), onSuccess: refresh });
   const confirm = useMutation({ mutationFn: () => post<OrderDetail>(`/api/lab/orders/${id}/confirm`), onSuccess: refresh });
+  const centrifuge = useMutation({ mutationFn: () => post<OrderDetail>(`/api/lab/orders/${id}/centrifuge`), onSuccess: refresh });
   if (q.isPending) return <Skeleton rows={4} />;
   if (q.isError) return <ErrorNote error={q.error} retry={() => void q.refetch()} />;
   const o = q.data;
@@ -111,6 +144,7 @@ function Detail({ id }: { id: string }) {
       <div className="row row--between"><h2>{o.patient.full_name}</h2><Status kind={o.state === 'confirmed' || o.state === 'reviewed' ? 'ok' : 'info'}>{t(STATE[o.state])}</Status></div>
       <RefContextCard o={o} />
       {o.elsewhere && <Note kind="info" title={t('lab.elsewhere')} />}
+      {o.rejection && <Note kind="warn" title={t('lab.rejected', { title: locAny(o.rejection.title) })} text={o.rejection.note} />}
       <section className="card stack stack--tight" aria-label={t('lab.prep')}>
         {o.tests.map(tt => (
           <div key={tt.code} className="stack stack--tight">
@@ -121,12 +155,20 @@ function Detail({ id }: { id: string }) {
           </div>
         ))}
       </section>
-      <Entry key={`${o.id}:${o.confirmed}`} order={o} onChange={refresh} />
+      {o.elsewhere && ['ordered', 'collected', 'sent'].includes(o.state)
+        ? <>
+            {o.state === 'collected' && <Note kind="info" title={t('lab.waitCourier')} text={o.needs_centrifuge ? t('lab.centrifuge.need') : undefined} />}
+            {o.state === 'sent' && <Note kind="info" title={t('lab.state.sent')} />}
+          </>
+        : o.state !== 'rejected' && <Entry key={`${o.id}:${o.confirmed}`} order={o} onChange={refresh} />}
+      <Trace o={o} />
+      {['received', 'resulted'].includes(o.state) && o.elsewhere && <Reject o={o} onDone={refresh} />}
       {o.valid_until && <p className="small muted">{t('lab.validUntil', { date: fmtDateTime(o.valid_until) })}</p>}
-      {(collect.isError || confirm.isError) && <Note kind="danger" title={errorText(collect.error ?? confirm.error)} />}
+      {(collect.isError || confirm.isError || centrifuge.isError) && <Note kind="danger" title={errorText(collect.error ?? confirm.error ?? centrifuge.error)} />}
       <div className="row row--top">
         {o.state === 'ordered' && <Btn level="secondary" icon="check" busy={collect.isPending} onClick={() => collect.mutate()}>{t('lab.collect')}</Btn>}
-        {!o.confirmed && <Btn level="primary" id="primary" icon="check" busy={confirm.isPending} why={o.state === 'resulted' ? [] : [t('lab.confirm.why')]} whyLead={t('common.because')} onClick={() => confirm.mutate()}>{t('lab.confirm')}</Btn>}
+        {o.state === 'collected' && o.elsewhere && <Btn level="secondary" icon="refresh" busy={centrifuge.isPending} onClick={() => centrifuge.mutate()}>{t('lab.centrifuge')}</Btn>}
+        {!o.confirmed && o.state !== 'rejected' && !(o.elsewhere && ['ordered', 'collected', 'sent'].includes(o.state)) && <Btn level="primary" id="primary" icon="check" busy={confirm.isPending} why={o.state === 'resulted' ? [] : [t('lab.confirm.why')]} whyLead={t('common.because')} onClick={() => confirm.mutate()}>{t('lab.confirm')}</Btn>}
       </div>
     </div>
   );

@@ -3,9 +3,9 @@
 Что считается и как показывается — по каталогу `dict.lab.catalog`; здесь только исполнение: состояния, расчёты, права.
 """
 import math
-from datetime import timedelta
+from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from dmd.core import clock, events
@@ -17,13 +17,13 @@ from dmd.modules.org import contract as org
 from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 
-from .models import Order
+from .models import Order, QcRecord, SampleEvent, Transfer
 
 CATALOG = "dict.lab.catalog"
-STATES = ("ordered", "collected", "draft", "resulted", "confirmed", "reviewed")      # draft — протокол функциональной диагностики начат, не подписан
+STATES = ("ordered", "collected", "sent", "received", "rejected", "draft", "resulted", "confirmed", "reviewed")      # draft — протокол функциональной диагностики начат, не подписан
 FD = "dict.fd.modules"
 FD_OPEN = ("ordered", "draft")
-OPEN = ("ordered", "collected", "resulted")
+OPEN = ("ordered", "collected", "sent", "received", "resulted")
 FREE_TEXT = {"code": "text", "title": {"ru": "Результат (текст)", "uz": "Natija (matn)"}, "unit": "", "ref": {"text_only": True}}
 
 
@@ -44,11 +44,54 @@ def on_issued(db: Session, event: events.Event, actor: events.Actor) -> None:
             continue
         if db.scalar(select(Order.id).where(Order.visit_id == p["visit_id"], Order.kind == it["kind"], Order.code == it["code"])):
             continue
-        o = Order(id=new_id(), visit_id=p["visit_id"], patient_id=p["patient_id"], node_id=event.node_id, kind=it["kind"], code=it["code"], state="ordered", reason=it.get("reason"),
+        o = Order(id=new_id(), visit_id=p["visit_id"], patient_id=p["patient_id"], node_id=event.node_id, perform_node_id=_perform_node(db, it["kind"], it["code"], event.node_id), kind=it["kind"], code=it["code"], state="ordered", reason=it.get("reason"),
                   urgent=bool(p.get("urgent")), context={**{k: v for k, v in (p.get("context") or {}).items() if k != "bookings"}, "reason": it.get("reason"), "booking": (p.get("context") or {}).get("bookings", {}).get(it["code"])}, ordered_at=clock.now(), ordered_by=actor.account_id)
         db.add(o)
         db.flush()
         events.publish(db, events.Event("orders.created", {"kind": o.kind, "code": o.code}, o.node_id, f"order:{o.id}"), actor)
+
+
+# ── Где делается анализ: на месте или в центральной лаборатории ──
+
+PROCESS = "dict.lab.process"
+
+
+def central_lab(db: Session, node_id: str) -> str | None:
+    """Центральная лаборатория района — больница в том же районе, что и поликлиника (приказ № 197: поликлиника берёт пробы, анализ — в центральной лаборатории)."""
+    chain = org.ancestors(db, node_id)
+    district = next((n for n in chain if org.node_info(db, n)["type"] == "district"), None)
+    if not district:
+        return None
+    return next((n for n in org.subtree(db, district) if org.node_info(db, n)["type"] == "hospital"), None)
+
+
+def _perform_node(db: Session, kind: str, code: str, node_id: str) -> str:
+    """Исследование, которое по уровню помощи учреждения здесь не делается, уходит в центральную лабораторию (если она есть в районе)."""
+    if kind != "lab" or not registry.exists(db, CATALOG):      # нет каталога — исполнять на месте
+        return node_id
+    tests = _tests(db, code)
+    level = level_of(db, node_id)
+    if tests and level and all(level in t.get("levels", []) for t in tests):
+        return node_id
+    return central_lab(db, node_id) or node_id
+
+
+def elsewhere(o: Order) -> bool:
+    return bool(o.perform_node_id) and o.perform_node_id != o.node_id
+
+
+def log(db: Session, o: Order, step: str, actor: events.Actor, node_id: str | None = None, **data) -> None:
+    db.add(SampleEvent(id=new_id(), order_id=o.id, step=step, at=clock.now(), by=actor.account_id, node_id=node_id or o.node_id, data=data or None))
+    db.flush()
+
+
+def trace(db: Session, o: Order) -> list[dict]:
+    return [{"step": e.step, "at": e.at.isoformat(), "by": e.by, "node_id": e.node_id, "data": e.data}
+            for e in db.scalars(select(SampleEvent).where(SampleEvent.order_id == o.id).order_by(SampleEvent.seq))]
+
+
+def process(db: Session) -> dict:
+    return registry.published(db, PROCESS)
 
 
 # ── Каталог ──
@@ -145,10 +188,9 @@ def form(db: Session, o: Order) -> dict:
                                 "ref_text": p.get("ref_text"), "loinc": p.get("loinc"), "calc": p.get("calc"), "decimals": p.get("decimals"),
                                 "value": calc.get(t["code"], {}).get(p["code"]) if p.get("calc") else vals.get(t["code"], {}).get(p["code"]),
                                 "flag": flags.get(t["code"], {}).get(p["code"])} for p in t["params"]]})
-    node_level = level_of(db, o.node_id)
-    elsewhere = [t["title"] for t in tests if t.get("levels") and node_level and node_level not in t["levels"]]
+    far = elsewhere(o)
     valid_days = max([t.get("valid_days", 0) for t in tests] or [0])
-    return {"tests": out, "elsewhere": bool(elsewhere), "levels": cat["levels"] if elsewhere else [],
+    return {"tests": out, "elsewhere": far, "levels": cat["levels"] if far else [],
             "valid_until": (o.confirmed_at + timedelta(days=valid_days)).isoformat() if o.confirmed_at and valid_days else None}
 
 
@@ -181,7 +223,9 @@ def detail(db: Session, o: Order, *, hide_inputs: bool = False) -> dict:
                 "valid_until": None, "tests": []}
     if o.kind != "lab":     # прочие виды пока без исполнения
         return {**_brief(db, o), "tests": [], "confirmed": False, "reviewed_at": None, "valid_until": None}
-    return {**_brief(db, o), **form(db, o), "collected_at": o.collected_at.isoformat() if o.collected_at else None,
+    return {**_brief(db, o), **form(db, o), "barcode": o.barcode, "trace": trace(db, o), "perform_node_id": o.perform_node_id, "rejection": o.rejection,
+            "age_hours": round((clock.now() - o.collected_at).total_seconds() / 3600, 1) if o.collected_at and o.state in ("collected", "sent", "received") else None,
+            "needs_centrifuge": _needs_centrifuge(db, o), "collected_at": o.collected_at.isoformat() if o.collected_at else None,
             "resulted_at": o.resulted_at.isoformat() if o.resulted_at else None, "reviewed_at": o.reviewed_at.isoformat() if o.reviewed_at else None,
             "confirmed": o.confirmed_at is not None}
 
@@ -193,12 +237,35 @@ def _lab(o: Order) -> None:
         raise DomainError("orders.not_lab", "Это назначение не лабораторное.")
 
 
+def _barcode(db: Session) -> str:
+    """Штрих-код пробы: дата и порядковый номер за день (уникален)."""
+    day = clock.now().strftime("%y%m%d")
+    n = db.scalar(select(func.count()).select_from(Order).where(Order.barcode.like(f"{day}%"))) or 0
+    return f"{day}{n + 1:05d}"
+
+
+def _has_blood_tube(db: Session, o: Order) -> bool:
+    cat = _catalog(db)
+    return any(cat["tubes"].get(t.get("tube"), {}).get("blood") for t in _tests(db, o.code))
+
+
+def _needs_centrifuge(db: Session, o: Order) -> bool:
+    """Если до передачи курьеру пройдёт больше 45 минут, кровь центрифугируют (приказ № 197)."""
+    if o.state != "collected" or not elsewhere(o) or not _has_blood_tube(db, o):
+        return False
+    if db.scalar(select(SampleEvent.id).where(SampleEvent.order_id == o.id, SampleEvent.step == "centrifuged")):
+        return False
+    return (clock.now() - o.collected_at).total_seconds() / 60 > process(db)["centrifuge_after_minutes"]
+
+
 def collect(db: Session, actor: events.Actor, o: Order) -> Order:
     _lab(o)
     if o.state != "ordered":
         raise Conflict("orders.bad_state", "Проба уже взята или результат внесён.")
     o.state, o.collected_at, o.collected_by = "collected", clock.now(), actor.account_id
+    o.barcode = _barcode(db)
     db.flush()
+    log(db, o, "collected", actor, barcode=o.barcode)
     events.publish(db, events.Event("orders.collected", {"code": o.code}, o.node_id, f"order:{o.id}"), actor)
     return o
 
@@ -208,6 +275,10 @@ def enter(db: Session, actor: events.Actor, o: Order, values: dict) -> Order:
     _lab(o)
     if o.state in ("confirmed", "reviewed"):
         raise Conflict("orders.locked", "Результат подтверждён — изменить его нельзя.")
+    if o.state == "rejected":
+        raise Conflict("orders.rejected", "В анализе отказано: результат не вносится.")
+    if elsewhere(o) and o.state not in ("received", "resulted"):
+        raise Conflict("orders.not_received", "Пробу ещё не приняла центральная лаборатория: результат вносится после приёма.")
     pat = patients.info(db, o.patient_id)
     tests = {t["code"]: t for t in _tests(db, o.code)} or {o.code: {"code": o.code, "params": [FREE_TEXT]}}
     clean: dict = {}
@@ -243,6 +314,7 @@ def enter(db: Session, actor: events.Actor, o: Order, values: dict) -> Order:
         if not o.collected_at:
             o.collected_at, o.collected_by = clock.now(), actor.account_id
     db.flush()
+    log(db, o, "resulted", actor, node_id=o.perform_node_id)
     events.publish(db, events.Event("orders.resulted", {"code": o.code, "abnormal": o.result["abnormal"]}, o.node_id, f"order:{o.id}"), actor)
     return o
 
@@ -251,8 +323,11 @@ def confirm(db: Session, actor: events.Actor, o: Order) -> Order:
     _lab(o)
     if o.state != "resulted":
         raise Conflict("orders.bad_state", "Подтверждать можно внесённый результат.")
+    if elsewhere(o) and not qc_done_today(db, o.perform_node_id):
+        raise Conflict("orders.qc_missing", "Сегодня нет записи внутреннего контроля качества: результат утверждается после неё.")
     o.state, o.confirmed_at, o.confirmed_by = "confirmed", clock.now(), actor.account_id
     db.flush()
+    log(db, o, "confirmed", actor, node_id=o.perform_node_id)
     events.publish(db, events.Event("orders.confirmed", {"code": o.code}, o.node_id, f"order:{o.id}"), actor)
     return o
 
@@ -271,9 +346,9 @@ def review(db: Session, actor: events.Actor, o: Order) -> Order:
 
 def worklist(db: Session, node_ids: list[str] | None, states: tuple[str, ...] = OPEN) -> list[dict]:
     q = select(Order).where(Order.kind == "lab", Order.state.in_(states)).order_by(Order.urgent.desc(), Order.ordered_at)
-    if node_ids is not None:
-        q = q.where(Order.node_id.in_(node_ids))
-    return [_brief(db, o) for o in db.scalars(q)]
+    if node_ids is not None:        # пункт сбора видит свои назначения, центральная лаборатория — те, что делаются у неё
+        q = q.where(Order.node_id.in_(node_ids) | Order.perform_node_id.in_(node_ids))
+    return [{**_brief(db, o), "barcode": o.barcode, "elsewhere": elsewhere(o), "perform_node_id": o.perform_node_id, "node_id": o.node_id} for o in db.scalars(q)]
 
 
 def inbox(db: Session, node_ids: list[str] | None) -> list[Order]:
@@ -387,3 +462,151 @@ def fd_worklist(db: Session, node_ids: list[str] | None, kind: str = "fd") -> li
     if node_ids is not None:
         q = q.where(Order.node_id.in_(node_ids))
     return [_brief(db, o) for o in db.scalars(q)]
+
+
+# ── Прослеживаемость пробы: центрифугирование, перевозка, приём, отказ, контроль качества (приказ № 197) ──
+
+def centrifuge(db: Session, actor: events.Actor, o: Order) -> Order:
+    _lab(o)
+    if o.state != "collected" or not elsewhere(o):
+        raise Conflict("orders.bad_state", "Центрифугируют взятую пробу, которая уйдёт в центральную лабораторию.")
+    log(db, o, "centrifuged", actor)
+    return o
+
+
+def pending_for_courier(db: Session, node_ids: list[str] | None) -> list[dict]:
+    """Что ждёт курьера: пробы, взятые в пунктах сбора, которые делаются в другом месте."""
+    q = select(Order).where(Order.kind == "lab", Order.state == "collected", Order.perform_node_id != Order.node_id).order_by(Order.urgent.desc(), Order.collected_at)
+    if node_ids is not None:
+        q = q.where(Order.node_id.in_(node_ids))
+    return [{**_brief(db, o), "barcode": o.barcode, "node_id": o.node_id, "perform_node_id": o.perform_node_id, "needs_centrifuge": _needs_centrifuge(db, o),
+             "age_minutes": int((clock.now() - o.collected_at).total_seconds() // 60)} for o in db.scalars(q)]
+
+
+def _temp_ok(db: Session, t: float) -> bool:
+    r = process(db)["temp_range"]
+    return r["min"] <= t <= r["max"]
+
+
+def create_transfer(db: Session, actor: events.Actor, order_ids: list[str], temp_c: float, urgent: bool) -> Transfer:
+    """Курьер забирает пробы по листу сопровождения: температура при отправке, срочность, время. Кровь, ждавшая дольше 45 минут, сначала центрифугируется."""
+    orders = [get(db, i) for i in order_ids]
+    if not orders:
+        raise DomainError("orders.transfer_empty", "Выберите пробы для передачи.")
+    if len({(o.node_id, o.perform_node_id) for o in orders}) != 1:
+        raise DomainError("orders.transfer_mixed", "В одном листе — пробы одного пункта сбора и одной лаборатории.")
+    for o in orders:
+        if o.state != "collected" or not elsewhere(o):
+            raise Conflict("orders.bad_state", "Передать можно взятую пробу, которая делается в центральной лаборатории.", order=o.id)
+        if _needs_centrifuge(db, o):
+            raise Conflict("orders.centrifuge_required", "До передачи прошло больше 45 минут: сначала центрифугируйте пробу.", barcode=o.barcode)
+    t = Transfer(id=new_id(), from_node_id=orders[0].node_id, to_node_id=orders[0].perform_node_id, courier_id=actor.account_id, order_ids=[o.id for o in orders],
+                 urgent=urgent or any(o.urgent for o in orders), temp_sent=temp_c, created_at=clock.now())
+    db.add(t)
+    for o in orders:
+        o.state = "sent"
+        log(db, o, "handed_over", actor, transfer=t.id, temp=temp_c, urgent=t.urgent)
+    db.flush()
+    events.publish(db, events.Event("orders.transfer_sent", {"n": len(orders), "temp": temp_c, "urgent": t.urgent}, t.from_node_id, f"transfer:{t.id}"), actor)
+    return t
+
+
+def get_transfer(db: Session, transfer_id: str) -> Transfer:
+    t = db.get(Transfer, transfer_id)
+    if not t:
+        raise NotFound("orders.transfer_not_found", "Лист сопровождения не найден.")
+    return t
+
+
+def transfer_out(db: Session, t: Transfer) -> dict:
+    orders = [get(db, i) for i in t.order_ids]
+    return {"id": t.id, "from_node_id": t.from_node_id, "to_node_id": t.to_node_id, "urgent": t.urgent, "temp_sent": t.temp_sent, "temp_sent_ok": _temp_ok(db, t.temp_sent),
+            "created_at": t.created_at.isoformat(), "received_at": t.received_at.isoformat() if t.received_at else None, "temp_received": t.temp_received,
+            "temp_received_ok": _temp_ok(db, t.temp_received) if t.temp_received is not None else None,
+            "orders": [{"id": o.id, "barcode": o.barcode, "state": o.state, "code": o.code, "age_hours": round((clock.now() - o.collected_at).total_seconds() / 3600, 1),
+                        "too_old": (clock.now() - o.collected_at).total_seconds() / 3600 > process(db)["reject_after_hours"], "titles": [x["title"] for x in _tests(db, o.code)]} for o in orders]}
+
+
+def incoming(db: Session, node_ids: list[str] | None) -> list[Transfer]:
+    q = select(Transfer).where(Transfer.received_at.is_(None)).order_by(Transfer.urgent.desc(), Transfer.created_at)
+    if node_ids is not None:
+        q = q.where(Transfer.to_node_id.in_(node_ids))
+    return list(db.scalars(q))
+
+
+def transfers_of(db: Session, node_ids: list[str] | None, limit: int = 30) -> list[Transfer]:
+    q = select(Transfer).order_by(Transfer.created_at.desc()).limit(limit)
+    if node_ids is not None:
+        q = q.where(Transfer.from_node_id.in_(node_ids))
+    return list(db.scalars(q))
+
+
+def receive_transfer(db: Session, actor: events.Actor, t: Transfer, temp_c: float) -> Transfer:
+    """Центральная лаборатория принимает пробы: температура при приёме, время; пробы старше 10 часов помечены — по ним отказ."""
+    if t.received_at:
+        raise Conflict("orders.bad_state", "Лист сопровождения уже принят.")
+    t.received_at, t.received_by, t.temp_received = clock.now(), actor.account_id, temp_c
+    for oid in t.order_ids:
+        o = get(db, oid)
+        o.state = "received"
+        log(db, o, "received", actor, node_id=t.to_node_id, transfer=t.id, temp=temp_c, temp_ok=_temp_ok(db, temp_c))
+    db.flush()
+    events.publish(db, events.Event("orders.transfer_received", {"n": len(t.order_ids), "temp": temp_c}, t.to_node_id, f"transfer:{t.id}"), actor)
+    return t
+
+
+def reject(db: Session, actor: events.Actor, o: Order, criterion: str, note: str) -> Order:
+    """Отказ в анализе по критерию; пациенту оформляется повторное направление (новая попытка того же назначения)."""
+    _lab(o)
+    if o.state not in ("received", "resulted", "collected") :
+        raise Conflict("orders.bad_state", "Отказать можно в пробе, которая принята лабораторией и ещё не утверждена.")
+    crit = next((c for c in process(db)["rejection"] if c["code"] == criterion), None)
+    if not crit:
+        raise DomainError("orders.unknown_criterion", "Такого критерия отказа нет в перечне.")
+    o.state, o.rejection = "rejected", {"criterion": criterion, "title": crit["title"], "note": note.strip(), "at": clock.now().isoformat(), "by": actor.account_id}
+    db.flush()
+    log(db, o, "rejected", actor, node_id=o.perform_node_id, criterion=criterion, note=note.strip())
+    again = Order(id=new_id(), visit_id=o.visit_id, patient_id=o.patient_id, node_id=o.node_id, perform_node_id=o.perform_node_id, kind=o.kind, code=o.code, state="ordered", attempt=o.attempt + 1,
+                  redirect_of=o.id, reason=o.reason, urgent=o.urgent, context=o.context, ordered_at=clock.now(), ordered_by=actor.account_id)
+    db.add(again)
+    db.flush()
+    events.publish(db, events.Event("orders.rejected", {"code": o.code, "criterion": criterion}, o.node_id, f"order:{o.id}"), actor)
+    events.publish(db, events.Event("orders.created", {"kind": again.kind, "code": again.code, "attempt": again.attempt}, again.node_id, f"order:{again.id}"), actor)
+    return o
+
+
+def rejections_report(db: Session, node_ids: list[str] | None, month: str) -> list[dict]:
+    """Ежемесячный отчёт по отказам: сколько и по каким критериям."""
+    y, m = map(int, month.split("-"))
+    q = select(Order).where(Order.state == "rejected", Order.rejection.is_not(None))
+    if node_ids is not None:
+        q = q.where(Order.node_id.in_(node_ids) | Order.perform_node_id.in_(node_ids))
+    counts: dict[str, dict] = {}
+    for o in db.scalars(q):
+        at = datetime.fromisoformat(o.rejection["at"])
+        if (at.year, at.month) != (y, m):
+            continue
+        c = counts.setdefault(o.rejection["criterion"], {"criterion": o.rejection["criterion"], "title": o.rejection["title"], "n": 0})
+        c["n"] += 1
+    return sorted(counts.values(), key=lambda c: -c["n"])
+
+
+def qc_done_today(db: Session, node_id: str) -> bool:
+    return bool(db.scalar(select(QcRecord.id).where(QcRecord.node_id == node_id, QcRecord.kind == "daily", QcRecord.ok.is_(True), QcRecord.day == clock.now().date())))
+
+
+def record_qc(db: Session, actor: events.Actor, node_id: str, kind: str, ok: bool, note: str) -> QcRecord:
+    if kind not in ("daily", "calibration"):
+        raise DomainError("orders.bad_qc_kind", "Вид записи: ежедневный контроль или калибровка.")
+    r = QcRecord(id=new_id(), node_id=node_id, day=clock.now().date(), kind=kind, ok=ok, note=note.strip()[:300], by=actor.account_id, at=clock.now())
+    db.add(r)
+    db.flush()
+    events.publish(db, events.Event("orders.qc_recorded", {"kind": kind, "ok": ok}, node_id, f"qc:{r.id}"), actor)
+    return r
+
+
+def qc_list(db: Session, node_ids: list[str] | None, limit: int = 30) -> list[dict]:
+    q = select(QcRecord).order_by(QcRecord.at.desc()).limit(limit)
+    if node_ids is not None:
+        q = q.where(QcRecord.node_id.in_(node_ids))
+    return [{"id": r.id, "node_id": r.node_id, "day": r.day.isoformat(), "kind": r.kind, "ok": r.ok, "note": r.note, "at": r.at.isoformat()} for r in db.scalars(q)]

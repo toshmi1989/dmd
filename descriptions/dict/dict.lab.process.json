@@ -1,0 +1,90 @@
+{
+  "code": "dict.lab.process",
+  "version": 1,
+  "title": {
+    "ru": "Лаборатория: этапы пробы, перевозка, отказ в анализе",
+    "uz": "Laboratoriya: namuna bosqichlari, tashish, tahlildan voz kechish"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "По ТЗ (приказ № 197): поликлиника берёт пробы, анализ — в центральной лаборатории; центрифугирование, если до передачи курьеру больше 45 минут (пп. 31, 34, 52–55); отказ при «более 10 часов с момента взятия» (прил. 5). Остальные девять критериев отказа и температурный режим — РАБОЧИЙ перечень типичных причин: текст прил. 5 к Порядку и допустимые температуры заказчик ещё не передал, их нужно сверить и поправить."
+  },
+  "centrifuge_after_minutes": 45,
+  "reject_after_hours": 10,
+  "temp_range": {
+    "min": 2,
+    "max": 8
+  },
+  "rejection": [
+    {
+      "code": "older_10h",
+      "title": {
+        "ru": "С момента взятия прошло более 10 часов",
+        "uz": "Namuna olinganidan 10 soatdan koʻp oʻtgan"
+      }
+    },
+    {
+      "code": "no_label",
+      "title": {
+        "ru": "Нет маркировки (штрих-кода) на таре",
+        "uz": "Idishda markirovka (shtrix-kod) yoʻq"
+      }
+    },
+    {
+      "code": "label_mismatch",
+      "title": {
+        "ru": "Маркировка не совпадает с направлением",
+        "uz": "Markirovka yoʻllanmaga mos kelmaydi"
+      }
+    },
+    {
+      "code": "wrong_tube",
+      "title": {
+        "ru": "Не та тара или консервант",
+        "uz": "Idish yoki konservant notoʻgʻri"
+      }
+    },
+    {
+      "code": "volume",
+      "title": {
+        "ru": "Недостаточный объём материала",
+        "uz": "Material hajmi yetarli emas"
+      }
+    },
+    {
+      "code": "hemolysis",
+      "title": {
+        "ru": "Гемолиз, который искажает результат",
+        "uz": "Natijani buzadigan gemoliz"
+      }
+    },
+    {
+      "code": "clotted",
+      "title": {
+        "ru": "Сгусток в пробе с антикоагулянтом",
+        "uz": "Antikoagulyantli namunada laxta"
+      }
+    },
+    {
+      "code": "leak",
+      "title": {
+        "ru": "Нарушена герметичность тары",
+        "uz": "Idish germetikligi buzilgan"
+      }
+    },
+    {
+      "code": "temperature",
+      "title": {
+        "ru": "Нарушен температурный режим при перевозке",
+        "uz": "Tashishda harorat rejimi buzilgan"
+      }
+    },
+    {
+      "code": "no_referral",
+      "title": {
+        "ru": "Нет электронного направления",
+        "uz": "Elektron yoʻllanma yoʻq"
+      }
+    }
+  ]
+}
