@@ -103,8 +103,31 @@ async function main() {
     await ecg.getByRole('button', { name: 'Koʻrib chiqdim' }).click();
     await ecg.getByText('Koʻrib chiqilgan — bemor koʻradi').waitFor();
     ok('protokol imzolandi, shifokor koʻrib chiqdi');
+    console.log('5. Mutaxassis: yoʻllanma boʻyicha xulosa');
+    await page.goto(BASE + '/#/roles');
+    await page.locator('#role-list').waitFor();
+    await enter(/Tor mutaxassis/);
+    await page.locator('#fd-worklist [data-order=endo][data-patient^="Abdullayeva"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('[data-fd-order]').waitFor();
+    await page.locator('#f-form-specialist-visit-findings').fill('Qand diabeti belgilari yoʻq');
+    await page.locator('#f-form-specialist-visit-dx_text').fill('Endokrin kasallik aniqlanmadi');
+    await page.locator('#f-form-specialist-visit-conclusion').fill('Kuzatuv davom etadi');
+    await page.locator('[data-field="urgent"] label', { hasText: 'Yoʻq' }).click();
+    await page.locator('#primary:not([aria-disabled])').waitFor();
+    await page.locator('#primary').click();
+    await page.getByText('Sinov imzosi — yuridik kuchga ega emas').waitFor();
+    await page.goto(BASE + '/#/roles');
+    await page.locator('#role-list').waitFor();
+    await enter(/Oilaviy shifokor/);
+    await page.locator('nav.side__nav a', { hasText: 'Natijalar' }).click();
+    const sp = page.locator('#results [data-result=endo][data-patient^="Abdullayeva"]');
+    await sp.waitFor();
+    assert((await sp.innerText()).includes('Kuzatuv davom etadi'), 'shifokor mutaxassis xulosasini koʻradi');
+    await sp.getByRole('button', { name: 'Koʻrib chiqdim' }).click();
+    await sp.getByText('Koʻrib chiqilgan — bemor koʻradi').waitFor();
+    ok('mutaxassis xulosasi qaytdi, shifokor koʻrib chiqdi');
     assert(errors.length === 0, `konsolda xato yoʻq, lekin: ${errors.join(' | ')}`);
-    console.log('\nOK: laboratoriya va diagnostika — 4 qadam, konsolda xato yoʻq');
+    console.log('\nOK: laboratoriya, diagnostika, mutaxassis — 5 qadam, konsolda xato yoʻq');
   } finally { await browser.close(); server.kill('SIGTERM'); }
 }
 main().catch(e => { console.error(`\nXATO: ${e.stack ?? e}`); process.exit(1); });

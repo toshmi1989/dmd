@@ -1,0 +1,18 @@
+{
+  "code": "wp.specialist",
+  "version": 1,
+  "title": {
+    "ru": "Специалист",
+    "uz": "Mutaxassis"
+  },
+  "sections": [
+    {
+      "code": "specialist",
+      "title": {
+        "ru": "Направленные пациенты",
+        "uz": "Yoʻllangan bemorlar"
+      },
+      "icon": "users"
+    }
+  ]
+}

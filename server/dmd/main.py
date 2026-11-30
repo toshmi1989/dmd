@@ -22,6 +22,7 @@ for m in (demo_http, identity_http, access_http, org_http, staff_http, audit_htt
     app.include_router(m.router)
 app.include_router(orders_http.lab)
 app.include_router(orders_http.fd)
+app.include_router(orders_http.spec)
 app.include_router(orders_http.router)
 
 

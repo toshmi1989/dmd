@@ -328,6 +328,7 @@ export const UZ = {
   'err.orders.not_fd': 'Bu buyurtma funksional diagnostika buyurtmasi emas.', 'err.orders.protocol_incomplete': 'Bayonnomaning majburiy maydonlarini toʻldiring — ular sanab koʻrsatilgan.',
   'ctx.title': 'Yoʻllanma konteksti', 'ctx.purpose': 'Qabul maqsadi', 'ctx.reason': 'Tayinlash sababi', 'ctx.dx': 'Tashxis', 'ctx.complaints': 'Shikoyatlar', 'ctx.vitals': 'Oʻlchovlar',
   'ctx.bp': 'QB', 'ctx.hr': 'Puls', 'ctx.temp': 'Harorat', 'ctx.bmi': 'TVI', 'ctx.prior': 'Oldingi shunday tekshiruvlar', 'ctx.priorAbn': '{n} ta koʻrsatkich meʼyordan tashqari', 'ctx.doctor': 'shifokor qarori',
+  'screen.specialist': 'Yoʻllangan bemorlar', 'ctx.booking': 'Qabul vaqti', 'res.next': 'Takroriy qabul',
   'queue.openVisit': "Ko'rikni ochish", 'queue.openName': "Ko'rikni ochish: {name}", 'queue.why.empty': "navbatda hech kim yo'q.",
   'queue.empty.title': "Navbat bo'sh", 'queue.empty.text': "Kutayotgan bemor yo'q. Yangi bemor qabulga yozilganda shu yerda ko'rinadi.",
   'visit.backToQueue': 'Navbatga qaytish', 'visit.finishStep': '«{step}» qadamini yakunlash', 'visit.closeStep': 'Qadamni yopish', 'visit.more': 'va yana {n} ta',

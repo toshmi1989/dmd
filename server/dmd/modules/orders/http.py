@@ -12,8 +12,9 @@ from . import service
 
 lab = APIRouter(prefix="/api/lab", tags=["lab"])
 fd = APIRouter(prefix="/api/fd", tags=["fd"])
+spec = APIRouter(prefix="/api/specialist", tags=["specialist"])
 router = APIRouter(prefix="/api/orders", tags=["orders"])
-WORK, REVIEW, FD_WORK = "lab.work", "orders.review", "fd.work"
+WORK, REVIEW, FD_WORK, SPEC_WORK = "lab.work", "orders.review", "fd.work", "specialist.work"
 
 
 def _order(db: Session, p: Principal, order_id: str, permission: str):
@@ -79,6 +80,28 @@ def fd_protocol(order_id: str, body: ProtocolIn, request: Request, p: Principal 
 @fd.post("/orders/{order_id}/sign")
 def fd_sign(order_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.detail(db, service.fd_sign(db, actor(request, p), _order(db, p, order_id, FD_WORK), p.account.display_name))
+
+
+# ── Специалист: направление → заключение (то же исполнение, что у протокола диагностики) ──
+
+@spec.get("/worklist")
+def spec_worklist(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.fd_worklist(db, scope_nodes(db, p, SPEC_WORK), "referral")
+
+
+@spec.get("/orders/{order_id}")
+def spec_order(order_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.detail(db, _order(db, p, order_id, SPEC_WORK))
+
+
+@spec.put("/orders/{order_id}/protocol")
+def spec_protocol(order_id: str, body: ProtocolIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.detail(db, service.fd_save(db, actor(request, p), _order(db, p, order_id, SPEC_WORK), body.answers))
+
+
+@spec.post("/orders/{order_id}/sign")
+def spec_sign(order_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.detail(db, service.fd_sign(db, actor(request, p), _order(db, p, order_id, SPEC_WORK), p.account.display_name))
 
 
 # ── Врач и пациент ──

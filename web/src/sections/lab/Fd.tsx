@@ -14,14 +14,14 @@ import { RefContextCard } from './Lab';
 
 const STATE: Record<string, Key> = { ordered: 'fd.state.ordered', draft: 'fd.state.draft' };
 
-function Detail({ id }: { id: string }) {
+function Detail({ id, base }: { id: string; base: string }) {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['fd', 'order', id], queryFn: () => get<OrderDetail>(`/api/fd/orders/${id}`) });
+  const q = useQuery({ queryKey: [base, 'order', id], queryFn: () => get<OrderDetail>(`${base}/orders/${id}`) });
   const [answers, setAnswers] = useState<Values | null>(null);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const save = useMutation({ mutationFn: (a: Values) => put<OrderDetail>(`/api/fd/orders/${id}/protocol`, { answers: a }) });
-  const sign = useMutation({ mutationFn: () => post<OrderDetail>(`/api/fd/orders/${id}/sign`), onSuccess: d => { qc.setQueryData(['fd', 'order', id], d); void qc.invalidateQueries({ queryKey: ['fd', 'worklist'] }); } });
+  const save = useMutation({ mutationFn: (a: Values) => put<OrderDetail>(`${base}/orders/${id}/protocol`, { answers: a }) });
+  const sign = useMutation({ mutationFn: () => post<OrderDetail>(`${base}/orders/${id}/sign`), onSuccess: d => { qc.setQueryData([base, 'order', id], d); void qc.invalidateQueries({ queryKey: [base, 'worklist'] }); } });
   const o = q.data;
   const cur = answers ?? (o?.protocol?.answers as Values | undefined) ?? {};
   const run = useMemo(() => (o?.protocol ? runForm(o.protocol.form, cur, o.patient as unknown as Values, null) : null), [o, cur]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,13 +59,12 @@ function Detail({ id }: { id: string }) {
   );
 }
 
-export function Fd({ wp }: { wp: Workplace }) {
-  void wp;
+function Desk({ base, title }: { base: string; title: Key }) {
   const [sel, setSel] = useState<string | null>(null);
-  const list = useQuery({ queryKey: ['fd', 'worklist'], queryFn: () => get<OrderBrief[]>('/api/fd/worklist'), refetchInterval: ORDER_POLL_SECONDS * 1000 });
+  const list = useQuery({ queryKey: [base, 'worklist'], queryFn: () => get<OrderBrief[]>(`${base}/worklist`), refetchInterval: ORDER_POLL_SECONDS * 1000 });
   return (
     <>
-      <h1>{t('screen.fd')}</h1>
+      <h1>{t(title)}</h1>
       <div className="cols cols--tree">
         <section className="stack" aria-label={t('fd.queue')}>
           <h2>{t('fd.queue')}</h2>
@@ -84,8 +83,11 @@ export function Fd({ wp }: { wp: Workplace }) {
                 ))}
               </ul>}
         </section>
-        <section className="stack" aria-live="polite">{sel ? <Detail key={sel} id={sel} /> : <p className="muted">{t('lab.pick')}</p>}</section>
+        <section className="stack" aria-live="polite">{sel ? <Detail key={sel} id={sel} base={base} /> : <p className="muted">{t('lab.pick')}</p>}</section>
       </div>
     </>
   );
 }
+
+export const Fd = ({ wp }: { wp: Workplace }) => { void wp; return <Desk base="/api/fd" title={'screen.fd'} />; };
+export const Specialist = ({ wp }: { wp: Workplace }) => { void wp; return <Desk base="/api/specialist" title={'screen.specialist'} />; };

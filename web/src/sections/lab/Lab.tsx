@@ -41,6 +41,7 @@ export function RefContextCard({ o }: { o: OrderBrief }) {
       <p className="label-caps">{t('ctx.title')}</p>
       <dl className="kv">
         <div className="kv__pair"><dt>{t('ctx.reason')}</dt><dd>{reason}</dd></div>
+        {c.booking && <div className="kv__pair" data-booking><dt>{t('ctx.booking')}</dt><dd>{`${c.booking.date} ${c.booking.time} · ${c.booking.room}`}</dd></div>}
         {c.purpose && <div className="kv__pair"><dt>{t('ctx.purpose')}</dt><dd>{c.purpose}</dd></div>}
         {c.diagnosis.length > 0 && <div className="kv__pair"><dt>{t('ctx.dx')}</dt><dd>{c.diagnosis.map(d => `${d.code} ${locAny(d.title)}`).join('; ')}</dd></div>}
         {c.complaints.length > 0 && <div className="kv__pair"><dt>{t('ctx.complaints')}</dt><dd>{c.complaints.map(x => locAny(x)).join(', ')}</dd></div>}

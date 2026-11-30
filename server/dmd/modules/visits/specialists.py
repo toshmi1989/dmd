@@ -4,7 +4,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from dmd.core import clock
+from dmd.core import clock, events
 from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError
 
@@ -46,7 +46,7 @@ def slots(db: Session, v: Visit, code: str) -> list[dict]:
     return out
 
 
-def book(db: Session, v: Visit, code: str, slot_id: str) -> dict:
+def book(db: Session, actor: events.Actor, v: Visit, code: str, slot_id: str) -> dict:
     """Записывает пациента к специалисту; дата записи подставляется в «следующий приём» исхода визита."""
     from . import service
     service._editable(v)
@@ -69,6 +69,7 @@ def book(db: Session, v: Visit, code: str, slot_id: str) -> dict:
     if row is not None:
         row.answers = {**row.answers, "next": s["date"]}
     db.flush()
+    events.publish(db, events.Event("visits.referral_booked", {"visit_id": v.id, "code": code, "booking": {"doctor": s["doctor"], "room": s["room"], "date": s["date"], "time": s["time"]}}, v.node_id, f"visit:{v.id}"), actor)
     return {"doctor": s["doctor"], "room": s["room"], "date": s["date"], "time": s["time"], "code": code}
 
 

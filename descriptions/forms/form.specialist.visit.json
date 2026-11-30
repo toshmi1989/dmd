@@ -1,0 +1,69 @@
+{
+  "code": "form.specialist.visit",
+  "version": 1,
+  "title": {
+    "ru": "Заключение специалиста",
+    "uz": "Mutaxassis xulosasi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Простой вариант заключения специалиста по направлению (решение заказчика 30.11.2026): осмотр, диагноз, заключение, рекомендации, дата повторного приёма. Полная карточка осмотра специалиста — по замечаниям; состав правит клиницист в конструкторе."
+  },
+  "fields": [
+    {
+      "code": "findings",
+      "type": "text",
+      "required": true,
+      "label": {
+        "ru": "Данные осмотра",
+        "uz": "Koʻrik maʼlumotlari"
+      }
+    },
+    {
+      "code": "dx_text",
+      "type": "text",
+      "required": true,
+      "label": {
+        "ru": "Диагноз",
+        "uz": "Tashxis"
+      }
+    },
+    {
+      "code": "conclusion",
+      "type": "text",
+      "required": true,
+      "label": {
+        "ru": "Заключение",
+        "uz": "Xulosa"
+      }
+    },
+    {
+      "code": "rec",
+      "type": "text",
+      "required": false,
+      "label": {
+        "ru": "Рекомендации",
+        "uz": "Tavsiyalar"
+      }
+    },
+    {
+      "code": "next",
+      "type": "date",
+      "required": false,
+      "label": {
+        "ru": "Повторный приём",
+        "uz": "Takroriy qabul"
+      }
+    },
+    {
+      "code": "urgent",
+      "type": "yesno",
+      "required": true,
+      "normal": "no",
+      "label": {
+        "ru": "Срочная находка (сообщить врачу немедленно)",
+        "uz": "Shoshilinch topilma (shifokorga darhol xabar bering)"
+      }
+    }
+  ]
+}

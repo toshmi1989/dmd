@@ -674,7 +674,7 @@ def referral_context(db: Session, v: Visit) -> dict:
         if row.answers.get("other"):
             complaints.append({"ru": row.answers["other"], "uz": row.answers["other"]})
     pick = lambda k: vals.get(f"form.nurse.vitals.{k}")
-    return {"purpose": v.purpose, "diagnosis": [{"code": d.code, "title": d.title, "kind": d.kind} for d in dx_list(db, v.id)], "complaints": complaints,
+    return {"bookings": specialists.of_visit(db, v.id), "purpose": v.purpose, "diagnosis": [{"code": d.code, "title": d.title, "kind": d.kind} for d in dx_list(db, v.id)], "complaints": complaints,
             "vitals": {"sys": pick("sys"), "dia": pick("dia"), "hr": pick("hr"), "temp": pick("temp"), "height": vals.get("height"), "weight": vals.get("weight"),
                        "bmi": vals.get("form.nurse.anthropometry.bmi")}}
 

@@ -21,7 +21,7 @@ function Result({ o }: { o: OrderDetail }) {
       {o.protocol && (
         <div className="stack stack--tight" data-protocol={o.protocol.code}>
           {o.urgent && <Status kind="danger">{t('fd.urgent')}</Status>}
-          <dl className="kv"><div className="kv__pair"><dt>{t('res.protocol')}</dt><dd>{o.protocol.conclusion}</dd></div>{o.protocol.rec && <div className="kv__pair"><dt>{t('res.rec')}</dt><dd>{o.protocol.rec}</dd></div>}</dl>
+          <dl className="kv"><div className="kv__pair"><dt>{t('res.protocol')}</dt><dd>{o.protocol.conclusion}</dd></div>{o.protocol.rec && <div className="kv__pair"><dt>{t('res.rec')}</dt><dd>{o.protocol.rec}</dd></div>}{o.protocol.next && <div className="kv__pair"><dt>{t('res.next')}</dt><dd>{o.protocol.next}</dd></div>}</dl>
           <p className="small muted">{o.protocol.code} · {o.protocol.doctor}</p>
         </div>
       )}

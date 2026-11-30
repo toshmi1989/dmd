@@ -72,10 +72,10 @@ class BookIn(BaseModel):
 
 
 @router.post("/{visit_id}/referrals/{code}/book", status_code=201)
-def referral_book(visit_id: str, code: str, body: BookIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+def referral_book(visit_id: str, code: str, body: BookIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     _role(db, p, v)
-    return service.specialists.book(db, v, code, body.slot)
+    return service.specialists.book(db, actor(request, p), v, code, body.slot)
 
 
 class KindIn(BaseModel):

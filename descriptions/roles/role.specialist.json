@@ -1,13 +1,14 @@
 {
   "code": "role.specialist",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Узкий специалист",
     "uz": "Tor mutaxassis"
   },
   "permissions": [
+    "specialist.work",
     "workplace.use"
   ],
-  "workplace": "wp.basic",
+  "workplace": "wp.specialist",
   "idle_minutes": 30
 }
