@@ -72,7 +72,7 @@ SCHEMAS = {
                               {"type": "object", "required": ["type", "where"], "additionalProperties": False, "properties": {"type": {"const": "share"}, "where": {"$ref": "condition"}}}]}}},
     # Печатная форма (ТЗ 6.2.6): блоки с подстановками и условиями. locked — утверждённая МЗ форма: менять может только тот, у кого право registry.locked.
     "document": {"type": "object", "required": ["code", "version", "title", "source", "blocks"], "additionalProperties": False, "properties": {
-        **HEAD, "source": {"enum": ["visit_record"]}, "locked": {"type": "boolean"},
+        **HEAD, "source": {"enum": ["visit_record", "net_epicrisis", "net_conclusion"]}, "locked": {"type": "boolean"},
         "blocks": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["type"], "additionalProperties": False, "properties": {
             "type": {"enum": ["heading", "text", "record", "list", "signature"]}, "text": TEXT, "line": TEXT, "title": TEXT, "empty": TEXT, "if": {"$ref": "condition"},
             "source": {"enum": ["dx", "rx", "orders"]}, "kinds": {"type": "array", "items": {"type": "string"}}}}}}},

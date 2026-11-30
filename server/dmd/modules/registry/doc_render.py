@@ -14,7 +14,24 @@ def _pick(t, lang: str) -> str:
     return "" if t is None else str(t)
 
 
+NET_VARS = {"net_epicrisis": ["epicrisis.diagnosis", "epicrisis.outcome", "epicrisis.treatment", "epicrisis.recommendations", "from_node", "to_node"],
+            "net_conclusion": ["conclusion.text", "conclusion.recommendations", "from_node", "to_node"]}
+HEAD_VARS = ["patient.full_name", "patient.birth_date", "patient.age", "patient.sex", "signer", "signed_at", "sha256"]
+
+
+def net_values(content: dict, meta: dict) -> dict:
+    p = content.get("patient", {})
+    out = {"patient.full_name": p.get("full_name"), "patient.birth_date": p.get("birth_date"), "patient.age": p.get("age"), "patient.sex": p.get("sex"), "from_node": content.get("from_node"), "to_node": content.get("to_node"),
+           "signer": (meta.get("signature") or {}).get("signer_name") or (meta.get("signature") or {}).get("signer") or "", "signed_at": (meta.get("signed_at") or "")[:16].replace("T", " "), "sha256": meta.get("sha256", "")}
+    for k in ("epicrisis", "conclusion"):
+        for f, v in (content.get(k) or {}).items():
+            out[f"{k}.{f}"] = v
+    return out
+
+
 def base_values(content: dict, meta: dict) -> dict:
+    if "epicrisis" in content or "conclusion" in content:
+        return net_values(content, meta)
     p, v = content.get("patient", {}), content.get("visit", {})
     return {"patient.full_name": p.get("full_name"), "patient.birth_date": p.get("birth_date"), "patient.age": p.get("age"), "patient.sex": p.get("sex"), "visit.purpose": v.get("purpose") or "",
             "visit.date": (v.get("created_at") or "")[:10], "visit.kind": v.get("kind"), "risk_group": content.get("risk_group"), "signer": (meta.get("signature") or {}).get("signer_name") or (meta.get("signature") or {}).get("signer") or "",
@@ -52,7 +69,7 @@ def errors(template: dict) -> list[str]:
         if b["type"] not in BLOCKS:
             errs.append(f"{where}: неизвестный вид блока")
             continue
-        allowed = BASE_VARS + (ITEM_VARS.get(b.get("source"), []) if b["type"] == "list" else [])
+        allowed = (HEAD_VARS + NET_VARS[template["source"]] if template["source"] in NET_VARS else BASE_VARS) + (ITEM_VARS.get(b.get("source"), []) if b["type"] == "list" else [])
         if b["type"] == "list" and b.get("source") not in ITEM_VARS:
             errs.append(f"{where}: источник должен быть dx, rx или orders")
         texts = [b.get("text"), b.get("line"), b.get("title"), b.get("empty")]
@@ -62,5 +79,5 @@ def errors(template: dict) -> list[str]:
                     if ph not in allowed:
                         errs.append(f"{where}: подстановка «{{{ph}}}» не существует (есть: {', '.join(allowed)})")
         from .service import _refs_in
-        errs += [f"{where}: условие ссылается на «{r}», которого нет среди значений документа" for r in _refs_in(b.get("if", {})) if r not in BASE_VARS]
+        errs += [f"{where}: условие ссылается на «{r}», которого нет среди значений документа" for r in _refs_in(b.get("if", {})) if r not in (HEAD_VARS + NET_VARS[template["source"]] if template["source"] in NET_VARS else BASE_VARS)]
     return list(dict.fromkeys(errs))

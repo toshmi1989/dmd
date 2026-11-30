@@ -61,6 +61,12 @@ def card(referral_id: str, request: Request, lang: str = "uz", p: Principal = De
     return service.request_card(db, actor(request, p), p, service.get(db, referral_id), lang if lang in ("uz", "ru") else "uz")
 
 
+@router.get("/referrals/{referral_id}/print/{code}")
+def print_form(referral_id: str, code: str, lang: str = "uz", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Печатная форма заключения или выписного эпикриза по подписанному документу направления."""
+    return service.print_form(db, p, service.get(db, referral_id), code, lang if lang in ("uz", "ru") else "uz")
+
+
 @router.get("/me")
 def me(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return {"send": can(db, p, "network.send", None) or _any(db, p, "network.send"), "receive": _any(db, p, "network.receive")}

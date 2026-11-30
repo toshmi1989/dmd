@@ -63,6 +63,10 @@ def test_hospitalization_to_discharge_with_epicrisis_and_decline(net):
     assert ward.post(f"/api/network/referrals/{r['id']}/move", 400, to="discharged", data={"epicrisis.diagnosis": "I10"})["details"]["missing"] == ["epicrisis.outcome"]
     out = ward.post(f"/api/network/referrals/{r['id']}/move", to="discharged", data={"epicrisis.diagnosis": "I10", "epicrisis.outcome": "улучшение", "epicrisis.recommendations": "наблюдение у семейного врача"})
     assert out["epicrisis"]["document_id"] and out["state"] == "discharged"
+    sheet = d.get(f"/api/network/referrals/{r['id']}/print/doc.net_epicrisis?lang=ru")                # печатная форма эпикриза — у отправителя тоже
+    text = " ".join(b.get("text", "") for b in sheet["blocks"])
+    assert p["full_name"] in text and "I10" in text and "наблюдение у семейного врача" in text and "Markaziy shifoxona" in text
+    assert d.get(f"/api/network/referrals/{r['id']}/print/doc.net_conclusion", 404)["code"] == "network.print_not_found"
     assert d.post(f"/api/network/referrals/{r['id']}/move", to="closed")["state"] == "closed"
     r2 = d.post("/api/network/referrals", 201, kind="hosp", patient_id=p["id"], to_node_id=net["hosp"]["id"], reason="Плановая госпитализация")
     assert ward.post(f"/api/network/referrals/{r2['id']}/move", 400, to="declined")["code"] == "network.missing_fields"

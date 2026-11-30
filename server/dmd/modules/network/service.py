@@ -102,16 +102,16 @@ def move(db: Session, actor: events.Actor, p, r: Referral, to: str, data: dict) 
     if "conclusion.text" in tr.get("require", []):
         r.conclusion = {"text": data["conclusion.text"], "recommendations": data.get("conclusion.recommendations", ""), "by": actor.account_id, "at": clock.now().isoformat()}
         doc = documents.sign(db, actor, kind="net_conclusion", patient_id=r.patient_id, visit_id=None, node_id=r.to_node_id,
-                             content={"referral": r.id, "kind": r.kind, "from_node": r.from_node_id, "to_node": r.to_node_id, "conclusion": r.conclusion}, signer_name=p.account.display_name)
-        r.conclusion["document_id"] = doc["id"]            # заключение попадает в карту пациента подписанным документом
+                             content={"referral": r.id, "kind": r.kind, "patient": r.package["patient"], "from_node": org.node_info(db, r.from_node_id)["name"], "to_node": org.node_info(db, r.to_node_id)["name"], "conclusion": r.conclusion}, signer_name=p.account.display_name)
+        r.conclusion = {**r.conclusion, "document_id": doc["id"]}            # заключение попадает в карту пациента подписанным документом (новый словарь: JSONB не видит правки на месте)
     if "decline.reason" in tr.get("require", []):
         r.decline = {"reason": data["decline.reason"], "by": actor.account_id, "at": clock.now().isoformat()}
     if "epicrisis.diagnosis" in tr.get("require", []):
         r.epicrisis = {"diagnosis": data["epicrisis.diagnosis"], "outcome": data["epicrisis.outcome"], "treatment": data.get("epicrisis.treatment", ""), "recommendations": data.get("epicrisis.recommendations", ""),
                        "by": actor.account_id, "at": clock.now().isoformat()}
         doc = documents.sign(db, actor, kind="net_epicrisis", patient_id=r.patient_id, visit_id=None, node_id=r.to_node_id,
-                             content={"referral": r.id, "from_node": r.from_node_id, "to_node": r.to_node_id, "epicrisis": r.epicrisis}, signer_name=p.account.display_name)
-        r.epicrisis["document_id"] = doc["id"]
+                             content={"referral": r.id, "patient": r.package["patient"], "from_node": org.node_info(db, r.from_node_id)["name"], "to_node": org.node_info(db, r.to_node_id)["name"], "epicrisis": r.epicrisis}, signer_name=p.account.display_name)
+        r.epicrisis = {**r.epicrisis, "document_id": doc["id"]}
     r.due_at = _due(route, to, r.updated_at)
     db.add(Step(id=new_id(), referral_id=r.id, frm=old, to=to, by=actor.account_id, role_code=role, at=clock.now()))
     db.flush()
@@ -157,3 +157,13 @@ def out(db: Session, r: Referral, full: bool = False) -> dict:
         base |= {"package": r.package, "conclusion": r.conclusion, "decline": r.decline, "epicrisis": r.epicrisis, "steps": steps, "route": r.route_code,
                  "moves": [{"to": t["to"], "who": t["who"], "require": t.get("require", [])} for t in route["transitions"] if t["from"] == r.state]}
     return base
+
+
+def print_form(db: Session, p, r: Referral, code: str, lang: str) -> dict:
+    access(db, p, r)
+    tpl = registry.published(db, code) if code.startswith("doc.") else None
+    doc_id = {"net_conclusion": (r.conclusion or {}).get("document_id"), "net_epicrisis": (r.epicrisis or {}).get("document_id")}.get(tpl["source"]) if tpl else None
+    if not tpl or not doc_id:
+        raise NotFound("network.print_not_found", "Такой печатной формы для этого направления нет или документ ещё не подписан.")
+    doc = documents.get(db, doc_id)
+    return registry.render_document(tpl, doc["content"], doc, lang)

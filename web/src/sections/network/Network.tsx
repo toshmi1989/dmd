@@ -5,6 +5,7 @@ import { errorText, get, post } from '../../lib/api';
 import { fmtDate, fmtDateTime } from '../../lib/format';
 import type { NetCard, Referral, ReferralFull } from '../../lib/network';
 import type { Workplace } from '../../lib/types';
+import { Sheet, type Rendered } from '../print/Sheet';
 import { Btn, Empty, ErrorNote, Field, Note, Seg, Skeleton, Status, Tag } from '../../ui/kit';
 
 /* Tarmoq: muassasalararo yoʻllanmalar — maslahat va shifoxonaga yotqizish (ТЗ, «Сеть»). Holatlar va ijrochilar marshrutdan (data) keladi. */
@@ -21,6 +22,8 @@ function Detail({ id, wp, back }: { id: string; wp: Workplace; back: () => void 
   const [card, setCard] = useState<NetCard | null>(null);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['net'] }); };
   const move = useMutation({ mutationFn: (to: string) => post(`/api/network/referrals/${id}/move`, { to, data: { ...vals, ...(vals['recommendations'] ? { 'conclusion.recommendations': vals['recommendations'], 'epicrisis.recommendations': vals['recommendations'] } : {}), ...(vals['treatment'] ? { 'epicrisis.treatment': vals['treatment'] } : {}) } }), onSuccess: () => { setVals({}); refresh(); } });
+  const [sheet, setSheet] = useState<Rendered | null>(null);
+  const printIt = useMutation({ mutationFn: (code: string) => get<Rendered>(`/api/network/referrals/${id}/print/${code}?lang=uz`), onSuccess: setSheet });
   const askCard = useMutation({ mutationFn: () => post<NetCard>(`/api/network/referrals/${id}/card`), onSuccess: setCard });
   if (r.isPending) return <Skeleton rows={5} />;
   if (r.isError) return <ErrorNote error={r.error} retry={() => void r.refetch()} />;
@@ -38,6 +41,8 @@ function Detail({ id, wp, back }: { id: string; wp: Workplace; back: () => void 
       {x.conclusion && <Note kind="ok" title={t('net.f.conclusion')}><p>{x.conclusion.text}</p>{x.conclusion.recommendations && <p className="small">{x.conclusion.recommendations}</p>}</Note>}
       {x.decline && <Note kind="warn" title={t('net.f.decline')}><p>{x.decline.reason}</p></Note>}
       {x.epicrisis && <Note kind="ok" title={t('net.epicrisis')}><p>{x.epicrisis.diagnosis} — {x.epicrisis.outcome}</p>{x.epicrisis.recommendations && <p className="small">{x.epicrisis.recommendations}</p>}</Note>}
+      {(x.conclusion || x.epicrisis) && <div className="row no-print"><Btn level="secondary" icon="print" id="net-print" busy={printIt.isPending} onClick={() => printIt.mutate(`doc${'.'}net_${x.epicrisis ? 'epicrisis' : 'conclusion'}`)}>{t('net.print')}</Btn></div>}
+      {sheet && <Sheet doc={sheet} onClose={() => setSheet(null)} />}
       <section className="stack stack--tight" aria-label={t('net.history')}><p className="label-caps">{t('net.history')}</p>
         <ol className="plain-list">{x.steps.map((s, i) => <li key={i} className="small" data-step={s.to}>{fmtDateTime(s.at)} · {t(STATE[s.to] ?? 'net.state.sent')}</li>)}</ol></section>
       {mine.length > 0 && <section className="card stack stack--tight" id="net-actions" aria-label={t('net.actions')}>

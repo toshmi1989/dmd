@@ -1,0 +1,60 @@
+{
+  "code": "doc.net_epicrisis",
+  "version": 1,
+  "title": {
+    "ru": "Выписной эпикриз",
+    "uz": "Chiqarish epikrizi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Печатная форма собрана из подписанного документа направления (ТЗ 6.2.6); утверждённый образец МЗ не получен."
+  },
+  "source": "net_epicrisis",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": {
+        "ru": "Выписной эпикриз",
+        "uz": "Chiqarish epikrizi"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Пациент: {patient.full_name}, {patient.birth_date}",
+        "uz": "Bemor: {patient.full_name}, {patient.birth_date}"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Стационар: {to_node}. Направлен из: {from_node}",
+        "uz": "Statsionar: {to_node}. Yuborgan muassasa: {from_node}"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Заключительный диагноз: {epicrisis.diagnosis}",
+        "uz": "Yakuniy tashxis: {epicrisis.diagnosis}"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Исход: {epicrisis.outcome}. Лечение: {epicrisis.treatment}",
+        "uz": "Natija: {epicrisis.outcome}. Davolash: {epicrisis.treatment}"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Рекомендации: {epicrisis.recommendations}",
+        "uz": "Tavsiyalar: {epicrisis.recommendations}"
+      }
+    },
+    {
+      "type": "signature"
+    }
+  ]
+}

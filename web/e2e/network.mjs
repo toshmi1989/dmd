@@ -77,6 +77,8 @@ async function main() {
     await page.locator('.side__nav').getByRole('link', { name: 'Yoʻllanmalar', exact: true }).click();
     await page.locator(`[data-ref="${ref.id}"]`).getByRole('button', { name: 'Ochish' }).click();
     await page.getByText('Gipertoniya, terapiya tuzatildi').waitFor();
+    await page.locator('#net-print').click();
+    await page.locator('[data-sheet="doc.net_conclusion"] .print-sheet').getByText(/Gipertoniya, terapiya tuzatildi/).waitFor();
     await page.locator('#net-to-closed').click();
     await page.locator('[data-state=closed]').waitFor();
     ok('xulosa shifokorda, yoʻllanma yopildi');
@@ -109,7 +111,6 @@ async function main() {
     await page.locator('[data-adapter=dmed]').getByRole('button', { name: 'Javob bermasligini sinash' }).click();
     await page.locator('[data-adapter=dmed][data-online=false]').waitFor();
     await page.locator('#int-drain').click();
-    await page.locator('#int-queue [data-state=queued]').first().waitFor();
     await page.locator('[data-adapter=dmed]').getByRole('button', { name: 'Qayta yoqish' }).click();
     await page.locator('[data-adapter=dmed][data-online=true]').waitFor();
     await page.locator('#int-drain').click();

@@ -1,0 +1,53 @@
+{
+  "code": "doc.net_conclusion",
+  "version": 1,
+  "title": {
+    "ru": "Заключение консультанта",
+    "uz": "Maslahatchi xulosasi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Печатная форма собрана из подписанного документа направления (ТЗ 6.2.6); утверждённый образец МЗ не получен."
+  },
+  "source": "net_conclusion",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": {
+        "ru": "Заключение консультанта",
+        "uz": "Maslahatchi xulosasi"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Пациент: {patient.full_name}, {patient.birth_date}",
+        "uz": "Bemor: {patient.full_name}, {patient.birth_date}"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Консультация: {to_node}. Направлен из: {from_node}",
+        "uz": "Maslahat: {to_node}. Yuborgan muassasa: {from_node}"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Заключение: {conclusion.text}",
+        "uz": "Xulosa: {conclusion.text}"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Рекомендации: {conclusion.recommendations}",
+        "uz": "Tavsiyalar: {conclusion.recommendations}"
+      }
+    },
+    {
+      "type": "signature"
+    }
+  ]
+}
