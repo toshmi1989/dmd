@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { loc, t } from '../../i18n';
+import { importCsv, toCsv, type DictRow } from '../../lib/csv';
 import { Btn, Field, Note, Select } from '../../ui/kit';
 
 /* Tavsif muharrirlari: shakl (savollar), maʼlumotnoma (qatorlar va parametrlar), boshqalar — JSON. Hammasi qoralamani oʻzgartiradi; saqlash va tekshirish paketda. */
@@ -79,6 +80,9 @@ type Row = Json & { code: string; title?: Text };
 export function DictEditor({ content, onChange }: { content: Json; onChange: (c: Json) => void }) {
   const scalars = Object.entries(content).filter(([k, v]) => !['code', 'version', 'title', 'basis'].includes(k) && ['string', 'number', 'boolean'].includes(typeof v));
   const lists = Object.entries(content).filter(([, v]) => Array.isArray(v) && v.length && typeof v[0] === 'object' && v[0] !== null && 'code' in (v[0] as object)) as [string, Row[]][];
+  const [csvMsg, setCsvMsg] = useState<Record<string, string>>({});
+  const exportCsv = (key: string, rows: Row[]) => { const url = URL.createObjectURL(new Blob([`\uFEFF${toCsv(rows as DictRow[])}`], { type: 'text/csv' })); const a = document.createElement('a'); a.href = url; a.download = `${String(content['code'])}.${key}.csv`; a.click(); URL.revokeObjectURL(url); };
+  const importFile = async (key: string, rows: Row[], file: File | undefined) => { if (!file) return; const r = importCsv(await file.text(), rows as DictRow[]); if (r.errors.length && r.updated + r.added === 0) { setCsvMsg({ ...csvMsg, [key]: t('cn.csv.bad', { list: r.errors.join(', ') }) }); return; } const c = clone(content); c[key] = r.rows; onChange(c); setCsvMsg({ ...csvMsg, [key]: t('cn.csv.done', { u: r.updated, a: r.added }) + (r.errors.length ? ` · ${t('cn.csv.skipped', { list: r.errors.join(', ') })}` : '') }); };
   const set = (path: (string | number)[], value: unknown) => { const c = clone(content); let cur: any = c; path.slice(0, -1).forEach(p => { cur = cur[p]; }); cur[path[path.length - 1]!] = value; onChange(c); };   // eslint-disable-line @typescript-eslint/no-explicit-any
   const input = (id: string, label: string, v: unknown, put: (x: unknown) => void) => typeof v === 'boolean'
     ? <label key={id} className="row" htmlFor={id}><input type="checkbox" id={id} checked={v} onChange={e => put(e.target.checked)} /><span>{label}</span></label>
@@ -89,6 +93,8 @@ export function DictEditor({ content, onChange }: { content: Json; onChange: (c:
       {scalars.length > 0 && <section className="card stack stack--tight"><p className="label-caps">{t('cn.dict.scalars')}</p>{scalars.map(([k, v]) => input(`dict-${k}`, k, v, x => set([k], x)))}</section>}
       {lists.map(([key, rows]) => (
         <section key={key} className="stack stack--tight" aria-label={key}><p className="label-caps">{key} · {t('cn.dict.rows')}</p>
+          <div className="row"><Btn level="secondary" icon="doc" data-csv-export={key} onClick={() => exportCsv(key, rows)}>{t('cn.csv.export')}</Btn><label className="btn btn--secondary" htmlFor={`csv-${key}`}>{t('cn.csv.import')}<input id={`csv-${key}`} type="file" accept=".csv,text/csv" className="visually-hidden" onChange={e => { void importFile(key, rows, e.target.files?.[0]); e.target.value = ''; }} /></label></div>
+          {csvMsg[key] && <p role="status" className="small" data-csv-msg>{csvMsg[key]}</p>}
           <div className="scroll-x"><table className="table" data-dict-rows={key}><thead><tr><th>code</th><th>ru</th><th>uz</th>{Object.keys(rows[0]!).filter(k => ['number', 'boolean'].includes(typeof rows[0]![k])).map(k => <th key={k}>{k}</th>)}</tr></thead>
             <tbody>{rows.slice(0, 200).map((r, i) => (
               <tr key={r.code} data-row={r.code}><td><code className="mono">{r.code}</code></td>

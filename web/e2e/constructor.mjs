@@ -205,6 +205,23 @@ async function main() {
     await page.locator('#cn-publish').click();
     await page.locator('[data-package][data-state=published]').waitFor();
     ok('koʻrsatkich kesimi oʻzgartirildi va eʼlon qilindi');
+    console.log('12. Maʼlumotnoma: CSV import yangilaydi va yangi yozuv qoʻshadi');
+    await page.getByRole('button', { name: 'Paketlar roʻyxati' }).click().catch(() => undefined);
+    await page.locator('#cn-title').fill('Shoshilinchlik nomlari');
+    await page.locator('#cn-create').click();
+    await page.locator('[data-package][data-state=draft]').waitFor();
+    await page.locator('#cn-add').selectOption('dict.urgency');
+    await page.locator('#cn-add-do').click();
+    await page.locator('[data-dict-editor]').waitFor();
+    await page.locator('input[type=file]').first().setInputFiles({ name: 'u.csv', mimeType: 'text/csv', buffer: Buffer.from('code;ru;uz\nnormal;Обычный приём (CSV);Oddiy qabul (CSV)\nnew_one;Новый вид;Yangi tur') });
+    await page.locator('[data-csv-msg]').getByText(/Yangilandi: 1, qoʻshildi: 1/).waitFor();
+    await page.getByRole('button', { name: 'Qoralamani saqlash' }).click();
+    await page.locator('#cn-check').click();
+    await page.locator('[data-report=ok]').waitFor();
+    await page.locator('#cn-comment').fill('CSV orqali yangilandi');
+    await page.locator('#cn-publish').click();
+    await page.locator('[data-package][data-state=published]').waitFor();
+    ok('CSV import: bir yozuv yangilandi, bir yozuv qoʻshildi, eʼlon qilindi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();
