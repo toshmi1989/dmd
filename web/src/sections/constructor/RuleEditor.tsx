@@ -84,15 +84,17 @@ export function RuleEditor({ content, onChange, pkgId }: { content: Json; onChan
             <div className="row row--between"><span className="strong">{Object.keys(a)[0]}</span><Btn level="text" onClick={() => apply(c => { (c['then'] as Json[]).splice(i, 1); })}>{t('cn.remove')}</Btn></div>
             {'warn' in a || 'note' in a ? <><Field id={`ac-ru-${i}`} label="ru" value={((a['warn'] ?? a['note']) as Text).ru ?? ''} onChange={v => apply(c => { const k = 'warn' in a ? 'warn' : 'note'; ((c['then'] as Json[])[i]![k] as Text).ru = v; })} />
               <Field id={`ac-uz-${i}`} label="uz" value={((a['warn'] ?? a['note']) as Text).uz ?? ''} onChange={v => apply(c => { const k = 'warn' in a ? 'warn' : 'note'; ((c['then'] as Json[])[i]![k] as Text).uz = v; })} /></>
-              : 'suggest' in a ? <Field id={`ac-sg-${i}`} label={t('cn.rule.suggest')} value={(a['suggest'] as Json[]).map(x => `${Object.keys(x)[0]}:${Object.values(x)[0]}`).join(', ')} mono
-                  onChange={v => apply(c => { (c['then'] as Json[])[i]!['suggest'] = v.split(',').map(s => s.trim()).filter(s => s.includes(':')).map(s => ({ [s.split(':')[0]!]: s.split(':')[1] })); })} />
+              : 'suggest' in a || 'avoid' in a ? <Field id={`ac-sg-${i}`} label={'suggest' in a ? t('cn.rule.suggest') : t('cn.rule.avoid')} value={((a['suggest'] ?? a['avoid']) as Json[]).map(x => `${Object.keys(x)[0]}:${Object.values(x)[0]}`).join(', ')} mono
+                  onChange={v => apply(c => { (c['then'] as Json[])[i]![('suggest' in a ? 'suggest' : 'avoid')] = v.split(',').map(s => s.trim()).filter(s => s.includes(':')).map(s => ({ [s.split(':')[0]!]: s.split(':')[1] })); })} />
               : <Field id={`ac-ed-${i}`} label={t('cn.rule.education')} value={((a['education'] as string[]) ?? []).join(', ')} mono onChange={v => apply(c => { (c['then'] as Json[])[i]!['education'] = v.split(',').map(s => s.trim()).filter(Boolean); })} />}
           </div>))}
         <div className="row">
           <Btn level="secondary" icon="plus" onClick={() => apply(c => { (c['then'] as Json[]).push({ warn: { ru: '', uz: '' } }); })}>{t('cn.rule.addWarn')}</Btn>
           <Btn level="secondary" icon="plus" onClick={() => apply(c => { (c['then'] as Json[]).push({ note: { ru: '', uz: '' } }); })}>{t('cn.rule.addNote')}</Btn>
           <Btn level="secondary" icon="plus" onClick={() => apply(c => { (c['then'] as Json[]).push({ suggest: [] }); })}>{t('cn.rule.addSuggest')}</Btn>
+          <Btn level="secondary" icon="plus" onClick={() => apply(c => { (c['then'] as Json[]).push({ avoid: [] }); })}>{t('cn.rule.addAvoid')}</Btn>
           <Btn level="secondary" icon="plus" onClick={() => apply(c => { (c['then'] as Json[]).push({ education: [] }); })}>{t('cn.rule.addEdu')}</Btn></div>
+        <Field id="rl-allow" label={t('cn.rule.allow')} value={((content['allow_conflict_with'] as string[] | undefined) ?? []).join(', ')} mono onChange={v => apply(c => { const l = v.split(',').map(x => x.trim()).filter(Boolean); if (l.length) c['allow_conflict_with'] = l; else delete c['allow_conflict_with']; })} />
       </section>
       <section className="stack stack--tight"><h4>{t('cn.rule.explain')}</h4>
         <Field id="rl-ex-ru" label="ru" value={explain.ru ?? ''} onChange={v => apply(c => { c['explain'] = { ...explain, ru: v }; })} /><Field id="rl-ex-uz" label="uz" value={explain.uz ?? ''} onChange={v => apply(c => { c['explain'] = { ...explain, uz: v }; })} /></section>

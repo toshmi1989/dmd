@@ -376,3 +376,41 @@ def test_a_change_freeze_lets_only_bug_fixes_through(clinic):
         assert a.post(f"/api/constructor/packages/{fix}/publish", comment="Опечатка")["state"] == "published"
     finally:
         a.put("/api/pilot/config", transfer_limit_s=60)
+
+
+def test_rules_that_suggest_and_avoid_the_same_item_conflict_unless_conditions_cannot_meet(clinic):
+    from dmd.modules.registry import conflicts
+    suggest = {"code": "rule.a", "when": {"field": "x", "gt": 10}, "then": [{"suggest": [{"lab": "oak"}]}]}
+    avoid = {"code": "rule.b", "when": {"field": "x", "lt": 5}, "then": [{"avoid": [{"lab": "oak"}]}]}
+    assert conflicts.find({"rule.a": suggest, "rule.b": avoid}) == []                              # x>10 и x<5 вместе невозможны
+    avoid["when"] = {"all": [{"field": "x", "lt": 50}, {"patient": "sex", "eq": "f"}]}
+    found = conflicts.find({"rule.a": suggest, "rule.b": avoid})
+    assert [(c["suggests"], c["avoids"], c["acknowledged"]) for c in found] == [("rule.a", "rule.b", False)]
+    avoid["allow_conflict_with"] = ["rule.a"]
+    assert conflicts.find({"rule.a": suggest, "rule.b": avoid})[0]["acknowledged"] is True
+    assert conflicts.consistent([(("field", "k"), "eq", "a"), (("field", "k"), "ne", "a")]) is False
+    # через конструктор: новое правило с запретом на уже предлагаемое назначение блокирует пакет
+    pid = _pkg(clinic, "Запрет")
+    base = copy.deepcopy(_current(clinic, "rule.suggest.byc.hba1c"))
+    d = {"code": "rule.test.avoid_hba1c", "version": 1, "title": {"ru": "t", "uz": "t"}, "basis": base["basis"], "when": {"patient": "age", "gte": 18}, "then": [{"avoid": [{"lab": "hba1c"}]}], "tests": []}
+    _put(clinic, pid, d)
+    assert "конфликт:" in " ".join(clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])
+    d["allow_conflict_with"] = ["rule.suggest.byc.hba1c", "rule.progn.dm2"]
+    _put(clinic, pid, d)
+    assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
+    assert clinic["admin"].get("/api/constructor/rules/conflicts") == []                           # опубликованных конфликтов нет
+
+
+def test_a_published_avoid_rule_removes_the_suggestion_but_the_doctor_can_still_order(clinic):
+    from _acc import sugg, to_doctor
+    p, vid = to_doctor(clinic, sex="m", age=30)
+    clinic["doctor"].put(f"/api/visits/{vid}/forms/form.doctor.complaints", answers={"thirst": "yes"}, finish=True)
+    assert ("lab", "hba1c") in sugg(clinic["doctor"], vid)
+    pid = _pkg(clinic, "Не рекомендовать HbA1c молодым")
+    base = _current(clinic, "rule.suggest.byc.hba1c")
+    d = {"code": "rule.test.young_no_hba1c", "version": 1, "title": {"ru": "t", "uz": "t"}, "basis": base["basis"], "when": {"patient": "age", "lt": 35},
+         "then": [{"avoid": [{"lab": "hba1c"}]}], "tests": [], "allow_conflict_with": ["rule.suggest.byc.hba1c", "rule.progn.dm2"]}
+    _put(clinic, pid, d)
+    clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", comment="Молодым HbA1c по жалобам не предлагаем")
+    assert ("lab", "hba1c") not in sugg(clinic["doctor"], vid)
+    clinic["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": "lab", "code": "hba1c"}])           # врач вправе назначить сам

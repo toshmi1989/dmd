@@ -13,7 +13,7 @@ from dmd.core import clock, events
 from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, NotFound
 
-from . import deps, doc_render, inherit, service
+from . import conflicts, deps, doc_render, inherit, service
 from .models import Description, Draft, Package
 
 
@@ -164,6 +164,15 @@ def _event_fields(ov: dict[str, dict], event: str) -> list[str] | None:
     return row["payload"] if row else None
 
 
+def _conflict_errors(code: str, ov: dict[str, dict]) -> list[str]:
+    """Конфликты правил, в которых участвует правило пакета: «предлагает» против «не рекомендует» при совместимых условиях. Подтверждаются в allow_conflict_with."""
+    if service.kind_of(code) != "rule":
+        return []
+    rules = {c: d for c, d in ov.items() if service.kind_of(c) == "rule"}
+    return [f"конфликт: «{x['suggests']}» предлагает {', '.join(x['items'])}, а «{x['avoids']}» не рекомендует это при совместимых условиях. Разведите условия или подтвердите конфликт (allow_conflict_with)"
+            for x in conflicts.find(rules, {code}) if not x["acknowledged"]]
+
+
 def _report_errors(content: dict) -> list[str]:
     """Отчёт (ТЗ 6.2.8): фильтр и условие меры берут только поля источника."""
     from dmd.modules.visits import contract as visits
@@ -302,6 +311,7 @@ def check(db: Session, p: Package) -> dict:
         errs += _basis(d.content)
         errs += _notice_errors(d.content, ov)
         errs += _report_errors(d.content)
+        errs += _conflict_errors(d.code, ov)
         errs += [f"overridable: ключ «{k}» нельзя переопределять (обязательное ядро)" for k in d.content.get("overridable", []) if k in inherit.PROTECTED]
         errs += [f"overridable: в описании нет ключа «{k}»" for k in d.content.get("overridable", []) if k not in d.content]
         errs += doc_render.errors(d.content) if service.kind_of(d.code) == "document" else []
@@ -597,3 +607,7 @@ def coverage(db: Session) -> dict:
             elements.append({"code": code, "state": st, "title": c.get("title"), "note": str(b.get("note", ""))[:200]})
     return {"requirements": reqs, "uncovered": sum(1 for r in reqs if not r["covered"]), "total": len(reqs), "by_state": by_state, "elements": elements,
             "acts": acts.get("acts", [])}
+
+
+def rule_conflicts(db: Session) -> list[dict]:
+    return conflicts.find({r.code: r.content for r in service.listing(db, "rule")})

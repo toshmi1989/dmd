@@ -629,8 +629,11 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
                     continue                              # срок программы не прошёл
                 add({kind: oc}, {"kind": "screening", "source": prog["code"], "text": prog["title"], "basis": prog.get("basis"), "sex": pat["sex"], "age": pat["age"]})
     chosen = {d.code for d in dx_list(db, v.id)}
+    avoided = {(k, c) for rule in registry.published_by_prefix(db, "rule.") if forms.evaluate(rule["when"], vals, pat) for act in rule["then"] for s in act.get("avoid", []) for k, c in s.items()}
     out = []
     for s in found.values():
+        if (s["kind"], s["code"]) in avoided:
+            continue                                      # правило «не рекомендуется»: подсказка снимается, врач может назначить сам
         if s["kind"] == "dx":
             if s["code"] in chosen:
                 continue                                  # уже поставлен
