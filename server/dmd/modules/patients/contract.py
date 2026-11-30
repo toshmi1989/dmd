@@ -15,3 +15,16 @@ def info(db: Session, patient_id: str) -> dict:
 
 def set_risk_group(db: Session, patient_id: str, group: int | None) -> None:
     service.get(db, patient_id).risk_group = group
+
+
+def create_sandbox(db: Session, actor, *, full_name: str, sex: str, birth_date, node_id: str, pinfl: str) -> dict:
+    """Пациент, который сам завёл кабинет (испытательный контур: вымышленные данные)."""
+    p = service.create(db, actor, full_name=full_name, sex=sex, birth_date=birth_date, node_id=node_id, pinfl=pinfl, sandbox=True)
+    return info(db, p.id)
+
+
+def by_pinfl(db: Session, pinfl: str) -> str | None:
+    from sqlalchemy import select
+
+    from .models import Patient
+    return db.scalar(select(Patient.id).where(Patient.pinfl == pinfl))

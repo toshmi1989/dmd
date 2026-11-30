@@ -114,7 +114,7 @@ def create(db: Session, actor: events.Actor, *, patient_id: str, day: date, time
                 created_at=clock.now(), created_by=actor.account_id)
     db.add(b)
     db.flush()
-    events.publish(db, events.Event("bookings.created", {"source": source, "day": day.isoformat(), "urgent": b.urgent}, b.node_id, f"booking:{b.id}"), actor)
+    events.publish(db, events.Event("bookings.created", {"source": source, "day": day.isoformat(), "time": time, "urgent": b.urgent, "patient_id": patient_id}, b.node_id, f"booking:{b.id}"), actor)
     return b
 
 
@@ -150,7 +150,7 @@ def cancel(db: Session, actor: events.Actor, b: Booking, by: str) -> Booking:
     _waiting(b)
     b.state = "cancelled"
     db.flush()
-    events.publish(db, events.Event("bookings.cancelled", {"by": by}, b.node_id, f"booking:{b.id}"), actor)
+    events.publish(db, events.Event("bookings.cancelled", {"by": by, "patient_id": b.patient_id, "day": b.day.isoformat(), "time": b.time}, b.node_id, f"booking:{b.id}"), actor)
     return b
 
 
@@ -160,7 +160,7 @@ def no_show(db: Session, actor: events.Actor, b: Booking) -> Booking:
         raise Conflict("bookings.not_yet", "Время записи ещё не наступило: неявку отметить нельзя.")
     b.state = "no_show"
     db.flush()
-    events.publish(db, events.Event("bookings.no_show", {}, b.node_id, f"booking:{b.id}"), actor)
+    events.publish(db, events.Event("bookings.no_show", {"patient_id": b.patient_id, "day": b.day.isoformat(), "time": b.time}, b.node_id, f"booking:{b.id}"), actor)
     return b
 
 

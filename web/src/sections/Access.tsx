@@ -11,7 +11,7 @@ import { useToast } from '../ui/toast';
    Hammasi bazada saqlanadi va shu yerdan oʻzgaradi — muhit oʻzgaruvchisi talab qilinmaydi. */
 
 type RoleRow = { code: string; title: Text; requires_password: boolean; requires_2fa: boolean; service: boolean };
-type AccessOut = { test_login: boolean; roles: RoleRow[]; always_password: string };
+type AccessOut = { test_login: boolean; patient_cabinet: boolean; roles: RoleRow[]; always_password: string };
 type DemoOut = { region: string; districts: string[]; roles: number; patients: number; visits_open: number; visits_signed: number; test_login_enabled_now: boolean };
 
 export function Access() {
@@ -24,6 +24,10 @@ export function Access() {
   const testLogin = useMutation({
     mutationFn: (enabled: boolean) => put('/api/access/test-login', { enabled }),
     onSuccess: (_o, enabled) => { toast(t(enabled ? 'access.tl.onToast' : 'access.tl.offToast')); refresh(); },
+  });
+  const cabinet = useMutation({
+    mutationFn: (enabled: boolean) => put('/api/access/patient-cabinet', { enabled }),
+    onSuccess: (_o, enabled) => { toast(t(enabled ? 'access.pc.onToast' : 'access.pc.offToast')); refresh(); },
   });
   const role = useMutation({
     mutationFn: (v: { code: string; field: 'requires_password' | 'requires_2fa'; value: boolean }) => put(`/api/access/roles/${encodeURIComponent(v.code)}`, { [v.field]: v.value }),
@@ -42,6 +46,18 @@ export function Access() {
     <div className="stack stack--loose" id="access">
       <h1>{t('access.title')}</h1>
 
+      <section className="card stack" aria-labelledby="h-pc" data-switch="patient_cabinet">
+        <div className="row row--between"><h2 id="h-pc">{t('access.pc.title')}</h2>
+          {a.patient_cabinet ? <Status kind="warn">{t('access.tl.on')}</Status> : <Status kind="ok">{t('access.tl.off')}</Status>}</div>
+        <p>{t('access.pc.text')}</p>
+        {cabinet.isError && <Note kind="danger" title={errorText(cabinet.error)} />}
+        <div className="row">
+          {a.patient_cabinet
+            ? <Btn level="secondary" id="pc-off" icon="lock" busy={cabinet.isPending} onClick={() => cabinet.mutate(false)}>{t('access.tl.turnOff')}</Btn>
+            : <Btn level="primary" id="pc-on" icon="user" busy={cabinet.isPending} onClick={() => cabinet.mutate(true)}>{t('access.tl.turnOn')}</Btn>}
+          {a.patient_cabinet && <a className="btn btn--text" id="pc-link" href="#/m">{t('access.pc.open')}</a>}
+        </div>
+      </section>
       <section className="card stack" aria-labelledby="h-tl" data-switch="test_login">
         <div className="row row--between">
           <h2 id="h-tl">{t('access.tl.title')}</h2>

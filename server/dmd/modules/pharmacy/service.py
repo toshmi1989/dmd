@@ -180,7 +180,7 @@ def dispense(db: Session, actor: events.Actor, r: Rx, packs: int | None = None) 
     r.state = "dispensed" if r.packs_given >= r.packs_needed else "partial"
     r.dispensed_at, r.dispensed_by = clock.now(), actor.account_id
     db.flush()
-    events.publish(db, events.Event("pharmacy.rx_dispensed", {"drug": r.drug, "packs": got, "state": r.state, "reimb": r.reimb}, r.node_id, f"rx:{r.id}"), actor)
+    events.publish(db, events.Event("pharmacy.rx_dispensed", {"drug": r.drug, "packs": got, "state": r.state, "reimb": r.reimb, "patient_id": r.patient_id}, r.node_id, f"rx:{r.id}"), actor)
     return r
 
 

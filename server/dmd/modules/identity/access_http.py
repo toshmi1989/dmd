@@ -17,7 +17,7 @@ ALWAYS_PASSWORD = "role.platform_admin"       # администратор Пл�
 @router.get("")
 def get_access(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, "access.manage", None)
-    return {"test_login": service.test_login_enabled(db), "roles": service.role_switches(db), "always_password": ALWAYS_PASSWORD}
+    return {"test_login": service.test_login_enabled(db), "patient_cabinet": service.patient_cabinet_enabled(db), "roles": service.role_switches(db), "always_password": ALWAYS_PASSWORD}
 
 
 class FlagIn(BaseModel):
@@ -30,6 +30,14 @@ def set_test_login(body: FlagIn, request: Request, p: Principal = Depends(auth),
     require(db, p, "access.manage", None)
     service.set_test_login(db, actor(request, p), body.enabled)
     return {"test_login": body.enabled}
+
+
+@router.put("/patient-cabinet")
+def set_patient_cabinet(body: FlagIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Кабинет пациента в испытательном режиме: можно зарегистрироваться вымышленным пациентом (ПИНФЛ начинается с 9)."""
+    require(db, p, "access.manage", None)
+    service.set_patient_cabinet(db, actor(request, p), body.enabled)
+    return {"patient_cabinet": body.enabled}
 
 
 class RoleSwitchIn(BaseModel):

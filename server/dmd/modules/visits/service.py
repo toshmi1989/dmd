@@ -328,7 +328,7 @@ def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purp
               application=booking.application if online else None, urgent=bool(booking and booking.urgent))
     db.add(v)
     db.flush()
-    events.publish(db, events.Event("visits.created", {"stage": v.stage}, v.node_id, f"visit:{v.id}"), actor)
+    events.publish(db, events.Event("visits.created", {"stage": v.stage, "patient_id": v.patient_id}, v.node_id, f"visit:{v.id}"), actor)
     if online:
         bookings.prefill(db, v, booking.application or {})
         return v
@@ -374,7 +374,7 @@ def no_show(db: Session, actor: events.Actor, v: Visit) -> Visit:
         raise Conflict("visits.already_started", "Приём уже начат — неявку отметить нельзя.")
     old, v.stage, v.stage_since, v.closed_at = v.stage, "no_show", clock.now(), clock.now()
     db.flush()
-    events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": None, "notify": []}, v.node_id, f"visit:{v.id}"), actor)
+    events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": None, "notify": [], "patient_id": v.patient_id}, v.node_id, f"visit:{v.id}"), actor)
     return v
 
 
@@ -391,7 +391,7 @@ def move(db: Session, actor: events.Actor, v: Visit, role: str, to: str) -> dict
     if res["urgent"]:
         v.urgent = True     # красный флаг, неотложный или экстренный маршрут: пациент идёт вне очереди
     db.flush()
-    events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": res["branched"], "notify": res["notify"]}, v.node_id, f"visit:{v.id}"), actor)
+    events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": res["branched"], "notify": res["notify"], "patient_id": v.patient_id}, v.node_id, f"visit:{v.id}"), actor)
     return res
 
 
@@ -417,7 +417,7 @@ def take(db: Session, actor: events.Actor, v: Visit, roles: list[str]) -> Visit:
         raise Conflict("visits.cannot_take", "Пациента можно принять самому, пока он ждёт медсестру.")
     old, v.stage, v.stage_since, v.took = v.stage, doctor_stage, clock.now(), True
     db.flush()
-    events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": None, "notify": [], "took": True}, v.node_id, f"visit:{v.id}"), actor)
+    events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": None, "notify": [], "took": True, "patient_id": v.patient_id}, v.node_id, f"visit:{v.id}"), actor)
     return v
 
 

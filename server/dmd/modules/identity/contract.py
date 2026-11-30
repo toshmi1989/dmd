@@ -18,7 +18,7 @@ from .service import Principal
 
 CONTRACT_VERSION = 1
 COOKIE = "sid"
-__all__ = ["Principal", "auth", "session_only", "require", "can", "scope_nodes", "actor", "account_of_person", "account_labels", "role_exists", "roles_at", "COOKIE"]
+__all__ = ["patient_cabinet_enabled", "set_patient_cabinet", "create_patient_account", "open_session", "Principal", "auth", "session_only", "require", "can", "scope_nodes", "actor", "account_of_person", "account_labels", "role_exists", "roles_at", "COOKIE"]
 
 
 def session_only(request: Request, db: Session = Depends(get_db, scope="function")) -> Principal:
@@ -75,3 +75,19 @@ def role_exists(db: Session, code: str) -> bool:
 def account_of_person(db: Session, person_id: str) -> dict | None:
     a = db.scalar(select(Account).where(Account.person_id == person_id))
     return {"id": a.id, "login": a.login, "enabled": a.enabled} if a else None
+
+
+def patient_cabinet_enabled(db: Session) -> bool:
+    return service.patient_cabinet_enabled(db)
+
+
+def set_patient_cabinet(db: Session, actor: Actor, enabled: bool) -> None:
+    service.set_patient_cabinet(db, actor, enabled)
+
+
+def create_patient_account(db: Session, actor: Actor, *, patient_id: str, display_name: str, node_id: str, login_hint: str) -> str:
+    return service.create_patient_account(db, actor, patient_id=patient_id, display_name=display_name, node_id=node_id, login_hint=login_hint).id
+
+
+def open_session(db: Session, *, account_id: str, ip: str | None) -> str:
+    return service.open_session(db, account_id=account_id, ip=ip)

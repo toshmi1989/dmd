@@ -77,6 +77,42 @@ def set_test_login(db: Session, actor: events.Actor, enabled: bool) -> None:
     events.publish(db, events.Event("identity.access.changed", {"what": "test_login", "from": old, "to": bool(enabled)}, None, "access:test_login"), actor)
 
 
+def patient_cabinet_enabled(db: Session) -> bool:
+    """Кабинет пациента в испытательном режиме: самостоятельная регистрация вымышленных пациентов. Выключен, пока администратор не включит."""
+    return bool(_setting(db, "patient_cabinet", False))
+
+
+def set_patient_cabinet(db: Session, actor: events.Actor, enabled: bool) -> None:
+    old = patient_cabinet_enabled(db)
+    row = db.get(Setting, "patient_cabinet") or Setting(key="patient_cabinet")
+    row.value, row.updated_by, row.updated_at = {"v": bool(enabled)}, actor.account_id, clock.now()
+    db.add(row)
+    db.flush()
+    events.publish(db, events.Event("identity.access.changed", {"what": "patient_cabinet", "from": old, "to": bool(enabled)}, None, "access:patient_cabinet"), actor)
+
+
+def create_patient_account(db: Session, actor: events.Actor, *, patient_id: str, display_name: str, node_id: str, login_hint: str) -> Account:
+    """Учётная запись пациента: без пароля (вход — через кабинет по подтверждению личности), роль «Пациент» в учреждении прикрепления."""
+    acc = Account(id=new_id(), login=_free_login(db, login_hint), display_name=display_name, person_id=None, enabled=False, must_change_password=False, created_at=clock.now())
+    db.add(acc)
+    db.flush()
+    grant(db, actor, acc, "role.patient", node_id, "service", patient_id)
+    return acc
+
+
+def open_session(db: Session, *, account_id: str, ip: str | None) -> str:
+    """Сессия пациента после того, как кабинет проверил его личность. Токен — в куку."""
+    acc = db.get(Account, account_id)
+    if not acc or not acc.enabled:
+        raise LoginFailed("auth.inactive", "Учётная запись пациента недоступна.")
+    now = clock.now()
+    token = secrets.token_urlsafe(32)
+    db.add(SessionRow(id=new_id(), token_hash=_token_hash(token), account_id=acc.id, created_at=now, last_seen=now, expires_at=now + timedelta(days=settings.session_remember_days),
+                      remember=True, twofa_ok=True, ip=ip, test_login=False))
+    _log(db, acc.login, acc.id, ip, True, "patient_cabinet")
+    return token
+
+
 def role_switches(db: Session) -> list[dict]:
     """Роли и их свойства входа: обязательный пароль, обязательный второй фактор."""
     return [{"code": r.code, "title": r.title, "requires_password": r.requires_password, "requires_2fa": r.requires_2fa, "service": r.service, "version": r.version}

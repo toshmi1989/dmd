@@ -22,7 +22,7 @@ type Booking = { id: string; patient: { id: string; full_name: string; age: numb
 const BOOKING_STATE: Record<Booking['state'], Key> = { waiting: 'reg.booking.state.waiting', taken: 'reg.booking.state.taken', cancelled: 'reg.booking.state.cancelled', no_show: 'reg.booking.state.no_show' };
 
 /** Bemor arizasi (form.patient.application) — onlayn yozilishni sinash uchun: bemor kabineti keyingi bosqichda. */
-function Application({ answers, setAnswers, patient }: { answers: Values; setAnswers: (v: Values) => void; patient: Patient }) {
+export function Application({ answers, setAnswers, patient }: { answers: Values; setAnswers: (v: Values) => void; patient: Patient }) {
   const form = useQuery({ queryKey: ['descriptions', 'form.patient.application'], queryFn: () => get<{ content: FormDesc }>('/api/descriptions/form.patient.application'), staleTime: Infinity });
   const run = useMemo(() => (form.data ? runForm(form.data.content, answers, patient as unknown as Values, null) : null), [form.data, answers, patient]);
   if (form.isError) return <ErrorNote error={form.error} retry={() => void form.refetch()} />;

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { LoginPage } from './auth/LoginPage';
 import { RoleSwitchPage } from './auth/RoleSwitchPage';
+import { PatientApp } from './patient/PatientApp';
 import { Shell } from './shell/Shell';
 import { ErrorNote, Skeleton } from './ui/kit';
 import { Toasts } from './ui/toast';
@@ -12,6 +13,8 @@ export function App() {
   const { state, refresh } = useAuth();
   const { pathname } = useLocation();
 
+  // Bemor kabineti — alohida mobil sahifa: oʻz kirishi, xodim qobigʻisiz.
+  if (pathname === '/m' || pathname.startsWith('/m/')) return <Toasts key="m"><PatientApp /></Toasts>;
   if (state.phase === 'loading') return <div className="page"><Skeleton rows={4} /></div>;
   if (state.phase === 'error') return <div className="page"><ErrorNote error={state.error} retry={() => void refresh()} /></div>;
   if (state.phase !== 'ready') return pathname === '/login' ? <LoginPage /> : <Navigate to="/login" replace />;

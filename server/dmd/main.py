@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from dmd.core.errors import DomainError
 from dmd import demo_http
 from dmd.modules.audit import http as audit_http
+from dmd.modules.cabinet import http as cabinet_http
 from dmd.modules.audit import service as _audit  # noqa: F401  подписка журнала на все события
 from dmd.modules.forms import http as forms_http
 from dmd.modules.identity import access_http
@@ -28,6 +29,7 @@ app.include_router(orders_http.spec)
 app.include_router(orders_http.router)
 app.include_router(pharmacy_http.router)
 app.include_router(pharmacy_http.reqs)
+app.include_router(cabinet_http.router)
 
 
 @app.exception_handler(DomainError)

@@ -338,7 +338,7 @@ def review(db: Session, actor: events.Actor, o: Order) -> Order:
         raise Conflict("orders.not_ready", "Просмотреть можно подтверждённый лабораторией результат.")
     o.state, o.reviewed_at, o.reviewed_by = "reviewed", clock.now(), actor.account_id
     db.flush()
-    events.publish(db, events.Event("orders.reviewed", {"code": o.code}, o.node_id, f"order:{o.id}"), actor)
+    events.publish(db, events.Event("orders.reviewed", {"code": o.code, "patient_id": o.patient_id, "kind": o.kind}, o.node_id, f"order:{o.id}"), actor)
     return o
 
 
@@ -570,7 +570,7 @@ def reject(db: Session, actor: events.Actor, o: Order, criterion: str, note: str
                   redirect_of=o.id, reason=o.reason, urgent=o.urgent, context=o.context, ordered_at=clock.now(), ordered_by=actor.account_id)
     db.add(again)
     db.flush()
-    events.publish(db, events.Event("orders.rejected", {"code": o.code, "criterion": criterion}, o.node_id, f"order:{o.id}"), actor)
+    events.publish(db, events.Event("orders.rejected", {"code": o.code, "criterion": criterion, "patient_id": o.patient_id}, o.node_id, f"order:{o.id}"), actor)
     events.publish(db, events.Event("orders.created", {"kind": again.kind, "code": again.code, "attempt": again.attempt}, again.node_id, f"order:{again.id}"), actor)
     return o
 

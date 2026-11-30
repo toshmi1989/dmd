@@ -28,3 +28,14 @@ def node_types(db: Session) -> dict:
 
 def node_type_info(db: Session, node_type: str) -> dict:
     return service.node_types(db).get(node_type, {})
+
+
+def nodes_of_type(db: Session, types: list[str]) -> list[dict]:
+    """Активные узлы нужных типов (например, поликлиники) с путём до корня — для выбора учреждения прикрепления."""
+    from sqlalchemy import select
+
+    from .models import Node
+    out = []
+    for n in db.scalars(select(Node).where(Node.type.in_(types), Node.status == "active").order_by(Node.name)):
+        out.append({"id": n.id, "name": n.name, "type": n.type, "path": [service.get(db, a).name for a in reversed(service.ancestors(db, n.id)[1:])]})
+    return out
