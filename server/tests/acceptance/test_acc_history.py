@@ -96,7 +96,7 @@ def test_history_07_summary_has_who_saw_the_patient_complaints_diagnosis_orders(
     assert it["signature"]["signer_name"] == "Aliyev Bobur"                                          # кто смотрел
     compl = record_forms(c)["form.doctor.complaints"]
     assert compl["answers"] == {"abd": "yes"} and ru(fields_of(compl)["abd"]["label"]) == "Боль в животе"   # жалобы
-    assert c["dx"] == [{"code": "I10", "title": c["dx"][0]["title"]}] and "ипертенз" in ru(c["dx"][0]["title"])      # диагноз
+    assert c["dx"] == [{"code": "I10", "kind": "main", "title": c["dx"][0]["title"]}] and "ипертенз" in ru(c["dx"][0]["title"])      # диагноз
     assert [(o["kind"], o["code"], ru(o["title"])) for o in c["orders"]] == [("lab", "glu", "Глюкоза крови натощак")]       # назначения
     assert it["intact"] is True
 

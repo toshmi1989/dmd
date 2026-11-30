@@ -90,6 +90,7 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
     """Карточка роли для этого пациента: шаги → формы с ответами и состоянием."""
     pat = patients.info(db, v.patient_id)
     rows, out, now = _rows(db, v.id), [], clock.now()
+    ctx = values(db, v)      # ответы других форм визита — для условий, которые на них ссылаются
     for step in card["steps"]:
         if step.get("kind") and step["kind"] != v.kind:      # шаг «Динамика» — только при повторном визите
             continue
@@ -131,7 +132,7 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
                 answers[f["code"]], derived[f["code"]] = val, src["form"]
             own = _own(form, role)
             ro = bool(step.get("readonly")) or (own is not None and not own)
-            run = forms.run(form, answers, pat, None if ro else role)
+            run = forms.run(form, answers, pat, None if ro else role, ctx)
             items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty", "readonly": ro, "own": None if ro else own,
                           "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run,
                           "source": row.source if row else None, "as_role": step.get("as_role"), "derived": derived, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None})
@@ -166,7 +167,7 @@ def save_form(db: Session, actor: events.Actor, v: Visit, role: str, form_code: 
         own = set(item["own"])
         answers = {**{k: val for k, val in answers.items() if k in own}, **{k: val for k, val in (row.answers if row else {}).items() if k not in own}}
     role = item.get("as_role") or role
-    run = forms.run(form, answers, patients.info(db, v.patient_id), role)
+    run = forms.run(form, answers, patients.info(db, v.patient_id), role, values(db, v))
     if run["invalid"]:
         raise DomainError("visits.invalid_answers", "Недопустимое значение. Исправьте отмеченные поля.", fields=run["invalid"])
     if finish and not refused and not run["complete"]:

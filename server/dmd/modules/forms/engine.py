@@ -158,14 +158,15 @@ def applies(form: dict, patient: dict) -> bool:
     return a.get("age_min", age) <= age <= a.get("age_max", age)
 
 
-def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = None, role: str | None = None) -> dict:
+def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = None, role: str | None = None, context: dict[str, Any] | None = None) -> dict:
     """Состояние формы для ответов: какие поля видны, чего не хватает, какой результат и что предложить в план.
 
     Ответ скрытого поля отбрасывается: зависимый вопрос, который перестал показываться, не влияет на результат.
     role — если задана, незаполненными считаются только поля, которые эта роль задаёт («asks»).
+    context — ответы других форм этого визита по ключам «<код формы>.<поле>»: на них могут ссылаться условия показа и обязательности.
     """
     patient = patient or {}
-    visible, values = [], {}
+    visible, values = [], dict(context or {})
     for f in form["fields"]:
         if "show_if" in f and not evaluate(f["show_if"], values, patient):
             continue

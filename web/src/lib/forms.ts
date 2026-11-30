@@ -38,9 +38,28 @@ export function applies(form: Pick<FormDesc, 'applies'>, patient: Values): boole
 
 /** Javoblar uchun shakl holati: qaysi maydonlar koʻrinadi, nima yetishmaydi, natija va rejaga taklif.
     Yashirin maydon javobi tashlab yuboriladi. role berilsa, yetishmaydigan deb faqat shu rol soʻraydigan («asks») maydonlar sanaladi. */
-export function run(form: FormDesc, answers: Values, patient?: Values | null, role?: string | null): Run {
+const OTHER = /^(form|scr)\..+\.[^.]+$/;
+const walk = (c: unknown, out: Set<string>): void => {
+  if (Array.isArray(c)) { c.forEach(x => walk(x, out)); return; }
+  if (c && typeof c === 'object') for (const [k, v] of Object.entries(c)) { if (k === 'field' && typeof v === 'string' && OTHER.test(v)) out.add(v); else walk(v, out); }
+};
+const refCache = new WeakMap<object, string[]>();
+/** Поля других форм визита, на которые ссылаются условия этой формы. */
+export function crossRefs(form: FormDesc): string[] {
+  const hit = refCache.get(form);
+  if (hit) return hit;
+  const out = new Set<string>();
+  for (const f of form.fields) walk([f.show_if, f.require_if], out);
+  for (const r of form.result ?? []) walk(r.when, out);
+  const list = [...out];
+  refCache.set(form, list);
+  return list;
+}
+
+/** Ответы других форм визита («<код формы>.<поле>») — на них могут ссылаться условия показа и обязательности. */
+export function run(form: FormDesc, answers: Values, patient?: Values | null, role?: string | null, context?: Values | null): Run {
   const pat = patient ?? {};
-  const visible: string[] = [], values: Values = {};
+  const visible: string[] = [], values: Values = { ...(context ?? {}) };
   for (const f of form.fields) {
     if (f.show_if && !evaluate(f.show_if, values, pat)) continue;
     visible.push(f.code);

@@ -624,7 +624,6 @@ def test_care_57_general_state_and_consciousness_come_from_the_nurse(clinic):
 OBJ_MIN = {"state": "satisfactory", "cons": "clear"}
 
 
-@missing(F_CROSS_REQ, "журнал переноса, разд. 4, п. 7: условие показа и обязательности по полю ДРУГОЙ формы не поддержано")
 def test_care_59_cough_requires_the_examination_of_the_respiratory_system(clinic):
     """care.59 · строка 24 · PASS «a cough: the examination of the respiratory system is required: … дыхательная система … кашель»."""
     p, vid = to_doctor(clinic)
@@ -633,7 +632,6 @@ def test_care_59_cough_requires_the_examination_of_the_respiratory_system(clinic
     assert err["code"] == "visits.form_incomplete" and "resp" in err["details"]["fields"]
 
 
-@missing(F_CROSS_REQ)
 def test_care_60_examined_nothing_is_missing_for_it(clinic):
     """care.60 · строка 24 · PASS «examined: nothing is missing for it»."""
     p, vid = to_doctor(clinic)

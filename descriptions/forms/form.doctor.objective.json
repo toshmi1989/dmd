@@ -1,6 +1,6 @@
 {
   "code": "form.doctor.objective",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Объективный статус",
     "uz": "Obyektiv holat"
@@ -616,7 +616,11 @@
       },
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "require_if": {
+        "field": "form.doctor.complaints.cough",
+        "eq": "yes"
+      }
     },
     {
       "code": "resp_f",

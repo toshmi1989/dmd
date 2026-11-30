@@ -52,6 +52,11 @@ def _refs_in(cond: dict) -> list[str]:
     return [cond["field"]] if "field" in cond else []
 
 
+def _other_form(ref: str) -> bool:
+    """Ссылка на поле другой формы визита: «form.doctor.complaints.cough» (форма — всё до последней точки)."""
+    return "." in ref and ref.split(".", 1)[0] in ("form", "scr")
+
+
 def _check_form(form: dict) -> list[str]:
     """Проверка связок внутри формы (зачаток валидатора ТЗ 6.4): условие не ссылается на несуществующее поле или вариант."""
     errs, fields = [], {f["code"]: f for f in form["fields"]}
@@ -61,14 +66,14 @@ def _check_form(form: dict) -> list[str]:
     conds += [(f"результат {i + 1}", r["when"]) for i, r in enumerate(form.get("result", []))]
     for where, cond in conds:
         for ref in _refs_in(cond):
-            if ref not in fields:
+            if ref not in fields and not _other_form(ref):
                 errs.append(f"{where}: условие ссылается на поле «{ref}», которого нет в форме")
     # Условие показа ссылается только на поля выше: исполнитель идёт сверху вниз, и скрытый вопрос не должен влиять на следующие.
     seen: set[str] = set()
     for f in form["fields"]:
         for k in ("show_if", "require_if"):
             for ref in _refs_in(f.get(k, {})) if k in f else []:
-                if ref in fields and ref not in seen and ref != f["code"]:
+                if ref in fields and ref not in seen and ref != f["code"] and not _other_form(ref):
                     errs.append(f"поле {f['code']}: условие ссылается на поле «{ref}», которое стоит ниже — переставьте его выше")
         seen.add(f["code"])
     for f in form["fields"]:

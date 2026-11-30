@@ -4,7 +4,7 @@ import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, errorText, post, put } from '../../lib/api';
 import type { Json, Values } from '../../lib/conditions';
 import { fmtDate } from '../../lib/format';
-import { run as runForm, type Run } from '../../lib/forms';
+import { crossRefs, run as runForm, type Run } from '../../lib/forms';
 import { dur, useFlip } from '../../lib/motion';
 import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type Rx, type SaveOut, type Signed, type Step, type VisitSummary } from '../../lib/visits';
 import { Icon, type IconName } from '../../ui/Icon';
@@ -73,12 +73,23 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
   const itemsRef = useRef(items); itemsRef.current = items;
 
   // Shakl holati (run) — javoblar obyekti oʻzgargandagina qayta hisoblanadi.
-  const cache = useRef(new Map<string, { answers: Values; run: Run }>());
+  const cache = useRef(new Map<string, { answers: Values; ctx: string; run: Run }>());
+  /** Ответы других форм, на которые ссылаются условия этой формы («form.doctor.complaints.cough»). */
+  const contextOf = (f: FormItem): Values => {
+    const out: Values = {};
+    for (const ref of crossRefs(f.form)) {
+      const dot = ref.lastIndexOf('.'), other = items.get(ref.slice(0, dot));
+      if (!other) continue;
+      const e = local[other.item.code] ?? { answers: other.item.answers, state: other.item.state };
+      if (e.state !== 'refused' && e.state !== 'prefilled' && e.answers[ref.slice(dot + 1)] !== undefined) out[ref] = e.answers[ref.slice(dot + 1)] as Json;
+    }
+    return out;
+  };
   const runOf = (f: FormItem, readonly: boolean): Run => {
-    const answers = eff(f).answers, hit = cache.current.get(f.code);
-    if (hit && hit.answers === answers) return hit.run;
-    const r = runForm(f.form, answers, patient, readonly ? null : role);
-    cache.current.set(f.code, { answers, run: r });
+    const answers = eff(f).answers, hit = cache.current.get(f.code), ctx = contextOf(f), key = JSON.stringify(ctx);
+    if (hit && hit.answers === answers && hit.ctx === key) return hit.run;
+    const r = runForm(f.form, answers, patient, readonly ? null : role, ctx);
+    cache.current.set(f.code, { answers, ctx: key, run: r });
     return r;
   };
 
@@ -92,11 +103,12 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
       const entry = itemsRef.current.get(code);
       if (!entry) throw new ApiError(404, 'visits.form_not_in_card');
       const cur = localRef.current[code] ?? { answers: entry.item.answers, state: entry.item.state };
-      const mine = runForm(entry.item.form, cur.answers, patient, role);
+      const ctxOf = (): Values => { const o: Values = {}; for (const ref of crossRefs(entry.item.form)) { const dot = ref.lastIndexOf('.'), other = itemsRef.current.get(ref.slice(0, dot)); const e = other && (localRef.current[other.item.code] ?? { answers: other.item.answers, state: other.item.state }); if (e && e.state !== 'refused' && e.state !== 'prefilled' && e.answers[ref.slice(dot + 1)] !== undefined) o[ref] = e.answers[ref.slice(dot + 1)] as Json; } return o; };
+      const mine = runForm(entry.item.form, cur.answers, patient, role, ctxOf());
       // Hali tugallanmagan kiritish (masalan, eng kichik qiymatdan past son) serverga yuborilmaydi.
       const answers = Object.fromEntries(Object.entries(cur.answers).filter(([k]) => !mine.invalid.includes(k)));
       const out = await put<SaveOut>(`/api/visits/${id}/forms/${encodeURIComponent(code)}`, { answers, finish, refused });
-      if (!sameRun(runForm(entry.item.form, answers, patient, role), out.run)) {
+      if (!sameRun(runForm(entry.item.form, answers, patient, role, ctxOf()), out.run)) {
         // Ikki ijrochi kelishmadi: haqiqat — serverniki. Bu holat boʻlmasligi kerak; sinov uni sanaydi.
         console.warn(`forms: mijoz va server hisobi farq qildi — ${code}`);
         setMismatch(n => n + 1);
