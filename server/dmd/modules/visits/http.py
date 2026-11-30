@@ -155,7 +155,7 @@ def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_
         summary["kind"] = None
     return {"visit": summary, "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
             "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
-            "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title} for d in service.dx_list(db, v.id)],
+            "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title, "kind": d.kind} for d in service.dx_list(db, v.id)],
             "orders": service.orders_out(db, v.id), "rx": service.rx_out(db, v.id), "next": service.next_moves(db, v, role),
             "todo": service.incomplete_steps(db, v)}
 
@@ -198,6 +198,18 @@ def dx_add(visit_id: str, body: DxIn, request: Request, p: Principal = Depends(a
     v = _visit(db, p, visit_id)
     _role(db, p, v)
     d = service.dx_add(db, actor(request, p), v, body.code, body.kind)
+    return {"code": d.code, "title": d.title, "kind": d.kind}
+
+
+class DxKindIn(BaseModel):
+    kind: str
+
+
+@router.put("/{visit_id}/dx/{code}/kind")
+def dx_kind(visit_id: str, code: str, body: DxKindIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    d = service.dx_set_kind(db, v, code, body.kind)
     return {"code": d.code, "title": d.title, "kind": d.kind}
 
 

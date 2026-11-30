@@ -85,6 +85,36 @@ function Book({ patient, nodeId, onDone }: { patient: Patient; nodeId: string; o
   );
 }
 
+type TodayItem = { id: string; state: string; urgent: boolean; purpose: string; patient: { id: string; full_name: string; age: number }; booking: { time: string; source: string } | null };
+const STAGE: Record<string, Key> = { registry: 'reg.stage.registry', nurse: 'reg.stage.nurse', doctor: 'reg.stage.doctor', emergency: 'reg.stage.emergency', done: 'reg.stage.done', no_show: 'reg.stage.no_show' };
+
+/** Bugungi qabul: har bir bemor hozir qayerda; hamshiraga yetmagan bemor «Kelmadi» deb belgilanadi (qabul yopiladi). */
+function Today() {
+  const qc = useQueryClient();
+  const list = useQuery({ queryKey: ['visits', 'today'], queryFn: () => get<TodayItem[]>('/api/visits/today'), refetchInterval: 15000 });
+  const noShow = useMutation({ mutationFn: (id: string) => post<unknown>(`/api/visits/${id}/no-show`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['visits'] }); } });
+  return (
+    <section className="stack" aria-labelledby="h-today" id="today">
+      <h2 id="h-today">{t('reg.today')}</h2>
+      {list.isPending ? <Skeleton rows={2} /> : list.isError ? <ErrorNote error={list.error} retry={() => void list.refetch()} />
+        : !list.data.length ? <p className="muted">{t('reg.today.empty')}</p>
+        : <ul className="plain-list card card--list">
+            {list.data.map(x => (
+              <li key={x.id} className="list-row" data-visit={x.id} data-state={x.state}>
+                <span className="grow stack stack--tight">
+                  <span className="row"><span className="strong">{x.patient.full_name}</span>{x.urgent && <Status kind="danger">{t('queue.urgent')}</Status>}
+                    <Status kind={x.state === 'done' ? 'ok' : x.state === 'no_show' ? 'warn' : x.state === 'emergency' ? 'danger' : 'info'}>{t(STAGE[x.state] ?? 'reg.stage.registry')}</Status></span>
+                  {x.purpose && <span className="small muted">{t('queue.purpose')}: {x.purpose}</span>}
+                </span>
+                {x.state === 'nurse' && <Btn level="text" busy={noShow.isPending} onClick={() => noShow.mutate(x.id)}>{t('reg.noShowVisit')}</Btn>}
+              </li>
+            ))}
+          </ul>}
+      {noShow.isError && <Note kind="danger" title={errorText(noShow.error)} />}
+    </section>
+  );
+}
+
 /** Bugungi yozuvlar: onlayn yozilganlarni registratura faqat koʻradi; registratura orqali yozilganlarni hamshiraga yuboradi. */
 function Bookings() {
   const qc = useQueryClient();
@@ -158,6 +188,7 @@ export function Registry({ wp }: { wp: Workplace }) {
         <section className="stack" aria-label={t('reg.patients')}>
           {booking && <Book key={booking.id} patient={booking} nodeId={wp.node?.id ?? booking.node_id} onDone={() => setBooking(null)} />}
           {wp.permissions.includes('bookings.manage') && <Bookings />}
+          <Today />
           <div className="search search--full">
             <Icon name="search" />
             <input className="input" id="patient-search" type="search" aria-label={t('reg.search')} placeholder={t('reg.search')} value={q} onChange={e => setQ(e.target.value)} />

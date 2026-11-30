@@ -7,7 +7,7 @@ import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type 
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { answerText } from './FormView';
-import { Btn, Confirm, Empty, ErrorNote, Note, Skeleton, Status, Tag, Tick } from '../../ui/kit';
+import { Btn, Confirm, Empty, ErrorNote, Note, Seg, Skeleton, Status, Tag, Tick } from '../../ui/kit';
 
 /* Shifokor kartasidagi bloklar (card.steps[].block): tashxis, reja, imzo. Hamshira maʼlumotlaridan «eʼtibor bering» roʻyxati. */
 
@@ -50,7 +50,9 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
   const found = useQuery({ queryKey: ['visits', id, 'dx', query, dx.map(d => d.code).join()], queryFn: () => get<DxFound[]>(`/api/visits/${id}/dx/search?q=${encodeURIComponent(query)}`), enabled: query.length > 0, placeholderData: p => p });
   const add = useMutation({ mutationFn: (code: string) => post<Dx>(`/api/visits/${id}/dx`, { code }), onSuccess: d => { setDx([...dx, d]); setQ(''); } });
   const remove = useMutation({ mutationFn: (code: string) => del(`/api/visits/${id}/dx/${encodeURIComponent(code)}`).then(() => code), onSuccess: code => setDx(dx.filter(d => d.code !== code)) });
-  const error = add.error ?? remove.error;
+  const kind = useMutation({ mutationFn: (v: { code: string; kind: string }) => put<Dx>(`/api/visits/${id}/dx/${encodeURIComponent(v.code)}/kind`, { kind: v.kind }),
+    onSuccess: d => setDx(dx.map(x => (x.code === d.code ? d : d.kind === 'main' ? { ...x, kind: 'concomitant' as const } : x))) });
+  const error = add.error ?? remove.error ?? kind.error;
   // Qoidalardan kelgan tashxis tavsiyalari (kind: dx) — sababi bilan; rejaga (orders) yuborilmaydi.
   const sugg = useQuery({ queryKey: ['visits', id, 'suggestions'], queryFn: () => get<Suggestion[]>(`/api/visits/${id}/suggestions`), gcTime: 0 });
   const hints = (sugg.data ?? []).filter(s => s.kind === 'dx' && !dx.some(d => d.code === s.code));
@@ -97,6 +99,8 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
               {dx.map(d => (
                 <li key={d.code} className="list-row" data-dx={d.code}>
                   <span className="dx-code">{d.code}</span><span className="grow">{locAny(d.title)}</span>
+                  <Seg name={`dxkind-${d.code}`} label={t('dx.kind.label')} value={d.kind ?? 'main'} onChange={k => kind.mutate({ code: d.code, kind: k })}
+                    options={[{ v: 'main', l: t('dx.kind.main') }, { v: 'concomitant', l: t('dx.kind.concomitant') }]} />
                   <Btn level="text" icon="close" busy={remove.isPending} onClick={() => remove.mutate(d.code)}>{t('common.remove')}</Btn>
                 </li>
               ))}

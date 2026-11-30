@@ -35,6 +35,7 @@ async function main() {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error' && !/status of 401/.test(m.text())) errors.push(m.text()); });
+    const text = sel => page.locator(sel).innerText();
     const shot = async name => { if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${name}.png`) }); };
     const place = '#role-list [data-district="Shimoliy tuman"] [data-place="1-son oilaviy poliklinika"]';
     const enter = async role => { await page.locator(place).getByRole('button', { name: role }).first().click(); };
@@ -60,6 +61,9 @@ async function main() {
     assert(await mir.getByRole('button', { name: 'Hamshiraga yuborish' }).count() === 0, 'onlayn yozuvni hamshiraga yuborib boʻlmaydi');
     assert((await page.locator('#bookings [data-booking]', { hasText: 'Normatov' }).innerText()).includes('Shoshilinch'), 'xavfli belgili yozuv shoshilinch');
     ok('onlayn yozuvlar koʻrinadi, registratura orqali oʻtmaydi');
+    await page.locator('#today [data-visit]').first().waitFor();
+    const todayText = await text('#today');
+    assert(todayText.includes('Yusupov') && todayText.includes('Hamshirada') && todayText.includes('Shifokorda'), 'registratura roʻyxatida bemorlar qayerdaligi: hamshirada, shifokorda');
 
     console.log('3. Yangi onlayn yozuv: bemor arizasi');
     await page.locator('#patient-search').fill('Hamidova');

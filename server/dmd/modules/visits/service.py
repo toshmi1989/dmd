@@ -535,6 +535,23 @@ def dx_add(db: Session, actor: events.Actor, v: Visit, code: str, kind: str | No
     return d
 
 
+def dx_set_kind(db: Session, v: Visit, code: str, kind: str) -> VisitDx:
+    """Основной или сопутствующий: основной диагноз один — прежний основной становится сопутствующим."""
+    _editable(v)
+    if kind not in ("main", "concomitant"):
+        raise DomainError("visits.dx_bad_kind", "Вид диагноза: основной или сопутствующий.")
+    cur = dx_list(db, v.id)
+    d = next((x for x in cur if x.code == code), None)
+    if not d:
+        raise NotFound("visits.dx_not_chosen", "Этого диагноза нет среди выбранных.")
+    if kind == "main":
+        for x in cur:
+            x.kind = "concomitant"
+    d.kind = kind
+    db.flush()
+    return d
+
+
 def dx_remove(db: Session, v: Visit, code: str) -> None:
     _editable(v)
     for d in dx_list(db, v.id):
