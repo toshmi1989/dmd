@@ -422,7 +422,7 @@ def test_care_39_medicine_is_the_inn_in_latin_no_trade_name(clinic):
     inn = describe(clinic["doctor"], "dict.inn")
     enal = next(i for i in inn["items"] if i["code"] == "enal")
     assert enal["latin"] == "Enalaprilum" and ru(enal["title"]) == "эналаприл" and enal["doses"] == ["5 mg", "10 mg", "20 mg"]
-    assert all(set(i) <= {"code", "title", "latin", "form", "doses", "freq_per_day", "days", "genitive", "note"} for i in inn["items"])
+    assert all(set(i) <= {"code", "title", "latin", "form", "doses", "freq_per_day", "days", "genitive", "note", "allergens"} for i in inn["items"])
     assert not [i for i in inn["items"] if "нурофен" in str(i).lower() or "trade" in i]
 
 

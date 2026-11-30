@@ -1,6 +1,6 @@
 {
   "code": "wp.platform_admin",
-  "version": 9,
+  "version": 10,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -123,6 +123,14 @@
         "uz": "Integratsiyalar"
       },
       "icon": "link"
+    },
+    {
+      "code": "attachments",
+      "title": {
+        "ru": "Заявления на прикрепление",
+        "uz": "Biriktirish arizalari"
+      },
+      "icon": "users"
     }
   ]
 }

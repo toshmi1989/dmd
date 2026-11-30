@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from dmd.core.db import get_db
 from dmd.modules.identity.contract import Principal, actor, auth, require, scope_nodes
 
-from . import service
+from . import attachment, service
 from .contract import info
 
 router = APIRouter(prefix="/api/patients", tags=["patients"])
@@ -34,6 +34,38 @@ def create(body: PatientIn, request: Request, p: Principal = Depends(auth), db: 
 def search(q: str = "", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     rows = service.search(db, scope_nodes(db, p, "patients.view"), q)
     return {"items": [info(db, x.id) for x in rows[:50]], "more": len(rows) > 50}
+
+
+class AttachIn(BaseModel):
+    to_node_id: str
+    reason: str = ""
+
+
+@router.post("/{patient_id}/attachment", status_code=201)
+def attach_request(patient_id: str, body: AttachIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Заявление на смену прикрепления: подаёт регистратура учреждения пациента (от имени пациента)."""
+    require(db, p, "patients.manage", info(db, patient_id)["node_id"])
+    return attachment.out(db, attachment.request(db, actor(request, p), patient_id, body.to_node_id, body.reason))
+
+
+@router.get("/attachments/queue")
+def attach_queue(state: str | None = "pending", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Заявления в мою поликлинику: решает принимающая сторона."""
+    return [attachment.out(db, a) for a in attachment.listing(db, scope_nodes(db, p, "patients.attach"), state)]
+
+
+class DecideIn(BaseModel):
+    approve: bool
+    reason: str = ""
+
+
+@router.post("/attachments/{attachment_id}/decide")
+def attach_decide(attachment_id: str, body: DecideIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    from .models import Attachment
+    row = db.get(Attachment, attachment_id)
+    if row:
+        require(db, p, "patients.attach", row.to_node_id)
+    return attachment.out(db, attachment.decide(db, actor(request, p), attachment_id, body.approve, body.reason))
 
 
 @router.get("/{patient_id}")

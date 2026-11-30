@@ -18,6 +18,7 @@ import { ActsScreen } from '../sections/constructor/Acts';
 import { BankScreen } from '../sections/constructor/Bank';
 import { Constructor } from '../sections/constructor/Constructor';
 import { LinksScreen } from '../sections/constructor/Links';
+import { Attachments } from '../sections/Attachments';
 import { Integrations } from '../sections/Integrations';
 import { Overrides } from '../sections/constructor/Overrides';
 import { NetworkScreen } from '../sections/network/Network';
@@ -53,6 +54,7 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   bank: { wide: true, view: BankScreen },           // savollar banki: «savol × kimga»
   referrals: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="out" /> },   // chiquvchi yoʻllanmalar
   net_in: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="in" /> },        // kiruvchi yoʻllanmalar
+  attachments: { wide: true, view: Attachments },   // biriktirish arizalari
   integrations: { wide: true, view: Integrations }, // integratsiyalar: navbat, adapterlar
   overrides: { wide: true, view: Overrides },       // muassasa sozlamalari: tarmoq → tur → muassasa
   indicators: { wide: true, view: Indicators },     // koʻrsatkichlar va hisobotlar

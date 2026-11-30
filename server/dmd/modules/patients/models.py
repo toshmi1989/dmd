@@ -23,3 +23,21 @@ class Patient(Base):
     risk_group: Mapped[int | None] = mapped_column(Integer)
     sandbox: Mapped[bool] = mapped_column(Boolean, default=False)     # тестовый пациент песочницы (ТЗ 6.5)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Attachment(Base):
+    """Заявление на смену прикрепления к поликлинике (ТЗ, Д.1: п. 4–6): рассмотрение 3 рабочих дня, мотивированный отказ, лимит смен, несовершеннолетние не переводятся."""
+    __tablename__ = "attachment"
+    __table_args__ = {"schema": "patients"}
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    patient_id: Mapped[str] = mapped_column(String(36), index=True)
+    from_node_id: Mapped[str] = mapped_column(String(36))
+    to_node_id: Mapped[str] = mapped_column(String(36), index=True)
+    state: Mapped[str] = mapped_column(String(10), index=True)       # pending / approved / rejected
+    reason: Mapped[str] = mapped_column(String(500), default="")
+    decision: Mapped[str] = mapped_column(String(500), default="")
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str | None] = mapped_column(String(36))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[str | None] = mapped_column(String(36))

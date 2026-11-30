@@ -1,6 +1,6 @@
 {
   "code": "wp.clinic_head",
-  "version": 4,
+  "version": 5,
   "title": {
     "ru": "Заведующий поликлиникой",
     "uz": "Poliklinika mudiri"
@@ -30,6 +30,14 @@
         "uz": "Hisobotlar va koʻrsatkichlar"
       },
       "icon": "list"
+    },
+    {
+      "code": "attachments",
+      "title": {
+        "ru": "Заявления на прикрепление",
+        "uz": "Biriktirish arizalari"
+      },
+      "icon": "users"
     }
   ],
   "overridable": [

@@ -5,6 +5,7 @@ import pytest
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db, signed_visit  # noqa: F401
 from conftest import PERSON, first_login
+from dmd.core.events import Actor
 
 pytestmark = pytest.mark.real_descriptions
 
@@ -147,3 +148,33 @@ def test_an_institution_can_override_the_text_of_a_patient_notification(net):
     assert eff["text"]["uz"].startswith("Sizni")
     other = a.get(f"/api/overrides/effective?code=ntf.booking.created&node_id={net['hosp']['id']}")
     assert not other["text"]["uz"].startswith("Sizni")
+
+
+def test_a_change_of_attachment_follows_the_rules_decision_limit_minors(net):
+    from datetime import timedelta
+    a, reg = net["admin"], net["reg"]
+    target = a.post("/api/org/nodes", 201, parent_id=net["district"]["id"], type="clinic1", name="Yangi poliklinika", params={"population": 6000})
+    other = a.post("/api/org/nodes", 201, parent_id=net["district"]["id"], type="clinic1", name="Ikkinchi poliklinika", params={"population": 6000})
+    kid = new_patient(net, "f", 9)
+    assert reg.post(f"/api/patients/{kid['id']}/attachment", 400, to_node_id=target["id"], reason="x")["code"] == "patients.attach_minor"
+    adult = new_patient(net, "m", 40)
+    assert reg.post(f"/api/patients/{adult['id']}/attachment", 400, to_node_id=net["hosp"]["id"])["code"] == "patients.attach_target"       # не поликлиника
+    app = reg.post(f"/api/patients/{adult['id']}/attachment", 201, to_node_id=target["id"], reason="Переехал")
+    assert app["state"] == "pending" and app["due_at"] > app["created_at"]
+    assert reg.post(f"/api/patients/{adult['id']}/attachment", 409, to_node_id=other["id"])["code"] == "patients.attach_pending"
+    assert a.post(f"/api/patients/attachments/{app['id']}/decide", 400, approve=False, reason="нет")["code"] == "patients.attach_reason"
+    assert a.post(f"/api/patients/attachments/{app['id']}/decide", approve=True)["state"] == "approved"
+    from dmd.core.db import session_scope
+    from dmd.modules.patients import contract as pc
+    with session_scope() as db:
+        assert pc.info(db, adult["id"])["node_id"] == target["id"]                                          # карта теперь в новой поликлинике
+    assert a.post(f"/api/patients/attachments/{app['id']}/decide", 409, approve=True)["code"] == "patients.attach_decided"
+    # не чаще раза в квартал: заявление сразу после смены отклоняется; через квартал — снова можно
+    from dmd.core.errors import Conflict
+    from dmd.modules.patients import attachment as at
+    with session_scope() as db:
+        with pytest.raises(Conflict) as ex:
+            at.request(db, Actor.system(), adult["id"], other["id"], "ещё раз")
+        assert ex.value.code == "patients.attach_quarter"
+        travel(clock.now() + timedelta(days=100))
+        assert at.request(db, Actor.system(), adult["id"], other["id"], "через квартал").state == "pending"
