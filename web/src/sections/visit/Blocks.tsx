@@ -329,6 +329,7 @@ export function SignedView({ signed, onLeave }: { signed: Signed; onLeave: () =>
 }
 
 /* ───────── Hamshira: prognoz va bemorni oʻqitish ───────── */
+const groundsText = (x: Advice['warnings'][number]) => (x.grounds?.length ? t('advice.grounds', { list: x.grounds.map(g => locAny(g)).join('; ') }) : '');
 const explainText = (x: Advice['warnings'][number]) => (typeof x.explain === 'string' ? x.explain : locAny(x.explain));
 
 /** Prognoz roʻyxati: ogohlantirishlar — izohi bilan, eslatmalar — oddiy qatorlar. Qoidalar serverda bajariladi. */
@@ -341,7 +342,7 @@ export function AdviceList({ id, version }: { id: string; version: number }) {
   if (!warnings.length && !notes.length) return <p className="muted" data-advice="none">{t('advice.none')}</p>;
   return (
     <div className="stack stack--tight" data-advice>
-      {warnings.map((w, i) => <Note key={`w${i}`} kind="warn" title={locAny(w.text)} text={explainText(w) ? t('advice.because', { text: explainText(w) }) : undefined} />)}
+      {warnings.map((w, i) => <Note key={`w${i}`} kind="warn" title={locAny(w.text)} text={[groundsText(w), explainText(w) ? t('advice.because', { text: explainText(w) }) : ''].filter(Boolean).join(' · ') || undefined} />)}
       {notes.map((n, i) => <p key={`n${i}`} className="row"><Tag kind="info" icon="info">{t('advice.note')}</Tag><span>{locAny(n.text)}</span></p>)}
     </div>
   );

@@ -47,7 +47,7 @@ SCHEMAS = {
             "level": {"enum": ["ok", "warn", "bad"]}, "when": {"$ref": "condition"}, "text": TEXT,
             "suggest": {"type": "array", "items": {"type": "object", "minProperties": 1, "maxProperties": 1}}}}}}},
     "rule": {"type": "object", "required": ["code", "version", "when", "then"], "additionalProperties": False, "properties": {
-        **HEAD, "when": {"$ref": "condition"}, "then": {"type": "array", "minItems": 1}, "explain": TEXT,
+        **HEAD, "when": {"$ref": "condition"}, "then": {"type": "array", "minItems": 1}, "explain": TEXT, "grounds": {"type": "array", "items": {"type": "object", "required": ["when", "text"], "additionalProperties": False, "properties": {"when": {"$ref": "condition"}, "text": TEXT}}},
         "tests": {"type": "array", "items": {"type": "object", "required": ["given", "expect"]}}}},
     "route": {"type": "object", "required": ["code", "version", "title", "stages", "transitions"], "additionalProperties": False, "properties": {
         **HEAD, "stages": {"type": "array", "minItems": 2, "items": {"type": "string"}},

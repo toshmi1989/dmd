@@ -1,6 +1,6 @@
 {
   "code": "rule.progn.dm2",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Прогноз: риск сахарного диабета 2 типа",
     "uz": "Prognoz: 2-tur qandli diabet xavfi"
@@ -236,6 +236,112 @@
         "age": 16
       },
       "expect": false
+    }
+  ],
+  "grounds": [
+    {
+      "when": {
+        "calc": "bmi",
+        "gte": 25
+      },
+      "text": {
+        "ru": "ИМТ {bmi:.1}",
+        "uz": "TVI {bmi:.1}"
+      }
+    },
+    {
+      "when": {
+        "field": "scr.cvd.c2",
+        "eq": "pre"
+      },
+      "text": {
+        "ru": "предиабет (по ответу пациента)",
+        "uz": "prediabet (bemor javobi boʻyicha)"
+      }
+    },
+    {
+      "when": {
+        "field": "form.nurse.risk.fdm",
+        "eq": "yes"
+      },
+      "text": {
+        "ru": "наследственность по диабету",
+        "uz": "irsiyat: diabet"
+      }
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "field": "form.nurse.glucose.gc",
+            "eq": "fast"
+          },
+          {
+            "field": "form.nurse.glucose.glu",
+            "gte": 6.1
+          }
+        ]
+      },
+      "text": {
+        "ru": "глюкоза натощак {form.nurse.glucose.glu}",
+        "uz": "och qoringa glyukoza {form.nurse.glucose.glu}"
+      }
+    },
+    {
+      "when": {
+        "field": "form.nurse.glucose.glu",
+        "gte": 7.8
+      },
+      "text": {
+        "ru": "глюкоза {form.nurse.glucose.glu}",
+        "uz": "glyukoza {form.nurse.glucose.glu}"
+      }
+    },
+    {
+      "when": {
+        "field": "form.nurse.risk.act",
+        "lt": 150
+      },
+      "text": {
+        "ru": "активность {form.nurse.risk.act} мин/нед",
+        "uz": "faollik {form.nurse.risk.act} daq/hafta"
+      }
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "patient": "sex",
+            "eq": "f"
+          },
+          {
+            "field": "form.nurse.anthropometry.waist",
+            "gt": 80
+          }
+        ]
+      },
+      "text": {
+        "ru": "талия {form.nurse.anthropometry.waist} см",
+        "uz": "bel aylanasi {form.nurse.anthropometry.waist} sm"
+      }
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "patient": "sex",
+            "eq": "m"
+          },
+          {
+            "field": "form.nurse.anthropometry.waist",
+            "gt": 94
+          }
+        ]
+      },
+      "text": {
+        "ru": "талия {form.nurse.anthropometry.waist} см",
+        "uz": "bel aylanasi {form.nurse.anthropometry.waist} sm"
+      }
     }
   ]
 }

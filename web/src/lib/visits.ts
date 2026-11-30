@@ -42,7 +42,7 @@ export type HistoryItem = {
 export type History = { items: HistoryItem[]; full: number; required: boolean; seen: boolean; can_open: boolean };
 export type SaveOut = { state: FormState; run: Run };
 export type MoveOut = { stage: string; urgent: boolean; branched: boolean };
-export type AdviceItem = { text: Text; source: string; explain?: Text | string | null };
+export type AdviceItem = { text: Text; source: string; explain?: Text | string | null; grounds?: Text[] };
 export type Advice = { warnings: AdviceItem[]; notes: AdviceItem[] };
 export type CatalogItem = { kind: string; code: string; title: Text };
 /** Shifokor rejasiga kiradigan tayinlov turlari; oʻqitish mavzulari (education) alohida saqlanadi. */

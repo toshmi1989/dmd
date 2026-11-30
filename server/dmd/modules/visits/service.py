@@ -3,6 +3,7 @@
 Состав карточки роли, порядок шагов, какие формы и кому из пациентов — описания (card.*, form.*, scr.*, route.*).
 Здесь только исполнение: собрать карточку под пациента, сохранить ответы, проверить переход, подписать.
 """
+import re
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -626,6 +627,24 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
     return out
 
 
+def _fill(text: str, vals: dict) -> str:
+    """Подстановка фактических значений: «ИМТ {bmi:.1}» → «ИМТ 30,9»."""
+    def one(m: re.Match) -> str:
+        val = vals.get(m.group(1))
+        if val is None:
+            return "?"
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            digits = int(m.group(2)) if m.group(2) else None
+            return (f"{val:.{digits}f}" if digits is not None else f"{val:g}").replace(".", ",")
+        return str(val)
+    return re.sub(r"\{([\w.]+)(?::\.(\d))?\}", one, text)
+
+
+def _grounds(rule: dict, vals: dict, pat: dict) -> list[dict]:
+    """Какие основания правила сработали у этого пациента и с какими значениями (ТЗ, Б.1, строка 13)."""
+    return [{lang: _fill(g["text"][lang], vals) for lang in g["text"]} for g in rule.get("grounds", []) if forms.evaluate(g["when"], vals, pat)]
+
+
 def advice(db: Session, v: Visit) -> dict:
     """Прогноз и пояснения по правилам (ТЗ, Б.1, строка 13): предупреждения и заметки, каждое — с правилом-источником и основанием."""
     pat, vals, warnings, notes = patients.info(db, v.patient_id), values(db, v), [], []
@@ -633,10 +652,11 @@ def advice(db: Session, v: Visit) -> dict:
         if not forms.evaluate(rule["when"], vals, pat):
             continue
         for act in rule["then"]:
+            grounds = _grounds(rule, vals, pat)
             if "warn" in act:
-                warnings.append({"text": act["warn"], "source": rule["code"], "explain": rule.get("explain")})
+                warnings.append({"text": act["warn"], "source": rule["code"], "explain": rule.get("explain"), "grounds": grounds})
             if "note" in act:
-                notes.append({"text": act["note"], "source": rule["code"], "explain": rule.get("explain")})
+                notes.append({"text": act["note"], "source": rule["code"], "explain": rule.get("explain"), "grounds": grounds})
     return {"warnings": warnings, "notes": notes}
 
 

@@ -186,7 +186,6 @@ def obese_with_heredity(clinic):
     return p, vid
 
 
-@missing(F_GROUNDS, "текст прогноза и общее пояснение правила есть («ИМТ ≥ 25 и хотя бы одно: …»); сработавших оснований со значениями («ИМТ 30,9») нет")
 def test_care_14_prognosis_with_the_grounds(clinic, obese_with_heredity):
     """care.14 · строка 13 · PASS «the prognosis: BMI 30,9 + heredity of diabetes → «Повышен риск сахарного диабета 2 типа», with the grounds: …ИМТ 30,9 … наследственность по диабету»."""
     import json
