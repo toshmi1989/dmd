@@ -1,6 +1,6 @@
 {
   "code": "role.platform_admin",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -19,5 +19,6 @@
   ],
   "workplace": "wp.platform_admin",
   "requires_2fa": false,
-  "service": true
+  "service": true,
+  "requires_password": true
 }

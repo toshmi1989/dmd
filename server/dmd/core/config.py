@@ -14,6 +14,9 @@ class Settings:
     lock_after_failures: int = int(os.environ.get("DMD_LOCK_AFTER_FAILURES", "5"))
     lock_minutes: int = int(os.environ.get("DMD_LOCK_MINUTES", "15"))
     password_min_length: int = int(os.environ.get("DMD_PASSWORD_MIN_LENGTH", "10"))
+    # Вход в роли без пароля для испытаний (песочница). ВЫКЛЮЧЕН по умолчанию: без пароля учётная запись никак не защищена.
+    # Включается только переменной окружения DMD_TEST_LOGIN=1 — на боевом сервере её нет. Роли с requires_password (администратор Платформы) так не входят.
+    test_login: bool = os.environ.get("DMD_TEST_LOGIN", "0") == "1"
     cookie_secure: bool = os.environ.get("DMD_COOKIE_SECURE", "1") == "1"
 
 

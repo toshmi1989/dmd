@@ -56,6 +56,46 @@ def totp_enrolment(acc: Account) -> dict:
     return {"totp_secret": acc.totp_secret, "totp_uri": pyotp.TOTP(acc.totp_secret).provisioning_uri(name=acc.login, issuer_name="Platforma")}
 
 
+def picker_roles(db: Session) -> list[dict]:
+    """Какие роли есть в какой точке структуры — для входа выбором роли (только в режиме испытаний).
+
+    Учётные записи, у которых есть роль с requires_password (администратор Платформы), в список не попадают.
+    """
+    protected = set(db.scalars(select(Grant.account_id).join(Role, Role.code == Grant.role_code).where(Grant.active.is_(True), Role.requires_password.is_(True))))
+    rows = db.execute(select(Grant, Role, Account).join(Role, Role.code == Grant.role_code).join(Account, Account.id == Grant.account_id)
+                      .where(Grant.active.is_(True), Account.enabled.is_(True)).order_by(Grant.created_at)).all()
+    paths: dict[str | None, list[dict]] = {}
+    out = []
+    for g, r, a in rows:
+        if a.id in protected:
+            continue
+        if g.node_id not in paths:
+            chain = [org.node_info(db, n) for n in reversed(org.ancestors(db, g.node_id))] if g.node_id else []
+            paths[g.node_id] = [{"id": n["id"], "name": n["name"], "type": n["type"]} for n in chain]
+        out.append({"grant_id": g.id, "account_id": a.id, "person": a.display_name, "role_code": r.code, "role_title": r.title, "path": paths[g.node_id]})
+    return sorted(out, key=lambda x: ([p["name"] for p in x["path"]], x["role_title"].get("ru", ""), x["person"]))
+
+
+def login_as_role(db: Session, *, account_id: str, ip: str | None) -> str:
+    """Сессия без пароля. Возвращает токен. Только при DMD_TEST_LOGIN=1 и только для учётных записей без роли с requires_password."""
+    if not settings.test_login:
+        raise NotFound("auth.test_login_off", "Вход выбором роли выключен.")
+    acc = db.get(Account, account_id)
+    grants = active_grants(db, account_id) if acc else []
+    if not acc or not acc.enabled or not grants:
+        raise LoginFailed("auth.inactive", "У этой учётной записи нет действующей роли.")
+    if any(r.requires_password for _, r in grants):
+        _log(db, acc.login, acc.id, ip, False, "password_required")
+        raise Forbidden("auth.password_required", "Эта роль входит только по логину и паролю.")
+    now = clock.now()
+    token = secrets.token_urlsafe(32)
+    db.add(SessionRow(id=new_id(), token_hash=_token_hash(token), account_id=acc.id, created_at=now, last_seen=now, expires_at=now + timedelta(hours=12),
+                      remember=True, twofa_ok=True, ip=ip, test_login=True))
+    _log(db, acc.login, acc.id, ip, True, "test_login")
+    events.publish(db, events.Event("identity.test_login", {"login": acc.login}, None, f"account:{acc.id}"), events.Actor(acc.id, ip))
+    return token
+
+
 class LoginFailed(Unauthorized):
     """Отказ во входе. Запись в журнале входов должна сохраниться, поэтому обработчик фиксирует транзакцию, а не откатывает."""
 
@@ -279,6 +319,7 @@ def _on_description(db: Session, e: events.Event, actor: events.Actor) -> None:
     role.title, role.permissions, role.version = c["title"], c["permissions"], c["version"]
     role.requires_2fa, role.idle_minutes = c.get("requires_2fa", False), c.get("idle_minutes")
     role.workplace, role.service = c.get("workplace"), c.get("service", False)
+    role.requires_password = c.get("requires_password", False)
     db.add(role)
     db.flush()
 

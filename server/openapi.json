@@ -44,6 +44,85 @@
     }
    }
   },
+  "/api/auth/mode": {
+   "get": {
+    "tags": [
+     "identity"
+    ],
+    "summary": "Mode",
+    "description": "Режим входа — чтобы экран входа не запрашивал список ролей, когда он выключен (и не получал 404).",
+    "operationId": "mode_api_auth_mode_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/auth/test-roles": {
+   "get": {
+    "tags": [
+     "identity"
+    ],
+    "summary": "Test Roles",
+    "description": "Роли по регионам, районам и учреждениям — для входа выбором роли. Только в режиме испытаний (DMD_TEST_LOGIN=1).",
+    "operationId": "test_roles_api_auth_test_roles_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/auth/test-login": {
+   "post": {
+    "tags": [
+     "identity"
+    ],
+    "summary": "Test Login",
+    "operationId": "test_login_api_auth_test_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RoleLoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/auth/logout": {
    "post": {
     "tags": [
@@ -2990,6 +3069,19 @@
      "reason"
     ],
     "title": "ReasonIn"
+   },
+   "RoleLoginIn": {
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "title": "Account Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "account_id"
+    ],
+    "title": "RoleLoginIn"
    },
    "RollbackIn": {
     "properties": {

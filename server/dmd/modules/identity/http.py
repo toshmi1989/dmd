@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from dmd.core.config import settings
 from dmd.core.db import get_db
-from dmd.core.errors import Forbidden
+from dmd.core.errors import Forbidden, NotFound
 from dmd.modules.org import contract as org
 from dmd.modules.registry import contract as registry
 
@@ -36,6 +36,31 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     return out
 
 
+@router.get("/auth/mode")
+def mode():
+    """Режим входа — чтобы экран входа не запрашивал список ролей, когда он выключен (и не получал 404)."""
+    return {"test_login": settings.test_login}
+
+
+@router.get("/auth/test-roles")
+def test_roles(db: Session = Depends(get_db, scope="function")):
+    """Роли по регионам, районам и учреждениям — для входа выбором роли. Только в режиме испытаний (DMD_TEST_LOGIN=1)."""
+    if not settings.test_login:
+        raise NotFound("auth.test_login_off", "Вход выбором роли выключен.")
+    return {"items": service.picker_roles(db)}
+
+
+class RoleLoginIn(BaseModel):
+    account_id: str
+
+
+@router.post("/auth/test-login")
+def test_login(body: RoleLoginIn, request: Request, response: Response, db: Session = Depends(get_db, scope="function")):
+    token = service.login_as_role(db, account_id=body.account_id, ip=request.client.host if request.client else None)
+    response.set_cookie(COOKIE, token, httponly=True, secure=settings.cookie_secure, samesite="strict", path="/", max_age=settings.session_remember_days * 86400)
+    return {"status": "ok"}
+
+
 @router.post("/auth/logout")
 def logout(response: Response, p: Principal = Depends(session_only), db: Session = Depends(get_db, scope="function")):
     service.logout(db, p)
@@ -52,7 +77,7 @@ def me(p: Principal = Depends(session_only), db: Session = Depends(get_db, scope
         node = org.node_info(db, g.node_id) if g.node_id else None
         workplaces.append({"grant_id": g.id, "role": r.code, "role_title": r.title, "node": node and {"id": node["id"], "name": node["name"], "type": node["type"]},
                            "permissions": r.permissions, "workplace": wp and {"code": wp["code"], "title": wp["title"], "sections": wp["sections"]}})
-    pending = "enroll_2fa" if not p.session.twofa_ok else "change_password" if p.account.must_change_password else None
+    pending = "enroll_2fa" if not p.session.twofa_ok else "change_password" if p.account.must_change_password and not p.session.test_login else None
     out = {"account": {"id": p.account.id, "login": p.account.login, "display_name": p.account.display_name}, "pending": pending, "workplaces": workplaces}
     if pending == "enroll_2fa":      # страницу могли перезагрузить: секрет нужен снова, пока второй фактор не подтверждён
         out.update(service.totp_enrolment(p.account))

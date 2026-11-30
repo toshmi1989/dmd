@@ -6,6 +6,7 @@ import type { LoginOut } from '../lib/types';
 import { Icon } from '../ui/Icon';
 import { Btn, Field, Form, Note } from '../ui/kit';
 import { useAuth } from './AuthContext';
+import { RoleList, RolePickerSkeleton, useRolePicker } from './RolePicker';
 
 /* A. Kirish: login va parol → (kerak boʻlsa) ikkinchi omilni ulash → (kerak boʻlsa) vaqtinchalik parolni almashtirish.
    Har qadamda bitta asosiy tugma. */
@@ -32,7 +33,7 @@ function ErrorLine({ error }: { error: unknown }) {
   return <Note kind="danger" title={errorText(error)} text={until ? t('login.lockedUntil', { time: fmtDateTime(until) }) : undefined} />;
 }
 
-function Credentials({ expired, resumeEnroll }: { expired: boolean; resumeEnroll: boolean }) {
+function Credentials({ expired, resumeEnroll, onBack }: { expired: boolean; resumeEnroll: boolean; onBack?: () => void }) {
   const { afterLogin } = useAuth();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
@@ -72,6 +73,7 @@ function Credentials({ expired, resumeEnroll }: { expired: boolean; resumeEnroll
         </label>
         <ErrorLine error={error} />
         <Btn level="primary" id="auth-primary" submit block busy={busy} why={why}>{t('login.submit')}</Btn>
+        {onBack && <Btn level="text" id="back-to-roles" onClick={onBack}>{t('roles.back')}</Btn>}
       </Form>
     </Frame>
   );
@@ -142,9 +144,24 @@ function ChangePassword() {
   );
 }
 
+/** Sinov rejimi: rolni tanlash; administrator uchun login va parol — pastda, yigʻiq. */
+function RolesOrCredentials({ expired, resumeEnroll }: { expired: boolean; resumeEnroll: boolean }) {
+  const picker = useRolePicker();
+  const [admin, setAdmin] = useState(false);
+  if (picker.isPending) return <Frame title={t('roles.title')}><RolePickerSkeleton /></Frame>;
+  if (!picker.data) return <Credentials expired={expired} resumeEnroll={resumeEnroll} />;     // rejim oʻchiq — oddiy kirish
+  if (admin) return <Credentials expired={expired} resumeEnroll={resumeEnroll} onBack={() => setAdmin(false)} />;
+  return (
+    <Frame title={t('roles.title')} lead={t('roles.lead')}>
+      <RoleList items={picker.data} onPicked={() => undefined} />
+      <Btn level="text" id="as-admin" icon="lock" onClick={() => setAdmin(true)}>{t('roles.admin')}</Btn>
+    </Frame>
+  );
+}
+
 export function LoginPage() {
   const { state, enroll } = useAuth();
   if (state.phase === 'pending' && state.me.pending === 'change_password') return <ChangePassword />;
   if (state.phase === 'pending' && state.me.pending === 'enroll_2fa' && enroll) return <Enroll />;
-  return <Credentials expired={state.phase === 'ready' && state.expired} resumeEnroll={state.phase === 'pending' && state.me.pending === 'enroll_2fa'} />;
+  return <RolesOrCredentials expired={state.phase === 'ready' && state.expired} resumeEnroll={state.phase === 'pending' && state.me.pending === 'enroll_2fa'} />;
 }

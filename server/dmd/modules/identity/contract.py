@@ -35,7 +35,7 @@ def auth(p: Principal = Depends(session_only)) -> Principal:
     """Полноценная сессия: пароль сменён, второй фактор подтверждён."""
     if not p.session.twofa_ok:
         raise Forbidden("auth.2fa_enroll_required", "Подключите второй фактор: без него эта роль не работает.")
-    if p.account.must_change_password:
+    if p.account.must_change_password and not p.session.test_login:
         raise Forbidden("auth.password_change_required", "Смените временный пароль, чтобы продолжить.")
     return p
 

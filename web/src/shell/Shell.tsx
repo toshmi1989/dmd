@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Navigate, useParams } from 'react-router-dom';
+import { NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useRolePicker } from '../auth/RolePicker';
 import { useAuth } from '../auth/AuthContext';
 import { loc, t } from '../i18n';
 import { recall, remember } from '../lib/storage';
@@ -39,6 +40,8 @@ const WP_KEY = 'dmd.workplace';
 export function Shell({ me }: { me: Me }) {
   const { logout } = useAuth();
   const { code } = useParams();
+  const navigate = useNavigate();
+  const switchable = !!useRolePicker().data;      // sinov rejimi: rolni tezda almashtirish
   const usable = me.workplaces.filter(w => w.workplace);
   const [grant, setGrant] = useState<string>(() => {
     const saved = recall(`${WP_KEY}.${me.account.id}`);
@@ -72,6 +75,7 @@ export function Shell({ me }: { me: Me }) {
         <div className="side__user">
           <p className="strong" id="user-name">{me.account.display_name}</p>
           {wp && <p className="small muted">{loc(wp.role_title)}{wp.node ? ` · ${wp.node.name}` : ''}</p>}
+          {switchable && <Btn level="secondary" icon="refresh" id="switch-role" onClick={() => navigate('/roles')}>{t('roles.switch')}</Btn>}
           <Btn level="text" icon="lock" id="logout" onClick={() => void logout()}>{t('common.logout')}</Btn>
         </div>
       </aside>

@@ -20,6 +20,7 @@ class Role(Base):
     idle_minutes: Mapped[int | None] = mapped_column(Integer)
     workplace: Mapped[str | None] = mapped_column(String(60))
     service: Mapped[bool] = mapped_column(Boolean, default=False)
+    requires_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")    # такая роль никогда не входит без пароля
     version: Mapped[int] = mapped_column(Integer)
 
 
@@ -66,6 +67,7 @@ class SessionRow(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     remember: Mapped[bool] = mapped_column(Boolean, default=False)
     twofa_ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    test_login: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")             # сессия открыта выбором роли, без пароля
     ip: Mapped[str | None] = mapped_column(String(64))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

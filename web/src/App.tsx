@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { LoginPage } from './auth/LoginPage';
+import { RoleSwitchPage } from './auth/RoleSwitchPage';
 import { Shell } from './shell/Shell';
 import { ErrorNote, Skeleton } from './ui/kit';
 import { Toasts } from './ui/toast';
@@ -15,6 +16,7 @@ export function App() {
   if (state.phase === 'error') return <div className="page"><ErrorNote error={state.error} retry={() => void refresh()} /></div>;
   if (state.phase !== 'ready') return pathname === '/login' ? <LoginPage /> : <Navigate to="/login" replace />;
   if (pathname === '/login') return <Navigate to="/" replace />;
+  if (pathname === '/roles') return <Toasts key={state.me.account.id}><RoleSwitchPage me={state.me} /></Toasts>;
   // Xabarlar xodimga bogʻlangan: boshqa xodim kirsa, oldingisining xabarlari koʻrinmaydi.
   return (
     <Toasts key={state.me.account.id}>

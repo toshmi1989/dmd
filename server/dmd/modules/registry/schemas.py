@@ -56,7 +56,7 @@ SCHEMAS = {
         "cards": {"type": "object", "additionalProperties": {"type": "string"}}}},
     "dict": {"type": "object", "required": ["code", "version", "title"], "properties": HEAD},
     "role": {"type": "object", "required": ["code", "version", "title", "permissions"], "additionalProperties": False, "properties": {
-        **HEAD, "permissions": {"type": "array", "items": {"type": "string"}}, "requires_2fa": {"type": "boolean"},
+        **HEAD, "permissions": {"type": "array", "items": {"type": "string"}}, "requires_2fa": {"type": "boolean"}, "requires_password": {"type": "boolean"},
         "idle_minutes": {"type": "integer", "minimum": 1}, "workplace": {"type": "string"}, "service": {"type": "boolean"}}},
     "workplace": {"type": "object", "required": ["code", "version", "title", "sections"], "additionalProperties": False, "properties": {
         **HEAD, "sections": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False, "properties": {
