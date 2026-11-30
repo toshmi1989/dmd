@@ -11,11 +11,11 @@ import { RoleList, RolePickerSkeleton, useRolePicker } from './RolePicker';
 /* A. Kirish: login va parol → (kerak boʻlsa) ikkinchi omilni ulash → (kerak boʻlsa) vaqtinchalik parolni almashtirish.
    Har qadamda bitta asosiy tugma. */
 
-function Frame({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
+function Frame({ title, lead, children, wide }: { title: string; lead?: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className="shell shell--plain">
       <main className="main">
-        <div className="page auth screen-enter">
+        <div className={`page auth${wide ? ' auth--wide' : ''} screen-enter`}>
           <div className="brand"><span className="brand__mark"><Icon name="heart" /></span><span>{t('app.name')}</span></div>
           <div className="card stack stack--loose">
             <div className="stack stack--tight"><h1>{title}</h1>{lead && <p className="muted">{lead}</p>}</div>
@@ -148,11 +148,11 @@ function ChangePassword() {
 function RolesOrCredentials({ expired, resumeEnroll }: { expired: boolean; resumeEnroll: boolean }) {
   const picker = useRolePicker();
   const [admin, setAdmin] = useState(false);
-  if (picker.isPending) return <Frame title={t('roles.title')}><RolePickerSkeleton /></Frame>;
+  if (picker.isPending) return <Frame title={t('roles.title')} wide><RolePickerSkeleton /></Frame>;
   if (!picker.data) return <Credentials expired={expired} resumeEnroll={resumeEnroll} />;     // rejim oʻchiq — oddiy kirish
   if (admin) return <Credentials expired={expired} resumeEnroll={resumeEnroll} onBack={() => setAdmin(false)} />;
   return (
-    <Frame title={t('roles.title')} lead={t('roles.lead')}>
+    <Frame title={t('roles.title')} lead={t('roles.lead')} wide>
       <RoleList items={picker.data} onPicked={() => undefined} />
       <Btn level="text" id="as-admin" icon="lock" onClick={() => setAdmin(true)}>{t('roles.admin')}</Btn>
     </Frame>

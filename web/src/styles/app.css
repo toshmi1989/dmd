@@ -6,6 +6,23 @@
 
 /* Kirish ekrani: tor ustun, oʻrtada */
 .auth { max-width: calc(var(--w-phone) + var(--sp-12)); padding-top: var(--sp-12); }
+.auth--wide { max-width: var(--w-wide); }
+
+/* Rol tanlash: viloyat → tuman → muassasa kartalari; kartada rollar alohida qatorlar. */
+.rp-region { font-size: var(--text-lg); padding-bottom: var(--sp-1); border-bottom: var(--border-w) solid var(--color-border); }
+.rp-district__title { font-size: var(--text-md); font-weight: var(--weight-strong); }
+.rp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-panel), 1fr)); gap: var(--sp-4); align-items: start; }
+.rp-card { padding: var(--sp-4); }
+.rp-card__head { align-items: flex-start; flex-wrap: nowrap; }
+.rp-card__title { font-size: var(--text-md); font-weight: var(--weight-strong); line-height: var(--leading-tight); min-width: 0; }
+.rp-roles { display: flex; flex-direction: column; gap: var(--sp-1); }
+.rp-role { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--control-h); padding: var(--sp-2) var(--sp-3); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); text-align: left; cursor: pointer; transition: transform var(--dur-instant) var(--ease-enter); }
+.rp-role:hover { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.rp-role:active { transform: scale(var(--press-scale)); }
+.rp-role[aria-current="true"] { border-color: var(--color-accent); border-width: var(--border-w-strong); }
+.rp-role__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.rp-role__title { font-weight: var(--weight-strong); }
+.rp-role__person { color: var(--color-text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .steps { margin: 0; padding-left: var(--sp-5); }
 .secret { margin-top: var(--sp-2); }
 

@@ -54,7 +54,7 @@ async function main() {
     console.log('3. Rol boʻyicha kirish: shifokor, tarix, rolni almashtirish');
     await page.locator('#logout').click();
     await page.locator('#role-list').waitFor();
-    const place = '#role-list [data-place="Sinov viloyati › Shimoliy tuman › 1-son oilaviy poliklinika"]';
+    const place = '#role-list [data-district="Shimoliy tuman"] [data-place="1-son oilaviy poliklinika"]';
     const listed = await text(place);
     for (const role of ['Oilaviy shifokor', 'Shifokorgacha koʻrik hamshirasi', 'Registratura', 'Laborant', 'Poliklinika mudiri']) assert(listed.includes(role), `1-poliklinikada «${role}» roli bor`);
     assert((await page.locator('#role-list [data-place]').count()) >= 6, 'bir nechta joy: tumanlar va muassasalar');

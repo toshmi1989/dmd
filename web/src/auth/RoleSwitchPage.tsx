@@ -12,7 +12,7 @@ export function RoleSwitchPage({ me }: { me: Me }) {
   return (
     <div className="shell shell--plain">
       <main className="main">
-        <div className="page auth screen-enter">
+        <div className="page auth auth--wide screen-enter">
           <div className="brand"><span className="brand__mark"><Icon name="heart" /></span><span>{t('app.name')}</span></div>
           <div className="card stack stack--loose">
             <div className="stack stack--tight"><h1>{t('roles.title')}</h1><p className="muted">{t('roles.current', { name: me.account.display_name })}</p></div>

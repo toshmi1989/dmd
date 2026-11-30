@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { t } from '../i18n';
 import { ApiError, get, post } from '../lib/api';
 import { loc } from '../i18n';
+import type { Key } from '../i18n/uz';
 import type { Text } from '../lib/forms';
 import { remember } from '../lib/storage';
-import { Btn, Note, Skeleton } from '../ui/kit';
+import { Icon } from '../ui/Icon';
+import { Note, Skeleton, Tag } from '../ui/kit';
 import { useAuth } from './AuthContext';
 
 /* Sinov rejimida kirish: rolni tanlash (parolsiz). Rollar viloyat → tuman → muassasa boʻyicha guruhlangan.
@@ -30,10 +32,49 @@ export function useRolePicker() {
 
 export const WP_KEY = 'dmd.workplace';
 
+type PathNode = PickerItem['path'][number];
+const TYPE_LABEL: Record<string, Key> = { hospital: 'roles.type.hospital', clinic2: 'roles.type.clinic2', clinic1: 'roles.type.clinic1', branch: 'roles.type.branch', department: 'roles.type.department', team: 'roles.type.team', room: 'roles.type.room' };
+const group = <K extends string | null>(items: PickerItem[], key: (i: PickerItem) => K): Map<K, PickerItem[]> => {
+  const m = new Map<K, PickerItem[]>();
+  for (const it of items) { const k = key(it); m.set(k, [...(m.get(k) ?? []), it]); }
+  return m;
+};
+const byRole = (a: PickerItem, b: PickerItem) => loc(a.role_title).localeCompare(loc(b.role_title), 'uz') || a.person.localeCompare(b.person, 'uz');
+
+/** Bitta muassasa (yoki tuman boshqaruvi) kartasi: tepada nomi va turi, ostida rollar — har biri alohida qator: lavozim va xodim. */
+function PlaceCard({ title, type, items, pick, busy, currentAccount }: { title: string; type?: string; items: PickerItem[]; pick: (it: PickerItem) => void; busy: string | null; currentAccount?: string }) {
+  return (
+    <section className="card stack stack--tight rp-card" data-place={title} aria-label={title}>
+      <header className="row row--between rp-card__head">
+        <h4 className="rp-card__title">{title}</h4>
+        {type && TYPE_LABEL[type] ? <Tag>{t(TYPE_LABEL[type]!)}</Tag> : null}
+      </header>
+      <ul className="plain-list rp-roles">
+        {[...items].sort(byRole).map(it => {
+          // Chuqurroq tugun (brigada, kabinet) boʻlsa — nomi kichik yozuvda.
+          const deeper = it.path.slice(3).map(p => p.name).join(' › ');
+          return (
+            <li key={it.grant_id}>
+              <button type="button" className="rp-role" data-account={it.account_id} aria-current={currentAccount === it.account_id ? 'true' : undefined} aria-busy={busy === it.grant_id || undefined}
+                onClick={() => pick(it)}>
+                <Icon name="user" sm />
+                <span className="rp-role__text"><span className="rp-role__title">{loc(it.role_title)}</span><span className="rp-role__person">{it.person}{deeper ? ` · ${deeper}` : ''}</span></span>
+                <Icon name="right" sm />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** Rollar daraxti: viloyat → tuman → muassasalar (kartalar). Qidiruv xodim, lavozim yoki joy nomi boʻyicha. */
 export function RoleList({ items, onPicked, currentAccount }: { items: PickerItem[]; onPicked: () => void; currentAccount?: string }) {
   const { refresh } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [q, setQ] = useState('');
   async function pick(it: PickerItem) {
     if (busy) return;
     setBusy(it.grant_id); setError(null);
@@ -45,26 +86,43 @@ export function RoleList({ items, onPicked, currentAccount }: { items: PickerIte
     } catch (e) { setError(e); } finally { setBusy(null); }
   }
   if (!items.length) return <Note kind="info" title={t('roles.empty.title')} text={t('roles.empty.text')} />;
-  const groups = new Map<string, PickerItem[]>();
-  for (const it of items) {
-    const key = it.path.map(p => p.name).join(' › ') || t('roles.platform');
-    groups.set(key, [...(groups.get(key) ?? []), it]);
-  }
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? items.filter(it => [it.person, loc(it.role_title), ...it.path.map(p => p.name)].join(' ').toLowerCase().includes(needle)) : items;
+  const platform = shown.filter(it => it.path.length === 0);
+  const regions = group(shown.filter(it => it.path.length > 0), it => it.path[0]!.id);
+  const nameOf = (list: PickerItem[], depth: number): PathNode => list[0]!.path[depth]!;
+
   return (
-    <div className="stack stack--loose" id="role-list">
+    <div className="stack stack--loose rp" id="role-list">
+      <label className="field" htmlFor="role-search">
+        <span className="sr">{t('roles.search')}</span>
+        <input className="input" id="role-search" type="search" autoComplete="off" placeholder={t('roles.search')} value={q} onChange={e => setQ(e.target.value)} />
+      </label>
       {error ? <Note kind="danger" title={t('roles.error')} text={error instanceof ApiError ? error.code : undefined} /> : null}
-      {[...groups.entries()].map(([place, list]) => (
-        <section key={place} className="stack stack--tight" data-place={place}>
-          <h2 className="small label-caps">{place}</h2>
-          <ul className="plain-list stack stack--tight">
-            {list.map(it => (
-              <li key={it.grant_id}>
-                <Btn level={currentAccount === it.account_id ? 'primary' : 'secondary'} block busy={busy === it.grant_id} onClick={() => void pick(it)} icon="user">
-                  {`${loc(it.role_title)} — ${it.person}`}
-                </Btn>
-              </li>
-            ))}
-          </ul>
+      {!shown.length && <p className="muted" data-roles-none>{t('roles.none')}</p>}
+      {platform.length > 0 && (
+        <section className="stack stack--tight" aria-label={t('roles.platform')}>
+          <h2 className="rp-region">{t('roles.platform')}</h2>
+          <div className="rp-grid"><PlaceCard title={t('roles.platformRoles')} items={platform} pick={it => void pick(it)} busy={busy} currentAccount={currentAccount} /></div>
+        </section>
+      )}
+      {[...regions.entries()].map(([rid, rlist]) => (
+        <section key={rid} className="stack stack--tight" data-region={nameOf(rlist, 0).name}>
+          <h2 className="rp-region">{nameOf(rlist, 0).name}</h2>
+          {[...group(rlist, it => it.path[1]?.id ?? '').entries()].map(([did, dlist]) => {
+            const district = dlist[0]!.path[1];
+            const own = dlist.filter(it => it.path.length <= (district ? 2 : 1));
+            const places = group(dlist.filter(it => it.path.length > (district ? 2 : 1)), it => it.path[2]?.id ?? '');
+            return (
+              <div key={did} className="stack stack--tight rp-district" data-district={district?.name ?? ''}>
+                {district && <h3 className="rp-district__title">{district.name}<span className="muted small"> · {t('roles.count', { n: dlist.length })}</span></h3>}
+                <div className="rp-grid">
+                  {own.length > 0 && <PlaceCard title={district ? t('roles.management') : nameOf(rlist, 0).name} items={own} pick={it => void pick(it)} busy={busy} currentAccount={currentAccount} />}
+                  {[...places.entries()].map(([pid, plist]) => <PlaceCard key={pid} title={nameOf(plist, 2).name} type={nameOf(plist, 2).type} items={plist} pick={it => void pick(it)} busy={busy} currentAccount={currentAccount} />)}
+                </div>
+              </div>
+            );
+          })}
         </section>
       ))}
     </div>
