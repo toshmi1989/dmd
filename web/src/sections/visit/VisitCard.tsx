@@ -327,7 +327,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
                 {e.state === 'done' ? <Status kind="ok">{t('step.done')}</Status> : e.state === 'refused' ? <Tag icon="info">{t('visit.refusedSum')}</Tag> : e.state === 'carried' ? <Tag kind="info" icon="clock">{t('visit.carriedTag')}</Tag> : e.state === 'prefilled' ? <Tag kind="warn" icon="user">{t('visit.patientTag')}</Tag> : null}</div>}
               {ro ? <><FormRead item={f} answers={e.answers} run={r} refused={e.state === 'refused'} />{f.role && <p><Tag kind="info" icon="info">{t('common.fromNurse')}</Tag></p>}</>
                 : e.state === 'carried' ? <>
-                    <Note kind="info" title={t('visit.carried', { date: fmtDate(f.carried_from) })} text={t('visit.carriedText')} />
+                    <Note kind="info" title={t('visit.carried', { date: fmtDate(f.carried_from) })} text={f.valid_until && f.period_months ? `${t('visit.carriedText')} ${t('visit.validUntil', { date: fmtDate(f.valid_until), n: f.period_months })}` : t('visit.carriedText')} />
                     <FormRead item={f} answers={e.answers} run={r} />
                     <div className="row"><Btn level="secondary" icon="refresh" onClick={() => reopen(f)}>{t('visit.remeasure')}</Btn></div>
                   </>

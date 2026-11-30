@@ -1,6 +1,6 @@
 {
   "code": "form.nurse.purpose",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Цель визита (проблема пациента)",
     "uz": "Tashrif maqsadi (bemor muammosi)"
@@ -96,7 +96,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "require_if": {
+        "field": "complaints",
+        "filled": false
+      }
     },
     {
       "code": "complaints",

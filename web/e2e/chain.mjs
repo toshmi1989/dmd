@@ -422,7 +422,7 @@ async function main() {
       await page.locator('[data-visit-card="card.nurse"]').waitFor();
       assert((await text('.phead')).includes('58 yosh') && (await text('.phead')).includes('Ayol'), 'bemor sarlavhasi: yosh va jins');
       const keys = await page.locator('#steps .step').evaluateAll(els => els.map(e => e.dataset.key));
-      assert(keys.join() === 'purpose,vitals,anthropometry,triage,glucose,risk,screening,advice,education,routing', `hamshira kartasi qadamlari: ${keys.join()}`);
+      assert(keys.join() === 'purpose,vitals,anthropometry,triage,glucose,risk,screening,advice,education,route', `hamshira kartasi qadamlari: ${keys.join()}`);
       await passSteps({
         vitals: async step => {
           for (const [code, v] of [['sys', '162'], ['dia', '98'], ['hr', '80']]) await step.locator(`[data-field=${code}] input`).fill(v);

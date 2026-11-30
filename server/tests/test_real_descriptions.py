@@ -66,7 +66,7 @@ def walk(c, p, expect_screening):
     v = reg.post("/api/visits", 201, patient_id=p["id"], purpose="Profilaktik koʻrik")
     card = nurse.get(f"/api/visits/{v['id']}/card")
     st = steps(card)
-    assert list(st) == ["purpose", "vitals", "anthropometry", "triage", "glucose", "risk", "screening", "advice", "education", "routing"]
+    assert list(st) == ["purpose", "vitals", "anthropometry", "triage", "glucose", "risk", "screening", "advice", "education", "route"]
     assert {f["code"] for f in st["screening"]["forms"]} == expect_screening, p["full_name"]
     for s in card["steps"]:
         for item in s["forms"]:

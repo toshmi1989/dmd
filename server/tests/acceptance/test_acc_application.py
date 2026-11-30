@@ -85,7 +85,6 @@ def test_application_09_registrys_queue_shows_the_problem_too(clinic):
     assert [x["purpose"] for x in mine] == ["Третий день болит горло, температура 38"]
 
 
-@missing(F_ROUTE_STEP, "шаги 1–6 стоят в порядке Прототипа (антропометрия — отдельным шагом после ЖВП), в конце есть «Прогноз» и «Обучение пациента»; выбора маршрута нет")
 def test_application_10_order_of_the_nurses_examination(clinic):
     """application.10 · строка 3 · PASS «the order of the nurse's examination: 1 purpose, 2 vital signs, then the rest» (NCARDS = purp,nvit,tri,exp,risk,scr,route)."""
     p = new_patient(clinic)
@@ -192,7 +191,6 @@ def test_application_22_record_of_the_visit_has_the_purpose(clinic):
     assert [ru(o["label"]) for o in labels["duration"]["options"] if o["code"] == "d3"] == ["1–3 дня"]
 
 
-@missing(F_PURPOSE_REQ, "в form.nurse.purpose все поля необязательны (журнал переноса, разд. 4, п. 10)")
 def test_application_23_walk_in_first_step_needs_the_purpose(clinic):
     """application.23 · строка 3 · PASS «walk-in: the first step cannot be finished without the purpose of the visit» (missOf: «проблема пациента»)."""
     p = new_patient(clinic)

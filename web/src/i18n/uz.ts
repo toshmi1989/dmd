@@ -302,6 +302,7 @@ export const UZ = {
   'spec.savedFirst': 'Yoʻllanma saqlandi. Endi bemorni mutaxassisga yozing yoki saqlash tugmasini yana bosing.',
   'err.visits.no_referral': 'Avval shu mutaxassisga yoʻllanma tayinlang.', 'err.visits.slot_unavailable': 'Bu vaqt band yoki oʻtib ketgan. Boshqasini tanlang.',
   'advice.grounds': 'Bu bemorda: {list}',
+  'visit.validUntil': 'Yangi maʼlumot {date} gacha kerak emas ({n} oyda bir marta).',
   'queue.openVisit': "Ko'rikni ochish", 'queue.openName': "Ko'rikni ochish: {name}", 'queue.why.empty': "navbatda hech kim yo'q.",
   'queue.empty.title': "Navbat bo'sh", 'queue.empty.text': "Kutayotgan bemor yo'q. Yangi bemor qabulga yozilganda shu yerda ko'rinadi.",
   'visit.backToQueue': 'Navbatga qaytish', 'visit.finishStep': '«{step}» qadamini yakunlash', 'visit.closeStep': 'Qadamni yopish', 'visit.more': 'va yana {n} ta',

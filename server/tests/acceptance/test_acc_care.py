@@ -53,7 +53,6 @@ def test_care_03_anthropometry_is_carried_the_bp_is_measured_every_visit(clinic,
     assert st["vitals"]["complete"] is False and st["vitals"]["forms"][0]["state"] == "empty" and st["vitals"]["forms"][0]["answers"] == {}
 
 
-@missing(F_PERIOD_SAID, "карточка отдаёт дату прошлого измерения (carried_from), но не период и не дату, до которой оно действует")
 def test_care_04_the_period_is_said(clinic, measured_2_months_ago):
     """care.04 · строка 6 · PASS «the period is said (from 5 years — once a year)» («раз в год», «не нужно до …»).
 
@@ -172,7 +171,7 @@ def test_care_13_education_is_not_in_the_risk_card(clinic):
     risk = forms_of(card)["form.nurse.risk"]["form"]
     assert not [f["code"] for f in risk["fields"] if "обучен" in ru(f["label"]).lower()]
     codes = [s["code"] for s in card["steps"]]
-    assert codes.index("education") > codes.index("screening") > codes.index("risk") and codes[-2:] == ["education", "routing"]
+    assert codes.index("education") > codes.index("screening") > codes.index("risk") and codes[-2:] == ["education", "route"]
 
 
 # ───────────── 5. Прогноз и обучение (строки 13, 14) ─────────────

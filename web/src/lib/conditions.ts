@@ -7,7 +7,7 @@ export type Json = null | boolean | number | string | Json[] | { [k: string]: Js
 export type Values = Record<string, Json | undefined>;
 export type Cond = { [k: string]: Json };
 
-const OP_NAMES = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in', 'contains'] as const;
+const OP_NAMES = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in', 'contains', 'filled'] as const;
 type Op = (typeof OP_NAMES)[number];
 
 /** Python TypeError o‘rniga. */
@@ -77,6 +77,7 @@ const OPS: Record<Op, (a: unknown, b: unknown) => boolean> = {
   lte: (a, b) => a != null && pyCmp(a, b) <= 0,
   in: (a, b) => pyIn(a, b),
   contains: (a, b) => Array.isArray(a) && a.some(x => pyEq(x, b)), // «tanlanganlar orasida» — bir nechta javobli maydon uchun
+  filled: (a, b) => !(a == null || a === '' || (Array.isArray(a) && a.length === 0)) === b, // «maydon toʻldirilgan» (true) / «toʻldirilmagan» (false)
 };
 
 /** Python truthiness. */
@@ -131,7 +132,7 @@ export function evaluate(cond: Cond, values: Values, patient?: Values | null): b
   }
   const op = Object.keys(cond).find((k): k is Op => (OP_NAMES as readonly string[]).includes(k));
   if (!op) throw new Error('shartda operator yo‘q');
-  if (left == null && op !== 'ne') return false;
+  if (left == null && op !== 'ne' && op !== 'filled') return false;
   try {
     return OPS[op](left, cond[op]);
   } catch (e) {

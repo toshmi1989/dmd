@@ -101,8 +101,8 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
         items = []
         for form in _step_forms(db, step, role, pat):
             row = rows.get(form["code"])
+            months = None if step.get("readonly") else _period_months(db, step, form, pat)
             if row is None and not step.get("readonly") and create_carried:
-                months = _period_months(db, step, form, pat)
                 if months:
                     prev = db.scalar(select(VisitForm).where(VisitForm.patient_id == v.patient_id, VisitForm.form_code == form["code"], VisitForm.state == "done",
                                                              VisitForm.updated_at >= now - timedelta(days=months * 30.44)).order_by(VisitForm.updated_at.desc()))
@@ -136,7 +136,8 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
             run = forms.run(form, answers, pat, None if ro else role, ctx)
             items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty", "readonly": ro, "own": None if ro else own,
                           "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run,
-                          "source": row.source if row else None, "as_role": step.get("as_role"), "derived": derived, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None})
+                          "source": row.source if row else None, "as_role": step.get("as_role"), "derived": derived, "period_months": months,
+                          "valid_until": (row.carried_from + timedelta(days=months * 30.44)).isoformat() if row and row.state == "carried" and row.carried_from and months else None, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None})
         done = bool(step.get("readonly") or step.get("block")) or all(_item_done(i) for i in items)
         out.append({"code": step["code"], "title": step["title"], "readonly": bool(step.get("readonly")), "block": step.get("block"), "forms": items, "complete": done})
     return out

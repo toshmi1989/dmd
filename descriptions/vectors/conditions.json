@@ -298,6 +298,54 @@
       },
       "values": {},
       "expect": true
+    },
+    {
+      "cond": {
+        "field": "a",
+        "filled": true
+      },
+      "values": {
+        "a": "x"
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "field": "a",
+        "filled": true
+      },
+      "values": {},
+      "expect": false
+    },
+    {
+      "cond": {
+        "field": "a",
+        "filled": false
+      },
+      "values": {},
+      "expect": true
+    },
+    {
+      "cond": {
+        "field": "a",
+        "filled": true
+      },
+      "values": {
+        "a": [
+          "x"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "field": "a",
+        "filled": false
+      },
+      "values": {
+        "a": "x"
+      },
+      "expect": false
     }
   ]
 }

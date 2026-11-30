@@ -11,6 +11,7 @@ OPS = {
     "lt": lambda a, b: a is not None and a < b, "lte": lambda a, b: a is not None and a <= b,
     "in": lambda a, b: a in b,
     "contains": lambda a, b: isinstance(a, list) and b in a,      # «среди выбранных» — для полей с несколькими ответами
+    "filled": lambda a, b: (a not in (None, "", [])) == b,         # «поле заполнено» (true) / «не заполнено» (false)
 }
 
 
@@ -135,7 +136,7 @@ def evaluate(cond: dict, values: dict[str, Any], patient: dict[str, Any] | None 
     else:
         left = (patient or {}).get(cond["patient"])
     op = next(k for k in cond if k in OPS)
-    if left is None and op != "ne":
+    if left is None and op not in ("ne", "filled"):
         return False
     try:
         return OPS[op](left, cond[op])

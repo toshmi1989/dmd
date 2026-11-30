@@ -14,7 +14,7 @@ export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: s
 export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried' | 'prefilled';
 export const FILLED: readonly FormState[] = ['done', 'refused', 'carried'];
 /** readonly — roʻlga bu shakl faqat koʻrish uchun; own — shu rol soʻraydigan maydonlar (null — hammasi): boshqasining javobi oʻzgartirilmaydi. */
-export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run; readonly: boolean; own: string[] | null; source: string | null; info: Record<string, string> | null };
+export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run; readonly: boolean; own: string[] | null; period_months?: number | null; valid_until?: string | null; source: string | null; info: Record<string, string> | null };
 export type VisitKind = { options: ('first' | 'repeated')[]; value: 'first' | 'repeated' | null; suggested: 'first' | 'repeated' };
 export type Dynamics = { signed_at: string; dx: Dx[]; orders: Order[]; rx: Rx[]; complaints: { answers: Record<string, unknown>; form: FormDesc } | null } | null;
 export type Block = 'dynamics' | 'attention' | 'dx' | 'plan' | 'sign' | 'advice' | 'education' | 'rx';

@@ -71,7 +71,7 @@ def _check_form(form: dict) -> list[str]:
     # Условие показа ссылается только на поля выше: исполнитель идёт сверху вниз, и скрытый вопрос не должен влиять на следующие.
     seen: set[str] = set()
     for f in form["fields"]:
-        for k in ("show_if", "require_if"):
+        for k in ("show_if",):      # обязательность считается после всех ответов формы, ей порядок полей не мешает
             for ref in _refs_in(f.get(k, {})) if k in f else []:
                 if ref in fields and ref not in seen and ref != f["code"] and not _other_form(ref):
                     errs.append(f"поле {f['code']}: условие ссылается на поле «{ref}», которое стоит ниже — переставьте его выше")

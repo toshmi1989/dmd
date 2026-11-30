@@ -1,7 +1,7 @@
 """JSON Schema видов описаний. Формат формы, правила и перехода — Приложение А ТЗ. Описание, не прошедшее схему, не публикуется."""
 
 TEXT = {"type": "object", "properties": {"uz": {"type": "string"}, "ru": {"type": "string"}}, "minProperties": 1, "additionalProperties": False}
-LEAF_OPS = ["eq", "ne", "gt", "gte", "lt", "lte", "in", "contains"]
+LEAF_OPS = ["eq", "ne", "gt", "gte", "lt", "lte", "in", "contains", "filled"]
 CONDITION = {
     "$id": "condition", "type": "object",
     "oneOf": [
