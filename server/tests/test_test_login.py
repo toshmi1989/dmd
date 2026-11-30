@@ -75,3 +75,38 @@ def test_switching_the_role_replaces_the_session(district, test_mode):
     assert api.get("/api/auth/me")["workplaces"][0]["role"] == "role.hr"
     api.post("/api/auth/test-login", account_id=items["role.dept_head"]["account_id"])
     assert api.get("/api/auth/me")["workplaces"][0]["role"] == "role.dept_head"
+
+
+def test_the_admin_switches_it_in_the_panel_and_it_is_audited(district):
+    """Переключатель — в разделе админа «Kirish sozlamalari», в базе; журнал знает, кто и когда."""
+    admin, head = district["admin"], district["head"]
+    assert admin.get("/api/access")["test_login"] is False and Api().get("/api/auth/mode") == {"test_login": False}
+    head.get("/api/access", 403)                                       # только администратор Платформы
+    head.put("/api/access/test-login", 403, enabled=True)
+    assert admin.put("/api/access/test-login", enabled=True) == {"test_login": True}
+    assert Api().get("/api/auth/mode") == {"test_login": True}
+    item = Api().get("/api/auth/test-roles")["items"][0]
+    Api().post("/api/auth/test-login", account_id=item["account_id"])
+    admin.put("/api/access/test-login", enabled=False)
+    assert Api().get("/api/auth/mode") == {"test_login": False}
+    Api().post("/api/auth/test-login", 404, account_id=item["account_id"])
+    e = admin.get("/api/audit?type=identity.access.changed")
+    assert [(x["payload"]["from"], x["payload"]["to"]) for x in e] == [(True, False), (False, True)] and e[0]["actor"]["login"] == "admin"
+
+
+def test_role_login_properties_are_published_as_a_new_role_version(district):
+    admin = district["admin"]
+    roles = {r["code"]: r for r in admin.get("/api/access")["roles"]}
+    assert roles["role.platform_admin"]["requires_password"] is True and roles["role.dept_head"]["requires_password"] is False
+    out = admin.put("/api/access/roles/role.dept_head", requires_password=True)
+    assert out["changed"] == {"requires_password": [False, True]}
+    assert admin.get("/api/descriptions/role.dept_head")["content"]["requires_password"] is True
+    admin.put("/api/access/roles/role.dept_head", enabled=None)            # без изменений — версия не растёт
+    object.__setattr__(settings, "test_login", True)
+    try:
+        assert not any(i["role_code"] == "role.dept_head" for i in Api().get("/api/auth/test-roles")["items"])     # роль теперь только с паролем
+    finally:
+        object.__setattr__(settings, "test_login", False)
+    admin.put("/api/access/roles/role.platform_admin", 400, requires_password=False)
+    assert admin.put("/api/access/roles/role.hr", requires_2fa=True)["changed"] == {"requires_2fa": [False, True]}
+    admin.put("/api/access/roles/role.nobody", 400, requires_2fa=True)

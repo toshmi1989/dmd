@@ -17,7 +17,7 @@ from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, Forbidden, NotFound, Unauthorized
 from dmd.modules.org import contract as org
 
-from .models import Account, Grant, LoginLog, Role, SessionRow
+from .models import Account, Grant, LoginLog, Role, SessionRow, Setting
 
 _hasher = PasswordHasher()
 _DUMMY = _hasher.hash("dmd-dummy-password")   # чтобы ответ на неизвестный логин занимал то же время
@@ -56,6 +56,33 @@ def totp_enrolment(acc: Account) -> dict:
     return {"totp_secret": acc.totp_secret, "totp_uri": pyotp.TOTP(acc.totp_secret).provisioning_uri(name=acc.login, issuer_name="Platforma")}
 
 
+# ── Настройки доступа (раздел админ-панели «Kirish sozlamalari») ──
+
+def _setting(db: Session, key: str, default):
+    row = db.get(Setting, key)
+    return row.value["v"] if row else default
+
+
+def test_login_enabled(db: Session) -> bool:
+    """Вход выбором роли. Значение из панели; пока не задано — из переменной окружения DMD_TEST_LOGIN (по умолчанию выключено)."""
+    return bool(_setting(db, "test_login", settings.test_login))
+
+
+def set_test_login(db: Session, actor: events.Actor, enabled: bool) -> None:
+    old = test_login_enabled(db)
+    row = db.get(Setting, "test_login") or Setting(key="test_login")
+    row.value, row.updated_by, row.updated_at = {"v": bool(enabled)}, actor.account_id, clock.now()
+    db.add(row)
+    db.flush()
+    events.publish(db, events.Event("identity.access.changed", {"what": "test_login", "from": old, "to": bool(enabled)}, None, "access:test_login"), actor)
+
+
+def role_switches(db: Session) -> list[dict]:
+    """Роли и их свойства входа: обязательный пароль, обязательный второй фактор."""
+    return [{"code": r.code, "title": r.title, "requires_password": r.requires_password, "requires_2fa": r.requires_2fa, "service": r.service, "version": r.version}
+            for r in db.scalars(select(Role).order_by(Role.code))]
+
+
 def picker_roles(db: Session) -> list[dict]:
     """Какие роли есть в какой точке структуры — для входа выбором роли (только в режиме испытаний).
 
@@ -78,7 +105,7 @@ def picker_roles(db: Session) -> list[dict]:
 
 def login_as_role(db: Session, *, account_id: str, ip: str | None) -> str:
     """Сессия без пароля. Возвращает токен. Только при DMD_TEST_LOGIN=1 и только для учётных записей без роли с requires_password."""
-    if not settings.test_login:
+    if not test_login_enabled(db):
         raise NotFound("auth.test_login_off", "Вход выбором роли выключен.")
     acc = db.get(Account, account_id)
     grants = active_grants(db, account_id) if acc else []

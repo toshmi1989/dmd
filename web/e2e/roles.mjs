@@ -1,5 +1,5 @@
-/* E2E: sinov rejimida kirish — rol tanlash (parolsiz), rolni tezda almashtirish; administrator faqat login va parol bilan.
-   Server DMD_TEST_LOGIN=1 bilan ishga tushadi. Ishga tushirish: npm run e2e:roles   (baza — faqat dmd_dev). */
+/* E2E: administrator panelda «Kirish sozlamalari» orqali namuna maʼlumotlarni yuklaydi va rol tanlab kirishni yoqadi; shundan keyin
+   rol boʻyicha kirish, rolni tez almashtirish va yana oʻchirish. Muhit oʻzgaruvchisi kerak emas. Ishga tushirish: npm run e2e:roles (baza — faqat dmd_dev). */
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,31 +15,13 @@ const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'index.
 const assert = (c, m) => { if (!c) throw new Error(`KUTILGAN: ${m}`); };
 const ok = m => console.log(`  ✓ ${m}`);
 
-/* Maʼlumotni API orqali tayyorlaymiz (administrator login va parol bilan): viloyat → tuman → rahbar, kadrlar xizmati. */
-async function seed() {
-  let cookie = '';
-  const call = async (method, url, body) => {
-    const r = await fetch(BASE + url, { method, headers: { 'content-type': 'application/json', 'x-requested-with': 'dmd', cookie }, body: body ? JSON.stringify(body) : undefined });
-    const set = r.headers.get('set-cookie'); if (set) cookie = set.split(';')[0];
-    if (!r.ok) throw new Error(`${method} ${url}: ${r.status} ${await r.text()}`);
-    return r.json();
-  };
-  await call('POST', '/api/auth/login', { login: ADMIN.login, password: ADMIN.password });
-  const region = await call('POST', '/api/org/nodes', { type: 'region', name: 'Namuna viloyati' });
-  const d = await call('POST', '/api/org/nodes', { parent_id: region.id, type: 'district', name: 'Namuna tumani' });
-  for (const [kind, name, ident] of [['head', 'Ismoilov Rustam', '30101900000001'], ['hr', 'Qodirova Malika', '40101900000002']]) {
-    await call('POST', '/api/staff/officials', { node_id: d.id, kind, person: { full_name: name, ident }, start_date: '2026-11-30' });
-  }
-}
-
 async function main() {
   if (!existsSync(DIST)) throw new Error('web/dist yoʻq: avval npm run build');
   resetDb(ADMIN.login, ADMIN.password);
-  const server = spawn('python3', ['-m', 'uvicorn', 'dmd.main:app', '--port', String(PORT), '--log-level', 'warning'], { cwd: SERVER_DIR, env: { ...serverEnv(), DMD_TEST_LOGIN: '1' }, stdio: ['ignore', 'inherit', 'inherit'] });
+  const server = spawn('python3', ['-m', 'uvicorn', 'dmd.main:app', '--port', String(PORT), '--log-level', 'warning'], { cwd: SERVER_DIR, env: serverEnv(), stdio: ['ignore', 'inherit', 'inherit'] });
   const browser = await chromium.launch();
   try {
     for (let i = 0; i < 100; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* hali koʻtarilmagan */ } await new Promise(r => setTimeout(r, 200)); }
-    await seed();
     const page = await (await browser.newContext({ locale: 'uz-UZ', viewport: { width: 1280, height: 900 } })).newPage();
     page.setDefaultTimeout(10_000);
     const errors = [];
@@ -48,42 +30,72 @@ async function main() {
     const text = sel => page.locator(sel).innerText();
     const shot = async name => { if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${name}.png`) }); };
 
-    console.log('1. Kirish sahifasi: rollar viloyat → tuman boʻyicha, administrator roʻyxatda yoʻq');
+    console.log('1. Rejim oʻchiq: oddiy login va parol, rollar roʻyxati yoʻq');
     await page.goto(BASE + '/#/login');
-    await page.locator('#role-list').waitFor();
-    assert((await page.locator('#role-list [data-place]').count()) === 1, 'bitta joy: Namuna viloyati › Namuna tumani');
-    assert((await page.locator('#role-list [data-place]').getAttribute('data-place')) === 'Namuna viloyati › Namuna tumani', 'joy yoʻli koʻrsatilgan');
-    const list = await text('#role-list');
-    assert(list.includes('Ismoilov Rustam') && list.includes('Qodirova Malika'), 'rahbar va kadrlar xizmati roʻyxatda');
-    assert(!list.includes('Platforma administratori'), 'administrator roʻyxatda yoʻq');
-    assert(await page.locator('#login').count() === 0 && await page.locator('#password').count() === 0, 'parol maydonlari koʻrinmaydi');
-    await shot('30-roles');
-    ok('rollar guruhlangan, administrator yoʻq, parol soʻralmaydi');
+    await page.locator('#login').waitFor();
+    assert(await page.locator('#role-list').count() === 0, 'rejim oʻchiq: rollar roʻyxati yoʻq');
+    ok('standart holat: faqat login va parol');
 
-    console.log('2. Parolsiz kirish va rolni almashtirish');
-    await page.getByRole('button', { name: /Kadrlar xizmati.*Qodirova Malika/ }).click();
-    await page.locator('#workplace-title').filter({ hasText: 'Kadrlar xizmati' }).waitFor();
-    assert((await text('#user-name')).trim() === 'Qodirova Malika', 'kadrlar xizmati xodimi sifatida kirdi — parolsiz');
-    await page.locator('#switch-role').click();
-    await page.locator('#role-list').waitFor();
-    await page.getByRole('button', { name: /Ismoilov Rustam/ }).click();
-    await page.locator('#workplace-title').filter({ hasText: 'Boʻlim boshligʻi' }).waitFor();
-    assert((await text('#user-name')).trim() === 'Ismoilov Rustam', 'rahbarga almashdi');
-    ok('rol tanlash va tez almashtirish ishlaydi; foydalanuvchi almashganda oldingi maʼlumot koʻrinmaydi');
-
-    console.log('3. Administrator — faqat login va parol');
-    await page.locator('#logout').click();
-    await page.locator('#as-admin').click();
+    console.log('2. Administrator: Kirish sozlamalari → namuna maʼlumotlarni yuklash');
     await page.locator('#login').fill(ADMIN.login);
     await page.locator('#password').fill(ADMIN.password);
     await page.locator('#auth-primary').click();
     await page.locator('#workplace-title').filter({ hasText: 'Platforma administratori' }).waitFor();
-    await page.locator('#switch-role').click();
+    await page.locator('nav.side__nav a', { hasText: 'Kirish sozlamalari' }).click();
+    await page.locator('[data-switch=test_login]').getByText('Oʻchiq', { exact: true }).waitFor();
+    const admin = page.locator('#access-roles tr[data-role="role.platform_admin"] input').first();
+    assert(await admin.isChecked() && await admin.isDisabled(), 'administrator uchun parol majburiy va uni olib boʻlmaydi');
+    await page.locator('#demo-load').click();
+    await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 90_000 });
+    await page.locator('[data-switch=test_login]').getByText('Yoqilgan', { exact: true }).waitFor();
+    await shot('31-access');
+    ok('namuna maʼlumotlar yuklandi, rolni tanlab kirish yoqildi');
+
+    console.log('3. Rol boʻyicha kirish: shifokor, tarix, rolni almashtirish');
+    await page.locator('#logout').click();
     await page.locator('#role-list').waitFor();
-    assert(!(await text('#role-list')).includes('Platforma administratori'), 'almashtirish roʻyxatida administrator yoʻq');
-    ok('administrator login va parol bilan kirdi; roʻyxatda koʻrinmaydi');
+    const place = '#role-list [data-place="Sinov viloyati › Shimoliy tuman › 1-son oilaviy poliklinika"]';
+    const listed = await text(place);
+    for (const role of ['Oilaviy shifokor', 'Shifokorgacha koʻrik hamshirasi', 'Registratura', 'Laborant', 'Poliklinika mudiri']) assert(listed.includes(role), `1-poliklinikada «${role}» roli bor`);
+    assert((await page.locator('#role-list [data-place]').count()) >= 6, 'bir nechta joy: tumanlar va muassasalar');
+    assert(!(await text('#role-list')).includes('Platforma administratori'), 'administrator roʻyxatda yoʻq');
+    await shot('32-roles');
+    await page.locator(place).getByRole('button', { name: /Oilaviy shifokor/ }).first().click();
+    await page.locator('#workplace-title').filter({ hasText: 'Oilaviy shifokor' }).waitFor();
+    await page.locator('#waiting').waitFor();
+    const doctorQueue = await text('#waiting');
+    assert(doctorQueue.includes('Karimova') && doctorQueue.includes('Rahimov'), 'shifokor navbatida Karimova va Rahimov');
+    await page.locator('#waiting [data-patient^="Karimova"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('#hist-full [data-history]').first().waitFor();
+    assert(await page.locator('#hist-full [data-history]').count() === 3 && await page.locator('[data-act=hist-group], [data-group]').count() >= 1, 'tarix: oxirgi 3 ta toʻliq, qolganlari guruhlangan');
+    await shot('33-doctor-history');
+    await page.goto(BASE + '/#/roles');
+    await page.locator('#role-list').waitFor();
+    await page.locator(place).getByRole('button', { name: /Shifokorgacha koʻrik hamshirasi/ }).first().click();
+    await page.locator('#workplace-title').filter({ hasText: 'Shifokorgacha koʻrik' }).waitFor();
+    await page.locator('#waiting').waitFor();
+    const nurseQueue = await text('#waiting');
+    assert(nurseQueue.includes('Yusupov') && nurseQueue.includes('Nazarova') && nurseQueue.includes('Tosheva') && !nurseQueue.includes('Karimova'), 'hamshira navbati: uchta bemor');
+    ok('shifokor (tarix bilan) va hamshira (navbat) — rolni almashtirib, parolsiz');
+
+    console.log('4. Administrator rejimni oʻchiradi');
+    await page.locator('#switch-role').click();
+    await page.locator('#as-admin, #roles-back').first().waitFor();
+    await page.goto(BASE + '/#/login');
+    await page.locator('#logout').click().catch(() => undefined);
+    await page.locator('#as-admin').click();
+    await page.locator('#login').fill(ADMIN.login);
+    await page.locator('#password').fill(ADMIN.password);
+    await page.locator('#auth-primary').click();
+    await page.locator('nav.side__nav a', { hasText: 'Kirish sozlamalari' }).click();
+    await page.locator('#tl-off').click();
+    await page.locator('[data-switch=test_login]').getByText('Oʻchiq', { exact: true }).waitFor();
+    await page.locator('#logout').click();
+    await page.locator('#login').waitFor();
+    assert(await page.locator('#role-list').count() === 0, 'oʻchirilgach rollar roʻyxati yoʻq');
+    ok('rejim oʻchirildi: yana faqat login va parol');
     assert(errors.length === 0, `konsolda xato yoʻq, lekin: ${errors.join(' | ')}`);
-    console.log('\nOK: rol bilan kirish — 3 qadam, konsolda xato yoʻq');
+    console.log('\nOK: rol bilan kirish — 4 qadam, konsolda xato yoʻq');
   } finally { await browser.close(); server.kill('SIGTERM'); }
 }
 main().catch(e => { console.error(`\nXATO: ${e.stack ?? e}`); process.exit(1); });

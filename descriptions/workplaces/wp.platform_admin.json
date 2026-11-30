@@ -1,6 +1,6 @@
 {
   "code": "wp.platform_admin",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -50,6 +50,15 @@
       },
       "icon": "list",
       "permission": "audit.read"
+    },
+    {
+      "code": "access",
+      "title": {
+        "ru": "Настройки доступа",
+        "uz": "Kirish sozlamalari"
+      },
+      "icon": "lock",
+      "permission": "access.manage"
     }
   ]
 }

@@ -16,6 +16,7 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init-db", help="создать или обновить схему базы (миграции)")
     sub.add_parser("load-descriptions", help="опубликовать описания из каталога descriptions/")
+    sub.add_parser("load-demo", help="загрузить демонстрационные данные: структуру, штат, роли, пациентов, очередь и историю карт")
     adm = sub.add_parser("create-admin", help="создать первого администратора Платформы")
     adm.add_argument("login")
     adm.add_argument("--name", default="Администратор Платформы")
@@ -33,6 +34,11 @@ def main() -> None:
         with session_scope() as db:
             out = registry.load_dir(db, Actor.system(), settings.descriptions_dir)
         print(f"Файлов: {out['files']}; опубликовано новых версий: {len(out['published'])}" + (": " + ", ".join(out["published"]) if out["published"] else ""))
+    elif args.cmd == "load-demo":
+        from dmd import demo
+        with session_scope() as db:
+            out = demo.load(db)
+        print("Загружено:", out)
     elif args.cmd == "create-admin":
         password = getpass.getpass("Пароль: ")   # пароль не передаётся аргументом и не попадает в историю команд
         with session_scope() as db:

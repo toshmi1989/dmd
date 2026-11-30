@@ -37,15 +37,15 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
 
 
 @router.get("/auth/mode")
-def mode():
+def mode(db: Session = Depends(get_db, scope="function")):
     """Режим входа — чтобы экран входа не запрашивал список ролей, когда он выключен (и не получал 404)."""
-    return {"test_login": settings.test_login}
+    return {"test_login": service.test_login_enabled(db)}
 
 
 @router.get("/auth/test-roles")
 def test_roles(db: Session = Depends(get_db, scope="function")):
     """Роли по регионам, районам и учреждениям — для входа выбором роли. Только в режиме испытаний (DMD_TEST_LOGIN=1)."""
-    if not settings.test_login:
+    if not service.test_login_enabled(db):
         raise NotFound("auth.test_login_off", "Вход выбором роли выключен.")
     return {"items": service.picker_roles(db)}
 

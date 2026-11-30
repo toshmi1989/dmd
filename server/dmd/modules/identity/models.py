@@ -72,6 +72,16 @@ class SessionRow(Base):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class Setting(Base):
+    """Настройки доступа, которые админ меняет в панели (а не переменными окружения): ключ → значение."""
+    __tablename__ = "setting"
+    __table_args__ = S
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSONB)
+    updated_by: Mapped[str | None] = mapped_column(String(36))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class LoginLog(Base):
     """Журнал входов: кто, когда, откуда, успешно или нет (ТЗ 4.1)."""
     __tablename__ = "login_log"

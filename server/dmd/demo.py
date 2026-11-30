@@ -1,0 +1,240 @@
+"""Демонстрационные данные для испытаний: структура, штат, роли, пациенты, очередь и история карт.
+
+Всё создаётся теми же сервисами, что и в работе (цепочка 5.1: кадры предлагают — руководитель подтверждает), поэтому роли в списке входа —
+настоящие назначения, а история карт — настоящие подписанные визиты. Все люди вымышленные; пациенты помечены как тестовые (песочница, ТЗ 6.5).
+Загрузка добавляет отдельный регион «Sinov viloyati» и ничего чужого не трогает; повторно не загружается.
+"""
+from datetime import date, datetime, timezone
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from dmd.core import clock
+from dmd.core.errors import Conflict
+from dmd.core.events import Actor
+from dmd.modules.identity import service as identity
+from dmd.modules.identity.models import Account
+from dmd.modules.org import service as org
+from dmd.modules.org.models import Node
+from dmd.modules.patients import service as patients
+from dmd.modules.registry import contract as registry
+from dmd.modules.staff import service as staff
+from dmd.modules.visits import service as visits
+
+REGION = "Sinov viloyati"
+SYSTEM = Actor.system()
+
+SURNAMES_M = ["Aliyev", "Karimov", "Yusupov", "Rahimov", "Tursunov", "Saidov", "Nazarov", "Ergashev", "Hamidov", "Ismoilov", "Qodirov", "Mirzayev", "Abdullayev", "Normatov"]
+SURNAMES_F = ["Aliyeva", "Karimova", "Yusupova", "Rahimova", "Tursunova", "Saidova", "Nazarova", "Ergasheva", "Hamidova", "Ismoilova", "Qodirova", "Mirzayeva", "Abdullayeva", "Normatova"]
+NAMES_M = ["Bobur", "Jasur", "Otabek", "Sardor", "Anvar", "Rustam", "Ilhom", "Nodir", "Farhod", "Dilshod", "Akmal", "Timur"]
+NAMES_F = ["Dilnoza", "Malika", "Zilola", "Nargiza", "Gulnora", "Nodira", "Sevara", "Madina", "Feruza", "Shahnoza", "Kamola", "Lola"]
+PATRONYM_M = ["Rustamovich", "Anvarovich", "Bahodirovich", "Ilhomovich", "Nodirovich", "Sardorovich"]
+PATRONYM_F = ["Rustamovna", "Anvarovna", "Bahodirovna", "Ilhomovna", "Nodirovna", "Saidovna"]
+
+# post → роль в системе берётся из норматива (dict.staff.norms); здесь только кто сколько человек занят в учреждении
+STAFFING = {
+    "clinic1a": {"head": 1, "head_nurse": 1, "family_doctor": 2, "practice_nurse": 2, "family_nurse": 2, "obgyn": 1, "pediatrician": 1, "us_doctor": 1, "registry_nurse": 1, "lab_tech": 1},
+    "clinic3": {"head_nurse": 1, "family_doctor": 1, "practice_nurse": 1, "registry_nurse": 1, "lab_tech": 1},
+    "branch": {"family_doctor": 1, "practice_nurse": 1},
+    "clinic5": {"family_doctor": 1, "practice_nurse": 1, "registry_nurse": 1, "lab_tech": 1},
+}
+
+
+class _Names:
+    """Вымышленные имена по кругу; ПИНФЛ — вымышленные 14 цифр."""
+
+    def __init__(self) -> None:
+        self.i = 0
+
+    def person(self, female: bool | None = None) -> tuple[str, str]:
+        self.i += 1
+        f = (self.i % 2 == 0) if female is None else female
+        s, n, p = (SURNAMES_F, NAMES_F, PATRONYM_F) if f else (SURNAMES_M, NAMES_M, PATRONYM_M)
+        return f"{s[self.i % len(s)]} {n[(self.i * 5) % len(n)]} {p[(self.i * 3) % len(p)]}", f"7{self.i:013d}"
+
+
+def _account_of(db: Session, person_id: str) -> Account:
+    return db.scalars(select(Account).where(Account.person_id == person_id)).one()
+
+
+def _staff_node(db: Session, names: _Names, node: Node, plan: dict[str, int], hr: Actor, head: Actor) -> list[tuple[str, Account, str]]:
+    """Штат по нормативу и назначения по цепочке 5.1; возвращает [(должность, учётная запись, ФИО)]."""
+    rows = [r for r in staff.proposal(db, node.id)["rows"] if r["rates"]]
+    staff.save_positions(db, head, node.id, [{"post": r["post"], "rates": r["rates"]} for r in rows])
+    pos = {p.post: p for p in staff.positions(db, node.id)}
+    out = []
+    for post, count in plan.items():
+        if post not in pos or not pos[post].role_code:
+            continue
+        for _ in range(count):
+            name, ident = names.person()
+            person = staff.create_person(db, hr, full_name=name, ident=ident, specialty=pos[post].title.get("uz") or pos[post].title.get("ru"))
+            req = staff.propose(db, hr, position_id=pos[post].id, person_id=person.id, start_date=date(2026, 9, 1))
+            staff.approve(db, head, req.id)
+            out.append((post, _account_of(db, person.id), name))
+    return out
+
+
+# ── Автозаполнение карточки: нормальные ответы там, где они заданы, правдоподобные значения измерений ──
+
+def _vitals(age: int) -> dict:
+    if age < 13:
+        return {"sys": 100, "dia": 60, "hr": 90, "rr": 22, "temp": 36.6, "spo2": 98}
+    return {"sys": 124, "dia": 78, "hr": 72, "rr": 16, "temp": 36.6, "spo2": 98}
+
+
+def _body(age: int, sex: str) -> dict:
+    if age < 18:
+        return {"height": 75 + age * 6, "weight": 9 + age * 2.4}
+    return {"height": 172, "weight": 78, "waist": 88, "hips": 100} if sex == "m" else {"height": 160, "weight": 66, "waist": 80, "hips": 99}
+
+
+def _answer(field: dict, over: dict):
+    if field["code"] in over:
+        return over[field["code"]]
+    t = field["type"]
+    if t == "yesno":
+        return field.get("normal", "no")
+    if t == "choice":
+        return field.get("normal") or field["options"][0]["code"]
+    if t == "multi":
+        return [field["options"][0]["code"]]
+    if t == "number":
+        lo, hi = field.get("min", 1), field.get("max", 100)
+        return round((lo + hi) / 2) if hi - lo >= 2 else lo
+    if t == "date":
+        return "2026-11-01"
+    return "matn"
+
+
+def _fill(db: Session, actor: Actor, v, role: str, over_by_form: dict) -> None:
+    """Заполняет и закрывает все формы карточки этой роли, которые ей положены."""
+    card = visits.card_of(db, v)
+    for step in visits.compose(db, v, card):
+        for item in step["forms"]:
+            if item["readonly"] or step["readonly"]:
+                continue
+            fields = {f["code"]: f for f in item["form"]["fields"]}
+            over, answers = over_by_form.get(item["code"], {}), dict(item["answers"])
+            for _ in range(40):
+                run = visits.save_form(db, actor, v, role, item["code"], answers)["run"]
+                if run["complete"]:
+                    break
+                for code in run["missing"]:
+                    answers[code] = _answer(fields[code], over)
+            visits.save_form(db, actor, v, role, item["code"], answers, finish=True)
+
+
+def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, purpose: str, dx: str | None, stop_at_doctor: bool = False, age: int, sex: str, overrides: dict | None = None):
+    """Один визит: запись → медсестра → врач → подпись (или остановка у врача, или у медсестры при dx=None и stop_at_doctor=False/..)."""
+    ctx = clock.override(when) if when else None
+    if ctx:
+        ctx.__enter__()
+    try:
+        v = visits.create(db, actors["reg"], "role.registry", patient_id=patient_id, purpose=purpose)
+        if dx == "__nurse__":                                  # оставить в очереди медсестры
+            return v
+        over = {"form.nurse.vitals": _vitals(age), "form.nurse.anthropometry": _body(age, sex), "form.nurse.glucose": {"gst": "done", "glu": 5.2}, **(overrides or {})}
+        _fill(db, actors["nurse"], v, "role.nurse", over)
+        visits.move(db, actors["nurse"], v, "role.nurse", "doctor")
+        if stop_at_doctor:
+            return v
+        _fill(db, actors["doctor"], v, "role.family_doctor", {})
+        h = visits.history(db, v)
+        if h["required"] and not h["seen"]:
+            visits.mark_history_seen(db, actors["doctor"], v)
+        visits.dx_add(db, actors["doctor"], v, dx or "Z00.0")
+        visits.sign(db, actors["doctor"], v, "role.family_doctor", "Shifokor")
+        return v
+    finally:
+        if ctx:
+            ctx.__exit__(None, None, None)
+
+
+def load(db: Session) -> dict:
+    if db.scalar(select(Node.id).where(Node.name == REGION)):
+        raise Conflict("demo.exists", f"Намуна-данные уже загружены: регион «{REGION}» есть в структуре.")
+    names = _Names()
+    region = org.create(db, SYSTEM, parent_id=None, type="region", name=REGION)
+    summary = {"region": REGION, "districts": [], "roles": 0, "patients": 0, "visits_open": 0, "visits_signed": 0}
+    clinics: dict[str, Node] = {}
+    accounts: dict[str, dict] = {}
+    plans = [("Shimoliy tuman", [("clinic1a", "clinic2", "1-son oilaviy poliklinika", {"population": 24000, "equipment": {"us": 1, "ecg": 1, "xray": 1}}),
+                                  ("clinic3", "clinic1", "3-son oilaviy poliklinika", {"population": 8000}),
+                                  ("branch", "branch", "Qoʻrgʻon filiali", {"population": 2400}),
+                                  (None, "hospital", "Markaziy shifoxona", {})]),
+             ("Janubiy tuman", [("clinic5", "clinic2", "5-son oilaviy poliklinika", {"population": 15000, "equipment": {"ecg": 1}})])]
+    for dname, inst in plans:
+        d = org.create(db, SYSTEM, parent_id=region.id, type="district", name=dname)
+        officials = {}
+        for kind, post, title, role in (("head", "dept_head", {"ru": "Начальник отдела здравоохранения", "uz": "Sogʻliqni saqlash boʻlimi boshligʻi"}, "role.dept_head"),
+                                        ("hr", "hr_officer", {"ru": "Специалист службы управления персоналом", "uz": "Kadrlar xizmati mutaxassisi"}, "role.hr")):
+            name, ident = names.person(female=(kind == "hr"))
+            person = staff.create_person(db, SYSTEM, full_name=name, ident=ident)
+            staff.appoint_direct(db, SYSTEM, node_id=d.id, post=post, title=title, role_code=role, person_id=person.id, start_date=date(2026, 9, 1))
+            officials[kind] = Actor(_account_of(db, person.id).id, None)
+        summary["districts"].append(dname)
+        for key, ntype, name, params in inst:
+            node = org.create(db, SYSTEM, parent_id=d.id, type=ntype, name=name, params=params)
+            if key:
+                clinics[key] = node
+                accounts[key] = {}
+                for post, acc, person_name in _staff_node(db, names, node, STAFFING[key], officials["hr"], officials["head"]):
+                    accounts[key].setdefault(post, (acc, person_name))
+    # Служебные роли: методист и аудитор — на всю платформу; администратор учреждения — в 1-й поликлинике.
+    for role, node, label in (("role.methodist", None, "Metodist"), ("role.auditor", None, "Auditor"), ("role.inst_admin", clinics["clinic1a"].id, "Muassasa administratori")):
+        name, _ = names.person()
+        acc = identity.ensure_account(db, person_id=None, display_name=f"{name} ({label})", login_hint=name)
+        identity.grant(db, SYSTEM, acc, role, node, "service", None)
+    summary["roles"] = db.scalar(select(__import__("sqlalchemy").func.count()).select_from(__import__("dmd.modules.identity.models", fromlist=["Grant"]).Grant).where(__import__("dmd.modules.identity.models", fromlist=["Grant"]).Grant.active.is_(True)))
+
+    # Пациенты (тестовые) и визиты — в 1-й поликлинике и в 3-й.
+    c1, c3 = clinics["clinic1a"], clinics["clinic3"]
+    people = [  # (имя, пол, рождение, беременна, хронические, аллергии, поликлиника)
+        ("Karimova Dilnoza Rustamovna", "f", date(1968, 5, 10), False, ["I10"], ["Penitsillin"], c1),
+        ("Yusupov Bahodir Anvarovich", "m", date(1981, 3, 2), False, [], [], c1),
+        ("Nazarova Gulnora Saidovna", "f", date(1981, 11, 20), False, [], [], c1),
+        ("Rahimov Sardor Ilhomovich", "m", date(1964, 8, 15), False, ["I10", "E11.9"], [], c1),
+        ("Tosheva Malika Olimovna", "f", date(2019, 6, 1), False, [], [], c1),
+        ("Ergashev Jasur Nodirovich", "m", date(2023, 5, 10), False, [], [], c1),
+        ("Hamidova Zilola Bahodirovna", "f", date(1998, 2, 14), True, [], [], c1),
+        ("Mirzayev Otabek Farhodovich", "m", date(1987, 12, 30), False, [], [], c1),
+        ("Abdullayeva Sevara Anvarovna", "f", date(1955, 9, 9), False, ["I10"], [], c1),
+        ("Normatov Timur Dilshodovich", "m", date(2008, 4, 4), False, [], [], c1),
+        ("Qodirova Kamola Ilhomovna", "f", date(1975, 7, 21), False, [], [], c3),
+        ("Saidov Akmal Rustamovich", "m", date(1990, 10, 3), False, [], [], c3),
+        ("Aliyeva Feruza Nodirovna", "f", date(2016, 1, 25), False, [], [], c3),
+        ("Tursunov Nodir Sardorovich", "m", date(1958, 6, 18), False, ["I10"], [], c3),
+    ]
+    made = []
+    for i, (name, sex, born, preg, chronic, allergies, clinic) in enumerate(people, 1):
+        p = patients.create(db, SYSTEM, full_name=name, sex=sex, birth_date=born, node_id=clinic.id, pinfl=f"9{i:013d}", allergies=allergies, chronic=chronic, pregnant=preg, sandbox=True)
+        made.append((p, born, sex, clinic, chronic))
+    summary["patients"] = len(made)
+
+    def actors(key: str) -> dict:
+        a = accounts[key]
+        return {"reg": Actor(a["registry_nurse"][0].id, None), "nurse": Actor(a["practice_nurse"][0].id, None), "doctor": Actor(a["family_doctor"][0].id, None)}
+
+    A1, A3 = actors("clinic1a"), actors("clinic3")
+    age_on = lambda born: (date(2026, 11, 30) - born).days // 365
+    pat = {p.full_name.split()[0]: (p, born, sex, c, chronic) for p, born, sex, c, chronic in made}
+    # История карт: у Karimova — шесть подписанных визитов (три последних целиком, три прежних — сгруппированы), у Rahimov — два, у Abdullayeva — один.
+    history = [("Karimova", "2026-05-12", "I10"), ("Karimova", "2026-06-10", "I10"), ("Karimova", "2026-07-14", "J06.9"), ("Karimova", "2026-08-11", "I10"),
+               ("Karimova", "2026-09-15", "I10"), ("Karimova", "2026-10-13", "I10"), ("Rahimov", "2026-03-17", "E11.9"), ("Rahimov", "2026-09-22", "I10"), ("Abdullayeva", "2026-10-06", "I10")]
+    for key, day, dx in history:
+        p, born, sex, c, chronic = pat[key]
+        when = datetime(*map(int, day.split("-")), 10, 0, tzinfo=timezone.utc)
+        _walk(db, A1, p.id, when, purpose="Navbatdagi koʻrik", dx=dx, age=age_on(born), sex=sex)
+        summary["visits_signed"] += 1
+    # Очередь на сегодня: двое у врача (с историей — Karimova и Rahimov), трое у медсестры в 1-й поликлинике, двое у медсестры в 3-й.
+    for key in ("Karimova", "Rahimov"):
+        p, born, sex, c, chronic = pat[key]
+        _walk(db, A1, p.id, None, purpose="Bosh ogʻrigʻi, bosh aylanishi" if key == "Karimova" else "Qand diabeti boʻyicha nazorat", dx=None, stop_at_doctor=True, age=age_on(born), sex=sex)
+        summary["visits_open"] += 1
+    for key, A in (("Yusupov", A1), ("Nazarova", A1), ("Tosheva", A1), ("Qodirova", A3), ("Saidov", A3)):
+        p, born, sex, c, chronic = pat[key]
+        _walk(db, A, p.id, None, purpose="Profilaktik koʻrik", dx="__nurse__", age=age_on(born), sex=sex)
+        summary["visits_open"] += 1
+    return summary

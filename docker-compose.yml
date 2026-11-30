@@ -20,7 +20,7 @@ services:
     environment:
       DMD_DATABASE_URL: postgresql+psycopg://dmd:${DB_PASSWORD}@db:5432/dmd
       DMD_COOKIE_SECURE: ${COOKIE_SECURE:-1}
-      # Вход в роли без пароля — ТОЛЬКО для песочницы и испытаний. В боевой среде не задавать (по умолчанию выключено).
+      # Начальное значение входа по ролям без пароля (дальше его переключает администратор в панели). Для боевой среды — 0.
       DMD_TEST_LOGIN: ${TEST_LOGIN:-0}
     depends_on:
       db:

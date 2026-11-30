@@ -18,6 +18,7 @@ import { Structure } from '../sections/Structure';
 import { Vacancies } from '../sections/Vacancies';
 import { Icon, isIcon } from '../ui/Icon';
 import { Btn, Empty, Select } from '../ui/kit';
+import { Access } from '../sections/Access';
 
 /* B. Qobiq: chapda — ish joyining boʻlimlari (ish joyi lavozim roli bilan belgilanadi), oʻngda — boʻlim ekrani.
    Mijoz faqat ish joyida sanalgan boʻlimlarni koʻrsatadi; ruxsatni baribir server tekshiradi. */
@@ -31,6 +32,7 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   audit: { wide: true, view: Audit },
   descriptions: { wide: true, view: Descriptions },
   norms: { wide: true, view: Norms },
+  access: { view: Access },
   queue: { wide: true, view: Visits },      // hamshira: navbat va shifokorgacha koʻrik
   visit: { wide: true, view: Visits },      // shifokor: navbat, kartalar tarixi va koʻrik
 };

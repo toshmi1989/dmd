@@ -5,6 +5,26 @@
   "version": "0.1.0"
  },
  "paths": {
+  "/api/demo/load": {
+   "post": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "Load",
+    "description": "Структура, штат, роли, тестовые пациенты, очередь и история карт. Заодно включает вход выбором роли, чтобы сразу тестировать.",
+    "operationId": "load_api_demo_load_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/auth/login": {
    "post": {
     "tags": [
@@ -300,6 +320,116 @@
       }
      }
     ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/access": {
+   "get": {
+    "tags": [
+     "access"
+    ],
+    "summary": "Get Access",
+    "operationId": "get_access_api_access_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/access/test-login": {
+   "put": {
+    "tags": [
+     "access"
+    ],
+    "summary": "Set Test Login",
+    "description": "Вход выбором роли без пароля. Включать только в песочнице: без пароля любой, кто открыл адрес, входит под любой ролью, кроме защищённых паролем.",
+    "operationId": "set_test_login_api_access_test_login_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FlagIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/access/roles/{code}": {
+   "put": {
+    "tags": [
+     "access"
+    ],
+    "summary": "Set Role",
+    "description": "Свойства входа роли меняются публикацией новой версии описания роли — так же, как это будет делать конструктор.",
+    "operationId": "set_role_api_access_roles__code__put",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Code"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RoleSwitchIn"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -2541,6 +2671,19 @@
     ],
     "title": "EndIn"
    },
+   "FlagIn": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled"
+    ],
+    "title": "FlagIn"
+   },
    "FormIn": {
     "properties": {
      "answers": {
@@ -3082,6 +3225,34 @@
      "account_id"
     ],
     "title": "RoleLoginIn"
+   },
+   "RoleSwitchIn": {
+    "properties": {
+     "requires_password": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Requires Password"
+     },
+     "requires_2fa": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Requires 2Fa"
+     }
+    },
+    "type": "object",
+    "title": "RoleSwitchIn"
    },
    "RollbackIn": {
     "properties": {
