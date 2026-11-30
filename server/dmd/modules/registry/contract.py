@@ -48,5 +48,11 @@ def fill(text: str, values: dict) -> str:
     return templating.fill(text, values)
 
 
+def render_document(template: dict, content: dict, meta: dict, lang: str) -> dict:
+    """Печатная форма по подписанному документу: блоки с подставленными значениями."""
+    from . import doc_render
+    return doc_render.render(template, content, meta, lang)
+
+
 def exists(db: Session, code: str) -> bool:
     return service.current(db, code) is not None

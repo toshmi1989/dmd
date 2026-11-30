@@ -116,3 +116,11 @@ a.list-row { cursor: pointer; }
 .route-graph__edge { fill: none; stroke: var(--color-border-strong); stroke-width: 1.8; }
 .route-graph__edge--branch { stroke: var(--color-warn); stroke-dasharray: 6 4; }
 .route-graph__head { fill: var(--color-border-strong); }
+
+/* Chop etish: faqat varaq koʻrinadi */
+@media print {
+  body * { visibility: hidden; }
+  .print-sheet, .print-sheet * { visibility: visible; }
+  .print-sheet { position: absolute; inset: 0; box-shadow: none; border: 0; }
+  .no-print { display: none; }
+}

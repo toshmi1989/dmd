@@ -952,3 +952,28 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     v.closed_at = clock.now()
     db.flush()
     return doc
+
+
+# ── Печатные формы по подписанному визиту (ТЗ 6.2.6) ──
+
+def _signed_doc(db: Session, v: Visit) -> dict:
+    if not v.document_id:
+        raise DomainError("visits.not_signed", "Печатные формы доступны после подписи визита.")
+    doc = next((d for d in documents.of_patient(db, v.patient_id) if d["id"] == v.document_id), None)
+    if not doc:
+        raise NotFound("visits.document_not_found", "Подписанная запись визита не найдена.")
+    return doc
+
+
+def print_forms(db: Session, v: Visit) -> list[dict]:
+    if not v.document_id:
+        return []
+    return [{"code": t["code"], "title": t["title"], "locked": bool(t.get("locked"))} for t in registry.published_of_kind(db, "document") if t["source"] == "visit_record"]
+
+
+def print_form(db: Session, v: Visit, code: str, lang: str) -> dict:
+    doc = _signed_doc(db, v)
+    if not code.startswith("doc."):
+        raise NotFound("visits.print_not_found", "Такой печатной формы нет.")
+    tpl = registry.published(db, code)
+    return registry.render_document(tpl, doc["content"], doc, lang if lang in ("uz", "ru") else "uz")

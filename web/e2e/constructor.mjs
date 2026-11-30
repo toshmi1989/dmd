@@ -169,6 +169,24 @@ async function main() {
     await page.locator('#cn-publish').click();
     await page.locator('[data-package][data-state=published]').waitFor();
     ok('bildirishnoma matni sinovdan oʻtdi va eʼlon qilindi');
+    console.log('10. Hujjat muharriri: yangi matn bloki, tekshiruv, eʼlon');
+    await page.getByRole('button', { name: 'Paketlar roʻyxati' }).click().catch(() => undefined);
+    await page.locator('#cn-title').fill('Karta sarlavhasi');
+    await page.locator('#cn-create').click();
+    await page.locator('[data-package][data-state=draft]').waitFor();
+    await page.locator('#cn-add').selectOption('doc.visit_record');
+    await page.locator('#cn-add-do').click();
+    await page.locator('[data-doc-editor]').waitFor();
+    await page.locator('[data-doc-editor]').getByRole('button', { name: 'Matn', exact: true }).click();
+    await page.locator('#db-6-ru').fill('Izoh: {visit.purpose}');
+    await page.locator('#db-6-uz').fill('Izoh: {visit.purpose}');
+    await page.getByRole('button', { name: 'Qoralamani saqlash' }).click();
+    await page.locator('#cn-check').click();
+    await page.locator('[data-report=ok]').waitFor();
+    await page.locator('#cn-comment').fill('Karta oxiriga izoh qoʻshildi');
+    await page.locator('#cn-publish').click();
+    await page.locator('[data-package][data-state=published]').waitFor();
+    ok('hujjat shabloni oʻzgartirildi va eʼlon qilindi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

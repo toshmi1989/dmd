@@ -62,6 +62,12 @@ SCHEMAS = {
             "notify": {"type": "array", "items": {"type": "string"}}, "sla_minutes": {"type": "integer", "minimum": 1}}}},
         "cards": {"type": "object", "additionalProperties": {"type": "string"}}}},
     "dict": {"type": "object", "required": ["code", "version", "title"], "properties": HEAD},
+    # Печатная форма (ТЗ 6.2.6): блоки с подстановками и условиями. locked — утверждённая МЗ форма: менять может только тот, у кого право registry.locked.
+    "document": {"type": "object", "required": ["code", "version", "title", "source", "blocks"], "additionalProperties": False, "properties": {
+        **HEAD, "source": {"enum": ["visit_record"]}, "locked": {"type": "boolean"},
+        "blocks": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["type"], "additionalProperties": False, "properties": {
+            "type": {"enum": ["heading", "text", "record", "list", "signature"]}, "text": TEXT, "line": TEXT, "title": TEXT, "empty": TEXT, "if": {"$ref": "condition"},
+            "source": {"enum": ["dx", "rx", "orders"]}, "kinds": {"type": "array", "items": {"type": "string"}}}}}}},
     # Уведомление (ТЗ 6.2.7): событие → условие по его данным → каналы → текст uz/ru с подстановками из данных события.
     "notice": {"type": "object", "required": ["code", "version", "title", "event", "channels", "text"], "additionalProperties": False, "properties": {
         **HEAD, "event": {"type": "string"}, "when": {"$ref": "condition"}, "kind": {"enum": ["booking", "visit", "result", "rx"]},
@@ -110,4 +116,4 @@ DICT_SCHEMAS = {"dict.staff.norms": {"type": "object", "required": ["code", "ver
         "posts": {"type": "array", "items": {"type": "object", "required": ["post", "title", "rule"], "additionalProperties": False, "properties": {
             "post": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT, "role": {"type": "string"}, "rule": NORM_RULE,
             "basis": {"type": "string"}, "note": {"type": "string"}, "combined_with": {"type": "string"}}}}}}}}}}
-PREFIX_KIND = {"card": "card", "scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace", "scn": "scenario", "ntf": "notice"}
+PREFIX_KIND = {"card": "card", "scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace", "scn": "scenario", "ntf": "notice", "doc": "document"}

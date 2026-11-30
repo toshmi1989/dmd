@@ -13,7 +13,7 @@ from dmd.core import clock, events
 from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, NotFound
 
-from . import deps, service
+from . import deps, doc_render, service
 from .models import Description, Draft, Package
 
 
@@ -114,7 +114,7 @@ def _rule_tests(content: dict) -> list[str]:
     return errs
 
 
-BASIS_KINDS = ("form", "rule", "dict", "route", "card")
+BASIS_KINDS = ("form", "rule", "dict", "route", "card", "document", "notice")
 BASIS_STATES = ("by_act", "institution_decision", "waiting_text", "undetermined", "diverges")
 
 
@@ -188,6 +188,29 @@ def notice_preview(db: Session, p: Package, code: str, payload: dict) -> dict:
         raise NotFound("constructor.preview_notice_only", "Тестовая отправка доступна для уведомления.")
     return {"ru": templating.fill(n["text"].get("ru", ""), payload), "uz": templating.fill(n["text"].get("uz", ""), payload), "channels": n["channels"],
             "would_send": "patient_id" in payload and ("when" not in n or forms.evaluate(n["when"], payload, None))}
+
+
+def document_preview(db: Session, p: Package, code: str, document_id: str, lang: str) -> dict:
+    """Предпросмотр печатной формы на тестовом визите: шаблон из черновика (или действующий) и подписанная запись визита."""
+    from dmd.modules.documents import contract as documents
+    d = db.scalar(select(Draft).where(Draft.package_id == p.id, Draft.code == code))
+    tpl = d.content if d else overlay(db, p).get(code)
+    if not tpl or service.kind_of(code) != "document":
+        raise NotFound("constructor.preview_document_only", "Предпросмотр доступен для печатной формы.")
+    doc = documents.get(db, document_id)
+    if not doc:
+        raise NotFound("constructor.sample_not_found", "Тестовый документ не найден.")
+    return doc_render.render(tpl, doc["content"], doc, lang)
+
+
+def sample_documents(db: Session) -> list[dict]:
+    from dmd.modules.documents import contract as documents
+    return [{"id": d["id"], "patient": d["content"].get("patient", {}).get("full_name"), "signed_at": d["signed_at"], "purpose": d["content"].get("visit", {}).get("purpose")} for d in documents.recent(db)]
+
+
+def locked_codes(db: Session, p: Package) -> list[str]:
+    """Утверждённые МЗ формы в пакете: публикация и назначение требуют особого права."""
+    return [d.code for d in drafts(db, p) if (service.current(db, d.code) and service.current(db, d.code).content.get("locked")) or d.content.get("locked")]
 
 
 def fired(ov: dict[str, dict], given: dict, patient: dict | None) -> list[str]:
@@ -269,6 +292,7 @@ def check(db: Session, p: Package) -> dict:
         errs += _texts(d.content)
         errs += _basis(d.content)
         errs += _notice_errors(d.content, ov)
+        errs += doc_render.errors(d.content) if service.kind_of(d.code) == "document" else []
         errs += _form_tests(d.content)
         affected = [x for x in deps.dependents(base, d.code) if x["code"] != d.code]
         items.append({"code": d.code, "kind": service.kind_of(d.code), "base_version": d.base_version, "version": d.content["version"], "errors": errs, "affected": affected})

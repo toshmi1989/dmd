@@ -15,5 +15,19 @@ def sign(db: Session, actor, *, kind: str, patient_id: str, visit_id: str | None
     return _out(service.sign(db, actor, kind=kind, patient_id=patient_id, visit_id=visit_id, node_id=node_id, content=content, signer_name=signer_name))
 
 
+def get(db: Session, document_id: str) -> dict | None:
+    from .models import Signed
+    d = db.get(Signed, document_id)
+    return _out(d) if d else None
+
+
+def recent(db: Session, limit: int = 20) -> list[dict]:
+    """Последние подписанные записи визита — тестовые документы для предпросмотра печатных форм."""
+    from sqlalchemy import select
+
+    from .models import Signed
+    return [_out(d) for d in db.scalars(select(Signed).where(Signed.kind == "visit_record").order_by(Signed.signed_at.desc()).limit(limit))]
+
+
 def of_patient(db: Session, patient_id: str) -> list[dict]:
     return [_out(d) for d in service.of_patient(db, patient_id)]

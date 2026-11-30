@@ -652,6 +652,9 @@ async function main() {
     await page.locator('#transfer-copy').click();
     await page.locator('#transfer-done').click();
     await page.locator('#transfer').getByText(/Koʻchirish vaqti qayd etildi/).waitFor();
+    await page.locator('#prints').getByRole('button', { name: /Ambulatoriya kartasi/ }).click();
+    await page.locator('[data-sheet="doc.visit_record"] .print-sheet').getByText(/Imzolagan:/).waitFor();
+    assert((await text('.print-sheet')).includes('Ambulatoriya kartasi'), 'chop etiladigan karta sarlavhasi');
     await onePrimary();
     await page.locator('#signed #primary').click();
     await page.getByText('Navbat boʻsh').waitFor();

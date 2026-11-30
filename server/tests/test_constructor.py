@@ -300,3 +300,42 @@ def test_a_notification_is_data_validated_against_the_event_and_previewed(clinic
     unknown["event"] = "visits.nothing"
     _put(clinic, pid, unknown)
     assert "не описано в dict.events" in " ".join(clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])
+
+
+def test_a_print_form_is_data_previewed_on_a_signed_visit_and_printed_from_it(clinic):
+    from _acc import signed_visit
+    p, vid, _ = signed_visit(clinic, dx="I10", orders=[("lab", "glu")] if False else ())
+    prints = clinic["doctor"].get(f"/api/visits/{vid}/prints")
+    assert {x["code"] for x in prints} == {"doc.visit_record", "doc.referral", "doc.rx"}
+    card = clinic["doctor"].get(f"/api/visits/{vid}/print/doc.visit_record?lang=ru")
+    texts = " ".join(b.get("text", "") + " ".join(b.get("lines", [])) for b in card["blocks"])
+    assert p["full_name"] in texts and "Подписано:" in texts and any(b["type"] == "section" for b in card["blocks"])
+    # шаблон: правка в черновике, ошибка подстановки блокирует, предпросмотр на тестовом документе
+    pid = _pkg(clinic, "Печатная форма")
+    d = copy.deepcopy(_current(clinic, "doc.visit_record"))
+    d["blocks"][1]["text"] = {"ru": "Пациент: {patient.name}", "uz": "Bemor: {patient.name}"}
+    _put(clinic, pid, d)
+    assert "«{patient.name}»" in " ".join(clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])
+    d["blocks"][1]["text"] = {"ru": "ФИО: {patient.full_name}", "uz": "FISH: {patient.full_name}"}
+    _put(clinic, pid, d)
+    assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
+    sample = clinic["admin"].get("/api/constructor/sample-documents")[0]["id"]
+    pv = clinic["admin"].post(f"/api/constructor/packages/{pid}/documents/preview", code="doc.visit_record", document_id=sample, lang="ru")
+    assert any(b.get("text", "").startswith("ФИО:") for b in pv["blocks"])
+
+
+def test_a_locked_form_is_changed_only_by_the_network_administrator(clinic):
+    pid = _pkg(clinic, "Рецепт")
+    d = copy.deepcopy(_current(clinic, "doc.rx"))
+    d["blocks"][0]["text"] = {"ru": "Рецепт №", "uz": "Retsept №"}
+    _put(clinic, pid, d)
+    assert d["locked"] is True
+    from dmd.core.db import session_scope
+    from dmd.modules.registry import constructor
+    with session_scope() as db:                                      # пакет с утверждённой формой требует права registry.locked — его нет у методиста
+        assert constructor.locked_codes(db, constructor._pkg(db, pid)) == ["doc.rx"]
+        other = constructor.create(db, constructor.events.Actor.system(), "обычный")
+        constructor.save_draft(db, other, "doc.visit_record", _current(clinic, "doc.visit_record"))
+        assert constructor.locked_codes(db, other) == []
+    assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
+    assert clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", comment="Заголовок")["state"] == "published"    # у администратора платформы право есть

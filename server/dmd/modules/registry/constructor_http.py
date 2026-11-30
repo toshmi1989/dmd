@@ -23,6 +23,12 @@ class PackageIn(BaseModel):
     title: str
 
 
+def _locked(db: Session, p: Principal, pkg) -> None:
+    """Утверждённые МЗ формы (locked) меняет только тот, у кого право registry.locked — администратор сети (ТЗ 6.2.6)."""
+    if constructor.locked_codes(db, pkg):
+        require(db, p, "registry.locked", None)
+
+
 @router.post("/packages", status_code=201)
 def create(body: PackageIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, EDIT, None)
@@ -80,7 +86,9 @@ class CommentIn(BaseModel):
 
 @router.post("/packages/{package_id}/publish")
 def publish(package_id: str, body: CommentIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
-    return constructor.package_out(db, constructor.publish(db, actor(request, p), _p(db, p, package_id), body.comment))
+    pkg = _p(db, p, package_id)
+    _locked(db, p, pkg)
+    return constructor.package_out(db, constructor.publish(db, actor(request, p), pkg, body.comment))
 
 
 @router.post("/packages/{package_id}/rollback")
@@ -139,7 +147,9 @@ class ScheduleIn(BaseModel):
 @router.post("/packages/{package_id}/schedule")
 def schedule(package_id: str, body: ScheduleIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     at = body.at if body.at.tzinfo else body.at.replace(tzinfo=timezone.utc)
-    return constructor.package_out(db, constructor.schedule(db, actor(request, p), _p(db, p, package_id), at, body.notice_minutes, body.comment))
+    pkg = _p(db, p, package_id)
+    _locked(db, p, pkg)
+    return constructor.package_out(db, constructor.schedule(db, actor(request, p), pkg, at, body.notice_minutes, body.comment))
 
 
 @router.delete("/packages/{package_id}/schedule")
@@ -166,6 +176,23 @@ class NoticeTestIn(BaseModel):
 @router.post("/packages/{package_id}/notices/preview")
 def notice_preview(package_id: str, body: NoticeTestIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return constructor.notice_preview(db, _p(db, p, package_id), body.code, body.payload)
+
+
+class DocPreviewIn(BaseModel):
+    code: str
+    document_id: str
+    lang: str = "uz"
+
+
+@router.post("/packages/{package_id}/documents/preview")
+def document_preview(package_id: str, body: DocPreviewIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return constructor.document_preview(db, _p(db, p, package_id), body.code, body.document_id, body.lang)
+
+
+@router.get("/sample-documents")
+def sample_documents(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, EDIT, None)
+    return constructor.sample_documents(db)
 
 
 @router.get("/notices")

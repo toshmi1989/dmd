@@ -1,0 +1,50 @@
+{
+  "code": "doc.rx",
+  "version": 1,
+  "title": {
+    "ru": "Рецепт (Rp.)",
+    "uz": "Retsept (Rp.)"
+  },
+  "basis": {
+    "state": "waiting_text",
+    "act": "Приказ МЗ о форме рецепта",
+    "note": "Образец рецепта МЗ не получен: форма временная и заблокирована — менять может только администратор сети (ТЗ 6.2.6)."
+  },
+  "source": "visit_record",
+  "locked": true,
+  "blocks": [
+    {
+      "type": "heading",
+      "text": {
+        "ru": "Рецепт",
+        "uz": "Retsept"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Пациент: {patient.full_name}, {patient.birth_date}",
+        "uz": "Bemor: {patient.full_name}, {patient.birth_date}"
+      }
+    },
+    {
+      "type": "list",
+      "source": "rx",
+      "title": {
+        "ru": "Rp.:",
+        "uz": "Rp.:"
+      },
+      "line": {
+        "ru": "Rp.: {line}  S.: {signa}",
+        "uz": "Rp.: {line}  S.: {signa}"
+      },
+      "empty": {
+        "ru": "Рецептов нет",
+        "uz": "Retseptlar yoʻq"
+      }
+    },
+    {
+      "type": "signature"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "code": "doc.visit_record",
+  "version": 1,
+  "title": {
+    "ru": "Амбулаторная карта (запись визита)",
+    "uz": "Ambulatoriya kartasi (tashrif yozuvi)"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Печатная форма собрана из записи визита (ТЗ 6.2.6); утверждённый образец МЗ не получен — до получения форма временная."
+  },
+  "source": "visit_record",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": {
+        "ru": "Амбулаторная карта",
+        "uz": "Ambulatoriya kartasi"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Пациент: {patient.full_name}, дата рождения {patient.birth_date}, возраст {patient.age}",
+        "uz": "Bemor: {patient.full_name}, tugʻilgan sanasi {patient.birth_date}, yoshi {patient.age}"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Дата визита: {visit.date}. Цель: {visit.purpose}",
+        "uz": "Tashrif sanasi: {visit.date}. Maqsad: {visit.purpose}"
+      }
+    },
+    {
+      "type": "text",
+      "if": {
+        "field": "risk_group",
+        "filled": true
+      },
+      "text": {
+        "ru": "Группа риска: {risk_group}",
+        "uz": "Xavf guruhi: {risk_group}"
+      }
+    },
+    {
+      "type": "record"
+    },
+    {
+      "type": "signature"
+    }
+  ]
+}

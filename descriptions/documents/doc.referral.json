@@ -1,0 +1,65 @@
+{
+  "code": "doc.referral",
+  "version": 1,
+  "title": {
+    "ru": "Направление",
+    "uz": "Yoʻllanma"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Печатная форма собрана из записи визита (ТЗ 6.2.6); утверждённый образец МЗ не получен — до получения форма временная."
+  },
+  "source": "visit_record",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": {
+        "ru": "Направление",
+        "uz": "Yoʻllanma"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "ru": "Пациент: {patient.full_name}, {patient.birth_date}",
+        "uz": "Bemor: {patient.full_name}, {patient.birth_date}"
+      }
+    },
+    {
+      "type": "list",
+      "source": "orders",
+      "kinds": [
+        "lab",
+        "fd",
+        "referral"
+      ],
+      "title": {
+        "ru": "Направляется на",
+        "uz": "Yoʻnaltiriladi"
+      },
+      "line": {
+        "ru": "{title} — {reason}",
+        "uz": "{title} — {reason}"
+      },
+      "empty": {
+        "ru": "Назначений нет",
+        "uz": "Tayinlovlar yoʻq"
+      }
+    },
+    {
+      "type": "list",
+      "source": "dx",
+      "title": {
+        "ru": "Диагноз",
+        "uz": "Tashxis"
+      },
+      "line": {
+        "ru": "{code} {title}",
+        "uz": "{code} {title}"
+      }
+    },
+    {
+      "type": "signature"
+    }
+  ]
+}

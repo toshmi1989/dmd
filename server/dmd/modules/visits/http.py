@@ -302,6 +302,18 @@ class SignIn(BaseModel):
     risk_group: int | None = None      # группа риска подтверждается вместе с подписью, одной транзакцией
 
 
+@router.get("/{visit_id}/prints")
+def prints(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Печатные формы, доступные для подписанного визита."""
+    v = _visit(db, p, visit_id)
+    return service.print_forms(db, v)
+
+
+@router.get("/{visit_id}/print/{code}")
+def print_form(visit_id: str, code: str, lang: str = "uz", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.print_form(db, _visit(db, p, visit_id), code, lang)
+
+
 @router.post("/{visit_id}/sign")
 def sign(visit_id: str, request: Request, body: SignIn | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id, "visits.sign")
