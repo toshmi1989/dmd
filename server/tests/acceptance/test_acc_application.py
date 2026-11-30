@@ -18,7 +18,6 @@ APPLICATION = {"problem": "Третий день болит горло, темп
                "smoke": "never", "allergy": "no"}
 
 
-@missing(F_APP)
 def test_application_01_asks_for_the_problem_of_the_visit(clinic):
     """application.01 · строка 1 · PASS «the application asks for the problem of the visit»."""
     form = describe(clinic["reg"], "form.patient.application")
@@ -26,7 +25,6 @@ def test_application_01_asks_for_the_problem_of_the_visit(clinic):
     assert "С какой проблемой" in ru(problem["label"])
 
 
-@missing(F_APP)
 def test_application_02_without_the_problem_the_booking_is_not_made(clinic):
     """application.02 · строка 1 · PASS «without the problem the booking is not made»."""
     p = new_patient(clinic)
@@ -35,28 +33,24 @@ def test_application_02_without_the_problem_the_booking_is_not_made(clinic):
     assert [b for b in clinic["reg"].get("/api/bookings") if b["patient"]["id"] == p["id"]] == []
 
 
-@missing(F_APP)
 def test_application_03_no_red_flag_no_alarm(clinic):
     """application.03 · строка 1 · PASS «no red flag: no alarm»."""
     out = run_form(clinic["reg"], "form.patient.application", {"problem": "Болит горло", "complaints": ["throat", "fever"], "duration": "d3"})
     assert out["results"] == []
 
 
-@missing(F_APP)
 def test_application_04_red_flag_says_call_103_at_once(clinic):
     """application.04 · строка 1 · PASS «a red flag in the application: «вызовите скорую — 103» at once»."""
     out = run_form(clinic["reg"], "form.patient.application", {"problem": "Болит горло", "rf_chest": "yes"})
     assert [r["level"] for r in out["results"]] == ["bad"] and "103" in ru(out["results"][0]["text"])
 
 
-@missing(F_APP)
 def test_application_05_alarm_goes_away_when_answered_no(clinic):
     """application.05 · строка 1 · PASS «and it goes away when answered «нет»»."""
     assert "103" in ru(run_form(clinic["reg"], "form.patient.application", {"problem": "Болит горло", "rf_chest": "yes"})["results"][0]["text"])
     assert run_form(clinic["reg"], "form.patient.application", {"problem": "Болит горло", "rf_chest": "no"})["results"] == []
 
 
-@missing(F_APP)
 def test_application_06_booked_the_urgent_mark_stays(clinic):
     """application.06 · строка 1 · PASS «booked: the patient sees what he wrote, the urgent mark stays (a red flag was answered «да»)»."""
     p = new_patient(clinic)
@@ -64,7 +58,6 @@ def test_application_06_booked_the_urgent_mark_stays(clinic):
     assert b["application"]["problem"] == "Третий день болит горло, температура 38" and b["urgent"] is True
 
 
-@missing(F_APP)
 def test_application_07_keeps_everything_the_patient_wrote(clinic):
     """application.07 · строка 1 · PASS «the application keeps the purpose, the complaints, the duration, the red flags, the extra data»."""
     p = new_patient(clinic)
@@ -118,7 +111,6 @@ def _from_application(c):
     return p, v["id"], forms_of(c["nurse"].get(f"/api/visits/{v['id']}/card"))
 
 
-@missing(F_PREFILL)
 def test_application_12_purpose_is_filled_and_marked_as_filled_by_the_patient(clinic):
     """application.12 · строка 4 · PASS «it is already filled with the application and marked «заполнено пациентом»»."""
     p, vid, f = _from_application(clinic)
@@ -127,7 +119,6 @@ def test_application_12_purpose_is_filled_and_marked_as_filled_by_the_patient(cl
     assert item["state"] == "prefilled" and item["source"] == "patient"
 
 
-@missing(F_PREFILL)
 def test_application_13_home_data_are_shown_not_copied_into_the_measurements(clinic):
     """application.13 · строка 4 · PASS «the data for information (home BP, medicines) are shown, not copied into the measurements»."""
     p, vid, f = _from_application(clinic)
@@ -135,7 +126,6 @@ def test_application_13_home_data_are_shown_not_copied_into_the_measurements(cli
     assert info["home_bp"] == "128/82" and info["meds"] == "парацетамол"
 
 
-@missing(F_PREFILL)
 def test_application_14_vital_signs_are_not_taken_from_the_application(clinic):
     """application.14 · строка 4 · PASS «the vital signs are NOT taken from the application (the nurse measures them)»."""
     p, vid, f = _from_application(clinic)
@@ -143,7 +133,6 @@ def test_application_14_vital_signs_are_not_taken_from_the_application(clinic):
     assert f["form.nurse.vitals"]["state"] == "empty" and f["form.nurse.vitals"]["answers"] == {}     # … но в измерения не попало
 
 
-@missing(F_PREFILL)
 def test_application_15_nurse_must_confirm_what_the_patient_wrote(clinic):
     """application.15 · строка 4 · PASS «the nurse must confirm what the patient wrote»."""
     p, vid, f = _from_application(clinic)
@@ -151,7 +140,6 @@ def test_application_15_nurse_must_confirm_what_the_patient_wrote(clinic):
     assert todo["purpose"]["forms"][0]["confirm"] == "patient"          # «подтвердите данные пациента»
 
 
-@missing(F_PREFILL)
 def test_application_16_confirmed(clinic):
     """application.16 · строка 4 · PASS «confirmed»."""
     p, vid, f = _from_application(clinic)
@@ -160,7 +148,6 @@ def test_application_16_confirmed(clinic):
     assert "purpose" not in {s["step"] for s in clinic["nurse"].get(f"/api/visits/{vid}/card")["todo"]}
 
 
-@missing(F_PREFILL)
 def test_application_17_height_and_weight_are_prefilled_and_must_be_confirmed(clinic):
     """application.17 · строка 4 · PASS «step 2 = vital signs; height and weight are prefilled and must be confirmed»."""
     p, vid, f = _from_application(clinic)
@@ -168,7 +155,6 @@ def test_application_17_height_and_weight_are_prefilled_and_must_be_confirmed(cl
     assert a["answers"] == {"height": 168, "weight": 64} and a["state"] == "prefilled" and a["source"] == "patient"
 
 
-@missing(F_PREFILL)
 def test_application_18_red_flags_of_the_patient_are_there_with_the_alarm(clinic):
     """application.18 · строка 4 · PASS «then the red flags: the answers of the patient are there, the alarm is on, to be checked by the nurse»."""
     p, vid, f = _from_application(clinic)
@@ -177,7 +163,6 @@ def test_application_18_red_flags_of_the_patient_are_there_with_the_alarm(clinic
     assert [d["field"] for d in clinic["nurse"].get(f"/api/visits/{vid}/card")["danger"]] == ["rf_dysp"]
 
 
-@missing(F_PREFILL)
 def test_application_19_smoking_comes_from_the_application(clinic):
     """application.19 · строка 4 · PASS «the risk factors: smoking from the application, to be confirmed»."""
     p, vid, f = _from_application(clinic)

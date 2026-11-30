@@ -17,6 +17,8 @@ class Settings:
     # Вход в роли без пароля для испытаний (песочница). ВЫКЛЮЧЕН по умолчанию: без пароля учётная запись никак не защищена.
     # Включается только переменной окружения DMD_TEST_LOGIN=1 — на боевом сервере её нет. Роли с requires_password (администратор Платформы) так не входят.
     test_login: bool = os.environ.get("DMD_TEST_LOGIN", "0") == "1"
+    # Часовой пояс поликлиники: от него зависят сетка записи на приём и «сегодня». На боевом сервере — Asia/Tashkent.
+    timezone: str = os.environ.get("DMD_TIMEZONE", "UTC")
     cookie_secure: bool = os.environ.get("DMD_COOKIE_SECURE", "1") == "1"
 
 

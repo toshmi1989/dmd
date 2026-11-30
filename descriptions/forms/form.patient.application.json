@@ -1,0 +1,676 @@
+{
+  "code": "form.patient.application",
+  "version": 1,
+  "title": {
+    "ru": "Заявка пациента",
+    "uz": "Bemor arizasi"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Содержание — из Прототипа (онлайн-заявка пациента: проблема, жалобы, давность, красные флаги, домашние измерения). Основание в dmed/norms не выписано."
+  },
+  "fields": [
+    {
+      "code": "problem",
+      "type": "text",
+      "required": true,
+      "label": {
+        "ru": "С какой проблемой вы обращаетесь?",
+        "uz": "Qanday muammo bilan murojaat qilyapsiz?"
+      }
+    },
+    {
+      "code": "complaints",
+      "type": "multi",
+      "label": {
+        "ru": "Жалобы",
+        "uz": "Shikoyatlar"
+      },
+      "options": [
+        {
+          "code": "fever",
+          "label": {
+            "ru": "Температура",
+            "uz": "Harorat"
+          }
+        },
+        {
+          "code": "cough",
+          "label": {
+            "ru": "Кашель",
+            "uz": "Yoʻtal"
+          }
+        },
+        {
+          "code": "throat",
+          "label": {
+            "ru": "Боль в горле",
+            "uz": "Tomoq ogʻrigʻi"
+          }
+        },
+        {
+          "code": "nose",
+          "label": {
+            "ru": "Насморк",
+            "uz": "Burun bitishi"
+          }
+        },
+        {
+          "code": "head",
+          "label": {
+            "ru": "Головная боль",
+            "uz": "Bosh ogʻrigʻi"
+          }
+        },
+        {
+          "code": "abd",
+          "label": {
+            "ru": "Боль в животе",
+            "uz": "Qorin ogʻrigʻi"
+          }
+        },
+        {
+          "code": "bp",
+          "label": {
+            "ru": "Повышенное давление",
+            "uz": "Bosim oshishi"
+          }
+        },
+        {
+          "code": "weak",
+          "label": {
+            "ru": "Слабость",
+            "uz": "Holsizlik"
+          }
+        },
+        {
+          "code": "dizzy",
+          "label": {
+            "ru": "Головокружение",
+            "uz": "Bosh aylanishi"
+          }
+        },
+        {
+          "code": "back",
+          "label": {
+            "ru": "Боль в спине / суставах",
+            "uz": "Bel/boʻgʻim ogʻrigʻi"
+          }
+        },
+        {
+          "code": "rash",
+          "label": {
+            "ru": "Сыпь, зуд",
+            "uz": "Toshma, qichishish"
+          }
+        },
+        {
+          "code": "urin",
+          "label": {
+            "ru": "Нарушение мочеиспускания",
+            "uz": "Siyish buzilishi"
+          }
+        },
+        {
+          "code": "other",
+          "label": {
+            "ru": "Другое",
+            "uz": "Boshqa"
+          }
+        }
+      ],
+      "required": false
+    },
+    {
+      "code": "duration",
+      "type": "choice",
+      "label": {
+        "ru": "Как давно?",
+        "uz": "Qancha vaqtdan beri?"
+      },
+      "options": [
+        {
+          "code": "today",
+          "label": {
+            "ru": "С сегодняшнего дня",
+            "uz": "Bugundan"
+          }
+        },
+        {
+          "code": "d3",
+          "label": {
+            "ru": "1–3 дня",
+            "uz": "1–3 kun"
+          }
+        },
+        {
+          "code": "d7",
+          "label": {
+            "ru": "4–7 дней",
+            "uz": "4–7 kun"
+          }
+        },
+        {
+          "code": "w2",
+          "label": {
+            "ru": "1–2 недели",
+            "uz": "1–2 hafta"
+          }
+        },
+        {
+          "code": "m1",
+          "label": {
+            "ru": "Больше месяца",
+            "uz": "1 oydan koʻp"
+          }
+        },
+        {
+          "code": "chr",
+          "label": {
+            "ru": "Постоянно (хроническое)",
+            "uz": "Doimiy (surunkali)"
+          }
+        }
+      ],
+      "required": false
+    },
+    {
+      "code": "sec_flags",
+      "type": "section",
+      "label": {
+        "ru": "Есть ли сейчас что-то из этого?",
+        "uz": "Hozir quyidagilardan biri bormi?"
+      }
+    },
+    {
+      "code": "rf_chest",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Боль в груди",
+        "uz": "Koʻkrak qafasida ogʻriq"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_dysp",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Выраженная одышка",
+        "uz": "Kuchli hansirash"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_faint",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Потеря сознания",
+        "uz": "Hushdan ketish"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_speech",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Внезапное нарушение речи",
+        "uz": "Toʻsatdan nutq buzilishi"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_palsy",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Внезапная слабость / паралич",
+        "uz": "Toʻsatdan kuchsizlik / falaj"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_seiz",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Судороги",
+        "uz": "Talvasa"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_bleed",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Активное кровотечение",
+        "uz": "Faol qon ketishi"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_anaph",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Тяжёлая аллергическая реакция",
+        "uz": "Ogʻir allergik reaksiya"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_trauma",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Тяжёлая травма",
+        "uz": "Ogʻir jarohat"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_abd",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Острая сильная боль в животе",
+        "uz": "Qorinda oʻtkir kuchli ogʻriq"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_hypo",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Признаки тяжёлой гипогликемии",
+        "uz": "Ogʻir gipoglikemiya belgilari"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "rf_preg",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Опасные признаки при беременности",
+        "uz": "Homiladorlikdagi xavfli belgilar"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    },
+    {
+      "code": "sec_home",
+      "type": "section",
+      "label": {
+        "ru": "Что вы знаете о себе (необязательно)",
+        "uz": "Oʻzingiz haqingizda nimalarni bilasiz (majburiy emas)"
+      }
+    },
+    {
+      "code": "height",
+      "type": "number",
+      "unit": "cm",
+      "min": 30,
+      "max": 250,
+      "required": false,
+      "label": {
+        "ru": "Рост",
+        "uz": "Boʻy"
+      }
+    },
+    {
+      "code": "weight",
+      "type": "number",
+      "unit": "kg",
+      "min": 1,
+      "max": 400,
+      "required": false,
+      "label": {
+        "ru": "Вес",
+        "uz": "Vazn"
+      }
+    },
+    {
+      "code": "sys",
+      "type": "number",
+      "unit": "mmHg",
+      "min": 40,
+      "max": 300,
+      "required": false,
+      "label": {
+        "ru": "Домашнее давление: верхнее",
+        "uz": "Uydagi bosim: yuqori"
+      }
+    },
+    {
+      "code": "dia",
+      "type": "number",
+      "unit": "mmHg",
+      "min": 20,
+      "max": 200,
+      "required": false,
+      "label": {
+        "ru": "Домашнее давление: нижнее",
+        "uz": "Uydagi bosim: quyi"
+      }
+    },
+    {
+      "code": "meds",
+      "type": "text",
+      "required": false,
+      "label": {
+        "ru": "Какие лекарства принимаете",
+        "uz": "Qanday dori qabul qilasiz"
+      }
+    },
+    {
+      "code": "smoke",
+      "type": "choice",
+      "label": {
+        "ru": "Курение",
+        "uz": "Chekish"
+      },
+      "options": [
+        {
+          "code": "never",
+          "label": {
+            "ru": "Никогда",
+            "uz": "Hech qachon"
+          }
+        },
+        {
+          "code": "current",
+          "label": {
+            "ru": "Курит",
+            "uz": "Hozir chekadi"
+          }
+        },
+        {
+          "code": "former",
+          "label": {
+            "ru": "Курил ранее",
+            "uz": "Avval chekkan"
+          }
+        },
+        {
+          "code": "unknown",
+          "label": {
+            "ru": "Неизвестно",
+            "uz": "Nomaʼlum"
+          }
+        }
+      ],
+      "required": false
+    },
+    {
+      "code": "allergy",
+      "type": "choice",
+      "required": false,
+      "label": {
+        "ru": "Есть аллергия на лекарства",
+        "uz": "Dorilarga allergiya bormi"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "Нет",
+            "uz": "Yoʻq"
+          }
+        },
+        {
+          "code": "yes",
+          "label": {
+            "ru": "Да",
+            "uz": "Ha"
+          }
+        }
+      ]
+    }
+  ],
+  "result": [
+    {
+      "level": "bad",
+      "when": {
+        "any": [
+          {
+            "field": "rf_chest",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_dysp",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_faint",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_speech",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_palsy",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_seiz",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_bleed",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_anaph",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_trauma",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_abd",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_hypo",
+            "eq": "yes"
+          },
+          {
+            "field": "rf_preg",
+            "eq": "yes"
+          }
+        ]
+      },
+      "text": {
+        "ru": "Вызовите скорую помощь — 103. Не ждите записи на приём.",
+        "uz": "Tez yordamga qoʻngʻiroq qiling — 103. Qabulga yozilishni kutmang."
+      }
+    }
+  ]
+}

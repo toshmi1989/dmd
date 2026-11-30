@@ -14,10 +14,10 @@ from dmd.modules.patients import http as patients_http
 from dmd.modules.registry import http as registry_http
 from dmd.modules.routes import http as routes_http
 from dmd.modules.staff import http as staff_http
-from dmd.modules.visits import http as visits_http
+from dmd.modules.visits import bookings_http, http as visits_http
 
 app = FastAPI(title="Platforma", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
-for m in (demo_http, identity_http, access_http, org_http, staff_http, audit_http, registry_http, forms_http, routes_http, patients_http, visits_http):
+for m in (demo_http, identity_http, access_http, org_http, staff_http, audit_http, registry_http, forms_http, routes_http, patients_http, bookings_http, visits_http):
     app.include_router(m.router)
 
 

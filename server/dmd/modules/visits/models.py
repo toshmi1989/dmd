@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -29,6 +29,26 @@ class Visit(Base):
     risk_group: Mapped[int | None] = mapped_column(Integer)                 # подтверждённая врачом группа риска этого визита
     document_id: Mapped[str | None] = mapped_column(String(36))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    booking_id: Mapped[str | None] = mapped_column(String(36))              # запись на время, с которой начат визит
+    application: Mapped[dict | None] = mapped_column(JSONB)                  # заявка пациента: то, что он написал сам (для просмотра медсестрой)
+
+
+class Booking(Base):
+    """Запись на приём на дату и время. Онлайн-запись регистратура только видит: пациента принимает медсестра (ТЗ, раздел 7)."""
+    __tablename__ = "booking"
+    __table_args__ = S
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    patient_id: Mapped[str] = mapped_column(String(36), index=True)
+    node_id: Mapped[str] = mapped_column(String(36), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    time: Mapped[str] = mapped_column(String(5))                            # «10:30», время поликлиники
+    source: Mapped[str] = mapped_column(String(12))                         # online / registry
+    state: Mapped[str] = mapped_column(String(12), index=True)             # waiting / taken / cancelled / no_show
+    application: Mapped[dict | None] = mapped_column(JSONB)
+    urgent: Mapped[bool] = mapped_column(Boolean, default=False)
+    visit_id: Mapped[str | None] = mapped_column(String(36))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str | None] = mapped_column(String(36))
 
 
 class VisitForm(Base):
@@ -41,7 +61,8 @@ class VisitForm(Base):
     form_code: Mapped[str] = mapped_column(String(120), index=True)
     form_version: Mapped[int] = mapped_column(Integer)
     answers: Mapped[dict] = mapped_column(JSONB, default=dict)
-    state: Mapped[str] = mapped_column(String(10))             # draft / done / refused / carried
+    state: Mapped[str] = mapped_column(String(10))             # draft / done / refused / carried / prefilled
+    source: Mapped[str | None] = mapped_column(String(12))     # patient — внесено со слов пациента, ждёт подтверждения медсестры
     carried_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # подставлено из прошлого визита — дата того ответа
     role_code: Mapped[str | None] = mapped_column(String(60))
     filled_by: Mapped[str | None] = mapped_column(String(36))

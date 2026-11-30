@@ -1,6 +1,6 @@
 {
   "code": "role.nurse",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Медсестра доврачебного осмотра",
     "uz": "Shifokorgacha koʻrik hamshirasi"
@@ -9,7 +9,8 @@
     "workplace.use",
     "patients.view",
     "visits.work",
-    "visits.sign"
+    "visits.sign",
+    "bookings.take"
   ],
   "workplace": "wp.nurse",
   "idle_minutes": 30

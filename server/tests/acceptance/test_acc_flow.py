@@ -15,7 +15,6 @@ SCREEN_ONLY = [
 OUT_OF_SCOPE = [("flow.17", "служебная: нет ошибок страницы")]
 
 
-@missing(F_ONLINE)
 def test_flow_01_registry_sees_both_online_bookings(clinic):
     """flow.01 · строка 2 · PASS «registry: both online bookings are visible (the time is taken), neither can be sent through the registry»."""
     a, b = new_patient(clinic), new_patient(clinic)
@@ -24,7 +23,6 @@ def test_flow_01_registry_sees_both_online_bookings(clinic):
     assert len(seen) == 2 and all(x["can_send"] is False for x in seen)
 
 
-@missing(F_ONLINE)
 def test_flow_02_nurse_both_are_in_her_queue(clinic):
     """flow.02 · строка 2 · PASS «nurse: both are in her queue»."""
     a, b = new_patient(clinic), new_patient(clinic)
@@ -32,7 +30,6 @@ def test_flow_02_nurse_both_are_in_her_queue(clinic):
     assert {a["id"], b["id"]} <= {x["patient"]["id"] for x in clinic["nurse"].get("/api/visits/queue") if x.get("booked") == "online"}
 
 
-@missing(F_ONLINE)
 def test_flow_03_doctor_both_are_in_his_queue_too(clinic):
     """flow.03 · строка 2 · PASS «doctor: both are in his queue too»."""
     a, b = new_patient(clinic), new_patient(clinic)

@@ -1,0 +1,19 @@
+{
+  "code": "role.patient",
+  "version": 1,
+  "title": {
+    "ru": "Пациент",
+    "uz": "Bemor"
+  },
+  "permissions": [
+    "workplace.use",
+    "bookings.own"
+  ],
+  "workplace": "wp.basic",
+  "idle_minutes": 30,
+  "requires_password": true,
+  "basis": {
+    "state": "undetermined",
+    "note": "Вход пациента и его кабинет — следующий шаг; сейчас запись от имени пациента вносится через API."
+  }
+}

@@ -1,6 +1,6 @@
 {
   "code": "role.registry",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Регистратура",
     "uz": "Registratura"
@@ -9,7 +9,8 @@
     "workplace.use",
     "patients.view",
     "patients.manage",
-    "visits.create"
+    "visits.create",
+    "bookings.manage"
   ],
   "workplace": "wp.basic",
   "idle_minutes": 30

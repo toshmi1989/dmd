@@ -21,7 +21,6 @@ OUT_OF_SCOPE = [
 ]
 
 
-@missing(F_ONLINE)
 def test_walk_01_patient_books_without_the_registry(clinic):
     """walk.01 · строка 2 · PASS «patient: booked, «регистратура не нужна»»."""
     p = new_patient(clinic)
@@ -29,7 +28,6 @@ def test_walk_01_patient_books_without_the_registry(clinic):
     assert b["time"] == "10:30" and b["via_registry"] is False
 
 
-@missing(F_ONLINE)
 def test_walk_02_registry_sees_the_online_booking(clinic):
     """walk.02 · строка 2 · PASS «registry: sees the online booking (the time is taken)»."""
     p = new_patient(clinic)
@@ -38,7 +36,6 @@ def test_walk_02_registry_sees_the_online_booking(clinic):
     assert [(b["time"], b["source"]) for b in mine] == [("10:30", "online")]
 
 
-@missing(F_ONLINE)
 def test_walk_03_online_booking_is_not_sent_through_the_registry(clinic):
     """walk.03 · строка 2 · PASS «registry: the online booking is NOT sent through the registry (no «open»)»."""
     p = new_patient(clinic)
@@ -46,7 +43,6 @@ def test_walk_03_online_booking_is_not_sent_through_the_registry(clinic):
     assert clinic["reg"].post(f"/api/bookings/{b['id']}/send", 403)["code"] == "bookings.online_not_via_registry"
 
 
-@missing(F_ONLINE)
 def test_walk_04_doctor_sees_the_online_booking_in_his_queue(clinic):
     """walk.04 · строка 2 · PASS «doctor: sees the online booking in his queue»."""
     p = new_patient(clinic)
@@ -54,7 +50,6 @@ def test_walk_04_doctor_sees_the_online_booking_in_his_queue(clinic):
     assert p["id"] in {x["patient"]["id"] for x in clinic["doctor"].get("/api/visits/queue") if x.get("booked") == "online"}
 
 
-@missing(F_ONLINE)
 def test_walk_05_online_booking_is_in_the_nurses_queue(clinic):
     """walk.05 · строка 2 · PASS «nurse: the online booking is in her queue»."""
     p = new_patient(clinic)
@@ -62,7 +57,6 @@ def test_walk_05_online_booking_is_in_the_nurses_queue(clinic):
     assert p["id"] in {x["patient"]["id"] for x in clinic["nurse"].get("/api/visits/queue") if x.get("booked") == "online"}
 
 
-@missing(F_ONLINE)
 def test_walk_06_nurse_opening_an_online_booking_starts_the_visit(clinic):
     """walk.06 · строка 2 · PASS «nurse: opening an online booking starts the visit (no registry)»."""
     p = new_patient(clinic)

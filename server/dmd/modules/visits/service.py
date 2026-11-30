@@ -17,7 +17,8 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from .models import Visit, VisitDx, VisitForm, VisitOrder, VisitRx
+from . import bookings
+from .models import Booking, Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
 YESNO = {"yes": {"ru": "Да", "uz": "Ha"}, "no": {"ru": "Нет", "uz": "Yoʻq"}}
@@ -105,7 +106,8 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
             ro = bool(step.get("readonly")) or (own is not None and not own)
             run = forms.run(form, answers, pat, None if ro else card["role"])
             items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty", "readonly": ro, "own": None if ro else own,
-                          "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run})
+                          "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run,
+                          "source": row.source if row else None, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None})
         done = bool(step.get("readonly") or step.get("block")) or all(_item_done(i) for i in items)
         out.append({"code": step["code"], "title": step["title"], "readonly": bool(step.get("readonly")), "block": step.get("block"), "forms": items, "complete": done})
     return out
@@ -144,7 +146,7 @@ def save_form(db: Session, actor: events.Actor, v: Visit, role: str, form_code: 
     row = row or VisitForm(id=new_id(), visit_id=v.id, patient_id=v.patient_id, form_code=form_code, form_version=form["version"])
     row.answers = {k: answers[k] for k in run["visible"] if k in answers}        # ответ скрытого вопроса не хранится
     row.state = "refused" if refused else "done" if finish else "draft"
-    row.carried_from, row.role_code, row.filled_by, row.updated_at = None, role, actor.account_id, clock.now()
+    row.carried_from, row.role_code, row.filled_by, row.updated_at, row.source = None, role, actor.account_id, clock.now(), None
     db.add(row)
     db.flush()
     if finish or refused:
@@ -161,7 +163,7 @@ def values(db: Session, v: Visit) -> dict:
     """Данные визита для правил и переходов: «<код формы>.<код поля>»; рост и вес — ещё и коротко, для расчётов."""
     out = {}
     for code, row in _rows(db, v.id).items():
-        if row.state == "refused":
+        if row.state in ("refused", "prefilled"):       # слова пациента, пока медсестра их не подтвердила, в расчёты и правила не идут
             continue
         for k, val in row.answers.items():
             out[f"{code}.{k}"] = val
@@ -275,21 +277,43 @@ def state_data(db: Session, v: Visit) -> dict:
             "visit.danger": "yes" if danger(db, v) else "no", "visit.dx": "yes" if dx_list(db, v.id) else None, "visit.signed": "yes" if v.document_id else None}
 
 
-def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purpose: str) -> Visit:
-    """Запись на приём: визит создаётся на первом этапе маршрута и сразу передаётся дальше, если роль это может."""
+def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purpose: str, booking: Booking | None = None) -> Visit:
+    """Приём пациента: визит создаётся на первом этапе маршрута и сразу передаётся дальше, если роль это может.
+
+    Пациента, записавшегося онлайн, регистратура не принимает (booked_online); его принимает медсестра — визит сразу на её этапе, с заявкой пациента.
+    """
     pat = patients.info(db, patient_id)
     if db.scalar(select(Visit.id).where(Visit.patient_id == patient_id, Visit.closed_at.is_(None))):
         raise Conflict("visits.already_open", "У пациента уже есть незавершённый визит. Откройте его в очереди.")
+    if booking is None and bookings.waiting_online_today(db, patient_id):
+        raise Conflict("visits.booked_online", "Пациент записался онлайн на сегодня: его принимает медсестра, регистратура не нужна.")
     route = registry.published(db, ROUTE)
+    online = booking is not None and booking.source == "online"
     now = clock.now()
-    v = Visit(id=new_id(), patient_id=patient_id, node_id=pat["node_id"], route_code=ROUTE, route_version=route["version"], stage=route["stages"][0], stage_since=now,
-              purpose=purpose.strip(), created_at=now, created_by=actor.account_id)
+    v = Visit(id=new_id(), patient_id=patient_id, node_id=pat["node_id"], route_code=ROUTE, route_version=route["version"], stage=route["stages"][1 if online else 0], stage_since=now,
+              purpose=purpose.strip()[:500], created_at=now, created_by=actor.account_id, booking_id=booking.id if booking else None,
+              application=booking.application if online else None, urgent=bool(booking and booking.urgent))
     db.add(v)
     db.flush()
     events.publish(db, events.Event("visits.created", {"stage": v.stage}, v.node_id, f"visit:{v.id}"), actor)
+    if online:
+        bookings.prefill(db, v, booking.application or {})
+        return v
     nxt = next((t["to"] for t in route["transitions"] if t["from"] == v.stage and role in t["who"]), None)
     if nxt:
         move(db, actor, v, role, nxt)
+    return v
+
+
+def no_show(db: Session, actor: events.Actor, v: Visit) -> Visit:
+    """Пациент не явился: визит закрывается, у медсестры и врача его больше нет. Если приём уже начат — это уже не неявка."""
+    if v.closed_at or v.document_id:
+        raise Conflict("visits.closed", "Визит уже закрыт.")
+    if db.scalar(select(VisitForm.id).where(VisitForm.visit_id == v.id, VisitForm.state.in_(("draft", "done", "refused")))):
+        raise Conflict("visits.already_started", "Приём уже начат — неявку отметить нельзя.")
+    old, v.stage, v.stage_since, v.closed_at = v.stage, "no_show", clock.now(), clock.now()
+    db.flush()
+    events.publish(db, events.Event("visits.stage_changed", {"from": old, "to": v.stage, "branched": None, "notify": []}, v.node_id, f"visit:{v.id}"), actor)
     return v
 
 
@@ -312,8 +336,13 @@ def move(db: Session, actor: events.Actor, v: Visit, role: str, to: str) -> dict
 
 def incomplete_steps(db: Session, v: Visit) -> list[dict]:
     card = card_of(db, v)
-    return [{"step": s["code"], "title": s["title"], "forms": [{"code": i["code"], "missing": i["run"]["missing"]} for i in s["forms"] if not _item_done(i)]}
+    return [{"step": s["code"], "title": s["title"], "forms": [{"code": i["code"], "missing": i["run"]["missing"], "confirm": "patient" if i["state"] == "prefilled" else None} for i in s["forms"] if not _item_done(i)]}
             for s in (compose(db, v, card, create_carried=False) if card else []) if not s["complete"]]
+
+
+def CARD_ROLES(db: Session) -> set[str]:
+    """Роли, у которых в маршруте визита есть своя карточка."""
+    return {registry.published(db, c)["role"] for c in registry.published(db, ROUTE).get("cards", {}).values()}
 
 
 def queue(db: Session, node_ids: list[str] | None, roles: list[str]) -> list[dict]:
@@ -328,8 +357,11 @@ def queue(db: Session, node_ids: list[str] | None, roles: list[str]) -> list[dic
             continue
         pat = patients.info(db, v.patient_id)
         out.append({"id": v.id, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "wait_minutes": int((now - v.stage_since).total_seconds() // 60),
+                    "booked": (bookings.of_visit(db, v) or {}).get("source"), "time": (bookings.of_visit(db, v) or {}).get("time"),
                     "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age", "allergies", "risk_group")}})
-    return sorted(out, key=lambda x: (not x["urgent"], -x["wait_minutes"]))
+    if any(r in CARD_ROLES(db) for r in roles):     # онлайн-записи на сегодня: пациента ещё не приняли, но ждут и медсестра, и врач
+        out += bookings.queue_items(db, node_ids)
+    return sorted(out, key=lambda x: (not x["urgent"], -x["wait_minutes"], x.get("time") or ""))
 
 
 # ── История амбулаторных карт перед визитом (ТЗ 7.1 А) ──

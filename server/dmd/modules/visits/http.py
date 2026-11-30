@@ -31,7 +31,7 @@ def _role(db: Session, p: Principal, v) -> str:
 
 def _summary(db: Session, v) -> dict:
     return {"id": v.id, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "signed": v.document_id is not None, "document_id": v.document_id,
-            "patient": patients.info(db, v.patient_id)}
+            "patient": patients.info(db, v.patient_id), "booking": service.bookings.of_visit(db, v)}
 
 
 class VisitIn(BaseModel):
@@ -46,6 +46,14 @@ def create(body: VisitIn, request: Request, p: Principal = Depends(auth), db: Se
     route = service.registry.published(db, service.ROUTE)
     role = next((r for r in roles_at(db, p, node) if any(r in t["who"] for t in route["transitions"] if t["from"] == route["stages"][0])), "")
     return _summary(db, service.create(db, actor(request, p), role, patient_id=body.patient_id, purpose=body.purpose))
+
+
+@router.post("/{visit_id}/no-show")
+def no_show(visit_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Пациент не явился. Отмечает регистратура: визит закрывается и пропадает из очередей."""
+    v = service.get(db, visit_id)
+    require(db, p, "visits.create", v.node_id)
+    return _summary(db, service.no_show(db, actor(request, p), v))
 
 
 @router.get("/queue")

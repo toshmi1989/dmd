@@ -1,0 +1,16 @@
+{
+  "code": "dict.booking",
+  "version": 1,
+  "title": {
+    "ru": "Время записи на приём",
+    "uz": "Qabulga yozilish vaqti"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Часы приёма и шаг записи — значения по умолчанию для испытаний; правятся в конструкторе."
+  },
+  "start": "09:00",
+  "end": "17:00",
+  "step_minutes": 30,
+  "per_slot": 10
+}

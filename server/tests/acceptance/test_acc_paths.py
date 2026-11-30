@@ -37,7 +37,6 @@ def test_paths_02_walk_in_the_nurse_gets_the_patient(clinic):
     assert v["id"] not in {x["id"] for x in clinic["doctor"].get("/api/visits/queue")}
 
 
-@missing(F_ONLINE)
 def test_paths_04_booking_is_in_the_registry(clinic):
     """paths.04 · строка 2 · PASS «booking: in the registry»."""
     p = new_patient(clinic)
@@ -45,7 +44,6 @@ def test_paths_04_booking_is_in_the_registry(clinic):
     assert b["id"] in {x["id"] for x in clinic["reg"].get("/api/bookings")}
 
 
-@missing(F_NOSHOW)
 def test_paths_05_cancelled_booking_is_gone_from_the_registry(clinic):
     """paths.05 · строка 2 · PASS «cancelled booking: gone from the registry»."""
     p = new_patient(clinic)
@@ -54,7 +52,6 @@ def test_paths_05_cancelled_booking_is_gone_from_the_registry(clinic):
     assert b["id"] not in {x["id"] for x in clinic["reg"].get("/api/bookings")}
 
 
-@missing(F_NOSHOW)
 def test_paths_06_cancelled_booking_patient_can_book_again(clinic):
     """paths.06 · строка 2 · PASS «cancelled booking: the patient is told, and can book again»."""
     p = new_patient(clinic)
@@ -63,16 +60,14 @@ def test_paths_06_cancelled_booking_patient_can_book_again(clinic):
     assert online_booking(clinic, p, "11:30")["state"] == "waiting"
 
 
-@missing(F_ONLINE)
 def test_paths_07_booking_for_tomorrow_is_not_in_todays_list(clinic):
     """paths.07 · строка 2 · PASS «a booking for tomorrow is not in today's list, the registry is told that one is coming» («следующие дни: 1»)."""
     p = new_patient(clinic)
     b = online_booking(clinic, p, "09:30", day="2026-11-29")
-    today = clinic["reg"].get("/api/bookings?date=2026-11-28")
+    today = clinic["reg"].get("/api/bookings/day?date=2026-11-28")
     assert b["id"] not in {x["id"] for x in today["items"]} and today["later"] >= 1
 
 
-@missing(F_ONLINE)
 def test_paths_08_booking_for_tomorrow_does_not_set_todays_visit_time(clinic):
     """paths.08 · строка 2 · PASS «and it does not set the time of today's visit»."""
     p = new_patient(clinic)
@@ -81,18 +76,15 @@ def test_paths_08_booking_for_tomorrow_does_not_set_todays_visit_time(clinic):
     assert v["booking"] is None
 
 
-@missing(F_ONLINE)
 def test_paths_09_times_in_the_past_are_not_offered(clinic):
     """paths.09 · строка 2 · PASS «today the times in the past are not offered (it is 15:10: only later slots)»."""
     from datetime import timedelta
 
-    from dmd.core import clock
-    clock.set_now(T0 + timedelta(hours=7, minutes=10))
+    travel(T0 + timedelta(hours=7, minutes=10))
     slots = clinic["reg"].get("/api/bookings/slots?date=2026-11-28")
     assert slots and all(s["time"] > "15:10" for s in slots)
 
 
-@missing(F_NOSHOW)
 def test_paths_10_no_show_registry_list_says_so(clinic):
     """paths.10 · строка 2 · PASS «no-show: the registry's list says «не явился», not «приём завершён»»."""
     p = new_patient(clinic)
@@ -101,7 +93,6 @@ def test_paths_10_no_show_registry_list_says_so(clinic):
     assert [x["state"] for x in clinic["reg"].get("/api/bookings?all=1") if x["id"] == b["id"]] == ["no_show"]
 
 
-@missing(F_NOSHOW)
 def test_paths_12_no_show_the_nurse_never_gets_the_patient(clinic):
     """paths.12 · строка 2 · PASS «no-show: the nurse never gets the patient»."""
     p = new_patient(clinic)
@@ -110,7 +101,6 @@ def test_paths_12_no_show_the_nurse_never_gets_the_patient(clinic):
     assert vid not in {x["id"] for x in clinic["nurse"].get("/api/visits/queue")}
 
 
-@missing(F_NOSHOW)
 def test_paths_13_no_show_neither_does_the_doctor(clinic):
     """paths.13 · строка 2 · PASS «no-show: neither does the doctor»."""
     p = new_patient(clinic)
