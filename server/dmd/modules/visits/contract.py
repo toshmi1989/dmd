@@ -54,3 +54,36 @@ def stats(db: Session, node_ids: list[str] | None, since) -> dict:
         f = f.where(Visit.node_id.in_(node_ids))
     by = dict(db.execute(f).all())
     return {"total": total, "signed": signed, "forms": sum(by.values()), "auto_forms": by.get("carried", 0) + by.get("prefilled", 0)}
+
+
+REPORT_FIELDS = ["day", "month", "node_id", "stage", "urgent", "kind", "signed", "risk_group", "sex", "age", "age_group", "dx", "dx_group", "purpose"]
+
+
+def report_rows(db: Session, node_ids: list[str] | None, since, until) -> list[dict]:
+    """Плоские строки визитов для отчётов (ТЗ 6.2.8): по строке на визит; значения — то, по чему считают и разрезают."""
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from dmd.modules.patients import contract as patients
+
+    from .models import Visit, VisitDx
+    q = select(Visit).where(Visit.created_at >= since, Visit.created_at < until + timedelta(days=1)).order_by(Visit.created_at).limit(20000)
+    if node_ids is not None:
+        q = q.where(Visit.node_id.in_(node_ids))
+    visits = list(db.scalars(q))
+    main = {}
+    if visits:
+        for d in db.scalars(select(VisitDx).where(VisitDx.visit_id.in_([v.id for v in visits])).order_by(VisitDx.position)):
+            if d.kind == "main":
+                main.setdefault(d.visit_id, d.code)
+    people: dict[str, dict] = {}
+    out = []
+    for v in visits:
+        pat = people.setdefault(v.patient_id, patients.info(db, v.patient_id))
+        age = pat.get("age")
+        group = None if age is None else "0–17" if age < 18 else "18–39" if age < 40 else "40–64" if age < 65 else "65+"
+        dx = main.get(v.id)
+        out.append({"id": v.id, "patient_id": v.patient_id, "day": v.created_at.date().isoformat(), "month": v.created_at.strftime("%Y-%m"), "node_id": v.node_id, "stage": v.stage, "urgent": bool(v.urgent),
+                    "kind": v.kind, "signed": v.document_id is not None, "risk_group": v.risk_group, "sex": pat.get("sex"), "age": age, "age_group": group, "dx": dx, "dx_group": dx[0] if dx else None, "purpose": v.purpose})
+    return out

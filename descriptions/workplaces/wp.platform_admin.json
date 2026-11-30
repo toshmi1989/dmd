@@ -1,6 +1,6 @@
 {
   "code": "wp.platform_admin",
-  "version": 6,
+  "version": 7,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -99,6 +99,14 @@
         "uz": "Pilot"
       },
       "icon": "info"
+    },
+    {
+      "code": "indicators",
+      "title": {
+        "ru": "Отчёты и показатели",
+        "uz": "Hisobotlar va koʻrsatkichlar"
+      },
+      "icon": "list"
     }
   ]
 }

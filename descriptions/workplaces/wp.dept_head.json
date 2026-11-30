@@ -1,6 +1,6 @@
 {
   "code": "wp.dept_head",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Руководитель отдела",
     "uz": "Boʻlim boshligʻi"
@@ -32,6 +32,14 @@
       },
       "icon": "list",
       "permission": "audit.read"
+    },
+    {
+      "code": "indicators",
+      "title": {
+        "ru": "Отчёты и показатели",
+        "uz": "Hisobotlar va koʻrsatkichlar"
+      },
+      "icon": "list"
     }
   ]
 }

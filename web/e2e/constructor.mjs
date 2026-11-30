@@ -187,6 +187,24 @@ async function main() {
     await page.locator('#cn-publish').click();
     await page.locator('[data-package][data-state=published]').waitFor();
     ok('hujjat shabloni oʻzgartirildi va eʼlon qilindi');
+    console.log('11. Koʻrsatkich muharriri: kesimni oʻzgartirish, hisoblash, eʼlon');
+    await page.getByRole('button', { name: 'Paketlar roʻyxati' }).click().catch(() => undefined);
+    await page.locator('#cn-title').fill('Oylik yuklama');
+    await page.locator('#cn-create').click();
+    await page.locator('[data-package][data-state=draft]').waitFor();
+    await page.locator('#cn-add').selectOption('rep.workload.day');
+    await page.locator('#cn-add-do').click();
+    await page.locator('[data-report-editor]').waitFor();
+    await page.locator('#re-g0').selectOption('month');
+    await page.getByRole('button', { name: 'Qoralamani saqlash' }).click();
+    await page.locator('#re-run').click();
+    await page.locator('[data-report-table]').waitFor();
+    await page.locator('#cn-check').click();
+    await page.locator('[data-report=ok]').waitFor();
+    await page.locator('#cn-comment').fill('Yuklama oylar boʻyicha');
+    await page.locator('#cn-publish').click();
+    await page.locator('[data-package][data-state=published]').waitFor();
+    ok('koʻrsatkich kesimi oʻzgartirildi va eʼlon qilindi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

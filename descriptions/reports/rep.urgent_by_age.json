@@ -1,0 +1,23 @@
+{
+  "code": "rep.urgent_by_age",
+  "version": 1,
+  "title": {
+    "ru": "Неотложные визиты по возрасту",
+    "uz": "Yoshga koʻra shoshilinch tashriflar"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Показатель собран из данных платформы (ТЗ 6.2.8); формы отчётности МЗ с утверждёнными определениями — после получения образцов."
+  },
+  "source": "visits",
+  "filter": {
+    "field": "urgent",
+    "eq": true
+  },
+  "group_by": [
+    "age_group"
+  ],
+  "measure": {
+    "type": "count"
+  }
+}

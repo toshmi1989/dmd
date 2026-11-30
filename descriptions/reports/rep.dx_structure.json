@@ -1,0 +1,23 @@
+{
+  "code": "rep.dx_structure",
+  "version": 1,
+  "title": {
+    "ru": "Структура диагнозов (группы МКБ-10)",
+    "uz": "Tashxislar tuzilishi (XKT-10 guruhlari)"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Показатель собран из данных платформы (ТЗ 6.2.8); формы отчётности МЗ с утверждёнными определениями — после получения образцов."
+  },
+  "source": "visits",
+  "filter": {
+    "field": "dx",
+    "filled": true
+  },
+  "group_by": [
+    "dx_group"
+  ],
+  "measure": {
+    "type": "count"
+  }
+}

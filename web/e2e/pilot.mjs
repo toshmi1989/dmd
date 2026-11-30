@@ -70,6 +70,16 @@ async function main() {
     await card.getByRole('button', { name: 'Yopish', exact: true }).click();
     await page.locator('[data-remark][data-status=closed]').first().waitFor();
     ok('izoh yopildi');
+    console.log('4. Hisobotlar: tayyor koʻrsatkich, katakni yozuvlargacha ochish');
+    await page.locator('nav.side__nav a', { hasText: 'Hisobotlar va koʻrsatkichlar' }).click();
+    await page.locator('#rep-code').selectOption('rep.workload.day');
+    await page.locator('#rep-since').fill('2020-01-01');
+    await page.locator('#rep-run').click();
+    await page.locator('#rep-table').waitFor();
+    assert(await page.locator('#rep-table tbody tr').count() >= 1, 'hisobotda qatorlar bor (namuna tashriflari)');
+    await page.locator('#rep-table [data-drill]').first().click();
+    await page.locator('[data-drill-list] li').first().waitFor();
+    ok('hisobot hisoblandi, katak yozuvlargacha ochildi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

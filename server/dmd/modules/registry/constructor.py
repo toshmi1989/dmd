@@ -114,7 +114,7 @@ def _rule_tests(content: dict) -> list[str]:
     return errs
 
 
-BASIS_KINDS = ("form", "rule", "dict", "route", "card", "document", "notice")
+BASIS_KINDS = ("form", "rule", "dict", "route", "card", "document", "notice", "report")
 BASIS_STATES = ("by_act", "institution_decision", "waiting_text", "undetermined", "diverges")
 
 
@@ -162,6 +162,15 @@ def _form_tests(content: dict) -> list[str]:
 def _event_fields(ov: dict[str, dict], event: str) -> list[str] | None:
     row = next((i for i in ov.get("dict.events", {}).get("items", []) if i["code"] == event), None)
     return row["payload"] if row else None
+
+
+def _report_errors(content: dict) -> list[str]:
+    """Отчёт (ТЗ 6.2.8): фильтр и условие меры берут только поля источника."""
+    from dmd.modules.visits import contract as visits
+    if service.kind_of(content["code"]) != "report":
+        return []
+    refs = service._refs_in(content.get("filter", {})) + service._refs_in(content["measure"].get("where", {}))
+    return [f"условие ссылается на «{r}», которого нет у источника «{content['source']}» (есть: {', '.join(visits.REPORT_FIELDS)})" for r in dict.fromkeys(refs) if r not in visits.REPORT_FIELDS]
 
 
 def _notice_errors(content: dict, ov: dict[str, dict]) -> list[str]:
@@ -292,6 +301,7 @@ def check(db: Session, p: Package) -> dict:
         errs += _texts(d.content)
         errs += _basis(d.content)
         errs += _notice_errors(d.content, ov)
+        errs += _report_errors(d.content)
         errs += doc_render.errors(d.content) if service.kind_of(d.code) == "document" else []
         errs += _form_tests(d.content)
         affected = [x for x in deps.dependents(base, d.code) if x["code"] != d.code]

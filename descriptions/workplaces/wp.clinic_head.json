@@ -1,6 +1,6 @@
 {
   "code": "wp.clinic_head",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Заведующий поликлиникой",
     "uz": "Poliklinika mudiri"
@@ -22,6 +22,14 @@
         "uz": "Pilot"
       },
       "icon": "info"
+    },
+    {
+      "code": "indicators",
+      "title": {
+        "ru": "Отчёты и показатели",
+        "uz": "Hisobotlar va koʻrsatkichlar"
+      },
+      "icon": "list"
     }
   ]
 }

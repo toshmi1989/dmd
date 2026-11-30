@@ -1,6 +1,6 @@
 {
   "code": "wp.methodist",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Методист",
     "uz": "Metodist"
@@ -45,6 +45,14 @@
         "uz": "Tavsiflar"
       },
       "icon": "doc"
+    },
+    {
+      "code": "indicators",
+      "title": {
+        "ru": "Отчёты и показатели",
+        "uz": "Hisobotlar va koʻrsatkichlar"
+      },
+      "icon": "list"
     }
   ]
 }

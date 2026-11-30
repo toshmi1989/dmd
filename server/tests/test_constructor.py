@@ -339,3 +339,26 @@ def test_a_locked_form_is_changed_only_by_the_network_administrator(clinic):
         assert constructor.locked_codes(db, other) == []
     assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
     assert clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", comment="Заголовок")["state"] == "published"    # у администратора платформы право есть
+
+
+def test_a_report_is_data_computed_over_visits_with_drill_down_and_validated(clinic):
+    from _acc import signed_visit
+    signed_visit(clinic)
+    a = clinic["admin"]
+    listing = {r["code"] for r in a.get("/api/reports")}
+    assert {"rep.workload.day", "rep.signed_share", "rep.dx_structure"} <= listing
+    run = a.post("/api/reports/run", code="rep.dx_structure")
+    assert run["total"] >= 1 and any(r["key"] == ["I"] for r in run["rows"])
+    cell = a.post("/api/reports/drill", code="rep.dx_structure", key=["I"])
+    assert cell and cell[0]["dx"].startswith("I")
+    from dmd.modules.reports import service as rs
+    assert rs.csv_of(run).splitlines()[0] == "dx_group,n,count"
+    # черновик определения считается до публикации; ошибка поля блокирует пакет
+    d = {"code": "rep.t", "version": 1, "title": {"ru": "t", "uz": "t"}, "source": "visits", "group_by": ["sex"], "measure": {"type": "count"}}
+    assert sum(r["n"] for r in a.post("/api/reports/run", definition=d)["rows"]) >= 1
+    pid = _pkg(clinic, "Отчёт")
+    bad = copy.deepcopy(_current(clinic, "rep.signed_share"))
+    bad["filter"] = {"field": "weight", "gt": 1}
+    _put(clinic, pid, bad)
+    assert "«weight»" in " ".join(a.post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])
+    assert clinic["nurse"].get("/api/reports", 403)["code"] == "access.denied"

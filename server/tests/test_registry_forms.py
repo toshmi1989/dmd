@@ -21,7 +21,8 @@ ROUTE = {"code": "route.sample", "version": 1, "title": {"ru": "Образец"}
     {"from": "registry", "to": "nurse", "who": ["role.registry"]},
     {"from": "nurse", "to": "doctor", "who": ["role.nurse"], "require": ["nurse.purpose", "nurse.vit.sys", "nurse.vit.dia", "nurse.vit.hr", "nurse.redflags"],
      "branch": [{"when": {"field": "nurse.redflags.any", "eq": "yes"}, "to": "emergency"}], "notify": ["patient.waiting_doctor"], "sla_minutes": 30},
-    {"from": "doctor", "to": "done", "who": ["role.family_doctor"], "require": ["doctor.dx"]}]}
+    {"from": "doctor", "to": "done", "who": ["role.family_doctor"], "require": ["doctor.dx"]},
+    {"from": "emergency", "to": "done", "who": ["role.nurse"]}]}                  # экстренный этап не тупик: проверка графа (ТЗ 6.2.2) требует выхода
 
 
 @pytest.mark.parametrize("v", load("vectors/conditions.json")["vectors"])

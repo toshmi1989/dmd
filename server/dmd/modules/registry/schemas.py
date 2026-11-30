@@ -62,6 +62,12 @@ SCHEMAS = {
             "notify": {"type": "array", "items": {"type": "string"}}, "sla_minutes": {"type": "integer", "minimum": 1}}}},
         "cards": {"type": "object", "additionalProperties": {"type": "string"}}}},
     "dict": {"type": "object", "required": ["code", "version", "title"], "properties": HEAD},
+    # Показатель/отчёт (ТЗ 6.2.8): что считаем (источник), какие записи берём (фильтр), как режем (разрезы), чем меряем (число или доля).
+    "report": {"type": "object", "required": ["code", "version", "title", "source", "measure"], "additionalProperties": False, "properties": {
+        **HEAD, "source": {"enum": ["visits"]}, "filter": {"$ref": "condition"},
+        "group_by": {"type": "array", "maxItems": 2, "items": {"enum": ["day", "month", "node_id", "stage", "urgent", "kind", "signed", "risk_group", "sex", "age_group", "dx", "dx_group"]}},
+        "measure": {"oneOf": [{"type": "object", "required": ["type"], "additionalProperties": False, "properties": {"type": {"const": "count"}}},
+                              {"type": "object", "required": ["type", "where"], "additionalProperties": False, "properties": {"type": {"const": "share"}, "where": {"$ref": "condition"}}}]}}},
     # Печатная форма (ТЗ 6.2.6): блоки с подстановками и условиями. locked — утверждённая МЗ форма: менять может только тот, у кого право registry.locked.
     "document": {"type": "object", "required": ["code", "version", "title", "source", "blocks"], "additionalProperties": False, "properties": {
         **HEAD, "source": {"enum": ["visit_record"]}, "locked": {"type": "boolean"},
@@ -116,4 +122,4 @@ DICT_SCHEMAS = {"dict.staff.norms": {"type": "object", "required": ["code", "ver
         "posts": {"type": "array", "items": {"type": "object", "required": ["post", "title", "rule"], "additionalProperties": False, "properties": {
             "post": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT, "role": {"type": "string"}, "rule": NORM_RULE,
             "basis": {"type": "string"}, "note": {"type": "string"}, "combined_with": {"type": "string"}}}}}}}}}}
-PREFIX_KIND = {"card": "card", "scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace", "scn": "scenario", "ntf": "notice", "doc": "document"}
+PREFIX_KIND = {"card": "card", "scr": "form", "form": "form", "rule": "rule", "route": "route", "dict": "dict", "role": "role", "wp": "workplace", "scn": "scenario", "ntf": "notice", "doc": "document", "rep": "report"}

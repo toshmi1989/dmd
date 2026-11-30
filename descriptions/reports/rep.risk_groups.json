@@ -1,0 +1,23 @@
+{
+  "code": "rep.risk_groups",
+  "version": 1,
+  "title": {
+    "ru": "Визиты по группам риска",
+    "uz": "Xavf guruhlari boʻyicha tashriflar"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Показатель собран из данных платформы (ТЗ 6.2.8); формы отчётности МЗ с утверждёнными определениями — после получения образцов."
+  },
+  "source": "visits",
+  "filter": {
+    "field": "risk_group",
+    "filled": true
+  },
+  "group_by": [
+    "risk_group"
+  ],
+  "measure": {
+    "type": "count"
+  }
+}

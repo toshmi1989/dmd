@@ -1,0 +1,19 @@
+{
+  "code": "rep.workload.day",
+  "version": 1,
+  "title": {
+    "ru": "Нагрузка: визиты по дням",
+    "uz": "Yuklama: kunlar boʻyicha tashriflar"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Показатель собран из данных платформы (ТЗ 6.2.8); формы отчётности МЗ с утверждёнными определениями — после получения образцов."
+  },
+  "source": "visits",
+  "group_by": [
+    "day"
+  ],
+  "measure": {
+    "type": "count"
+  }
+}

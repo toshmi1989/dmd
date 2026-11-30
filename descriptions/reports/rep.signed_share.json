@@ -1,0 +1,23 @@
+{
+  "code": "rep.signed_share",
+  "version": 1,
+  "title": {
+    "ru": "Доля визитов, завершённых подписью, по дням",
+    "uz": "Imzo bilan yakunlangan tashriflar ulushi, kunlar boʻyicha"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Показатель собран из данных платформы (ТЗ 6.2.8); формы отчётности МЗ с утверждёнными определениями — после получения образцов."
+  },
+  "source": "visits",
+  "group_by": [
+    "day"
+  ],
+  "measure": {
+    "type": "share",
+    "where": {
+      "field": "signed",
+      "eq": true
+    }
+  }
+}
