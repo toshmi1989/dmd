@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useRolePicker } from '../auth/RolePicker';
 import { useAuth } from '../auth/AuthContext';
-import { loc, t } from '../i18n';
+import { loc, t, type Key } from '../i18n';
 import { recall, remember } from '../lib/storage';
-import type { Me, Workplace } from '../lib/types';
+import type { Me, Section, Workplace } from '../lib/types';
 import { Appointments } from '../sections/Appointments';
 import { Audit } from '../sections/Audit';
 import { Descriptions } from '../sections/Descriptions';
@@ -19,6 +19,7 @@ import { BankScreen } from '../sections/constructor/Bank';
 import { Constructor } from '../sections/constructor/Constructor';
 import { LinksScreen } from '../sections/constructor/Links';
 import { CarePatient, CareWork, OutreachScreen } from '../sections/care/Care';
+import { AdminHome } from '../sections/AdminHome';
 import { Attachments } from '../sections/Attachments';
 import { Integrations } from '../sections/Integrations';
 import { Overrides } from '../sections/constructor/Overrides';
@@ -55,6 +56,7 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   bank: { wide: true, view: BankScreen },           // savollar banki: «savol × kimga»
   referrals: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="out" /> },   // chiquvchi yoʻllanmalar
   net_in: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="in" /> },        // kiruvchi yoʻllanmalar
+  admin_home: { wide: true, view: AdminHome },     // administrator bosh sahifasi: qadamlar, vazifalar, eʼtibor
   care_work: { wide: true, view: CareWork },         // ish roʻyxati: patronaj, dispanser, emlash
   care_patient: { wide: true, view: CarePatient },   // bemor kuzatuv kartasi
   outreach: { wide: true, view: OutreachScreen },    // sayyor xizmat
@@ -85,6 +87,26 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
 };
 
 const WP_KEY = 'dmd.workplace';
+const GROUP: Record<string, Key> = { start: 'nav.group.start', org: 'nav.group.org', work: 'nav.group.work', access: 'nav.group.access', ops: 'nav.group.ops', expert: 'nav.group.expert' };
+
+/* Menyu guruhlari: boʻlimda «group» boʻlsa — sarlavha ostida; guruhsizlari — avvalgidek roʻyxat. «Mutaxassislar uchun» guruhi yigʻilgan holda. */
+function groupsOf(sections: Section[]): { code: string; items: Section[] }[] {
+  const out: { code: string; items: Section[] }[] = [];
+  for (const s of sections) {
+    const g = s.group ?? '';
+    const last = out.find(x => x.code === g);
+    if (last) last.items.push(s); else out.push({ code: g, items: [s] });
+  }
+  return out;
+}
+
+/* Texnik kodlar (rol.nurse, form.…) oddiy foydalanuvchiga keraksiz: yashirin, mutaxassis xohlasa yoqadi. */
+const TECH_KEY = 'dmd.tech';
+function TechToggle() {
+  const [on, setOn] = useState(() => recall(TECH_KEY) === 'on');
+  useEffect(() => { document.documentElement.dataset['tech'] = on ? 'on' : 'off'; }, [on]);
+  return <label className="row small" htmlFor="tech-toggle"><input type="checkbox" id="tech-toggle" checked={on} onChange={e => { setOn(e.target.checked); remember(TECH_KEY, e.target.checked ? 'on' : 'off'); }} /><span>{t('nav.tech')}</span></label>;
+}
 
 export function Shell({ me }: { me: Me }) {
   const { logout } = useAuth();
@@ -118,15 +140,21 @@ export function Shell({ me }: { me: Me }) {
             : <><p className="label-caps">{t('shell.workplace')}</p><p className="strong" id="workplace-title">{loc(wp.workplace?.title)}</p></>}
         </div>}
         <nav className="side__nav" aria-label={t('nav.label')}>
-          {sections.map(s => (
-            <NavLink key={s.code} to={`/s/${s.code}`}><Icon name={isIcon(s.icon) ? s.icon : 'doc'} /><span>{loc(s.title)}</span></NavLink>
-          ))}
+          {groupsOf(sections).map(g => {
+            const links = g.items.map(s => <NavLink key={s.code} to={`/s/${s.code}`} title={loc(s.hint) || undefined}><Icon name={isIcon(s.icon) ? s.icon : 'doc'} /><span>{loc(s.title)}</span></NavLink>);
+            if (!g.code) return <div key="_" className="side__group">{links}</div>;
+            if (g.code === 'expert') return (
+              <details key={g.code} className="side__group side__group--expert" open={g.items.some(s => s.code === current?.code)}>
+                <summary className="label-caps">{t(GROUP[g.code] ?? 'nav.group.other')}</summary>{links}</details>);
+            return <div key={g.code} className="side__group" data-group={g.code}><p className="label-caps side__group-title">{t(GROUP[g.code] ?? 'nav.group.other')}</p>{links}</div>;
+          })}
         </nav>
         <div className="side__user">
           <p className="strong" id="user-name">{me.account.display_name}</p>
           {wp && <p className="small muted">{loc(wp.role_title)}{wp.node ? ` · ${wp.node.name}` : ''}</p>}
           {switchable && <Btn level="secondary" icon="refresh" id="switch-role" onClick={() => navigate('/roles')}>{t('roles.switch')}</Btn>}
           <RemarkButton wp={wp} where={current?.code ?? ''} />
+          {wp?.permissions.some(p => p === 'registry.manage') && <TechToggle />}
           <Btn level="text" icon="lock" id="logout" onClick={() => void logout()}>{t('common.logout')}</Btn>
         </div>
       </aside>
@@ -137,7 +165,7 @@ export function Shell({ me }: { me: Me }) {
           {!wp || !first
             ? <><h1>{t('shell.noWorkplaceTitle')}</h1><Empty icon="lock" title={t('shell.noWorkplaceTitle')} text={t('shell.noWorkplaceText')} /></>
             // «home» — umumiy ish joyining bosh sahifasi; qabulga yozish huquqi bor xodim uchun bu registratura stoli.
-            : current && (View ? <View wp={wp} /> : current.code === 'home' && wp.permissions.includes('visits.create') ? <Registry wp={wp} /> : <Later title={loc(current.title)} />)}
+            : current && <>{current.hint && current.code !== 'admin_home' && <p className="page-hint" data-hint={current.code}><Icon name="info" sm />{loc(current.hint)}</p>}{View ? <View wp={wp} /> : current.code === 'home' && wp.permissions.includes('visits.create') ? <Registry wp={wp} /> : <Later title={loc(current.title)} />}</>}
         </div>
       </main>
     </div>

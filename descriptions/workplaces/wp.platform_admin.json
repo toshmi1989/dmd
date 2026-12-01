@@ -1,128 +1,62 @@
 {
   "code": "wp.platform_admin",
-  "version": 10,
+  "version": 11,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
   },
   "sections": [
     {
+      "code": "admin_home",
+      "title": {
+        "ru": "Главная: с чего начать",
+        "uz": "Bosh sahifa: nimadan boshlash"
+      },
+      "icon": "home",
+      "group": "start",
+      "hint": {
+        "ru": "Шаги настройки платформы и частые задачи — одним экраном.",
+        "uz": "Platformani sozlash qadamlari va tez-tez bajariladigan ishlar — bir ekranda."
+      }
+    },
+    {
       "code": "structure",
       "title": {
-        "ru": "Структура",
-        "uz": "Tuzilma"
+        "ru": "Области, районы и учреждения",
+        "uz": "Viloyat, tuman va muassasalar"
       },
       "icon": "building",
-      "permission": "org.view"
+      "group": "org",
+      "hint": {
+        "ru": "Постройте структуру: область → район → поликлиники и подразделения; у каждого — население и модель работы.",
+        "uz": "Tuzilmani quring: viloyat → tuman → poliklinika va boʻlimlar; har birida aholi soni va ish modeli."
+      }
     },
     {
       "code": "officials",
       "title": {
-        "ru": "Руководители и службы персонала",
+        "ru": "Руководители и кадровая служба",
         "uz": "Rahbarlar va kadrlar xizmati"
       },
       "icon": "users",
-      "permission": "staff.appoint_direct"
+      "group": "org",
+      "hint": {
+        "ru": "Назначьте начальника отдела здравоохранения и кадровую службу района — остальных сотрудников принимают они.",
+        "uz": "Tuman sogʻliqni saqlash boʻlimi boshligʻi va kadrlar xizmatini tayinlang — qolgan xodimlarni ular qabul qiladi."
+      }
     },
     {
       "code": "norms",
       "title": {
-        "ru": "Штатные нормативы",
+        "ru": "Нормативы штата",
         "uz": "Shtat meʼyorlari"
       },
       "icon": "scale",
-      "permission": "staff.norms"
-    },
-    {
-      "code": "descriptions",
-      "title": {
-        "ru": "Описания",
-        "uz": "Tavsiflar"
-      },
-      "icon": "doc",
-      "permission": "registry.view"
-    },
-    {
-      "code": "constructor",
-      "title": {
-        "ru": "Конструктор",
-        "uz": "Konstruktor"
-      },
-      "icon": "edit"
-    },
-    {
-      "code": "bank",
-      "title": {
-        "ru": "Банк вопросов",
-        "uz": "Savollar banki"
-      },
-      "icon": "list"
-    },
-    {
-      "code": "links",
-      "title": {
-        "ru": "Панель связей",
-        "uz": "Bogʻlanishlar paneli"
-      },
-      "icon": "link"
-    },
-    {
-      "code": "acts",
-      "title": {
-        "ru": "Акты и покрытие",
-        "uz": "Hujjatlar va qamrov"
-      },
-      "icon": "doc"
-    },
-    {
-      "code": "audit",
-      "title": {
-        "ru": "Журнал действий",
-        "uz": "Amallar jurnali"
-      },
-      "icon": "list",
-      "permission": "audit.read"
-    },
-    {
-      "code": "access",
-      "title": {
-        "ru": "Настройки доступа",
-        "uz": "Kirish sozlamalari"
-      },
-      "icon": "lock",
-      "permission": "access.manage"
-    },
-    {
-      "code": "pilot",
-      "title": {
-        "ru": "Пилот",
-        "uz": "Pilot"
-      },
-      "icon": "info"
-    },
-    {
-      "code": "indicators",
-      "title": {
-        "ru": "Отчёты и показатели",
-        "uz": "Hisobotlar va koʻrsatkichlar"
-      },
-      "icon": "list"
-    },
-    {
-      "code": "overrides",
-      "title": {
-        "ru": "Настройки учреждения",
-        "uz": "Muassasa sozlamalari"
-      },
-      "icon": "edit"
-    },
-    {
-      "code": "integrations",
-      "title": {
-        "ru": "Интеграции",
-        "uz": "Integratsiyalar"
-      },
-      "icon": "link"
+      "group": "org",
+      "hint": {
+        "ru": "Сколько врачей, медсестёр и других должностей положено на население учреждения.",
+        "uz": "Muassasa aholisiga qancha shifokor, hamshira va boshqa lavozim kerakligi qoidalari."
+      }
     },
     {
       "code": "attachments",
@@ -130,7 +64,155 @@
         "ru": "Заявления на прикрепление",
         "uz": "Biriktirish arizalari"
       },
-      "icon": "users"
+      "icon": "users",
+      "group": "org",
+      "hint": {
+        "ru": "Пациенты, которые хотят перейти в другую поликлинику: решение за 3 рабочих дня.",
+        "uz": "Boshqa poliklinikaga oʻtmoqchi boʻlgan bemorlar: qaror 3 ish kuni ichida."
+      }
+    },
+    {
+      "code": "overrides",
+      "title": {
+        "ru": "Собственные настройки учреждения",
+        "uz": "Muassasaning oʻz sozlamalari"
+      },
+      "icon": "edit",
+      "group": "org",
+      "hint": {
+        "ru": "Что учреждение может изменить под себя: названия разделов, тексты сообщений пациентам.",
+        "uz": "Muassasa oʻziga moslay oladigan narsalar: boʻlimlar nomi, bemorlarga xabarlar matni."
+      }
+    },
+    {
+      "code": "constructor",
+      "title": {
+        "ru": "Экраны, этапы и вопросники",
+        "uz": "Ekranlar, bosqichlar va savolnomalar"
+      },
+      "icon": "edit",
+      "group": "work",
+      "hint": {
+        "ru": "Что видит и что делает каждая должность: разделы, этапы приёма, вопросы, тексты. Изменили → проверили → опубликовали.",
+        "uz": "Har bir lavozim nimani koʻradi va nima qiladi: boʻlimlar, qabul bosqichlari, savollar, matnlar. Oʻzgartirdingiz → tekshirdingiz → eʼlon qildingiz."
+      }
+    },
+    {
+      "code": "bank",
+      "title": {
+        "ru": "Кто задаёт и кто видит вопросы",
+        "uz": "Savolni kim soʻraydi, kim koʻradi"
+      },
+      "icon": "list",
+      "group": "work",
+      "hint": {
+        "ru": "Таблица: каждый вопрос и какая должность его задаёт или только видит ответ.",
+        "uz": "Jadval: har bir savol va uni qaysi lavozim soʻraydi yoki faqat javobini koʻradi."
+      }
+    },
+    {
+      "code": "indicators",
+      "title": {
+        "ru": "Отчёты",
+        "uz": "Hisobotlar"
+      },
+      "icon": "list",
+      "group": "work",
+      "hint": {
+        "ru": "Нагрузка, диагнозы, группы риска; любую цифру можно раскрыть до списка пациентов.",
+        "uz": "Yuklama, tashxislar, xavf guruhlari; har qanday raqamni bemorlar roʻyxatigacha ochish mumkin."
+      }
+    },
+    {
+      "code": "access",
+      "title": {
+        "ru": "Вход и тестовые режимы",
+        "uz": "Kirish va sinov rejimlari"
+      },
+      "icon": "lock",
+      "group": "access",
+      "hint": {
+        "ru": "Как сотрудники и пациенты входят в систему; тестовые режимы для обучения.",
+        "uz": "Xodimlar va bemorlar tizimga qanday kiradi; oʻqitish uchun sinov rejimlari."
+      }
+    },
+    {
+      "code": "audit",
+      "title": {
+        "ru": "Кто что сделал (журнал)",
+        "uz": "Kim nima qildi (jurnal)"
+      },
+      "icon": "list",
+      "group": "access",
+      "hint": {
+        "ru": "Все действия в системе: кто, когда, что изменил.",
+        "uz": "Tizimdagi barcha amallar: kim, qachon, nimani oʻzgartirdi."
+      }
+    },
+    {
+      "code": "pilot",
+      "title": {
+        "ru": "Пилот и замечания",
+        "uz": "Pilot va izohlar"
+      },
+      "icon": "info",
+      "group": "ops",
+      "hint": {
+        "ru": "Замечания сотрудников, еженедельный опрос и итоги пилота.",
+        "uz": "Xodimlarning izohlari, haftalik soʻrov va pilot natijalari."
+      }
+    },
+    {
+      "code": "integrations",
+      "title": {
+        "ru": "Связь с внешними системами",
+        "uz": "Tashqi tizimlar bilan aloqa"
+      },
+      "icon": "link",
+      "group": "ops",
+      "hint": {
+        "ru": "Отправка данных в государственные системы: очередь, повтор, проверка связи.",
+        "uz": "Davlat tizimlariga maʼlumot yuborish: navbat, qayta urinish, aloqani tekshirish."
+      }
+    },
+    {
+      "code": "descriptions",
+      "title": {
+        "ru": "Все настройки списком (техническое)",
+        "uz": "Barcha sozlamalar roʻyxati (texnik)"
+      },
+      "icon": "doc",
+      "group": "expert",
+      "hint": {
+        "ru": "Для специалистов: каждая настройка, её версии и история.",
+        "uz": "Mutaxassislar uchun: har bir sozlama, uning versiyalari va tarixi."
+      }
+    },
+    {
+      "code": "links",
+      "title": {
+        "ru": "Связи между настройками (техническое)",
+        "uz": "Sozlamalar bogʻliqligi (texnik)"
+      },
+      "icon": "link",
+      "group": "expert",
+      "hint": {
+        "ru": "Для специалистов: что от чего зависит, что не связано.",
+        "uz": "Mutaxassislar uchun: nima nimaga bogʻliq, nima bogʻlanmagan."
+      }
+    },
+    {
+      "code": "acts",
+      "title": {
+        "ru": "Нормативные документы и покрытие",
+        "uz": "Meʼyoriy hujjatlar va qamrov"
+      },
+      "icon": "doc",
+      "group": "expert",
+      "hint": {
+        "ru": "Какие требования приказов уже выполнены платформой, какие — нет.",
+        "uz": "Buyruqlarning qaysi talablari platformada bajarilgan, qaysilari — yoʻq."
+      }
     }
   ]
 }

@@ -41,7 +41,7 @@ async function main() {
     await page.locator('#password').fill(ADMIN.password);
     await page.locator('#auth-primary').click();
     await page.locator('#workplace-title').filter({ hasText: 'Platforma administratori' }).waitFor();
-    await page.locator('nav.side__nav a', { hasText: 'Kirish sozlamalari' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Kirish va sinov rejimlari' }).click();
     await page.locator('[data-switch=test_login]').getByText('Oʻchiq', { exact: true }).waitFor();
     const admin = page.locator('#access-roles tr[data-role="role.platform_admin"] input').first();
     assert(await admin.isChecked() && await admin.isDisabled(), 'administrator uchun parol majburiy va uni olib boʻlmaydi');
@@ -89,7 +89,7 @@ async function main() {
     await page.locator('#login').fill(ADMIN.login);
     await page.locator('#password').fill(ADMIN.password);
     await page.locator('#auth-primary').click();
-    await page.locator('nav.side__nav a', { hasText: 'Kirish sozlamalari' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Kirish va sinov rejimlari' }).click();
     await page.locator('#tl-off').click();
     await page.locator('[data-switch=test_login]').getByText('Oʻchiq', { exact: true }).waitFor();
     await page.locator('#logout').click();

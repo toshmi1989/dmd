@@ -39,7 +39,7 @@ async function main() {
     await page.locator('#login').fill(ADMIN.login);
     await page.locator('#password').fill(ADMIN.password);
     await page.locator('#auth-primary').click();
-    await page.locator('nav.side__nav a', { hasText: 'Kirish sozlamalari' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Kirish va sinov rejimlari' }).click();
     await page.locator('#demo-load').click();
     await page.locator('[data-switch=demo]').getByText(/Yuklandi/).waitFor({ timeout: 90_000 });
     await page.locator('#logout').click();
@@ -85,7 +85,7 @@ async function main() {
     console.log('4. Muassasa administratori ruxsat etilgan qismni oʻzgartiradi; boshqa muassasa oʻzgarmaydi');
     await page.locator('#logout').click();
     await roleLogin('1-son oilaviy poliklinika', /Muassasa administratori/);
-    await page.locator('.side__nav').getByRole('link', { name: 'Muassasa sozlamalari' }).click();
+    await page.locator('.side__nav').getByRole('link', { name: 'Muassasaning oʻz sozlamalari' }).click();
     await page.locator('#ov-code').selectOption('wp.family_doctor');
     await page.locator('#ov-json').waitFor();
     await page.waitForFunction(() => document.querySelector('#ov-json')?.value.includes('"uz"'));
@@ -107,7 +107,7 @@ async function main() {
     await page.locator('#login').fill(ADMIN.login);
     await page.locator('#password').fill(ADMIN.password);
     await page.locator('#auth-primary').click();
-    await page.locator('nav.side__nav a', { hasText: 'Integratsiyalar' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Tashqi tizimlar bilan aloqa' }).click();
     await page.locator('[data-adapter=dmed]').getByRole('button', { name: 'Javob bermasligini sinash' }).click();
     await page.locator('[data-adapter=dmed][data-online=false]').waitFor();
     await page.locator('#int-drain').click();

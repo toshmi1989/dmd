@@ -1,6 +1,6 @@
 {
   "code": "wp.dept_head",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Руководитель отдела",
     "uz": "Boʻlim boshligʻi"
@@ -9,11 +9,15 @@
     {
       "code": "structure",
       "title": {
-        "ru": "Структура и штат",
-        "uz": "Tuzilma va shtat"
+        "ru": "Области, районы и учреждения",
+        "uz": "Viloyat, tuman va muassasalar"
       },
       "icon": "building",
-      "permission": "org.view"
+      "permission": "org.view",
+      "hint": {
+        "ru": "Постройте структуру: область → район → поликлиники и подразделения; у каждого — население и модель работы.",
+        "uz": "Tuzilmani quring: viloyat → tuman → poliklinika va boʻlimlar; har birida aholi soni va ish modeli."
+      }
     },
     {
       "code": "appointments",
@@ -27,19 +31,27 @@
     {
       "code": "audit",
       "title": {
-        "ru": "Журнал действий",
-        "uz": "Amallar jurnali"
+        "ru": "Кто что сделал (журнал)",
+        "uz": "Kim nima qildi (jurnal)"
       },
       "icon": "list",
-      "permission": "audit.read"
+      "permission": "audit.read",
+      "hint": {
+        "ru": "Все действия в системе: кто, когда, что изменил.",
+        "uz": "Tizimdagi barcha amallar: kim, qachon, nimani oʻzgartirdi."
+      }
     },
     {
       "code": "indicators",
       "title": {
-        "ru": "Отчёты и показатели",
-        "uz": "Hisobotlar va koʻrsatkichlar"
+        "ru": "Отчёты",
+        "uz": "Hisobotlar"
       },
-      "icon": "list"
+      "icon": "list",
+      "hint": {
+        "ru": "Нагрузка, диагнозы, группы риска; любую цифру можно раскрыть до списка пациентов.",
+        "uz": "Yuklama, tashxislar, xavf guruhlari; har qanday raqamni bemorlar roʻyxatigacha ochish mumkin."
+      }
     }
   ]
 }

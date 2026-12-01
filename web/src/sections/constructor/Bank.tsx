@@ -4,7 +4,7 @@ import { loc, t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
 import type { Bank, BankRow, CnPackage } from '../../lib/constructor';
 import type { Workplace } from '../../lib/types';
-import { Btn, ErrorNote, Field, Note, Select, Skeleton, Status } from '../../ui/kit';
+import { Btn, ErrorNote, Field, Note, Select, Skeleton, Status, Tag } from '../../ui/kit';
 
 /* Savollar banki: «savol × kimga» jadvali. Belgi bosiladi — S (soʻraydi) → K (koʻradi) → boʻsh. Oʻzgarish paketga qoralama boʻlib tushadi: eʼlondan keyin savol hamma manzilda bir marta oʻzgaradi. */
 
@@ -55,9 +55,9 @@ export function BankScreen({ wp }: { wp: Workplace }) {
       <div className="scroll-x"><table className="table" id="bank-table"><thead><tr><th>{t('bank.title')}</th>{roles.map(r => <th key={r.code} className="small" title={r.code}>{loc(r.title)}</th>)}</tr></thead>
         <tbody>{rows.map(r => (
           <tr key={key(r)} data-q={key(r)} data-changed={edits[key(r)] ? '' : undefined}>
-            <td><span className="small muted">{r.form}</span><br />{loc(r.label)} <code className="mono small">{r.field}</code>{r.orphan && <> <Status kind="warn">{t('bank.orphan')}</Status></>}</td>
+            <td><span className="small muted">{loc(r.form_title) || r.form}</span><br />{loc(r.label)} <code className="tech mono small">{r.field}</code>{r.orphan && <> <Status kind="warn">{t('bank.orphan')}</Status></>}</td>
             {roles.map(c => { const e = cur(r), m: Mark = e.asks.includes(c.code) ? 'S' : e.sees.includes(c.code) ? 'K' : '';
-              return <td key={c.code}><button type="button" className="btn btn--text" data-cell={`${key(r)}|${c.code}`} data-mark={m} aria-label={`${loc(r.label)} — ${loc(c.title)}: ${m || '—'}`} onClick={() => toggle(r, c.code)}>{m || '·'}</button></td>; })}
+              return <td key={c.code}><button type="button" className="btn btn--text" data-cell={`${key(r)}|${c.code}`} data-mark={m} aria-label={`${loc(r.label)} — ${loc(c.title)}: ${m || '—'}`} onClick={() => toggle(r, c.code)}>{m === 'S' ? <Tag kind="accent">{t('bank.asks')}</Tag> : m === 'K' ? <Tag kind="info">{t('bank.sees')}</Tag> : <span className="muted">{t('bank.none')}</span>}</button></td>; })}
           </tr>))}</tbody></table></div>
       {bank.data.unused_roles.length > 0 && <p className="small muted">{t('bank.unusedRoles')}: {bank.data.unused_roles.join(', ')}</p>}
       <section className="card stack" aria-label={t('bank.toPackage', { title: '' })}>

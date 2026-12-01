@@ -1,6 +1,6 @@
 {
   "code": "wp.inst_admin",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Администратор учреждения",
     "uz": "Muassasa administratori"
@@ -17,10 +17,14 @@
     {
       "code": "overrides",
       "title": {
-        "ru": "Настройки учреждения",
-        "uz": "Muassasa sozlamalari"
+        "ru": "Собственные настройки учреждения",
+        "uz": "Muassasaning oʻz sozlamalari"
       },
-      "icon": "edit"
+      "icon": "edit",
+      "hint": {
+        "ru": "Что учреждение может изменить под себя: названия разделов, тексты сообщений пациентам.",
+        "uz": "Muassasa oʻziga moslay oladigan narsalar: boʻlimlar nomi, bemorlarga xabarlar matni."
+      }
     }
   ]
 }

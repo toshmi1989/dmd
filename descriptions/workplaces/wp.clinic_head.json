@@ -1,6 +1,6 @@
 {
   "code": "wp.clinic_head",
-  "version": 6,
+  "version": 7,
   "title": {
     "ru": "Заведующий поликлиникой",
     "uz": "Poliklinika mudiri"
@@ -9,27 +9,39 @@
     {
       "code": "structure",
       "title": {
-        "ru": "Структура и штат",
-        "uz": "Tuzilma va shtat"
+        "ru": "Области, районы и учреждения",
+        "uz": "Viloyat, tuman va muassasalar"
       },
       "icon": "building",
-      "permission": "org.view"
+      "permission": "org.view",
+      "hint": {
+        "ru": "Постройте структуру: область → район → поликлиники и подразделения; у каждого — население и модель работы.",
+        "uz": "Tuzilmani quring: viloyat → tuman → poliklinika va boʻlimlar; har birida aholi soni va ish modeli."
+      }
     },
     {
       "code": "pilot",
       "title": {
-        "ru": "Пилот",
-        "uz": "Pilot"
+        "ru": "Пилот и замечания",
+        "uz": "Pilot va izohlar"
       },
-      "icon": "info"
+      "icon": "info",
+      "hint": {
+        "ru": "Замечания сотрудников, еженедельный опрос и итоги пилота.",
+        "uz": "Xodimlarning izohlari, haftalik soʻrov va pilot natijalari."
+      }
     },
     {
       "code": "indicators",
       "title": {
-        "ru": "Отчёты и показатели",
-        "uz": "Hisobotlar va koʻrsatkichlar"
+        "ru": "Отчёты",
+        "uz": "Hisobotlar"
       },
-      "icon": "list"
+      "icon": "list",
+      "hint": {
+        "ru": "Нагрузка, диагнозы, группы риска; любую цифру можно раскрыть до списка пациентов.",
+        "uz": "Yuklama, tashxislar, xavf guruhlari; har qanday raqamni bemorlar roʻyxatigacha ochish mumkin."
+      }
     },
     {
       "code": "attachments",
@@ -37,7 +49,11 @@
         "ru": "Заявления на прикрепление",
         "uz": "Biriktirish arizalari"
       },
-      "icon": "users"
+      "icon": "users",
+      "hint": {
+        "ru": "Пациенты, которые хотят перейти в другую поликлинику: решение за 3 рабочих дня.",
+        "uz": "Boshqa poliklinikaga oʻtmoqchi boʻlgan bemorlar: qaror 3 ish kuni ichida."
+      }
     },
     {
       "code": "care_work",

@@ -1,6 +1,6 @@
 import type { Title } from '../i18n';
 
-export type Section = { code: string; title: Title; icon?: string; permission?: string };
+export type Section = { code: string; title: Title; icon?: string; permission?: string; group?: string; hint?: Title };
 export type NodeRef = { id: string; name: string; type: string };
 export type Workplace = {
   grant_id: string;

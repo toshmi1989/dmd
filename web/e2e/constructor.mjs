@@ -36,7 +36,7 @@ async function main() {
     await page.locator('#password').fill(ADMIN.password);
     await page.locator('#auth-primary').click();
     await page.locator('#workplace-title').filter({ hasText: 'Platforma administratori' }).waitFor();
-    await page.locator('nav.side__nav a', { hasText: 'Konstruktor' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Ekranlar, bosqichlar va savolnomalar' }).click();
     await page.locator('label[for=cn-tab-1]').click();
     await page.locator('#cn-title').fill('Epid savol matni');
     await page.locator('#cn-create').click();
@@ -72,16 +72,18 @@ async function main() {
     ok('qaytarildi: eski matn tiklandi');
 
     console.log('5. Savollar banki va bogʻlanishlar paneli ochiladi');
-    await page.locator('nav.side__nav a', { hasText: 'Savollar banki' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Savolni kim soʻraydi, kim koʻradi' }).click();
     await page.locator('#bank-table tbody tr').first().waitFor();
-    await page.locator('nav.side__nav a', { hasText: 'Bogʻlanishlar paneli' }).click();
+    await page.evaluate(() => document.querySelectorAll('details.side__group--expert').forEach(d => { d.open = true; }));
+    await page.locator('nav.side__nav a', { hasText: 'Sozlamalar bogʻliqligi (texnik)' }).click();
     await page.locator('#links-summary').waitFor();
     ok('bank va panel ishlaydi');
     console.log('6. Hujjatlar va qamrov; asos muharriri; belgilangan eʼlon ogohlantirishi');
-    await page.locator('nav.side__nav a', { hasText: 'Hujjatlar va qamrov' }).click();
+    await page.evaluate(() => document.querySelectorAll('details.side__group--expert').forEach(d => { d.open = true; }));
+    await page.locator('nav.side__nav a', { hasText: 'Meʼyoriy hujjatlar va qamrov' }).click();
     await page.locator('#acts-table tbody tr').first().waitFor();
     assert(await page.locator('#acts-summary').innerText().then(x => /Bajarilmagan: \d+/.test(x)), 'qamrov hisoboti: bajarilmagan talablar soni');
-    await page.locator('nav.side__nav a', { hasText: 'Konstruktor' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Ekranlar, bosqichlar va savolnomalar' }).click();
     await page.locator('label[for=cn-tab-1]').click();
     await page.locator('#cn-title').fill('Rejalashtirilgan');
     await page.locator('#cn-create').click();
@@ -105,7 +107,7 @@ async function main() {
     await page.getByText(/Tez orada oʻzgarish/).first().waitFor({ timeout: 40_000 });
     ok('asos muharriri, qamrov hisoboti, belgilangan eʼlon va ogohlantirish');
     console.log('7. Marshrut muharriri: grafik, zanjir rejimi, muddatni oʻzgartirib eʼlon qilish');
-    await page.locator('nav.side__nav a', { hasText: 'Konstruktor' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Ekranlar, bosqichlar va savolnomalar' }).click();
     await page.locator('label[for=cn-tab-1]').click();
     await page.getByRole('button', { name: 'Paketlar roʻyxati' }).click().catch(() => undefined);
     await page.locator('#cn-title').fill('Marshrut muddati');
@@ -226,14 +228,14 @@ async function main() {
     await page.locator('[data-package][data-state=published]').waitFor();
     ok('CSV import: bir yozuv yangilandi, bir yozuv qoʻshildi, eʼlon qilindi');
     console.log('13. Rollar xaritasi: boʻlim nomini oʻzgartirish, savolnomani ochish, ishchi paketni eʼlon qilish');
-    await page.locator('nav.side__nav a', { hasText: 'Konstruktor' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Ekranlar, bosqichlar va savolnomalar' }).click();
     await page.locator('label[for=cn-tab-0]').click();
     await page.locator('[data-role-map]').waitFor();
     await page.locator('[data-role-pick="role.nurse"]').click();
     const sec = page.locator('[data-role="role.nurse"] [data-block=workplace] [data-section]').first();
     await sec.locator('input').first().fill('Mening qabulim');
     await sec.getByRole('button', { name: 'Saqlash' }).click();
-    await page.locator('#work-bar').getByText(/Ishchi paketda oʻzgarishlar: 1/).waitFor();
+    await page.locator('#work-bar').getByText(/Eʼlon qilinmagan oʻzgarishlar: 1/).waitFor();
     await page.locator('[data-role="role.nurse"] [data-stage="card.nurse"] [data-step=vitals] [data-form-chip="form.nurse.vitals"]').getByRole('button', { name: 'Savollarni tahrirlash' }).click();
     await page.locator('#map-editor [data-form-editor]').waitFor();
     await page.locator('#map-editor-close').click();

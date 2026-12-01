@@ -53,8 +53,8 @@ export function Access() {
         {cabinet.isError && <Note kind="danger" title={errorText(cabinet.error)} />}
         <div className="row">
           {a.patient_cabinet
-            ? <Btn level="secondary" id="pc-off" icon="lock" busy={cabinet.isPending} onClick={() => cabinet.mutate(false)}>{t('access.tl.turnOff')}</Btn>
-            : <Btn level="primary" id="pc-on" icon="user" busy={cabinet.isPending} onClick={() => cabinet.mutate(true)}>{t('access.tl.turnOn')}</Btn>}
+            ? <Btn level="secondary" id="pc-off" icon="lock" busy={cabinet.isPending} onClick={() => cabinet.mutate(false)}>{t('access.pc.turnOff')}</Btn>
+            : <Btn level="primary" id="pc-on" icon="user" busy={cabinet.isPending} onClick={() => cabinet.mutate(true)}>{t('access.pc.turnOn')}</Btn>}
           {a.patient_cabinet && <a className="btn btn--text" id="pc-link" href="#/m">{t('access.pc.open')}</a>}
         </div>
       </section>

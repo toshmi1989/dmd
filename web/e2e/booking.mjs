@@ -45,7 +45,7 @@ async function main() {
     await page.locator('#login').fill(ADMIN.login);
     await page.locator('#password').fill(ADMIN.password);
     await page.locator('#auth-primary').click();
-    await page.locator('nav.side__nav a', { hasText: 'Kirish sozlamalari' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Kirish va sinov rejimlari' }).click();
     await page.locator('#demo-load').click();
     await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 90_000 });
     await page.locator('#logout').click();

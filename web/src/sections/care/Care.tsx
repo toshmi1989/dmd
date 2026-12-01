@@ -87,7 +87,7 @@ function Pregnancy({ card }: { card: CareCard }) {
   const [sex, setSex] = useState('f');
   const refresh = () => void qc.invalidateQueries({ queryKey: ['care'] });
   const reg = useMutation({ mutationFn: () => post(`/api/care/patient/${card.patient.id}/pregnancy`, { weeks: Number(weeks), risk }), onSuccess: refresh });
-  const del = useMutation({ mutationFn: () => post(`/api/care/pregnancy/${active!.id}/deliver`, { on, discharge_on: on, outcome: 'роды', ...(child ? { child_name: child, child_sex: sex } : {}) }), onSuccess: refresh });
+  const del = useMutation({ mutationFn: () => post(`/api/care/pregnancy/${active!.id}/deliver`, { on, discharge_on: on, outcome: 'tugʻruq', ...(child ? { child_name: child, child_sex: sex } : {}) }), onSuccess: refresh });
   if (card.patient.sex !== 'f') return null;
   return (
     <section className="card stack stack--tight" data-block="pregnancy" aria-label={t('care.pregnancy')}><h3>{t('care.pregnancy')}</h3>

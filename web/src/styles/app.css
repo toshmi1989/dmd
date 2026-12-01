@@ -127,3 +127,24 @@ a.list-row { cursor: pointer; }
 
 /* Koʻrinmas, lekin ekran oʻqiydigan va fokus oladigan element (fayl tanlash) */
 .visually-hidden { position: absolute; width: 0.0625rem; height: 0.0625rem; margin: -0.0625rem; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Menyu guruhlari va sahifa izohi */
+.side__group { display: flex; flex-direction: column; gap: var(--sp-1); }
+.side__group + .side__group { margin-top: var(--sp-3); }
+.side__group-title, .side__group--expert > summary { padding: 0 var(--sp-3); color: var(--color-text-muted); }
+.side__group--expert > summary { cursor: pointer; list-style-position: inside; }
+.page-hint { display: flex; gap: var(--sp-2); align-items: flex-start; color: var(--color-text-muted); font-size: var(--text-sm); margin: 0; }
+/* Izoh sarlavhadan keyin turadi: sarlavha birinchi, izoh ikkinchi */
+.page > h1 { order: -2; }
+.page > .page-hint { order: -1; margin-top: calc(-1 * var(--sp-4)); }
+/* Texnik kodlar faqat «Texnik kodlarni koʻrsatish» yoqilganda koʻrinadi */
+:root:not([data-tech="on"]) .tech { display: none; }
+
+/* Bosh sahifa: qadamlar va vazifa plitkalari */
+.step-no { display: inline-flex; align-items: center; justify-content: center; width: var(--sp-8); height: var(--sp-8); border-radius: var(--radius-full); background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; flex: none; }
+[data-done="yes"] .step-no { background: var(--color-ok-soft); color: var(--color-ok); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--sp-3); }
+.tile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); text-align: left; padding: var(--sp-4); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); cursor: pointer; font: inherit; }
+.tile:hover { border-color: var(--color-accent); }
+.tile:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.tile svg { color: var(--color-accent); }

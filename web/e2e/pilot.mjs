@@ -34,7 +34,7 @@ async function main() {
     await page.locator('#password').fill(ADMIN.password);
     await page.locator('#auth-primary').click();
     await page.locator('#workplace-title').filter({ hasText: 'Platforma administratori' }).waitFor();
-    await page.locator('nav.side__nav a', { hasText: 'Kirish sozlamalari' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Kirish va sinov rejimlari' }).click();
     await page.locator('#demo-load').click();
     await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 90_000 });
     ok('namuna yuklandi');
@@ -60,7 +60,7 @@ async function main() {
     await page.locator('#login').fill(ADMIN.login);
     await page.locator('#password').fill(ADMIN.password);
     await page.locator('#auth-primary').click();
-    await page.locator('nav.side__nav a', { hasText: 'Pilot' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Pilot va izohlar' }).click();
     await page.locator('#pilot-criteria').waitFor();
     assert(await page.locator('#pilot-criteria tr[data-criterion]').count() === 6, 'oltita mezon');
     await page.locator('#pilot-print').click();
@@ -73,7 +73,7 @@ async function main() {
     await page.locator('[data-remark][data-status=closed]').first().waitFor();
     ok('izoh yopildi');
     console.log('4. Hisobotlar: tayyor koʻrsatkich, katakni yozuvlargacha ochish');
-    await page.locator('nav.side__nav a', { hasText: 'Hisobotlar va koʻrsatkichlar' }).click();
+    await page.locator('nav.side__nav a', { hasText: 'Hisobotlar' }).click();
     await page.locator('#rep-code').selectOption('rep.workload.day');
     await page.locator('#rep-since').fill('2020-01-01');
     await page.locator('#rep-run').click();

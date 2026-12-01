@@ -124,6 +124,9 @@ async function main() {
     await shot('01-login');
     ok('administrator login va parol bilan kirdi — kodlar soʻralmaydi');
 
+    await page.locator('#admin-home').waitFor();                       // administrator bosh sahifasidan boshlaydi: qadamlar va vazifalar
+    await page.locator('#home-steps [data-done=no]').first().waitFor();          // boʻsh platforma: qilinishi kerak qadamlar koʻrinadi
+    await nav('Viloyat, tuman va muassasalar');
     await page.getByText('Tuzilma hali yaratilmagan').waitFor();
     await shot('02-tree-empty');
     await onePrimary();
@@ -256,7 +259,7 @@ async function main() {
       staff[key] = await issueTemp(done);
     }
     await page.getByText('Koʻrib chiqiladigan ariza yoʻq').waitFor();
-    await nav('Tuzilma va shtat');
+    await nav('Viloyat, tuman va muassasalar');
     await page.locator('.tree').getByRole('button', { name: '1-son oilaviy poliklinika' }).click();
     await staffRow('family_doctor').getByText('1 band').waitFor();
     await staffRow('family_doctor').getByText('7 boʻsh').waitFor();
@@ -283,12 +286,13 @@ async function main() {
     console.log('6. Administrator: qayta kirish, jurnal va tavsiflar');
     await login(ADMIN.login, ADMIN.password);
     await workplace('Platforma administratori');
-    await nav('Amallar jurnali');
+    await nav('Kim nima qildi (jurnal)');
     await page.locator('#audit-type').fill('staff.assignment');
     await page.locator('#audit-table').getByText('staff.assignment.approved').first().waitFor();
     await shot('12-audit');
     await page.locator('#audit-table').getByText('org.node.created').first().waitFor({ state: 'detached' });   // jurnal tur boshlanishi boʻyicha filtrlanadi
-    await nav('Tavsiflar');
+    await page.evaluate(() => document.querySelectorAll('details.side__group--expert').forEach(d => { d.open = true; }));
+    await nav('Barcha sozlamalar roʻyxati (texnik)');
     await page.locator('#descriptions-table').getByRole('button', { name: 'wp.family_doctor' }).click();
     await page.locator('#description-content').getByText('"visit"').first().waitFor();
     await shot('13-descriptions');
