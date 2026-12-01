@@ -100,6 +100,7 @@
   --w-sidebar: 232px;
   --w-content: 880px;
   --w-wide: 1240px;
+  --w-drawer: min(60vw, 960px);   /* yangi karta paneli: tarix chapda qoladi */
   --w-panel: 340px;
   --w-phone: 390px;
   --w-field-num: 112px;

@@ -122,6 +122,23 @@ function NurseVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
 }
 
 /* ───────── Shifokor: tarix → oyna ───────── */
+const NARROW = '(max-width: 68.75em)';   // = app.css dagi panel chegarasi
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+// Panelning chiqib ketish vaqti — tokendan (--dur-base-out); harakat oʻchirilganda 0.
+function leaveMs(): number {
+  const v = getComputedStyle(document.documentElement).getPropertyValue('--dur-base-out').trim();
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? (v.endsWith('ms') ? n : n * 1000) : 0;
+}
 const MONTHS: Key[] = ['month.1', 'month.2', 'month.3', 'month.4', 'month.5', 'month.6', 'month.7', 'month.8', 'month.9', 'month.10', 'month.11', 'month.12'];
 
 function HistoryCard({ item, last }: { item: HistoryItem; last?: boolean }) {
@@ -172,7 +189,9 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
   const qc = useQueryClient();
   const visit = useQuery({ queryKey: ['visits', id, 'summary'], queryFn: () => get<VisitSummary>(`/api/visits/${id}`), staleTime: Infinity });
   const hist = useQuery({ queryKey: ['visits', id, 'history'], queryFn: () => get<History>(`/api/visits/${id}/history`), staleTime: Infinity, gcTime: 0 });
-  const [win, setWin] = useState<'none' | 'open' | 'min'>('none');
+  const [win, setWin] = useState<'none' | 'open' | 'leaving' | 'min'>('none');
+  // Keng ekranda karta oʻngdan chiqadigan panel: tarix chapda koʻrinib, varaqlanib turadi. Tor ekranda panel butun ekranni egallaydi.
+  const narrow = useNarrow();
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   const [seen, setSeen] = useState<Set<string>>(new Set());
   const [step, setStep] = useState('');
@@ -220,7 +239,14 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
     post<History>(`/api/visits/${id}/history/seen`).then(h => qc.setQueryData(['visits', id, 'history'], h)).catch(setError).finally(() => { marking.current = false; });
   }, [hist.data, left, full.length, id, qc]);
   // Oyna ochiq paytda orqadagi tarixga klaviatura bilan oʻtilmaydi.
-  useLayoutEffect(() => { page.current?.toggleAttribute('inert', win === 'open'); }, [win]);
+  useLayoutEffect(() => { page.current?.toggleAttribute('inert', narrow && win === 'open'); }, [win, narrow]);
+  // Yigʻish: panel oʻngga suriladi, harakat tugagach yashiriladi (harakat oʻchirilgan boʻlsa — darhol).
+  const minimize = () => setWin('leaving');
+  useEffect(() => {
+    if (win !== 'leaving') return;
+    const timer = window.setTimeout(() => setWin('min'), leaveMs());
+    return () => window.clearTimeout(timer);
+  }, [win]);
 
   if (visit.isPending || hist.isPending) return <><h1>{t('hist.title')}</h1><Skeleton rows={5} /></>;
   const failed = visit.error ?? hist.error;
@@ -274,12 +300,12 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
         </div>
       </div>
       {win !== 'none' && (
-        <div className="win" id="win" hidden={win === 'min'}>
-          <div className="win__scrim" />
-          <section className="win__panel stack stack--loose" role="dialog" aria-label={t('hist.new')}>
+        <div className="win" id="win" hidden={win === 'min'} data-leaving={win === 'leaving' ? '' : undefined}>
+          {narrow && <div className="win__scrim" />}
+          <section className="win__panel stack stack--loose" role="dialog" aria-modal={narrow} aria-label={t('hist.new')}>
             <div className="row row--between">
               <h1>{v.stage === 'emergency' ? t('hist.newEmergency') : t('hist.new')}</h1>
-              <Btn level="secondary" icon="down" id="win-min" onClick={() => setWin('min')}>{items.length ? t('hist.minimize') : t('hist.minimizeNoHistory')}</Btn>
+              <Btn level="secondary" icon="down" id="win-min" onClick={minimize}>{items.length ? t('hist.minimize') : t('hist.minimizeNoHistory')}</Btn>
             </div>
             <CardGate id={id} onLeave={onLeave}>{(card, reload) => <VisitCard card={card} onLeave={onLeave} onStep={setStep} reload={reload} />}</CardGate>
           </section>

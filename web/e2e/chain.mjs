@@ -706,6 +706,10 @@ async function main() {
     await onePrimary();
     await page.locator('#dock #primary').click();
     await page.locator('#win [data-visit-card="card.doctor"]').waitFor();
+    // Keng ekranda karta oʻng panelda: tarix chapda koʻrinib turadi va varaqlanadi (TZ 7.1 A.5).
+    assert(await page.evaluate(() => { const w = document.querySelector('#win').getBoundingClientRect(), h = document.querySelector('#hist-full').getBoundingClientRect();
+      return !document.querySelector('#history').hasAttribute('inert') && w.left > 0 && h.right <= w.left + 1; }), 'karta oʻngda, tarix chapda ochiq qoladi');
+    await shot('22c-history-drawer');
     await page.locator('#win [data-section=sec_gen] button').click();
     await page.locator('#win [data-field=weak] .seg label').filter({ hasText: 'Ha' }).click();
     await page.locator('#win [data-field=weak_onset] .seg label').first().click();
