@@ -24,7 +24,7 @@ function Report() {
   const sheetOf = (): Rendered => ({ code: 'pilot.report', title: t('pilot.print.title'), blocks: [
     { type: 'text', text: `${t('pilot.period')}: ${t('pilot.days', { n: Number(days) })} · ${r.success ? t('pilot.success') : t('pilot.notyet')}` },
     { type: 'section', title: t('pilot.criterion'), lines: r.criteria.map(c => `${t(CRIT[c.code])}: ${c.code === 'share' ? pct(c.value) : c.value ?? '—'} / ${c.code === 'share' ? pct(c.goal) : c.goal ?? '—'} — ${t(STATE[c.state].key)}`) },
-    { type: 'section', title: t('pilot.m.remarks'), lines: [`${t('pilot.m.visits')}: ${r.visits.signed} / ${r.visits.total}`, `${t('pilot.m.auto')}: ${pct(r.auto_share)}`, `${t('pilot.m.users')}: ${r.active_users}`, `${t('pilot.m.remarks')}: ${r.remarks.total} (${t('pilot.m.open')}: ${r.remarks.open})`, `${t('pilot.m.sat')}: ${r.satisfaction.avg ?? '—'} (${r.satisfaction.n})`, `${t('pilot.m.transfer')}: ${r.transfer.avg_s ?? '—'} (${r.transfer.n})`] },
+    { type: 'section', title: t('pilot.m.remarks'), lines: [`${t('pilot.m.visits')}: ${r.visits.signed} / ${r.visits.total}`, `${t('pilot.m.auto')}: ${pct(r.auto_share)}`, `${t('pilot.m.users')}: ${r.active_users}`, `${t('pilot.m.remarks')}: ${r.remarks.total} (${t('pilot.m.open')}: ${r.remarks.open})`, `${t('pilot.m.transfer')}: ${r.transfer.avg_s ?? '—'} (${r.transfer.n})`] },
     ...(Object.keys(r.stages).length ? [{ type: 'section' as const, title: t('pilot.stage'), lines: Object.entries(r.stages).map(([s, v]) => `${s}: ${v.median_min} (n=${v.n})`) }] : [])] });
   return (
     <div className="stack" id="pilot-report" data-success={r.success ? 'true' : 'false'}>
@@ -39,7 +39,6 @@ function Report() {
         <div className="kv__pair"><dt>{t('pilot.m.auto')}</dt><dd>{pct(r.auto_share)}</dd></div>
         <div className="kv__pair"><dt>{t('pilot.m.users')}</dt><dd>{r.active_users}</dd></div>
         <div className="kv__pair"><dt>{t('pilot.m.remarks')}</dt><dd>{r.remarks.total} · {t('pilot.m.perUser')}: {r.remarks.per_user ?? '—'} · {t('pilot.m.open')}: {r.remarks.open}</dd></div>
-        <div className="kv__pair"><dt>{t('pilot.m.sat')}</dt><dd>{r.satisfaction.avg ?? '—'} ({r.satisfaction.n})</dd></div>
         <div className="kv__pair"><dt>{t('pilot.m.transfer')}</dt><dd>{r.transfer.avg_s ?? '—'} ({r.transfer.n})</dd></div>
       </dl>
       <div className="row no-print"><Btn level="secondary" icon="print" id="pilot-print" onClick={() => setSheet(sheetOf())}>{t('pilot.print')}</Btn></div>

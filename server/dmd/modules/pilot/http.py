@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 
 from dmd.core import clock
 from dmd.core.db import get_db
-from dmd.core.errors import Forbidden
 from dmd.modules.identity.contract import Principal, actor, auth, require, scope_nodes
 from dmd.modules.org import contract as org
 
@@ -37,13 +36,8 @@ def _nodes(db: Session, p: Principal) -> list[str] | None:
 
 @router.get("/me")
 def me(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
-    try:
-        _worker(db, p)
-        worker = True
-    except Forbidden:        # администратор платформы без рабочего места: опрос и замечания ему не показываются, но и ошибки нет
-        worker = False
     c = service.config(db)
-    return {"survey_due": worker and service.survey_due(db, p.account.id), "freeze_until": c.freeze_until.isoformat() if c.freeze_until and c.freeze_until >= clock.now().date() else None, "transfer_limit_s": c.transfer_limit_s}
+    return {"freeze_until": c.freeze_until.isoformat() if c.freeze_until and c.freeze_until >= clock.now().date() else None, "transfer_limit_s": c.transfer_limit_s}
 
 
 class RemarkIn(BaseModel):
@@ -78,19 +72,6 @@ class StatusIn(BaseModel):
 def set_status(remark_id: str, body: StatusIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     require(db, p, MANAGE, None)
     return service.remark_out(service.set_status(db, actor(request, p), remark_id, body.status, body.resolution))
-
-
-class SurveyIn(BaseModel):
-    score: int
-    comment: str = ""
-    node_id: str | None = None
-
-
-@router.post("/survey", status_code=201)
-def survey(body: SurveyIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
-    _worker(db, p)
-    service.answer_survey(db, actor(request, p), body.score, body.comment, _home(p, body.node_id))
-    return {"status": "ok"}
 
 
 class TransferIn(BaseModel):

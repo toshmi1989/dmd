@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Float, Integer, String, UniqueConstraint
+from sqlalchemy import Date, DateTime, Float, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from dmd.core.db import Base
@@ -39,19 +39,6 @@ class Remark(Base):
     status: Mapped[str] = mapped_column(String(10), index=True, default="new")   # new / in_work / closed
     resolution: Mapped[str] = mapped_column(String(500), default="")
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
-
-class Survey(Base):
-    """Короткий опрос удовлетворённости персонала — раз в неделю."""
-    __tablename__ = "survey"
-    __table_args__ = (UniqueConstraint("account_id", "week"), S)
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    account_id: Mapped[str] = mapped_column(String(36), index=True)
-    node_id: Mapped[str | None] = mapped_column(String(36), index=True)
-    week: Mapped[str] = mapped_column(String(8))              # 2026-W48
-    score: Mapped[int] = mapped_column(Integer)               # 1–5
-    comment: Mapped[str] = mapped_column(String(500), default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Transfer(Base):

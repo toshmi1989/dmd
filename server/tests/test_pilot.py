@@ -1,4 +1,4 @@
-"""Этап 5: пилот — замечания, еженедельный опрос, замер переноса, отчёт по критериям успеха (ТЗ 14.2)."""
+"""Этап 5: пилот — замечания, замер переноса, отчёт по критериям успеха (ТЗ 14.2)."""
 import sys
 sys.path.insert(0, "tests/acceptance")
 import pytest
@@ -10,7 +10,6 @@ pytestmark = pytest.mark.real_descriptions
 
 def test_a_worker_leaves_a_remark_and_the_manager_closes_it_only_with_a_resolution(clinic):
     n = clinic["nurse"]
-    assert n.get("/api/pilot/me")["survey_due"] is True
     r = n.post("/api/pilot/remarks", 201, kind="bug", severity="minor", text="Кнопка «Сохранить» не видна", where="Доврачебный осмотр")
     assert r["status"] == "new" and r["severity"] == "minor"
     assert n.post("/api/pilot/remarks", 400, kind="bug", severity="minor", text="  ", where="")["code"] == "pilot.text_required"
@@ -23,12 +22,10 @@ def test_a_worker_leaves_a_remark_and_the_manager_closes_it_only_with_a_resoluti
     assert a.put(f"/api/pilot/remarks/{r['id']}", status="closed", resolution="Исправлено в сборке")["status"] == "closed"
 
 
-def test_the_survey_is_answered_once_a_week_and_the_transfer_is_measured(clinic):
+def test_the_transfer_is_measured_and_there_is_no_weekly_survey(clinic):
     d = clinic["doctor"]
-    d.post("/api/pilot/survey", 201, score=4, comment="Удобнее прежнего")
-    assert d.get("/api/pilot/me")["survey_due"] is False
-    assert d.post("/api/pilot/survey", 400, score=5)["code"] == "pilot.survey_done"
-    assert clinic["nurse"].post("/api/pilot/survey", 400, score=9)["code"] == "pilot.bad_score"
+    assert "survey_due" not in d.get("/api/pilot/me")                       # еженедельный опрос убран (решение заказчика 01.12.2026)
+    d.post("/api/pilot/survey", 405, score=4)                                   # адреса больше нет
     d.post("/api/pilot/transfer", 201, visit_id="v-1", seconds=42)
     assert d.post("/api/pilot/transfer", 400, visit_id="v-1", seconds=-5)["code"] == "pilot.bad_seconds"
 
@@ -43,5 +40,5 @@ def test_the_report_judges_the_success_criteria_and_says_when_there_is_no_data(c
     assert set(by) == {"share", "no_loss", "nurse_time", "doctor_time", "critical_closed", "transfer"}
     assert by["transfer"]["state"] == "ok" and by["transfer"]["value"] == 42
     assert by["share"]["state"] == "no_data" and rep["success"] is False
-    assert rep["satisfaction"]["avg"] == 4 and rep["remarks"]["total"] >= 2
+    assert "satisfaction" not in rep and rep["remarks"]["total"] >= 2
     assert a.put("/api/pilot/config", 404, node_id="00000000-0000-0000-0000-000000000000")["code"] == "pilot.node_not_found"
