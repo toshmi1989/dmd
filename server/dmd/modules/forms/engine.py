@@ -12,6 +12,8 @@ OPS = {
     "in": lambda a, b: a in b,
     "contains": lambda a, b: isinstance(a, list) and b in a,      # «среди выбранных» — для полей с несколькими ответами
     "filled": lambda a, b: (a not in (None, "", [])) == b,         # «поле заполнено» (true) / «не заполнено» (false)
+    # «код начинается с»: для списков кодов МКБ (I1 — любая I10–I15) и для одного кода; b — префикс или список префиксов
+    "prefix": lambda a, b: any(str(x).startswith(tuple(b) if isinstance(b, list) else str(b)) for x in (a if isinstance(a, list) else [a])),
 }
 
 

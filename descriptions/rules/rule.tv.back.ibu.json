@@ -1,0 +1,52 @@
+{
+  "code": "rule.tv.back.ibu",
+  "version": 1,
+  "title": {
+    "ru": "Боль в спине: НПВС",
+    "uz": "Bel ogʻrigʻi: NYaQV"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Общее правило Прототипа (основной скрипт, recs()): протокол для него ещё не прочитан. Клиницистом не утверждено."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.back",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "rx": {
+            "code": "ibu",
+            "dose": "400 mg",
+            "freq": 3,
+            "days": 5
+          }
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Боль в спине: короткий курс НПВС",
+    "uz": "Bel ogʻrigʻi: NYaQV qisqa kursi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.back": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.back": "no"
+      },
+      "expect": false
+    }
+  ]
+}

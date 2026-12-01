@@ -1,0 +1,96 @@
+{
+  "code": "rule.tv.dm.hba1c",
+  "version": 1,
+  "title": {
+    "ru": "СД 2: HbA1c раз в 3 месяца",
+    "uz": "2-tur QD: HbA1c 3 oyda bir"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "E11",
+          "E14"
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "lab.hba1c.a1c",
+            "filled": false
+          },
+          {
+            "field": "lab.hba1c.a1c.days",
+            "gt": 90
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "hba1c"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Сахарный диабет 2 типа: HbA1c 1 раз в 3 месяца, за последние 3 месяца результата нет",
+    "uz": "2-tur qandli diabet: HbA1c 3 oyda 1 marta, oxirgi 3 oyda natija yoʻq"
+  },
+  "refs": [
+    {
+      "src": "dm_pr",
+      "page": 36
+    }
+  ],
+  "grounds": [
+    {
+      "when": {
+        "field": "lab.hba1c.a1c",
+        "filled": true
+      },
+      "text": {
+        "ru": "последний HbA1c {lab.hba1c.a1c:.1}% ({lab.hba1c.a1c.days} дн. назад)",
+        "uz": "oxirgi HbA1c {lab.hba1c.a1c:.1}% ({lab.hba1c.a1c.days} kun oldin)"
+      }
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "lab.hba1c.a1c": 7.2,
+        "lab.hba1c.a1c.days": 20
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "lab.hba1c.a1c": 7.2,
+        "lab.hba1c.a1c.days": 120
+      },
+      "expect": true
+    }
+  ]
+}

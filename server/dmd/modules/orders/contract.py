@@ -12,3 +12,24 @@ def visible_to_patient(db, patient_id: str) -> list[dict]:
     """Результаты, которые видит пациент: только просмотренные врачом (3-й этап, критерий приёмки)."""
     from . import service
     return [service.detail(db, o) for o in service.of_patient(db, patient_id, only_reviewed=True)]
+
+
+def lab_facts(db, patient_id: str) -> dict:
+    """Последние результаты анализов пациента для правил рекомендаций: «lab.<исследование>.<показатель>» — значение,
+    «….days» — сколько дней назад получено. Берутся только числа; расчётные показатели (СКФ, ЛПНП) — тоже."""
+    from dmd.core import clock
+
+    from . import service
+    out: dict = {}
+    now = clock.now()
+    for o in service.of_patient(db, patient_id):         # от новых к старым: первое найденное — последнее
+        res, at = o.result or {}, o.resulted_at
+        if not at or o.state not in ("resulted", "confirmed", "reviewed"):
+            continue
+        for part in ("values", "calc"):
+            for test, params in (res.get(part) or {}).items():
+                for code, val in params.items():
+                    key = f"lab.{test}.{code}"
+                    if key not in out and isinstance(val, (int, float)) and not isinstance(val, bool):
+                        out[key], out[f"{key}.days"] = val, (now - at).days
+    return out

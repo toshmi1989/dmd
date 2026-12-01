@@ -1,0 +1,171 @@
+{
+  "code": "rule.tv.ag.start",
+  "version": 1,
+  "title": {
+    "ru": "АГ: старт с двойной комбинации",
+    "uz": "AG: ikki dori bilan boshlash"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "I10",
+          "I11",
+          "I12",
+          "I13",
+          "I15"
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.sys",
+            "gte": 140
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "gte": 90
+          }
+        ]
+      },
+      {
+        "field": "ctx.rx_group.aht",
+        "eq": 0
+      },
+      {
+        "not": {
+          "field": "form.nurse.risk.adh",
+          "in": [
+            "irregular",
+            "not_taking"
+          ]
+        }
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.sys",
+            "gte": 160
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "gte": 100
+          },
+          {
+            "patient": "chronic",
+            "prefix": [
+              "I10",
+              "I11",
+              "I12",
+              "I13",
+              "I15"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "rx": {
+            "code": "enal",
+            "dose": "10 mg",
+            "freq": 2,
+            "days": 0
+          }
+        },
+        {
+          "rx": {
+            "code": "amlo",
+            "dose": "5 mg",
+            "freq": 1,
+            "days": 0
+          }
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "АД {form.nurse.vitals.sys}/{form.nurse.vitals.dia} выше цели, антигипертензивной терапии нет: старт с двойной комбинации иАПФ/БРА + АК (лучше в одной таблетке)",
+    "uz": "AB {form.nurse.vitals.sys}/{form.nurse.vitals.dia} maqsaddan yuqori, gipertenziyaga qarshi davolash yoʻq: iAPF/ARB + KK ikki dori bilan boshlash (yaxshisi bitta tabletkada)"
+  },
+  "refs": [
+    {
+      "src": "ag_pr",
+      "page": 45
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 165,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 0
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 0
+      },
+      "expect": true,
+      "patient": {
+        "chronic": [
+          "I10"
+        ]
+      }
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 0
+      },
+      "expect": false,
+      "patient": {
+        "chronic": []
+      }
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 165,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 1
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 165,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 0,
+        "form.nurse.risk.adh": "irregular"
+      },
+      "expect": false
+    }
+  ]
+}

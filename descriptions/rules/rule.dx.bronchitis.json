@@ -1,0 +1,60 @@
+{
+  "code": "rule.dx.bronchitis",
+  "version": 1,
+  "title": {
+    "ru": "J20.9 Острый бронхит",
+    "uz": "J20.9 Oʻtkir bronxit"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (основной скрипт: dxSuggest, стр. 794–810), не утверждённый протокол."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.cough",
+        "eq": "yes"
+      },
+      {
+        "not": {
+          "field": "form.doctor.objective.resp_f",
+          "prefix": [
+            "wet_rales",
+            "crepitation",
+            "dullness"
+          ]
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "J20.9"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "кашель без влажных хрипов и притупления",
+    "uz": "nam xirillashlar va boʻgʻiqlashishsiz yoʻtal"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes",
+        "form.doctor.objective.resp_f": [
+          "wet_rales"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

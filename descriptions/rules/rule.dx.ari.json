@@ -1,0 +1,65 @@
+{
+  "code": "rule.dx.ari",
+  "version": 1,
+  "title": {
+    "ru": "J06.9 ОРВИ",
+    "uz": "J06.9 OʻRVI"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (основной скрипт: dxSuggest, стр. 794–810), не утверждённый протокол."
+  },
+  "when": {
+    "count": [
+      {
+        "field": "form.doctor.complaints.cough",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.throat",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.rhin",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.nasal",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.fever",
+        "eq": "yes"
+      }
+    ],
+    "gte": 2
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "J06.9"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "два и более респираторных симптома",
+    "uz": "ikki va undan ortiq nafas yoʻli belgisi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes",
+        "form.doctor.complaints.rhin": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes"
+      },
+      "expect": false
+    }
+  ]
+}

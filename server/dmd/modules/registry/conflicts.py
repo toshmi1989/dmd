@@ -65,7 +65,8 @@ def both_possible(a: dict, b: dict) -> bool:
 
 
 def _items(rule: dict, action: str) -> set[tuple[str, str]]:
-    return {(k, v) for act in rule.get("then", []) for s in act.get(action, []) if isinstance(s, dict) for k, v in s.items()}
+    # у препарата значение — объект {code, dose, …}: в сравнении участвует только МНН
+    return {(k, v["code"] if isinstance(v, dict) else v) for act in rule.get("then", []) for s in act.get(action, []) if isinstance(s, dict) for k, v in s.items()}
 
 
 def find(rules: dict[str, dict], only: set[str] | None = None) -> list[dict]:

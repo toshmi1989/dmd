@@ -3,6 +3,7 @@
 Состав карточки роли, порядок шагов, какие формы и кому из пациентов — описания (card.*, form.*, scr.*, route.*).
 Здесь только исполнение: собрать карточку под пациента, сохранить ответы, проверить переход, подписать.
 """
+import json
 import re
 from datetime import timedelta
 
@@ -14,6 +15,7 @@ from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, Forbidden, NotFound
 from dmd.modules.documents import contract as documents
 from dmd.modules.forms import contract as forms
+from dmd.modules.orders import contract as lab_orders
 from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
@@ -204,6 +206,100 @@ def values(db: Session, v: Visit) -> dict:
         for k, val in forms.calc_fields(registry.version(db, code, row.form_version), row.answers).items():
             out[f"{code}.{k}"] = val
             out[k] = val
+    return out
+
+
+def facts(db: Session, v: Visit) -> dict:
+    """Всё, что видят правила рекомендаций (ТЗ 6.2.4): данные визита + диагнозы, текущая терапия и анализы пациента.
+
+    ctx.dx — диагнозы этого визита и диагнозы на учёте; ctx.dx_visit — только этого визита;
+    ctx.rx — МНН, выписанные в подписанных визитах за год (текущая терапия); ctx.rx_group.<группа> — сколько из них в группе;
+    lab.<исследование>.<показатель> — последний результат, ….days — сколько дней назад.
+    """
+    out = values(db, v)
+    pat = patients.info(db, v.patient_id)
+    visit_dx = [d.code for d in dx_list(db, v.id)]
+    out["ctx.dx_visit"] = visit_dx
+    out["ctx.dx"] = sorted(set(visit_dx) | set(pat.get("chronic") or []))
+    since = clock.now() - timedelta(days=365)
+    prev = select(Visit.id).where(Visit.patient_id == v.patient_id, Visit.id != v.id, Visit.document_id.is_not(None), Visit.created_at >= since)
+    current = sorted({r.code for r in db.scalars(select(VisitRx).where(VisitRx.visit_id.in_(prev)))})
+    out["ctx.rx"] = current
+    if registry.exists(db, "dict.inn"):
+        d = registry.published(db, "dict.inn")
+        atc = {i["code"]: i.get("atc", "") for i in d["items"]}
+        for g in d.get("groups", []):
+            out[f"ctx.rx_group.{g['code']}"] = sum(1 for c in current if atc.get(c, "").startswith(tuple(g["atc"])))
+    out.update(lab_orders.lab_facts(db, v.patient_id))
+    return out
+
+
+def _refs(db: Session, rule: dict) -> list[dict]:
+    """Ссылки правила на документ и страницу: название и адрес PDF (с #page=N) из dict.protocols."""
+    if not rule.get("refs") or not registry.exists(db, "dict.protocols"):
+        return []
+    d = registry.published(db, "dict.protocols")
+    src, protos = {x["code"]: x for x in d.get("sources", [])}, {p["code"]: p for p in d["items"]}
+    out = []
+    for r in rule["refs"]:
+        s = src.get(r["src"])
+        p = protos.get(s["protocol"]) if s else None
+        if not s or not p:
+            continue
+        url = p.get("protocol_url") if s["part"] == "protocol" else p.get("standard_url")
+        out.append({"src": r["src"], "title": s["title"], "page": r.get("page"), "url": f"{url}#page={r['page']}" if url and r.get("page") else url, "order": d.get("order")})
+    return out
+
+
+def protocols_for(db: Session, code: str, adult: bool) -> list[dict]:
+    """Национальный протокол к диагнозу: самый узкий диапазон кодов МКБ; взрослому — сначала взрослые (как в Прототипе, protoFor)."""
+    if not registry.exists(db, "dict.protocols"):
+        return []
+    def key(c: str) -> tuple:
+        m = re.match(r"^([A-Z])(\d{2})(?:\.(\d+))?", c.strip().upper())
+        return (m.group(1), int(m.group(2)), int((m.group(3) or "0")[:1])) if m else None
+    def span(a, b):
+        return (ord(b[0]) - ord(a[0])) * 1000 + (b[1] - a[1]) * 10 + (b[2] - a[2])
+    k = key(code)
+    if not k:
+        return []
+    d = registry.published(db, "dict.protocols")
+    hits = []
+    for p in d["items"]:
+        best = None
+        for lo, hi in p["icd"]:
+            a, b = key(lo), key(hi)
+            if a and b:
+                b = b if "." in hi else (b[0], b[1], 9)
+                if a <= k <= b and (best is None or span(a, b) < best):
+                    best = span(a, b)
+        if best is not None:
+            hits.append((best, p))
+    if adult and any(not p.get("pediatric") for _, p in hits):
+        hits = [(b, p) for b, p in hits if not p.get("pediatric")]
+    hits.sort(key=lambda h: (h[0], len(h[1]["title"].get("ru", ""))))
+    return [{"code": p["code"], "title": p["title"], "specialty": p.get("specialty"), "protocol_url": p.get("protocol_url"), "standard_url": p.get("standard_url"),
+             "note": p.get("note"), "order": d.get("order")} for _, p in hits[:2]]
+
+
+def visit_protocols(db: Session, v: Visit) -> dict:
+    adult = patients.info(db, v.patient_id)["age"] >= 18
+    return {d.code: protocols_for(db, d.code, adult) for d in dx_list(db, v.id)}
+
+
+def _rx_check(drug: dict, pat: dict, vals: dict) -> list[dict]:
+    """Почему препарат может не подойти этому пациенту: аллергия, беременность, функция почек (СКФ)."""
+    out = []
+    hit = patients.allergy_hit(pat["allergies"], drug)
+    if hit:
+        out.append({"kind": "allergy", "level": "danger", "text": {"ru": f"Аллергия у пациента: {hit}", "uz": f"Bemorda allergiya: {hit}"}})
+    if pat.get("pregnant") and drug.get("pregnancy"):
+        bad = drug["pregnancy"] == "contra"
+        out.append({"kind": "pregnancy", "level": "danger" if bad else "warn",
+                    "text": {"ru": "Беременность: противопоказан" if bad else "Беременность: с осторожностью", "uz": "Homiladorlik: mumkin emas" if bad else "Homiladorlik: ehtiyotkorlik bilan"}})
+    gfr = vals.get("lab.egfr.gfr")
+    if drug.get("egfr_min") and isinstance(gfr, (int, float)) and gfr < drug["egfr_min"]:
+        out.append({"kind": "egfr", "level": "danger", "text": {"ru": f"СКФ {gfr:g} < {drug['egfr_min']} мл/мин — не назначать", "uz": f"KFT {gfr:g} < {drug['egfr_min']} ml/min — tayinlanmaydi"}})
     return out
 
 
@@ -603,12 +699,25 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
 
     Предложение всегда сопровождается причиной. Исследование программы скрининга не предлагается, если срок программы ещё не прошёл.
     """
-    pat, vals, titles = patients.info(db, v.patient_id), values(db, v), _order_titles(db)
+    pat, vals, titles = patients.info(db, v.patient_id), facts(db, v), _order_titles(db)
+    inn = {i["code"]: i for i in registry.published(db, "dict.inn")["items"]} if registry.exists(db, "dict.inn") else {}
     kinds = {code: kind for kind, code in titles if kind not in ("dx", "education")}
     found: dict[tuple[str, str], dict] = {}
 
     def add(item: dict, reason: dict) -> None:
         raw_kind, code = next(iter(item.items()))
+        if raw_kind == "rx":                            # препарат: МНН из справочника, доза и схема — из правила
+            drug = inn.get(code["code"]) if isinstance(code, dict) else None
+            if not drug:
+                return
+            dose = code.get("dose") if code.get("dose") in drug["doses"] else drug["doses"][0]
+            freq = code.get("freq", drug.get("freq_per_day", 1))
+            days = code.get("days", drug.get("days", 0))
+            line, signa = rx_line(drug, dose, freq, days)
+            s = found.setdefault(("rx", drug["code"]), {"kind": "rx", "code": drug["code"], "title": drug["title"], "latin": drug["latin"], "dose": dose, "freq": freq, "days": days,
+                                                         "line": line, "signa": signa, "mode": code.get("mode", "start"), "checks": _rx_check(drug, pat, vals), "reasons": []})
+            s["reasons"].append(reason)
+            return
         kind = raw_kind if raw_kind in ("referral", "dx", "education") else kinds.get(code, raw_kind)
         if (kind, code) in titles:                       # предлагается только то, что есть в справочниках
             found.setdefault((kind, code), {"kind": kind, "code": code, "title": titles[(kind, code)], "reasons": []})["reasons"].append(reason)
@@ -622,12 +731,24 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
                 add(s, {"kind": "form", "source": code, "text": res["text"]})
     for rule in sorted(registry.published_by_prefix(db, "rule."), key=lambda r: r["code"]):
         if forms.evaluate(rule["when"], vals, pat):
-            reason = {"kind": "rule", "source": rule["code"], "text": rule.get("explain") or rule.get("title")}
+            text = rule.get("explain") or rule.get("title")
+            reason = {"kind": "rule", "source": rule["code"], "text": {k: _fill(t, vals) for k, t in text.items()} if isinstance(text, dict) else text,
+                      "basis": rule.get("basis"), "refs": _refs(db, rule), "grounds": _grounds(rule, vals, pat)}
             for act in rule["then"]:
                 for s in act.get("suggest", []):
                     add(s, reason)
                 for topic in act.get("education", []):
                     add({"education": topic}, reason)
+    # Диагнозы на учёте — подсказка «продолжается» (Прототип, dxSuggest: «имеющийся диагноз»).
+    for code in pat.get("chronic") or []:
+        add({"dx": code}, {"kind": "chronic", "source": "patient", "text": {"ru": "диагноз на учёте — продолжается", "uz": "hisobdagi tashxis — davom etmoqda"}})
+    # Длительная терапия из прошлых подписанных визитов (выписано «длительно») — «продолжить» (Прототип: «продолжить текущую терапию»).
+    since = clock.now() - timedelta(days=365)
+    prev = select(Visit.id).where(Visit.patient_id == v.patient_id, Visit.id != v.id, Visit.document_id.is_not(None), Visit.created_at >= since)
+    for r in db.scalars(select(VisitRx).where(VisitRx.visit_id.in_(prev), VisitRx.days == 0).order_by(VisitRx.position)):
+        if ("rx", r.code) not in found:
+            add({"rx": {"code": r.code, "dose": r.dose, "freq": r.freq, "days": 0, "mode": "continue"}},
+                {"kind": "therapy", "source": "patient", "text": {"ru": "текущая длительная терапия — продолжить", "uz": "joriy uzoq muddatli davolash — davom ettirish"}})
     if registry.exists(db, "dict.screening.programs"):
         now = clock.now()
         for prog in registry.published(db, "dict.screening.programs")["items"]:
@@ -642,12 +763,15 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
                 if months and last and last >= now - timedelta(days=months * 30.44):
                     continue                              # срок программы не прошёл
                 add({kind: oc}, {"kind": "screening", "source": prog["code"], "text": prog["title"], "basis": prog.get("basis"), "sex": pat["sex"], "age": pat["age"]})
+    prescribed = {r.code for r in rx_list(db, v.id)}
     chosen = {d.code for d in dx_list(db, v.id)}
     avoided = {(k, c) for rule in registry.published_by_prefix(db, "rule.") if forms.evaluate(rule["when"], vals, pat) for act in rule["then"] for s in act.get("avoid", []) for k, c in s.items()}
     out = []
     for s in found.values():
         if (s["kind"], s["code"]) in avoided:
             continue                                      # правило «не рекомендуется»: подсказка снимается, врач может назначить сам
+        if s["kind"] == "rx" and s["code"] in prescribed:
+            continue                                      # уже выписан в этом визите
         if s["kind"] == "dx":
             if s["code"] in chosen:
                 continue                                  # уже поставлен
@@ -835,7 +959,7 @@ def rx_out(db: Session, visit_id: str) -> list[dict]:
     rows = rx_list(db, visit_id)
     inn = {i["code"]: i for i in registry.published(db, "dict.inn")["items"]} if rows else {}
     allergies = patients.info(db, rows[0].patient_id)["allergies"] if rows else []
-    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa, "allergy": patients.allergy_hit(allergies, inn.get(r.code, {}))} for r in rows]
+    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa, "reason": r.reason, "allergy": patients.allergy_hit(allergies, inn.get(r.code, {}))} for r in rows]
 
 
 def rx_catalog(db: Session) -> dict:
@@ -866,7 +990,12 @@ def set_rx(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> lis
         if not (0 <= freq <= 6 and 0 <= days <= 365):
             raise DomainError("visits.rx_bad_scheme", "Проверьте кратность и число дней.", rx=it["code"])
         line, signa = rx_line(d, dose, freq, days)
-        db.add(VisitRx(id=new_id(), visit_id=v.id, patient_id=v.patient_id, code=it["code"], dose=dose, freq=freq, days=days, line=line, signa=signa, position=i))
+        reason = it.get("reason")
+        if reason is not None:
+            reason = {k: reason[k] for k in ("text", "source", "refs") if k in reason}
+            if len(json.dumps(reason, ensure_ascii=False)) > 4000:
+                raise DomainError("visits.rx_reason_long", "Обоснование слишком длинное.", rx=it["code"])
+        db.add(VisitRx(id=new_id(), visit_id=v.id, patient_id=v.patient_id, code=it["code"], dose=dose, freq=freq, days=days, line=line, signa=signa, reason=reason, position=i))
     db.flush()
     return rx_out(db, v.id)
 
@@ -892,8 +1021,8 @@ def record_text(content: dict, lang: str) -> list[dict]:
     Собирается из снимка, поэтому текст старой карты не меняется при правке форм.
     """
     pick = lambda t: (t or {}).get(lang) or (t or {}).get("ru") or (t or {}).get("uz") or ""
-    L = {"ru": {"dx": "Диагноз", "orders": "Назначения", "rx": "Рецепты", "edu": "Обучение пациента", "refused": "пациент отказался отвечать", "purpose": "Цель визита"},
-         "uz": {"dx": "Tashxis", "orders": "Tayinlovlar", "rx": "Retseptlar", "edu": "Bemorni oʻqitish", "refused": "bemor javob berishdan bosh tortdi", "purpose": "Tashrif maqsadi"}}[lang]
+    L = {"ru": {"dx": "Диагноз", "orders": "Назначения", "rx": "Рецепты", "edu": "Обучение пациента", "refused": "пациент отказался отвечать", "purpose": "Цель визита", "why": "обоснование"},
+         "uz": {"dx": "Tashxis", "orders": "Tayinlovlar", "rx": "Retseptlar", "edu": "Bemorni oʻqitish", "refused": "bemor javob berishdan bosh tortdi", "purpose": "Tashrif maqsadi", "why": "asos"}}[lang]
     out = []
     if content["visit"].get("purpose"):
         out.append({"title": L["purpose"], "lines": [content["visit"]["purpose"]]})
@@ -913,7 +1042,11 @@ def record_text(content: dict, lang: str) -> list[dict]:
     if plan:
         out.append({"title": L["orders"], "lines": [pick(o.get("title")) or o["code"] for o in plan]})
     if content.get("rx"):
-        out.append({"title": L["rx"], "lines": [f"{r['line']} {pick(r['signa']).rstrip('.')}." for r in content["rx"]]})
+        def why(r: dict) -> str:
+            t = (r.get("reason") or {}).get("text")
+            t = pick(t) if isinstance(t, dict) else (t or "")
+            return f" [{L['why']}: {t}]" if t else ""
+        out.append({"title": L["rx"], "lines": [f"{r['line']} {pick(r['signa']).rstrip('.')}.{why(r)}" for r in content["rx"]]})
     edu = [o for o in content.get("orders", []) if o["kind"] == "education"]
     if edu:
         out.append({"title": L["edu"], "lines": [pick(o.get("title")) or o["code"] for o in edu]})

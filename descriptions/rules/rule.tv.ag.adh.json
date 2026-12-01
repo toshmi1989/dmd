@@ -1,0 +1,80 @@
+{
+  "code": "rule.tv.ag.adh",
+  "version": 1,
+  "title": {
+    "ru": "АГ: АД выше цели при нерегулярном приёме",
+    "uz": "AG: dori notoʻgʻri qabul qilinganda AB maqsaddan yuqori"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Общее правило Прототипа (основной скрипт, recs()): протокол для него ещё не прочитан. Клиницистом не утверждено."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "I10",
+          "I11",
+          "I12",
+          "I13",
+          "I15"
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.sys",
+            "gte": 140
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "gte": 90
+          }
+        ]
+      },
+      {
+        "field": "form.nurse.risk.adh",
+        "in": [
+          "irregular",
+          "not_taking"
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "education": [
+        "adh"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "АД выше цели, препараты принимаются нерегулярно: сначала добиться регулярного приёма, затем менять схему",
+    "uz": "AB maqsaddan yuqori, dorilar muntazam ichilmaydi: avval muntazam qabulga erishish, keyin sxemani oʻzgartirish"
+  },
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "form.nurse.risk.adh": "irregular"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "form.nurse.risk.adh": "regular"
+      },
+      "expect": false
+    }
+  ]
+}

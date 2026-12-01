@@ -1,0 +1,100 @@
+{
+  "code": "rule.tv.ag.add3",
+  "version": 1,
+  "title": {
+    "ru": "АГ: выше цели на двух препаратах",
+    "uz": "AG: ikki dorida maqsaddan yuqori"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "I10",
+          "I11",
+          "I12",
+          "I13",
+          "I15"
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.sys",
+            "gte": 140
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "gte": 90
+          }
+        ]
+      },
+      {
+        "field": "ctx.rx_group.aht",
+        "eq": 2
+      },
+      {
+        "not": {
+          "field": "form.nurse.risk.adh",
+          "in": [
+            "irregular",
+            "not_taking"
+          ]
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "rx": {
+            "code": "indapx",
+            "dose": "1,5 mg",
+            "freq": 1,
+            "days": 0,
+            "mode": "add"
+          }
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "АД {form.nurse.vitals.sys}/{form.nurse.vitals.dia} выше цели на двойной комбинации: третий препарат — тиазидоподобный диуретик",
+    "uz": "Ikki dorida AB {form.nurse.vitals.sys}/{form.nurse.vitals.dia} maqsaddan yuqori: uchinchi dori — tiazidsimon diuretik"
+  },
+  "refs": [
+    {
+      "src": "ag_pr",
+      "page": 45
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 2
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 3
+      },
+      "expect": false
+    }
+  ]
+}

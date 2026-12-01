@@ -1,0 +1,98 @@
+{
+  "code": "rule.tv.dm.empa",
+  "version": 1,
+  "title": {
+    "ru": "СД 2 + ИБС: иНГЛТ-2",
+    "uz": "2-tur QD + YuIK: iNGLT-2"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "E11",
+          "E14"
+        ]
+      },
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "I20",
+          "I21",
+          "I22",
+          "I23",
+          "I24",
+          "I25"
+        ]
+      },
+      {
+        "not": {
+          "field": "ctx.rx",
+          "contains": "empa"
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "rx": {
+            "code": "empa",
+            "dose": "10 mg",
+            "freq": 1,
+            "days": 0,
+            "mode": "add"
+          }
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "СД 2 типа и атеросклеротическое ССЗ: иНГЛТ-2 с доказанной сердечно-сосудистой пользой (1A)",
+    "uz": "2-tur QD va aterosklerotik YuQK: yurak-qon tomir foydasi isbotlangan iNGLT-2 (1A)"
+  },
+  "refs": [
+    {
+      "src": "dm_pr",
+      "page": 34
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9",
+          "I25.9"
+        ],
+        "ctx.rx": []
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9",
+          "I25.9"
+        ],
+        "ctx.rx": [
+          "empa"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "ctx.rx": []
+      },
+      "expect": false
+    }
+  ]
+}

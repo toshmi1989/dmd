@@ -395,7 +395,7 @@ def test_rules_that_suggest_and_avoid_the_same_item_conflict_unless_conditions_c
     d = {"code": "rule.test.avoid_hba1c", "version": 1, "title": {"ru": "t", "uz": "t"}, "basis": base["basis"], "when": {"patient": "age", "gte": 18}, "then": [{"avoid": [{"lab": "hba1c"}]}], "tests": []}
     _put(clinic, pid, d)
     assert "конфликт:" in " ".join(clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["items"][0]["errors"])
-    d["allow_conflict_with"] = ["rule.suggest.byc.hba1c", "rule.progn.dm2"]
+    d["allow_conflict_with"] = ["rule.suggest.byc.hba1c", "rule.progn.dm2", "rule.tv.dm.hba1c", "rule.tv.hyperglycemia"]
     _put(clinic, pid, d)
     assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
     assert clinic["admin"].get("/api/constructor/rules/conflicts") == []                           # опубликованных конфликтов нет
@@ -409,7 +409,7 @@ def test_a_published_avoid_rule_removes_the_suggestion_but_the_doctor_can_still_
     pid = _pkg(clinic, "Не рекомендовать HbA1c молодым")
     base = _current(clinic, "rule.suggest.byc.hba1c")
     d = {"code": "rule.test.young_no_hba1c", "version": 1, "title": {"ru": "t", "uz": "t"}, "basis": base["basis"], "when": {"patient": "age", "lt": 35},
-         "then": [{"avoid": [{"lab": "hba1c"}]}], "tests": [], "allow_conflict_with": ["rule.suggest.byc.hba1c", "rule.progn.dm2"]}
+         "then": [{"avoid": [{"lab": "hba1c"}]}], "tests": [], "allow_conflict_with": ["rule.suggest.byc.hba1c", "rule.progn.dm2", "rule.tv.dm.hba1c", "rule.tv.hyperglycemia"]}
     _put(clinic, pid, d)
     clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", comment="Молодым HbA1c по жалобам не предлагаем")
     assert ("lab", "hba1c") not in sugg(clinic["doctor"], vid)

@@ -1,13 +1,13 @@
 {
   "code": "dict.inn",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "МНН для рецепта",
     "uz": "Retsept uchun XPN"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Содержание — из Прототипа (99-zcare.js: INNT, FORM, FREQ, DAYS). Основание в dmed/norms не выписано. Названия — латинское (именительный падеж) и русское; узбекских в Прототипе нет. freq_per_day = 0 — «по потребности», days = 0 — «длительно» (как в Прототипе). Форма по умолчанию — Tab."
+    "note": "Содержание — из Прототипа (99-zcare.js: INNT, FORM, FREQ, DAYS). Основание в dmed/norms не выписано. Названия — латинское (именительный падеж) и русское; узбекских в Прототипе нет. freq_per_day = 0 — «по потребности», days = 0 — «длительно» (как в Прототипе). Форма по умолчанию — Tab. ATC — из реестра препаратов Прототипа (index.html, REG: самый частый код для МНН). groups — группы по ATC для правил («сколько антигипертензивных уже принимает»). pregnancy (contra — противопоказан, caution — с осторожностью) и egfr_min (ниже — не назначать) — общая фармакология, ждёт проверки клинициста."
   },
   "forms": [
     {
@@ -59,7 +59,9 @@
         "20 mg"
       ],
       "freq_per_day": 2,
-      "days": 0
+      "days": 0,
+      "atc": "C09AA02",
+      "pregnancy": "contra"
     },
     {
       "code": "lisin",
@@ -74,7 +76,9 @@
         "20 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C09AA03",
+      "pregnancy": "contra"
     },
     {
       "code": "amlo",
@@ -88,7 +92,8 @@
         "10 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C08CA01"
     },
     {
       "code": "losar",
@@ -102,7 +107,9 @@
         "100 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C09CA01",
+      "pregnancy": "contra"
     },
     {
       "code": "bisop",
@@ -117,7 +124,8 @@
         "10 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C07AB07"
     },
     {
       "code": "indap",
@@ -131,7 +139,8 @@
         "2,5 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C03BA11"
     },
     {
       "code": "indapx",
@@ -145,7 +154,8 @@
         "2,5 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C03BA11"
     },
     {
       "code": "ator",
@@ -161,7 +171,9 @@
         "80 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C10AA05",
+      "pregnancy": "contra"
     },
     {
       "code": "metf",
@@ -176,7 +188,10 @@
         "1000 mg"
       ],
       "freq_per_day": 2,
-      "days": 0
+      "days": 0,
+      "atc": "A10BA02",
+      "pregnancy": "caution",
+      "egfr_min": 30
     },
     {
       "code": "glic",
@@ -190,7 +205,10 @@
         "60 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "A10BB09",
+      "pregnancy": "contra",
+      "egfr_min": 30
     },
     {
       "code": "empa",
@@ -204,7 +222,10 @@
         "25 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "A10BK03",
+      "pregnancy": "contra",
+      "egfr_min": 30
     },
     {
       "code": "osel",
@@ -217,7 +238,8 @@
         "75 mg"
       ],
       "freq_per_day": 2,
-      "days": 5
+      "days": 5,
+      "atc": "J05AH02"
     },
     {
       "code": "para",
@@ -231,7 +253,8 @@
         "1000 mg"
       ],
       "freq_per_day": 3,
-      "days": 3
+      "days": 3,
+      "atc": "N02BE01"
     },
     {
       "code": "ibu",
@@ -252,7 +275,10 @@
         "nosteroid",
         "aspirin",
         "аспирин"
-      ]
+      ],
+      "atc": "M01AE01",
+      "pregnancy": "caution",
+      "egfr_min": 30
     },
     {
       "code": "amox",
@@ -273,7 +299,8 @@
         "penicill",
         "betalaktam",
         "бета-лактам"
-      ]
+      ],
+      "atc": "J01CA04"
     },
     {
       "code": "amoxc",
@@ -294,7 +321,8 @@
         "penicill",
         "betalaktam",
         "бета-лактам"
-      ]
+      ],
+      "atc": "J01CR02"
     },
     {
       "code": "azit",
@@ -312,7 +340,8 @@
       "allergens": [
         "makrolid",
         "макролид"
-      ]
+      ],
+      "atc": "J01FA10"
     },
     {
       "code": "omep",
@@ -326,7 +355,8 @@
         "40 mg"
       ],
       "freq_per_day": 2,
-      "days": 28
+      "days": 28,
+      "atc": "A02BC01"
     },
     {
       "code": "cetir",
@@ -339,7 +369,8 @@
         "10 mg"
       ],
       "freq_per_day": 1,
-      "days": 7
+      "days": 7,
+      "atc": "R06AE07"
     },
     {
       "code": "salb",
@@ -352,7 +383,8 @@
         "100 mcg/dosi"
       ],
       "freq_per_day": 0,
-      "days": 0
+      "days": 0,
+      "atc": "R03AC02"
     },
     {
       "code": "fer",
@@ -365,7 +397,8 @@
         "325 mg"
       ],
       "freq_per_day": 1,
-      "days": 90
+      "days": 90,
+      "atc": "B03AA07"
     },
     {
       "code": "inn_clar",
@@ -383,7 +416,8 @@
       "allergens": [
         "makrolid",
         "макролид"
-      ]
+      ],
+      "atc": "J01FA09"
     },
     {
       "code": "inn_cefur",
@@ -406,7 +440,8 @@
         "бета-лактам",
         "sefalosp",
         "цефалосп"
-      ]
+      ],
+      "atc": "J01DC02"
     },
     {
       "code": "inn_cipro",
@@ -426,7 +461,9 @@
         "хинолон",
         "ftorxinolon",
         "фторхинолон"
-      ]
+      ],
+      "atc": "J01MA02",
+      "pregnancy": "contra"
     },
     {
       "code": "inn_nitro",
@@ -440,7 +477,9 @@
         "100 mg"
       ],
       "freq_per_day": 2,
-      "days": 5
+      "days": 5,
+      "atc": "J01XE01",
+      "egfr_min": 45
     },
     {
       "code": "inn_metro",
@@ -454,7 +493,9 @@
         "500 mg"
       ],
       "freq_per_day": 3,
-      "days": 7
+      "days": 7,
+      "atc": "J01XD01",
+      "pregnancy": "caution"
     },
     {
       "code": "inn_flucon",
@@ -468,7 +509,9 @@
         "150 mg"
       ],
       "freq_per_day": 1,
-      "days": 1
+      "days": 1,
+      "atc": "J02AC01",
+      "pregnancy": "caution"
     },
     {
       "code": "inn_ambro",
@@ -481,7 +524,8 @@
         "30 mg"
       ],
       "freq_per_day": 3,
-      "days": 5
+      "days": 5,
+      "atc": "R05CB06"
     },
     {
       "code": "inn_acc",
@@ -495,7 +539,8 @@
         "600 mg"
       ],
       "freq_per_day": 1,
-      "days": 5
+      "days": 5,
+      "atc": "R05CB01"
     },
     {
       "code": "inn_lorat",
@@ -508,7 +553,8 @@
         "10 mg"
       ],
       "freq_per_day": 1,
-      "days": 7
+      "days": 7,
+      "atc": "R06AX13"
     },
     {
       "code": "inn_drot",
@@ -522,7 +568,8 @@
         "80 mg"
       ],
       "freq_per_day": 3,
-      "days": 3
+      "days": 3,
+      "atc": "A03AD02"
     },
     {
       "code": "inn_metocl",
@@ -535,7 +582,8 @@
         "10 mg"
       ],
       "freq_per_day": 3,
-      "days": 3
+      "days": 3,
+      "atc": "A03FA01"
     },
     {
       "code": "inn_ondan",
@@ -549,7 +597,8 @@
         "8 mg"
       ],
       "freq_per_day": 2,
-      "days": 3
+      "days": 3,
+      "atc": "A04AA01"
     },
     {
       "code": "inn_panto",
@@ -563,7 +612,8 @@
         "40 mg"
       ],
       "freq_per_day": 1,
-      "days": 28
+      "days": 28,
+      "atc": "A02BC02"
     },
     {
       "code": "inn_famot",
@@ -577,7 +627,8 @@
         "40 mg"
       ],
       "freq_per_day": 2,
-      "days": 14
+      "days": 14,
+      "atc": "A02BA03"
     },
     {
       "code": "inn_lopera",
@@ -590,7 +641,8 @@
         "2 mg"
       ],
       "freq_per_day": 2,
-      "days": 2
+      "days": 2,
+      "atc": "A07DA03"
     },
     {
       "code": "inn_diclo",
@@ -611,7 +663,10 @@
         "nosteroid",
         "aspirin",
         "аспирин"
-      ]
+      ],
+      "atc": "M01AB05",
+      "pregnancy": "caution",
+      "egfr_min": 30
     },
     {
       "code": "inn_napro",
@@ -632,7 +687,10 @@
         "nosteroid",
         "aspirin",
         "аспирин"
-      ]
+      ],
+      "atc": "M01AE02",
+      "pregnancy": "caution",
+      "egfr_min": 30
     },
     {
       "code": "inn_predn",
@@ -645,7 +703,8 @@
         "5 mg"
       ],
       "freq_per_day": 1,
-      "days": 5
+      "days": 5,
+      "atc": "H02AB06"
     },
     {
       "code": "inn_furos",
@@ -658,7 +717,8 @@
         "40 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C03CA01"
     },
     {
       "code": "inn_spiro",
@@ -672,7 +732,10 @@
         "50 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C03DA01",
+      "pregnancy": "caution",
+      "egfr_min": 30
     },
     {
       "code": "inn_asa",
@@ -686,7 +749,16 @@
         "100 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "B01AC06",
+      "pregnancy": "caution",
+      "allergens": [
+        "nsvp",
+        "нпвс",
+        "nosteroid",
+        "aspirin",
+        "аспирин"
+      ]
     },
     {
       "code": "inn_clop",
@@ -699,7 +771,8 @@
         "75 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "B01AC04"
     },
     {
       "code": "inn_rosu",
@@ -713,7 +786,9 @@
         "20 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C10AA07",
+      "pregnancy": "contra"
     },
     {
       "code": "inn_valsa",
@@ -727,7 +802,9 @@
         "160 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C09CA03",
+      "pregnancy": "contra"
     },
     {
       "code": "inn_perin",
@@ -741,7 +818,9 @@
         "8 mg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "C09AA04",
+      "pregnancy": "contra"
     },
     {
       "code": "inn_nifed",
@@ -755,7 +834,8 @@
         "20 mg"
       ],
       "freq_per_day": 2,
-      "days": 0
+      "days": 0,
+      "atc": "C08CA05"
     },
     {
       "code": "inn_levot",
@@ -770,7 +850,8 @@
         "100 mcg"
       ],
       "freq_per_day": 1,
-      "days": 0
+      "days": 0,
+      "atc": "H03AA01"
     },
     {
       "code": "inn_monte",
@@ -783,7 +864,8 @@
         "10 mg"
       ],
       "freq_per_day": 1,
-      "days": 30
+      "days": 30,
+      "atc": "R03DC03"
     },
     {
       "code": "inn_budes",
@@ -796,7 +878,8 @@
         "200 mcg/dosi"
       ],
       "freq_per_day": 2,
-      "days": 30
+      "days": 30,
+      "atc": "R03BA02"
     },
     {
       "code": "inn_mebend",
@@ -809,7 +892,9 @@
         "100 mg"
       ],
       "freq_per_day": 2,
-      "days": 3
+      "days": 3,
+      "atc": "P02CA01",
+      "pregnancy": "contra"
     },
     {
       "code": "inn_albend",
@@ -822,7 +907,9 @@
         "400 mg"
       ],
       "freq_per_day": 1,
-      "days": 1
+      "days": 1,
+      "atc": "P02CA03",
+      "pregnancy": "contra"
     },
     {
       "code": "inn_sertr",
@@ -835,7 +922,8 @@
         "50 mg"
       ],
       "freq_per_day": 1,
-      "days": 30
+      "days": 30,
+      "atc": "N06AB06"
     },
     {
       "code": "inn_gaba",
@@ -848,7 +936,44 @@
         "300 mg"
       ],
       "freq_per_day": 3,
-      "days": 30
+      "days": 30,
+      "atc": "N03AX12"
+    }
+  ],
+  "groups": [
+    {
+      "code": "aht",
+      "title": {
+        "ru": "Антигипертензивные",
+        "uz": "Gipertenziyaga qarshi"
+      },
+      "atc": [
+        "C02",
+        "C03",
+        "C07",
+        "C08",
+        "C09"
+      ]
+    },
+    {
+      "code": "statin",
+      "title": {
+        "ru": "Статины",
+        "uz": "Statinlar"
+      },
+      "atc": [
+        "C10AA"
+      ]
+    },
+    {
+      "code": "glucose",
+      "title": {
+        "ru": "Сахароснижающие",
+        "uz": "Qand miqdorini tushiruvchi"
+      },
+      "atc": [
+        "A10"
+      ]
     }
   ]
 }

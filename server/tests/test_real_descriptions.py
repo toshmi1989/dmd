@@ -81,7 +81,7 @@ def walk(c, p, expect_screening):
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code=found[0]["code"])
     sugg = doctor.get(f"/api/visits/{v['id']}/suggestions")
     assert all(s["reasons"] and s["title"] for s in sugg)                       # предложение всегда с причиной
-    doctor.put(f"/api/visits/{v['id']}/orders", items=[{"kind": s["kind"], "code": s["code"]} for s in sugg if s["kind"] != "dx"])
+    doctor.put(f"/api/visits/{v['id']}/orders", items=[{"kind": s["kind"], "code": s["code"]} for s in sugg if s["kind"] in ("lab", "fd", "referral")])
     doctor.put(f"/api/visits/{v['id']}/kind", value="first")
     done = doctor.post(f"/api/visits/{v['id']}/sign")
     assert done["stage"] == "done" and done["signature"]["trial"] is True
@@ -300,3 +300,64 @@ def test_risk_group_is_proposed_by_the_order_and_confirmed_by_the_doctor(clinic)
     assert reg.get(f"/api/patients/{v['patient']['id']}")["risk_group"] == 4
     e = clinic["admin"].get("/api/audit?type=visits.risk_group_confirmed")[0]["payload"]
     assert e == {"group": 4, "proposed": 3, "changed": True}
+
+
+# ── Тавсия: диагноз → препарат и доза → обоснование со страницей протокола (по Прототипу: recs(), приказ МЗ № 180) ──
+
+def to_doctor(c, p, override):
+    """Медсестра заполняет визит (норма по умолчанию), override — ответы, которые важны сценарию."""
+    v = c["reg"].post("/api/visits", 201, patient_id=p["id"], purpose="Nazorat")
+    for s in c["nurse"].get(f"/api/visits/{v['id']}/card")["steps"]:
+        for item in s["forms"]:
+            fill(c["nurse"], v["id"], {**item, "answers": {**item["answers"], **override.get(item["code"], {})}})
+    assert c["nurse"].post(f"/api/visits/{v['id']}/move", to="doctor")["stage"] == "doctor"
+    return v["id"]
+
+
+def doctor_fill(c, vid, override):
+    for s in c["doctor"].get(f"/api/visits/{vid}/card")["steps"]:
+        for item in [i for i in s["forms"] if not i["readonly"]]:
+            fill(c["doctor"], vid, {**item, "answers": {**item["answers"], **override.get(item["code"], {})}})
+
+
+def sugg(c, vid):
+    return {(x["kind"], x["code"]): x for x in c["doctor"].get(f"/api/visits/{vid}/suggestions")}
+
+
+def test_tavsiya_hypertension_ladder_with_protocol_pages(clinic):
+    d = clinic["doctor"]
+    p = patient(clinic, name="Rahimov Akmal", sex="m", birth="1960-03-01", chronic=["I10"])
+    vid = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 165, "dia": 100}})
+    s = sugg(clinic, vid)
+    assert s[("dx", "I10")]["reasons"][0]["kind"] == "chronic"                         # диагноз на учёте — «продолжается»
+    enal = s[("rx", "enal")]
+    assert (enal["dose"], enal["freq"], enal["days"], enal["mode"]) == ("10 mg", 2, 0, "start") and enal["line"].startswith("Rp.: Tab. Enalaprili")
+    why = enal["reasons"][0]
+    assert "165/100" in why["text"]["ru"] and why["refs"][0]["page"] == 45 and why["refs"][0]["url"].endswith("#page=45") and "api-portal.gov.uz" in why["refs"][0]["url"]
+    assert ("rx", "amlo") in s and ("rx", "ator") in s and ("rx", "indapx") not in s     # старт с двойной комбинации; статин в 66 лет
+    d.post(f"/api/visits/{vid}/dx", 201, code="I10")
+    assert d.get(f"/api/visits/{vid}/protocols")["I10"][0]["title"]["ru"] == "Артериальная гипертензия"
+    rx = d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 0, "reason": why}, {"code": "amlo", "dose": "5 mg", "freq": 1, "days": 0, "reason": s[("rx", "amlo")]["reasons"][0]}])
+    assert rx[0]["reason"]["refs"][0]["page"] == 45
+    assert ("rx", "enal") not in sugg(clinic, vid)                                       # выписанное больше не предлагается
+    doctor_fill(clinic, vid, {})
+    d.put(f"/api/visits/{vid}/kind", value="first")
+    done = d.post(f"/api/visits/{vid}/sign")
+    lines = [ln for sec in done["text"]["ru"] for ln in sec["lines"]]
+    assert any("Enalaprili" in ln and "[обоснование: АД 165/100" in ln for ln in lines)
+
+    # Второй визит: на двух препаратах АД выше цели — третий (диуретик), прежние — «продолжить».
+    vid2 = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 152, "dia": 94}})
+    s2 = sugg(clinic, vid2)
+    assert s2[("rx", "indapx")]["mode"] == "add" and s2[("rx", "enal")]["mode"] == "continue" and s2[("rx", "amlo")]["mode"] == "continue"
+    assert ("rx", "amlo") in s2 and s2[("rx", "enal")]["reasons"][0]["kind"] == "therapy"
+
+
+def test_tavsiya_checks_allergy(clinic):
+    p = patient(clinic, name="Saidova Malika", sex="f", birth="1994-02-11", allergies=["Penitsillin"])
+    vid = to_doctor(clinic, p, {})
+    clinic["doctor"].put(f"/api/visits/{vid}/forms/form.doctor.objective", answers={"ent": "path", "ent_f": ["tonsil_plaque"]})
+    clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="J03.9")
+    amox = sugg(clinic, vid)[("rx", "amoxc")]
+    assert amox["reasons"][0]["refs"][0]["src"] == "orvi_pr"
+    assert [(x["kind"], x["level"]) for x in amox["checks"]] == [("allergy", "danger")]

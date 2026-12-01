@@ -1,0 +1,117 @@
+{
+  "code": "rule.tv.dm.intensify",
+  "version": 1,
+  "title": {
+    "ru": "СД 2: HbA1c выше цели",
+    "uz": "2-tur QD: HbA1c maqsaddan yuqori"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "E11",
+          "E14"
+        ]
+      },
+      {
+        "field": "lab.hba1c.a1c.days",
+        "lte": 120
+      },
+      {
+        "any": [
+          {
+            "all": [
+              {
+                "patient": "age",
+                "lt": 65
+              },
+              {
+                "field": "lab.hba1c.a1c",
+                "gt": 7
+              }
+            ]
+          },
+          {
+            "field": "lab.hba1c.a1c",
+            "gt": 8
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "referral": "endo"
+        }
+      ]
+    },
+    {
+      "education": [
+        "glu",
+        "food"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "HbA1c {lab.hba1c.a1c:.1}% выше индивидуальной цели (<7%, с 65 лет — <7,5–8%): интенсификация лечения не позднее 3 месяцев",
+    "uz": "HbA1c {lab.hba1c.a1c:.1}% individual maqsaddan yuqori (<7%, 65 yoshdan — <7,5–8%): davolashni 3 oydan kechiktirmay kuchaytirish"
+  },
+  "refs": [
+    {
+      "src": "dm_pr",
+      "page": 20
+    },
+    {
+      "src": "dm_pr",
+      "page": 25
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "lab.hba1c.a1c": 7.8,
+        "lab.hba1c.a1c.days": 10
+      },
+      "expect": true,
+      "patient": {
+        "age": 50
+      }
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "lab.hba1c.a1c": 7.8,
+        "lab.hba1c.a1c.days": 10
+      },
+      "expect": false,
+      "patient": {
+        "age": 70
+      }
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "lab.hba1c.a1c": 6.5,
+        "lab.hba1c.a1c.days": 10
+      },
+      "expect": false,
+      "patient": {
+        "age": 50
+      }
+    }
+  ]
+}

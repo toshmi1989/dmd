@@ -233,6 +233,11 @@ def catalog(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(g
     return service.catalog(db)
 
 
+@router.get("/{visit_id}/protocols")
+def protocols(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.visit_protocols(db, _visit(db, p, visit_id))
+
+
 @router.get("/{visit_id}/suggestions")
 def suggestions(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.suggestions(db, _visit(db, p, visit_id))
@@ -278,6 +283,7 @@ class RxIn(BaseModel):
     dose: str | None = None
     freq: int | None = None
     days: int | None = None
+    reason: dict | None = None      # обоснование из рекомендации: {text, source, refs}
 
 
 class RxListIn(BaseModel):

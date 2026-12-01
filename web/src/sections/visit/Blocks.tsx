@@ -3,9 +3,10 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
-import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type Attention, type Dynamics, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Reason, type Signed, type Suggestion } from '../../lib/visits';
+import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type Attention, type Dynamics, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
+import { RefLinks, Why } from './Why';
 import { answerText } from './FormView';
 import { ReferBox } from '../network/Refer';
 import { PrintBox } from '../print/PrintBox';
@@ -59,6 +60,8 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
   // Qoidalardan kelgan tashxis tavsiyalari (kind: dx) — sababi bilan; rejaga (orders) yuborilmaydi.
   const sugg = useQuery({ queryKey: ['visits', id, 'suggestions'], queryFn: () => get<Suggestion[]>(`/api/visits/${id}/suggestions`), gcTime: 0 });
   const hints = (sugg.data ?? []).filter(s => s.kind === 'dx' && !dx.some(d => d.code === s.code));
+  // Tanlangan tashxisga milliy klinik protokol (SSV buyrugʻi № 180): PDF protokol va standart.
+  const protos = useQuery({ queryKey: ['visits', id, 'protocols', dx.map(d => d.code).join()], queryFn: () => get<Record<string, Protocol[]>>(`/api/visits/${id}/protocols`), enabled: dx.length > 0 });
   return (
     <div className="stack" data-block="dx">
       {hints.length > 0 && (
@@ -69,7 +72,7 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
               <li key={h.code} className="list-row" data-dx={h.code}>
                 <Tag kind="info" icon="bulb">{t('dx.hint')}</Tag>
                 <span className="dx-code">{h.code}</span>
-                <span className="grow stack stack--tight"><span>{locAny(h.title)}</span>{h.reasons.map((r, i) => <span key={i} className="small muted">{reasonText(r)}</span>)}</span>
+                <span className="grow stack stack--tight"><span>{locAny(h.title)}</span>{h.reasons.map((r, i) => <Why key={i} r={r} />)}</span>
                 <Btn level="secondary" icon="plus" busy={add.isPending} onClick={() => add.mutate(h.code)}>{t('dx.add')}</Btn>
               </li>
             ))}
@@ -101,7 +104,15 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
           : <ul className="plain-list dx-list" id="dx-chosen">
               {dx.map(d => (
                 <li key={d.code} className="list-row" data-dx={d.code}>
-                  <span className="dx-code">{d.code}</span><span className="grow">{locAny(d.title)}</span>
+                  <span className="dx-code">{d.code}</span><span className="grow stack stack--tight"><span>{locAny(d.title)}</span>
+                    {(protos.data?.[d.code] ?? []).map(pr => (
+                      <span key={pr.code} className="refs" data-protocol={pr.code}>
+                        <span className="small muted">{t('dx.protocols')}: «{locAny(pr.title)}»</span>
+                        {pr.protocol_url && <a className="ref" href={pr.protocol_url} target="_blank" rel="noopener noreferrer"><Icon name="doc" sm /><span>{t('dx.protocol.pdf')}</span></a>}
+                        {pr.standard_url && <a className="ref" href={pr.standard_url} target="_blank" rel="noopener noreferrer"><Icon name="doc" sm /><span>{t('dx.protocol.std')}</span></a>}
+                        {pr.note && <span className="small muted">{locAny(pr.note)}</span>}
+                      </span>
+                    ))}</span>
                   <Seg name={`dxkind-${d.code}`} label={t('dx.kind.label')} value={d.kind ?? 'main'} onChange={k => kind.mutate({ code: d.code, kind: k })}
                     options={[{ v: 'main', l: t('dx.kind.main') }, { v: 'concomitant', l: t('dx.kind.concomitant') }]} />
                   <Btn level="text" icon="close" busy={remove.isPending} onClick={() => remove.mutate(d.code)}>{t('common.remove')}</Btn>
@@ -114,10 +125,12 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
   );
 }
 
+const RX_MODE: Record<string, Key> = { start: 'rx.mode.start', add: 'rx.mode.add', continue: 'rx.mode.continue' };
 const SEX_WORD: Record<string, Key> = { f: 'patient.sex.f', m: 'patient.sex.m' };
 export function reasonText(r: Reason): string {
   if (r.kind === 'screening') return t('order.why.screening', { sex: r.sex ? t(SEX_WORD[r.sex] ?? 'patient.sex.f').toLowerCase() : '', age: r.age ?? '' });
   const text = typeof r.text === 'string' ? r.text : locAny(r.text);
+  if (r.kind === 'chronic' || r.kind === 'therapy') return text;
   return t(r.kind === 'form' ? 'order.why.form' : 'order.why.rule', { text });
 }
 const GROUPS: { kind: string; label: Key }[] = [{ kind: 'lab', label: 'order.group.lab' }, { kind: 'fd', label: 'order.group.fd' }, { kind: 'referral', label: 'order.group.referral' }];
@@ -207,7 +220,7 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
                         <span className="check"><input type="checkbox" id={cid} checked={chosen.has(k)} onChange={e => toggle(k, e.target.checked)} /></span>
                         <label htmlFor={cid} className="stack stack--tight">
                           <span className="strong">{r.title}</span>
-                          {r.reasons.map((x, i) => <span key={i} className="small muted" data-reason={x.kind}>{reasonText(x)}</span>)}
+                          {r.reasons.map((x, i) => <Why key={i} r={x} />)}
                           {!r.reasons.length && <span className="small muted" data-reason="doctor">{t('order.why.doctor')}</span>}
                         </label>
                         <span className="row">{r.reasons.filter(x => x.kind === 'screening').slice(0, 1).map((x, i) => <Basis key={i} r={x} />)}</span>
@@ -434,7 +447,7 @@ export function EducationBlock({ card, orders, setOrders, onDone }: { card: Card
       <span className="check"><input type="checkbox" id={`edu-${code}`} checked={chosen.has(code)} onChange={e => toggle(code, e.target.checked)} /></span>
       <label htmlFor={`edu-${code}`} className="stack stack--tight">
         <span className="strong">{title}</span>
-        {reasons.map((x, i) => <span key={i} className="small muted" data-reason={x.kind}>{reasonText(x)}</span>)}
+        {reasons.map((x, i) => <Why key={i} r={x} />)}
         {own && !reasons.length && <span className="small muted">{t('edu.own')}</span>}
       </label>
       <span />
@@ -463,7 +476,7 @@ export function EducationBlock({ card, orders, setOrders, onDone }: { card: Card
 }
 
 /* ───────── Shifokor: retseptlar (XPN boʻyicha) ───────── */
-type RxItem = { code: string; dose: string; freq: number; days: number };
+type RxItem = { code: string; dose: string; freq: number; days: number; reason?: Rx['reason'] };
 
 /** Retsept: dori XPN boʻyicha tanlanadi, keyin ketma-ket — doza → kuniga necha marta → necha kun (katalogdagi odatiy qiymatlar belgilangan).
     Lotincha retsept qatorini server tuzadi; har oʻzgarishdan keyin saqlanadi va qator yangilanadi. */
@@ -471,11 +484,19 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
   const id = card.visit.id;
   const catalog = useQuery({ queryKey: ['visits', id, 'rx', 'catalog'], queryFn: () => get<RxCatalog>(`/api/visits/${id}/rx/catalog`), staleTime: Infinity });
   const [q, setQ] = useState('');
-  const save = useMutation({ mutationFn: (items: RxItem[]) => put<Rx[]>(`/api/visits/${id}/rx`, { items }), onSuccess: setRx });
+  const qc = useQueryClient();
+  const save = useMutation({ mutationFn: (items: RxItem[]) => put<Rx[]>(`/api/visits/${id}/rx`, { items }), onSuccess: list => { setRx(list); void qc.invalidateQueries({ queryKey: ['visits', id, 'suggestions'] }); } });
+  // Tavsiya: qoidalar taklif qilgan dorilar — doza va sxema bilan, sababi va protokol sahifasi bilan; har biri alohida qoʻshiladi.
+  const sugg = useQuery({ queryKey: ['visits', id, 'suggestions'], queryFn: () => get<Suggestion[]>(`/api/visits/${id}/suggestions`), gcTime: 0 });
   if (catalog.isPending) return <Skeleton rows={2} />;
   if (catalog.isError) return <ErrorNote error={catalog.error} retry={() => void catalog.refetch()} />;
   const items = catalog.data.items;
-  const plain = (list: Rx[]): RxItem[] => list.map(r => ({ code: r.code, dose: r.dose, freq: r.freq, days: r.days }));
+  const plain = (list: Rx[]): RxItem[] => list.map(r => ({ code: r.code, dose: r.dose, freq: r.freq, days: r.days, reason: r.reason ?? null }));
+  const offers = (sugg.data ?? []).filter(x => x.kind === 'rx' && !rx.some(r => r.code === x.code));
+  const take = (x: Suggestion) => {
+    const why = x.reasons[0];
+    save.mutate([...plain(rx), { code: x.code, dose: x.dose ?? '', freq: x.freq ?? 1, days: x.days ?? 0, reason: why ? { text: why.text, source: why.source, refs: why.refs ?? [] } : null }]);
+  };
   const change = (code: string, patch: Partial<RxItem>) => save.mutate(plain(rx).map(r => (r.code === code ? { ...r, ...patch } : r)));
   const query = q.trim().toLowerCase();
   const found = query ? items.filter(i => !rx.some(r => r.code === i.code) && (i.latin.toLowerCase().includes(query) || locAny(i.title).toLowerCase().includes(query))).slice(0, 8) : [];
@@ -496,6 +517,29 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
   );
   return (
     <div className="stack" data-block="rx">
+      {offers.length > 0 && (
+        <section className="stack stack--tight" aria-label={t('rx.offers')} id="rx-offers">
+          <p className="label-caps">{t('rx.offers')}</p>
+          <p className="small muted">{t('rx.offers.lead')}</p>
+          {offers.map(x => {
+            const stop = (x.checks ?? []).filter(c => c.level === 'danger');
+            return (
+              <article key={x.code} className="card stack stack--tight" data-rx-offer={x.code} data-mode={x.mode}>
+                <div className="row row--between row--top">
+                  <span className="stack stack--tight grow">
+                    <span className="row"><Tag kind={x.mode === 'continue' ? undefined : 'info'} icon={x.mode === 'continue' ? 'refresh' : 'bulb'}>{t(RX_MODE[x.mode ?? 'start'] ?? 'rx.mode.start')}</Tag>
+                      <span className="strong" lang="la">{x.latin}</span><span className="muted small">· {locAny(x.title)}</span></span>
+                    <span><span lang="la" className="mono rx__line">{x.line}</span> <span>{loc(x.signa ?? null)}</span></span>
+                  </span>
+                  <Btn level="secondary" icon="plus" busy={save.isPending} why={stop.map(c => locAny(c.text))} whyLead={t('common.because')} onClick={() => take(x)}>{t('rx.add')}</Btn>
+                </div>
+                {(x.checks ?? []).map((c, i) => <span key={i} className="row"><Tag kind={c.level === 'danger' ? 'danger' : 'warn'} icon="alert">{locAny(c.text)}</Tag></span>)}
+                <span className="stack stack--tight">{x.reasons.map((r, i) => <Why key={i} r={r} />)}</span>
+              </article>
+            );
+          })}
+        </section>
+      )}
       <label className="field" htmlFor="rx-search">
         <span className="field__label">{t('rx.search')}</span>
         <span className="search search--full"><Icon name="search" /><input className="input" id="rx-search" type="search" autoComplete="off" placeholder={t('rx.search.ph')} value={q} onChange={e => setQ(e.target.value)} /></span>
@@ -526,6 +570,8 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
             {seg(r.code, 'freq', t('rx.freqLabel'), String(r.freq), opts(catalog.data.freq_options, r.freq, freqText), v => change(r.code, { freq: Number(v) }))}
             {seg(r.code, 'days', t('rx.daysLabel'), String(r.days), opts(catalog.data.days_options, r.days, daysText), v => change(r.code, { days: Number(v) }))}
             <p data-rx-line><span lang="la" className="mono rx__line">{r.line}</span> <span>{loc(r.signa)}</span>{r.allergy && <> <Tag kind="danger" icon="alert">{t('ph.allergy', { a: r.allergy })}</Tag></>}</p>
+            {r.reason?.text && <p className="small muted" data-rx-why>{t('rx.why', { text: typeof r.reason.text === 'string' ? r.reason.text : locAny(r.reason.text) })}</p>}
+            {r.reason?.refs && r.reason.refs.length > 0 && <RefLinks refs={r.reason.refs} />}
           </section>
         );
       })}

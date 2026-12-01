@@ -23,11 +23,17 @@ export type Attention = { form: string | null; field: string | null; label: Text
 export type Danger = { form: string; field: string; label: Text; value: Text };
 export type Flag = { form: string; field: string; label: Text; value: number | string; level: 'warn' | 'danger'; norm: string | null };
 export type Dx = { code: string; title: Text; kind?: 'main' | 'concomitant' };
-export type Reason = { kind: 'form' | 'rule' | 'screening'; source: string; text: Text | string | null; basis?: { act?: string; ref?: string; state?: string } | null; sex?: Sex; age?: number };
+/* Tavsiya manbasi: protokol hujjati va sahifasi (PDF #page=N bilan ochiladi). */
+export type Ref = { src: string; title: Text; page?: number | null; url?: string | null; order?: Text | null };
+export type Reason = { kind: 'form' | 'rule' | 'screening' | 'chronic' | 'therapy'; source: string; text: Text | string | null; basis?: { act?: string; ref?: string; state?: string } | null; sex?: Sex; age?: number; refs?: Ref[]; grounds?: Text[] };
+export type RxCheck = { kind: 'allergy' | 'pregnancy' | 'egfr'; level: 'danger' | 'warn'; text: Text };
+export type Protocol = { code: string; title: Text; specialty?: Text | null; protocol_url?: string | null; standard_url?: string | null; note?: Text | null; order?: Text | null };
 export type SpecBooking = { doctor: { id: string; name: Text }; room: string; date: string; time: string };
 export type SpecSlot = SpecBooking & { id: string };
 export type Order = { kind: string; code: string; reason: Reason | null; title?: Text | null; booking?: SpecBooking | null };
-export type Suggestion = { kind: string; code: string; title: Text; reasons: Reason[] };
+export type Suggestion = { kind: string; code: string; title: Text; reasons: Reason[];
+  /* faqat dori (kind: rx): doza va sxema qoidadan, tekshiruvlar — allergiya, homiladorlik, KFT */
+  latin?: string; dose?: string; freq?: number; days?: number; line?: string; signa?: Text; mode?: 'start' | 'add' | 'continue'; checks?: RxCheck[] };
 export type TodoStep = { step: string; title: Text; forms: { code: string; missing: string[]; confirm: string | null }[] };
 export type Card = {
   visit: VisitSummary; card: { code: string; title: Text; role: string }; steps: Step[]; attention: Attention[]; danger: Danger[]; flags?: Flag[]; dx: Dx[]; orders: Order[]; todo: TodoStep[]; rx?: Rx[]; next?: { to: string; require: string[] }[];
@@ -48,7 +54,7 @@ export type CatalogItem = { kind: string; code: string; title: Text };
 /** Shifokor rejasiga kiradigan tayinlov turlari; oʻqitish mavzulari (education) alohida saqlanadi. */
 export const PLAN_KINDS: readonly string[] = ['lab', 'fd', 'referral'];
 /* Retseptlar: faqat XPN (xalqaro patentlanmagan nom) boʻyicha; lotincha qatorni server tuzadi. */
-export type Rx = { allergy?: string | null; code: string; dose: string; freq: number; days: number; line: string; signa: Text };
+export type Rx = { allergy?: string | null; code: string; dose: string; freq: number; days: number; line: string; signa: Text; reason?: { text?: Text | string | null; source?: string; refs?: Ref[] } | null };
 export type RxCatalog = { items: { code: string; title: Text; latin: string; form?: string; doses: string[]; freq_per_day?: number; days?: number }[]; freq_options: number[]; days_options: number[] };
 export type RecordSection = { title: string; lines: string[] };
 export type RiskGroup = {

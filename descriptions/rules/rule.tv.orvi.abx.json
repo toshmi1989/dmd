@@ -1,0 +1,101 @@
+{
+  "code": "rule.tv.orvi.abx",
+  "version": 1,
+  "title": {
+    "ru": "Бактериальное осложнение ОРВИ: антибиотик",
+    "uz": "OʻRVI bakterial asorati: antibiotik"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx_visit",
+        "prefix": [
+          "J01",
+          "J03",
+          "H66"
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "form.doctor.objective.ent_f",
+            "contains": "tonsil_plaque"
+          },
+          {
+            "field": "form.doctor.objective.ent_f",
+            "contains": "eardrum_hyperemia"
+          },
+          {
+            "field": "ctx.dx_visit",
+            "prefix": [
+              "J01"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "rx": {
+            "code": "amoxc",
+            "dose": "875/125 mg",
+            "freq": 2,
+            "days": 7
+          }
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Бактериальное осложнение (синусит, тонзиллит, отит): антибиотик показан только при нём",
+    "uz": "Bakterial asorat (sinusit, tonzillit, otit): antibiotik faqat shunda koʻrsatilgan"
+  },
+  "refs": [
+    {
+      "src": "orvi_pr",
+      "page": 32
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx_visit": [
+          "J03.9"
+        ],
+        "form.doctor.objective.ent_f": [
+          "tonsil_plaque"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx_visit": [
+          "J03.9"
+        ],
+        "form.doctor.objective.ent_f": [
+          "throat_hyperemia"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "ctx.dx_visit": [
+          "J06.9"
+        ],
+        "form.doctor.objective.ent_f": [
+          "tonsil_plaque"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

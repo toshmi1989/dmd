@@ -169,3 +169,22 @@ a.list-row { cursor: pointer; }
 #history { container-type: inline-size; }
 #history .kv dd { overflow-wrap: anywhere; }
 @container (max-width: 32em) { #history .kv { grid-template-columns: minmax(0, 1fr); } #history .kv dd + dt { margin-top: var(--sp-2); } }
+
+/* ───────── Tavsiya: sabab va protokol sahifasiga havola ───────── */
+.why { gap: var(--sp-1); }
+.refs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
+.ref { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--text-sm); color: var(--color-accent); text-decoration: underline; text-underline-offset: var(--sp-1); }
+.ref:hover { color: var(--color-accent-hover); }
+.ref:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+[data-rx-offer] .btn-wrap { flex-shrink: 0; }
+
+/* Panel ichida karta oʻz kengligiga moslashadi: tor panelda ustunlar bitta (yon roʻyxat pastga tushadi). */
+.win { container-type: inline-size; }
+@container (max-width: 64em) {
+  .win .cols, .win .cols--even, .win .confirm { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 36em) {
+  .win .qa { grid-template-columns: minmax(0, 1fr); }
+  .win .suggest { grid-template-columns: auto minmax(0, 1fr); }
+  .win .suggest > :nth-child(3) { grid-column: 2; justify-self: start; }
+}

@@ -111,6 +111,7 @@ class VisitRx(Base):
     days: Mapped[int] = mapped_column(Integer)                 # 0 — длительно
     line: Mapped[str] = mapped_column(String(300))             # Rp.: Tab. Enalaprili 0,01 N. 60 D.S. …
     signa: Mapped[dict] = mapped_column(JSONB)                 # способ применения на языках интерфейса
+    reason: Mapped[dict | None] = mapped_column(JSONB)         # обоснование: текст рекомендации, правило, страница протокола
     position: Mapped[int] = mapped_column(Integer)
 
 

@@ -1,0 +1,95 @@
+{
+  "code": "rule.tv.hyperglycemia",
+  "version": 1,
+  "title": {
+    "ru": "Гипергликемия без диагноза СД",
+    "uz": "QD tashxisisiz giperglikemiya"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Общее правило Прототипа (основной скрипт, recs()): протокол для него ещё не прочитан. Клиницистом не утверждено."
+  },
+  "when": {
+    "all": [
+      {
+        "any": [
+          {
+            "all": [
+              {
+                "field": "form.nurse.glucose.gc",
+                "eq": "fast"
+              },
+              {
+                "field": "form.nurse.glucose.glu",
+                "gte": 7
+              }
+            ]
+          },
+          {
+            "field": "form.nurse.glucose.glu",
+            "gte": 11.1
+          }
+        ]
+      },
+      {
+        "not": {
+          "field": "ctx.dx",
+          "prefix": [
+            "E11",
+            "E14"
+          ]
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "R73.0"
+        },
+        {
+          "lab": "hba1c"
+        },
+        {
+          "lab": "glu"
+        },
+        {
+          "referral": "endo"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Глюкоза {form.nurse.glucose.glu} ммоль/л без диагноза СД: HbA1c, повторно глюкоза натощак, эндокринолог",
+    "uz": "Glyukoza {form.nurse.glucose.glu} mmol/l, QD tashxisi yoʻq: HbA1c, nahorga qayta glyukoza, endokrinolog"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.nurse.glucose.gc": "fast",
+        "form.nurse.glucose.glu": 7.4,
+        "ctx.dx": []
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.glucose.gc": "random",
+        "form.nurse.glucose.glu": 9,
+        "ctx.dx": []
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.glucose.gc": "fast",
+        "form.nurse.glucose.glu": 8,
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

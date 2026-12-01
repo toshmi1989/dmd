@@ -1,0 +1,58 @@
+{
+  "code": "rule.dx.pneumonia",
+  "version": 1,
+  "title": {
+    "ru": "J18.9 Пневмония",
+    "uz": "J18.9 Zotiljam"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (основной скрипт: dxSuggest, стр. 794–810), не утверждённый протокол."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.cough",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.objective.resp_f",
+        "prefix": [
+          "wet_rales",
+          "crepitation",
+          "dullness"
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "J18.9"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "кашель + влажные хрипы / крепитация / притупление",
+    "uz": "yoʻtal + nam xirillashlar / krepitatsiya / boʻgʻiqlashish"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes",
+        "form.doctor.objective.resp_f": [
+          "crepitation"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes"
+      },
+      "expect": false
+    }
+  ]
+}

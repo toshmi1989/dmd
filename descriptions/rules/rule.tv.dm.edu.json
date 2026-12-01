@@ -1,0 +1,64 @@
+{
+  "code": "rule.tv.dm.edu",
+  "version": 1,
+  "title": {
+    "ru": "СД 2: самоконтроль и школа диабета",
+    "uz": "2-tur QD: oʻzini nazorat qilish va diabet maktabi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "E11",
+          "E14"
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "education": [
+        "glu",
+        "food",
+        "act"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Сахарный диабет 2 типа: самоконтроль глюкозы, питание, активность, школа диабета",
+    "uz": "2-tur qandli diabet: glyukozani oʻzi nazorat qilish, ovqatlanish, faollik, diabet maktabi"
+  },
+  "refs": [
+    {
+      "src": "dm_pr",
+      "page": 21
+    },
+    {
+      "src": "dm_std",
+      "page": 5
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

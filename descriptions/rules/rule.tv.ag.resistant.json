@@ -1,0 +1,94 @@
+{
+  "code": "rule.tv.ag.resistant",
+  "version": 1,
+  "title": {
+    "ru": "АГ: резистентная",
+    "uz": "AG: rezistent"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "I10",
+          "I11",
+          "I12",
+          "I13",
+          "I15"
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.sys",
+            "gte": 140
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "gte": 90
+          }
+        ]
+      },
+      {
+        "field": "ctx.rx_group.aht",
+        "gte": 3
+      },
+      {
+        "not": {
+          "field": "form.nurse.risk.adh",
+          "in": [
+            "irregular",
+            "not_taking"
+          ]
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "referral": "card"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Резистентная АГ: принимает ≥3 препаратов, цель не достигнута — кардиолог",
+    "uz": "Rezistent AG: ≥3 dori ichadi, maqsadga erishilmagan — kardiolog"
+  },
+  "refs": [
+    {
+      "src": "ag_pr",
+      "page": 45
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 3
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 2
+      },
+      "expect": false
+    }
+  ]
+}

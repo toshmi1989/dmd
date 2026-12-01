@@ -623,10 +623,17 @@ async function main() {
       },
       rx: async step => {
         assert((await text('#primary')).trim() === 'Retseptsiz davom etish', 'retsept ixtiyoriy: dorisiz davom etish mumkin');
-        await step.locator('#rx-search').fill('enalapril');
-        await step.locator('#rx-found [data-rx=enal]').getByRole('button', { name: 'Retseptga qoʻshish' }).click();
+        // Tavsiya: AB 162/98, gipertenziya, davolash yoʻq → ikki dori bilan boshlash; sababi va protokol sahifasi bilan.
+        const offer = step.locator('[data-rx-offer=enal]');
+        await offer.waitFor();
+        assert((await offer.locator('[data-ref=ag_pr]').getAttribute('href')).endsWith('#page=45'), 'tavsiya: protokolning 45-sahifasiga havola');
+        assert((await offer.innerText()).includes('162/98'), 'tavsiya sababi bemorning qiymatlari bilan');
+        assert(await step.locator('[data-rx-offer=amlo]').count() === 1, 'ikkinchi dori ham taklif qilingan');
+        await shot('20a-doctor-rx-offers');
+        await offer.getByRole('button', { name: 'Retseptga qoʻshish' }).click();
         const drug = step.locator('section[data-rx=enal]');
         await drug.waitFor();
+        assert((await drug.locator('[data-rx-why]').innerText()).includes('162/98'), 'qoʻshilgan dorida asos saqlangan');
         assert(await drug.locator('[data-rx-part=freq] input:checked + label').innerText() === '2 marta', 'katalogdagi odatiy qabul soni belgilangan');
         await drug.locator('[data-rx-part=dose] label').filter({ hasText: '10 mg' }).click();
         await drug.locator('[data-rx-part=days] label').filter({ hasText: '30 kun' }).click();

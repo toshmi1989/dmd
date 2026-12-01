@@ -1,0 +1,71 @@
+{
+  "code": "rule.tv.ag.life",
+  "version": 1,
+  "title": {
+    "ru": "АГ: образ жизни",
+    "uz": "AG: turmush tarzi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "I10",
+          "I11",
+          "I12",
+          "I13",
+          "I15"
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "education": [
+        "salt",
+        "act",
+        "food"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Гипертоническая болезнь: соль ≤5 г/сут, физическая активность, питание (стол № 10)",
+    "uz": "Gipertoniya kasalligi: tuz kuniga ≤5 g, jismoniy faollik, ovqatlanish (10-stol)"
+  },
+  "refs": [
+    {
+      "src": "ag_pr",
+      "page": 43
+    },
+    {
+      "src": "ag_pr",
+      "page": 44
+    },
+    {
+      "src": "ag_std",
+      "page": 15
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "I11.9"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "J06.9"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

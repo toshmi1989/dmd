@@ -1,0 +1,52 @@
+{
+  "code": "rule.dx.pharyngitis_fever",
+  "version": 1,
+  "title": {
+    "ru": "J02.9 Острый фарингит",
+    "uz": "J02.9 Oʻtkir faringit"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (основной скрипт: dxSuggest, стр. 794–810), не утверждённый протокол."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.doctor.complaints.throat",
+        "eq": "yes"
+      },
+      {
+        "field": "form.doctor.complaints.fever",
+        "eq": "yes"
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "J02.9"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "боль в горле с лихорадкой",
+    "uz": "isitma bilan tomoq ogʻrigʻi"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.throat": "yes",
+        "form.doctor.complaints.fever": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.throat": "yes"
+      },
+      "expect": false
+    }
+  ]
+}

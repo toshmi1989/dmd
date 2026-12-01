@@ -1,0 +1,119 @@
+{
+  "code": "rule.tv.orvi.para",
+  "version": 1,
+  "title": {
+    "ru": "ОРВИ: жаропонижающее",
+    "uz": "OʻRVI: isitma tushiruvchi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "any": [
+          {
+            "field": "form.doctor.complaints.cough",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.throat",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.rhin",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.nasal",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.fever",
+            "eq": "yes"
+          },
+          {
+            "field": "ctx.dx_visit",
+            "prefix": [
+              "J0",
+              "J10",
+              "J11",
+              "J20"
+            ]
+          }
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "form.doctor.complaints.fever",
+            "eq": "yes"
+          },
+          {
+            "field": "form.nurse.vitals.temp",
+            "gte": 38
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "rx": {
+            "code": "para",
+            "dose": "500 mg",
+            "freq": 0,
+            "days": 3
+          }
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Лихорадка при ОРВИ: парацетамол при температуре ≥38 °C",
+    "uz": "OʻRVIda isitma: harorat ≥38 °C boʻlganda paratsetamol"
+  },
+  "refs": [
+    {
+      "src": "orvi_std",
+      "page": 8
+    }
+  ],
+  "grounds": [
+    {
+      "when": {
+        "field": "form.nurse.vitals.temp",
+        "filled": true
+      },
+      "text": {
+        "ru": "температура {form.nurse.vitals.temp:.1} °C",
+        "uz": "harorat {form.nurse.vitals.temp:.1} °C"
+      }
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes",
+        "form.doctor.complaints.fever": "yes"
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes"
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.doctor.complaints.throat": "yes",
+        "form.nurse.vitals.temp": 38.4
+      },
+      "expect": true
+    }
+  ]
+}

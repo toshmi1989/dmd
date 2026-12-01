@@ -1,0 +1,59 @@
+{
+  "code": "rule.tv.orvi.xray",
+  "version": 1,
+  "title": {
+    "ru": "Подозрение на пневмонию: рентген",
+    "uz": "Zotiljam gumoni: rentgen"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx_visit",
+        "prefix": [
+          "J18"
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "xray"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Подозрение на пневмонию: рентгенография органов грудной клетки",
+    "uz": "Zotiljam gumoni: koʻkrak qafasi rentgenografiyasi"
+  },
+  "refs": [
+    {
+      "src": "orvi_pr",
+      "page": 72
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx_visit": [
+          "J18.9"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx_visit": [
+          "J06.9"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

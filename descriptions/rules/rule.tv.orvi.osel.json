@@ -1,0 +1,159 @@
+{
+  "code": "rule.tv.orvi.osel",
+  "version": 1,
+  "title": {
+    "ru": "Грипп у пациента группы риска: осельтамивир",
+    "uz": "Xavf guruhidagi bemorda gripp: oseltamivir"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "any": [
+          {
+            "field": "form.doctor.complaints.cough",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.throat",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.rhin",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.nasal",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.fever",
+            "eq": "yes"
+          },
+          {
+            "field": "ctx.dx_visit",
+            "prefix": [
+              "J0",
+              "J10",
+              "J11",
+              "J20"
+            ]
+          }
+        ]
+      },
+      {
+        "field": "form.doctor.complaints.fever",
+        "eq": "yes"
+      },
+      {
+        "any": [
+          {
+            "patient": "age",
+            "gt": 60
+          },
+          {
+            "field": "ctx.dx",
+            "prefix": [
+              "E11",
+              "E14"
+            ]
+          },
+          {
+            "field": "ctx.dx",
+            "prefix": [
+              "I20",
+              "I21",
+              "I22",
+              "I23",
+              "I24",
+              "I25"
+            ]
+          },
+          {
+            "patient": "pregnant",
+            "eq": true
+          },
+          {
+            "field": "ctx.dx",
+            "prefix": [
+              "J44",
+              "J45",
+              "N18",
+              "I50"
+            ]
+          },
+          {
+            "calc": "bmi",
+            "gte": 30
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "rx": {
+            "code": "osel",
+            "dose": "75 mg",
+            "freq": 2,
+            "days": 5
+          }
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Подозрение на грипп у пациента группы риска (60+, СД, ИБС, беременность, ХОБЛ/астма, ХБП, ХСН, ожирение): начать сразу",
+    "uz": "Xavf guruhidagi bemorda gripp gumoni (60+, QD, YuIK, homiladorlik, SOOK/astma, SBK, SYuE, semizlik): darhol boshlash"
+  },
+  "refs": [
+    {
+      "src": "orvi_pr",
+      "page": 32
+    },
+    {
+      "src": "orvi_pr",
+      "page": 21
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes",
+        "form.doctor.complaints.fever": "yes"
+      },
+      "expect": true,
+      "patient": {
+        "age": 66
+      }
+    },
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes",
+        "form.doctor.complaints.fever": "yes"
+      },
+      "expect": false,
+      "patient": {
+        "age": 30
+      }
+    },
+    {
+      "given": {
+        "form.doctor.complaints.cough": "yes",
+        "form.doctor.complaints.fever": "yes",
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "expect": true,
+      "patient": {
+        "age": 30
+      }
+    }
+  ]
+}

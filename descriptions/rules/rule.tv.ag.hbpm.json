@@ -1,0 +1,127 @@
+{
+  "code": "rule.tv.ag.hbpm",
+  "version": 1,
+  "title": {
+    "ru": "АГ 1 степени впервые: исключить «белый халат»",
+    "uz": "Birinchi marta 1-darajali AG: «oq xalat»ni istisno qilish"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "I10",
+          "I11",
+          "I12",
+          "I13",
+          "I15"
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.sys",
+            "gte": 140
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "gte": 90
+          }
+        ]
+      },
+      {
+        "field": "ctx.rx_group.aht",
+        "eq": 0
+      },
+      {
+        "not": {
+          "field": "form.nurse.risk.adh",
+          "in": [
+            "irregular",
+            "not_taking"
+          ]
+        }
+      },
+      {
+        "field": "form.nurse.vitals.sys",
+        "lt": 160
+      },
+      {
+        "field": "form.nurse.vitals.dia",
+        "lt": 100
+      },
+      {
+        "not": {
+          "patient": "chronic",
+          "prefix": [
+            "I10",
+            "I11",
+            "I12",
+            "I13",
+            "I15"
+          ]
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "abpm"
+        }
+      ]
+    },
+    {
+      "education": [
+        "bp"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "АД 1 степени в кабинете {form.nurse.vitals.sys}/{form.nurse.vitals.dia}: подтвердить вне кабинета (СМАД / самоконтроль) до начала лечения",
+    "uz": "Kabinetda 1-darajali AB {form.nurse.vitals.sys}/{form.nurse.vitals.dia}: davolashdan oldin kabinetdan tashqarida tasdiqlash (SMAD / oʻzi nazorat qilish)"
+  },
+  "refs": [
+    {
+      "src": "ag_pr",
+      "page": 17
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 0
+      },
+      "expect": true,
+      "patient": {
+        "chronic": []
+      }
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 0
+      },
+      "expect": false,
+      "patient": {
+        "chronic": [
+          "I10"
+        ]
+      }
+    }
+  ]
+}

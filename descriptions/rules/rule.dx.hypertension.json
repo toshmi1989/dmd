@@ -1,0 +1,63 @@
+{
+  "code": "rule.dx.hypertension",
+  "version": 1,
+  "title": {
+    "ru": "I10 Эссенциальная гипертензия",
+    "uz": "I10 Essensial gipertenziya"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Рабочее правило Прототипа (основной скрипт: dxSuggest, стр. 794–810), не утверждённый протокол."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.nurse.vitals.sys",
+        "gte": 140
+      },
+      {
+        "not": {
+          "field": "ctx.dx",
+          "prefix": [
+            "I10",
+            "I11",
+            "I12",
+            "I13",
+            "I15"
+          ]
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "dx": "I10"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "САД {form.nurse.vitals.sys} ≥140, гипертензии на учёте нет",
+    "uz": "SAB {form.nurse.vitals.sys} ≥140, hisobda gipertenziya yoʻq"
+  },
+  "tests": [
+    {
+      "given": {
+        "form.nurse.vitals.sys": 150,
+        "ctx.dx": []
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.vitals.sys": 150,
+        "ctx.dx": [
+          "I10"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

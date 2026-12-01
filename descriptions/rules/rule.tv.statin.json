@@ -1,0 +1,127 @@
+{
+  "code": "rule.tv.statin",
+  "version": 1,
+  "title": {
+    "ru": "Статин при АГ или СД, 40+",
+    "uz": "AG yoki QD da statin, 40+"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "any": [
+          {
+            "field": "ctx.dx",
+            "prefix": [
+              "I10",
+              "I11",
+              "I12",
+              "I13",
+              "I15"
+            ]
+          },
+          {
+            "field": "ctx.dx",
+            "prefix": [
+              "E11",
+              "E14"
+            ]
+          }
+        ]
+      },
+      {
+        "patient": "age",
+        "gte": 40
+      },
+      {
+        "field": "ctx.rx_group.statin",
+        "eq": 0
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "rx": {
+            "code": "ator",
+            "dose": "20 mg",
+            "freq": 1,
+            "days": 0
+          }
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Профилактика ССЗ при АГ/СД в 40+ лет; цель ЛПНП по риску (<1,8 / <1,4 ммоль/л)",
+    "uz": "40+ yoshda AG/QD da YuQK profilaktikasi; LPNP maqsadi xavfga koʻra (<1,8 / <1,4 mmol/l)"
+  },
+  "refs": [
+    {
+      "src": "ag_pr",
+      "page": 82
+    },
+    {
+      "src": "ag_std",
+      "page": 13
+    },
+    {
+      "src": "dm_pr",
+      "page": 21
+    }
+  ],
+  "grounds": [
+    {
+      "when": {
+        "field": "lab.lipid.ldl",
+        "filled": true
+      },
+      "text": {
+        "ru": "последний ЛПНП {lab.lipid.ldl:.1} ммоль/л",
+        "uz": "oxirgi LPNP {lab.lipid.ldl:.1} mmol/l"
+      }
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "ctx.rx_group.statin": 0
+      },
+      "expect": true,
+      "patient": {
+        "age": 55
+      }
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "ctx.rx_group.statin": 1
+      },
+      "expect": false,
+      "patient": {
+        "age": 55
+      }
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "ctx.rx_group.statin": 0
+      },
+      "expect": false,
+      "patient": {
+        "age": 35
+      }
+    }
+  ]
+}

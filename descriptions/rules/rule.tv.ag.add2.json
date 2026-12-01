@@ -1,0 +1,115 @@
+{
+  "code": "rule.tv.ag.add2",
+  "version": 1,
+  "title": {
+    "ru": "АГ: выше цели на монотерапии",
+    "uz": "AG: monoterapiyada maqsaddan yuqori"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из Прототипа (основной скрипт, recs(), стр. 838–919). Правило написано по тексту протокола, но с пунктом протокола не сверено и клиницистом не утверждено — так же помечено в Прототипе."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "I10",
+          "I11",
+          "I12",
+          "I13",
+          "I15"
+        ]
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.sys",
+            "gte": 140
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "gte": 90
+          }
+        ]
+      },
+      {
+        "field": "ctx.rx_group.aht",
+        "eq": 1
+      },
+      {
+        "not": {
+          "field": "form.nurse.risk.adh",
+          "in": [
+            "irregular",
+            "not_taking"
+          ]
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "rx": {
+            "code": "amlo",
+            "dose": "5 mg",
+            "freq": 1,
+            "days": 0,
+            "mode": "add"
+          }
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "АД {form.nurse.vitals.sys}/{form.nurse.vitals.dia} выше цели на одном препарате: добавить второй (АК); вариант — тиазидоподобный диуретик (индапамид)",
+    "uz": "Bitta dorida AB {form.nurse.vitals.sys}/{form.nurse.vitals.dia} maqsaddan yuqori: ikkinchisini qoʻshish (KK); muqobil — tiazidsimon diuretik (indapamid)"
+  },
+  "refs": [
+    {
+      "src": "ag_pr",
+      "page": 45
+    }
+  ],
+  "grounds": [
+    {
+      "when": {
+        "field": "ctx.dx",
+        "prefix": [
+          "E11",
+          "E14"
+        ]
+      },
+      "text": {
+        "ru": "при сахарном диабете — протокол, с. 79",
+        "uz": "qandli diabetda — protokol, 79-bet"
+      }
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 1
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "form.nurse.vitals.sys": 152,
+        "form.nurse.vitals.dia": 94,
+        "ctx.rx_group.aht": 2
+      },
+      "expect": false
+    }
+  ]
+}

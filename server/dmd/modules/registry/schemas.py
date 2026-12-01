@@ -1,7 +1,7 @@
 """JSON Schema видов описаний. Формат формы, правила и перехода — Приложение А ТЗ. Описание, не прошедшее схему, не публикуется."""
 
 TEXT = {"type": "object", "properties": {"uz": {"type": "string"}, "ru": {"type": "string"}}, "minProperties": 1, "additionalProperties": False}
-LEAF_OPS = ["eq", "ne", "gt", "gte", "lt", "lte", "in", "contains", "filled"]
+LEAF_OPS = ["eq", "ne", "gt", "gte", "lt", "lte", "in", "contains", "filled", "prefix"]
 CONDITION = {
     "$id": "condition", "type": "object",
     "oneOf": [
@@ -12,7 +12,7 @@ CONDITION = {
         {"required": ["count"], "properties": {"count": {"type": "array", "items": {"$ref": "condition"}, "minItems": 1}, **{op: {"type": "number"} for op in ("eq", "gt", "gte", "lt", "lte")}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
         {"required": ["field"], "properties": {"field": {"type": "string"}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
         {"required": ["calc"], "properties": {"calc": {"type": "string"}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
-        {"required": ["patient"], "properties": {"patient": {"enum": ["sex", "age", "age_months", "pregnant", "chronic_count"]}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
+        {"required": ["patient"], "properties": {"patient": {"enum": ["sex", "age", "age_months", "pregnant", "chronic_count", "chronic"]}, **{op: {} for op in LEAF_OPS}}, "minProperties": 2, "maxProperties": 2, "additionalProperties": False},
     ],
 }
 HEAD = {"code": {"type": "string", "pattern": r"^[a-z][a-z0-9_.]*$"}, "version": {"type": "integer", "minimum": 1},
@@ -53,7 +53,9 @@ SCHEMAS = {
             "level": {"enum": ["ok", "warn", "bad"]}, "when": {"$ref": "condition"}, "text": TEXT,
             "suggest": {"type": "array", "items": {"type": "object", "minProperties": 1, "maxProperties": 1}}}}}}},
     "rule": {"type": "object", "required": ["code", "version", "when", "then"], "additionalProperties": False, "properties": {
-        **HEAD, "when": {"$ref": "condition"}, "then": {"type": "array", "minItems": 1}, "explain": TEXT, "grounds": {"type": "array", "items": {"type": "object", "required": ["when", "text"], "additionalProperties": False, "properties": {"when": {"$ref": "condition"}, "text": TEXT}}},
+        **HEAD, "when": {"$ref": "condition"}, "then": {"type": "array", "minItems": 1}, "explain": TEXT,
+        # Откуда правило: документ из dict.protocols (sources) и страница — врач открывает PDF на этой странице (ТЗ 6.2.4).
+        "refs": {"type": "array", "items": {"type": "object", "required": ["src"], "additionalProperties": False, "properties": {"src": {"type": "string"}, "page": {"type": "integer", "minimum": 1}}}}, "grounds": {"type": "array", "items": {"type": "object", "required": ["when", "text"], "additionalProperties": False, "properties": {"when": {"$ref": "condition"}, "text": TEXT}}},
         "allow_conflict_with": {"type": "array", "items": {"type": "string"}},
         "allow_conflict_with": {"type": "array", "items": {"type": "string"}},
         "tests": {"type": "array", "items": {"type": "object", "required": ["given", "expect"]}}}},
