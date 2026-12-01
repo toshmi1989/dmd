@@ -10,7 +10,12 @@ import { ReportEditor } from './ReportEditor';
 import { DocEditor } from './DocEditor';
 import { NoticeEditor } from './NoticeEditor';
 import { RuleEditor } from './RuleEditor';
-import { RoleMap } from './RoleMap';
+import { Pages } from './Pages';
+import { BankScreen } from './Bank';
+import { Overrides } from './Overrides';
+import { LinksScreen } from './Links';
+import { ActsScreen } from './Acts';
+import { Descriptions } from '../Descriptions';
 import { forget, recall, remember } from '../../lib/storage';
 import { BasisEditor, DictEditor, FormEditor, JsonEditor, RouteEditor, TextsEditor, WorkplaceEditor } from './Editors';
 
@@ -150,17 +155,20 @@ function Packages({ open, setOpen }: { open: string | null; setOpen: (id: string
 }
 
 
-const same = (a: Json, b: Json) => { const x = clone(a), y = clone(b); delete x['version']; delete y['version']; return JSON.stringify(x) === JSON.stringify(y); };
-const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+/* Konstruktor — platformani sozlashning yagona joyi (buyurtmachi qarori 01.12.2026). Asosiysi — «Sahifalar»: lavozim ekranining nusxasi,
+   istalgan joyini bosib tahrirlanadi. Qolgan yorliqlar — savollar kimga, muassasaning oʻz sozlamalari, oʻzgarishlar tarixi va texnik roʻyxatlar. */
+const TABS: { v: string; l: Key }[] = [{ v: 'pages', l: 'cn.tab.pages' }, { v: 'bank', l: 'cn.tab.bank' }, { v: 'overrides', l: 'cn.tab.overrides' }, { v: 'history', l: 'cn.tab.history' }, { v: 'tech', l: 'cn.tab.tech' }];
+const TECH: { v: string; l: Key }[] = [{ v: 'descriptions', l: 'screen.descriptions' }, { v: 'links', l: 'screen.links' }, { v: 'acts', l: 'screen.acts' }];
 
 export function Constructor({ wp }: { wp: Workplace }) {
-  void wp;
   const qc = useQueryClient();
-  const [tab, setTab] = useState('map');
+  const [tab, setTab] = useState(() => recall('cn.tab') ?? 'pages');
+  const [tech, setTech] = useState('descriptions');
   const [open, setOpen] = useState<string | null>(null);
   const [working, setWorkingRaw] = useState<string | null>(() => recall('cn.working'));
-  const [focus, setFocus] = useState<string | null>(null);
   const setWorking = (id: string | null) => { setWorkingRaw(id); if (id) remember('cn.working', id); else forget('cn.working'); };
+  const go = (v: string) => { setTab(v); remember('cn.tab', v); };
   /* Ishchi paket: birinchi oʻzgarishda oʻzi ochiladi, keyingilari shu paketga tushadi; eʼlon qilingan boʻlsa yangisi ochiladi. */
   const ensure = async (): Promise<string> => {
     if (working) { try { const p = await get<CnPackageFull>(`/api/constructor/packages/${working}`); if (p.state === 'draft' && !p.scheduled_at) return working; } catch { /* paket yoʻq */ } }
@@ -169,37 +177,23 @@ export function Constructor({ wp }: { wp: Workplace }) {
     void qc.invalidateQueries({ queryKey: ['cn'] });
     return p.id;
   };
-  const openEditor = async (code: string) => {
-    const id = await ensure();
-    const pk = await get<CnPackageFull>(`/api/constructor/packages/${id}`);
-    if (!pk.drafts.some(d => d.code === code)) await put(`/api/constructor/packages/${id}/drafts/${encodeURIComponent(code)}`, { content: (await get<{ content: Json }>(`/api/descriptions/${encodeURIComponent(code)}`)).content });
-    await qc.invalidateQueries({ queryKey: ['cn'] });
-    setFocus(code);
-    setTab('map');
-  };
-  const pkg = useQuery({ queryKey: ['cn', 'pkg', working], queryFn: () => get<CnPackageFull>(`/api/constructor/packages/${working}`), enabled: !!working });
-  const draft = focus ? pkg.data?.drafts.find(d => d.code === focus) : undefined;
-  /* Yopishda oʻzgarmagan qoralama oʻchiriladi: aks holda paket keraksiz versiyalar bilan toʻlib ketadi. */
-  const closeEditor = async () => {
-    if (focus && working && draft) {
-      const cur = (await get<{ content: Json }>(`/api/descriptions/${encodeURIComponent(focus)}`)).content;
-      if (same(cur, draft.content)) await del(`/api/constructor/packages/${working}/drafts/${encodeURIComponent(focus)}`);
-      await qc.invalidateQueries({ queryKey: ['cn'] });
-    }
-    setFocus(null);
-  };
   return (
     <>
       <h1>{t('screen.constructor')}</h1>
-      <Seg name="cn-tab" label={t('screen.constructor')} value={tab} onChange={setTab} options={[{ v: 'map', l: t('map.tab.map') }, { v: 'packages', l: t('map.tab.packages') }]} />
-      {tab === 'map' ? <>
-        {focus && draft && working && (
-          <section className="card stack" id="map-editor" aria-label={focus} data-editing={focus}>
-            <div className="row row--between"><h2><code className="mono">{focus}</code></h2><Btn level="secondary" id="map-editor-close" icon="check" onClick={() => void closeEditor()}>{t('map.closeEditor')}</Btn></div>
-            <DraftCard key={`${focus}:${draft.version}`} pkgId={working} d={draft} open />
-          </section>)}
-        <RoleMap working={working} ensure={ensure} openEditor={c => void openEditor(c)} openPackage={() => { setOpen(working); setTab('packages'); }} />
-      </> : <Packages open={open} setOpen={setOpen} />}
+      <div className="tabs" role="tablist" aria-label={t('screen.constructor')} id="cn-tabs">
+        {TABS.map(x => <button key={x.v} type="button" role="tab" className="tab" aria-selected={tab === x.v} data-tab={x.v} onClick={() => go(x.v)}>{t(x.l)}</button>)}
+      </div>
+      <div className="cn-tab">
+        {tab === 'pages' ? <Pages working={working} ensure={ensure} openHistory={() => { setOpen(working); go('history'); }} />
+          : tab === 'bank' ? <BankScreen wp={wp} />
+          : tab === 'overrides' ? <Overrides wp={wp} />
+          : tab === 'history' ? <Packages open={open} setOpen={setOpen} />
+          : <div className="stack">
+              <div className="row" role="tablist" aria-label={t('cn.tab.tech')}>{TECH.map(x => <button key={x.v} type="button" role="tab" className="chip" aria-pressed={tech === x.v} data-tech={x.v} onClick={() => setTech(x.v)}>{t(x.l)}</button>)}</div>
+              <p className="small muted">{t('cn.techLead')}</p>
+              {tech === 'links' ? <LinksScreen wp={wp} /> : tech === 'acts' ? <ActsScreen wp={wp} /> : <Descriptions wp={wp} />}
+            </div>}
+      </div>
     </>
   );
 }

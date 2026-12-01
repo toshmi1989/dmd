@@ -1,6 +1,6 @@
 {
   "code": "wp.methodist",
-  "version": 4,
+  "version": 5,
   "title": {
     "ru": "Методист",
     "uz": "Metodist"
@@ -9,61 +9,13 @@
     {
       "code": "constructor",
       "title": {
-        "ru": "Экраны, этапы и вопросники",
-        "uz": "Ekranlar, bosqichlar va savolnomalar"
+        "ru": "Конструктор: страницы и опросники",
+        "uz": "Konstruktor: sahifalar va savolnomalar"
       },
       "icon": "edit",
       "hint": {
-        "ru": "Что видит и что делает каждая должность: разделы, этапы приёма, вопросы, тексты. Изменили → проверили → опубликовали.",
-        "uz": "Har bir lavozim nimani koʻradi va nima qiladi: boʻlimlar, qabul bosqichlari, savollar, matnlar. Oʻzgartirdingiz → tekshirdingiz → eʼlon qildingiz."
-      }
-    },
-    {
-      "code": "bank",
-      "title": {
-        "ru": "Кто задаёт и кто видит вопросы",
-        "uz": "Savolni kim soʻraydi, kim koʻradi"
-      },
-      "icon": "list",
-      "hint": {
-        "ru": "Таблица: каждый вопрос и какая должность его задаёт или только видит ответ.",
-        "uz": "Jadval: har bir savol va uni qaysi lavozim soʻraydi yoki faqat javobini koʻradi."
-      }
-    },
-    {
-      "code": "links",
-      "title": {
-        "ru": "Связи между настройками (техническое)",
-        "uz": "Sozlamalar bogʻliqligi (texnik)"
-      },
-      "icon": "link",
-      "hint": {
-        "ru": "Для специалистов: что от чего зависит, что не связано.",
-        "uz": "Mutaxassislar uchun: nima nimaga bogʻliq, nima bogʻlanmagan."
-      }
-    },
-    {
-      "code": "acts",
-      "title": {
-        "ru": "Нормативные документы и покрытие",
-        "uz": "Meʼyoriy hujjatlar va qamrov"
-      },
-      "icon": "doc",
-      "hint": {
-        "ru": "Какие требования приказов уже выполнены платформой, какие — нет.",
-        "uz": "Buyruqlarning qaysi talablari platformada bajarilgan, qaysilari — yoʻq."
-      }
-    },
-    {
-      "code": "descriptions",
-      "title": {
-        "ru": "Все настройки списком (техническое)",
-        "uz": "Barcha sozlamalar roʻyxati (texnik)"
-      },
-      "icon": "doc",
-      "hint": {
-        "ru": "Для специалистов: каждая настройка, её версии и история.",
-        "uz": "Mutaxassislar uchun: har bir sozlama, uning versiyalari va tarixi."
+        "ru": "Копия экрана каждой должности: меню, этапы карты пациента, опросники и вопросы. Нажмите на любое место — измените, добавьте или удалите. Здесь же: кому какой вопрос, настройки учреждения и история изменений.",
+        "uz": "Har bir lavozim ekranining nusxasi: menyu, bemor kartasi bosqichlari, savolnomalar va savollar. Istalgan joyini bosing — oʻzgartiring, qoʻshing yoki olib tashlang. Bu yerda savol kim uchun, muassasa sozlamalari va oʻzgarishlar tarixi ham bor."
       }
     },
     {

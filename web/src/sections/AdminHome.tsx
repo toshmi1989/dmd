@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { t, type Key } from '../i18n';
 import { get } from '../lib/api';
 import type { CnPackageFull } from '../lib/constructor';
-import { recall } from '../lib/storage';
+import { recall, remember } from '../lib/storage';
 import type { Assignment, OrgNode, Workplace } from '../lib/types';
 import { Icon, type IconName } from '../ui/Icon';
 import { Btn, Status } from '../ui/kit';
@@ -19,9 +19,9 @@ type Task = { icon: IconName; title: Key; text: Key; to: string };
 const TASKS: Task[] = [
   { icon: 'plus', title: 'home.task.clinic', text: 'home.task.clinicText', to: 'structure' },
   { icon: 'users', title: 'home.task.head', text: 'home.task.headText', to: 'officials' },
-  { icon: 'edit', title: 'home.task.sections', text: 'home.task.sectionsText', to: 'constructor' },
+  { icon: 'edit', title: 'home.task.sections', text: 'home.task.sectionsText', to: 'constructor:pages' },
   { icon: 'list', title: 'home.task.questions', text: 'home.task.questionsText', to: 'constructor' },
-  { icon: 'check', title: 'home.task.who', text: 'home.task.whoText', to: 'bank' },
+  { icon: 'check', title: 'home.task.who', text: 'home.task.whoText', to: 'constructor:bank' },
   { icon: 'doc', title: 'home.task.reports', text: 'home.task.reportsText', to: 'indicators' },
   { icon: 'lock', title: 'home.task.access', text: 'home.task.accessText', to: 'access' },
   { icon: 'clock', title: 'home.task.audit', text: 'home.task.auditText', to: 'audit' },
@@ -30,7 +30,8 @@ const TASKS: Task[] = [
 export function AdminHome({ wp }: { wp: Workplace }) {
   void wp;
   const navigate = useNavigate();
-  const go = (code: string) => navigate(`/s/${code}`);
+  // «constructor:bank» — konstruktorning kerakli yorligʻi bilan ochiladi.
+  const go = (to: string) => { const [code, tab] = to.split(':'); if (tab) remember('cn.tab', tab); navigate(`/s/${code}`); };
   const tree = useQuery({ queryKey: ['home', 'tree'], queryFn: opt<OrgNode[]>('/api/org/tree') });
   const staff = useQuery({ queryKey: ['home', 'assign'], queryFn: opt<Assignment[]>('/api/staff/assignments') });
   const access = useQuery({ queryKey: ['home', 'access'], queryFn: opt<{ test_login: boolean; patient_cabinet: boolean }>('/api/access') });
@@ -60,7 +61,7 @@ export function AdminHome({ wp }: { wp: Workplace }) {
     if (a.dead) attention.push({ text: t('home.att.dead', { name: a.title, n: a.dead }), to: 'integrations', kind: 'danger' });
     if (!a.online) attention.push({ text: t('home.att.offline', { name: a.title }), to: 'integrations', kind: 'warn' });
   }
-  if (conflicts.data?.length) attention.push({ text: t('home.att.conflicts', { n: conflicts.data.length }), to: 'overrides', kind: 'warn' });
+  if (conflicts.data?.length) attention.push({ text: t('home.att.conflicts', { n: conflicts.data.length }), to: 'constructor:overrides', kind: 'warn' });
   if (access.data?.test_login) attention.push({ text: t('home.att.testLogin'), to: 'access', kind: 'warn' });
 
   return (

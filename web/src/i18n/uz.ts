@@ -379,7 +379,7 @@ export const UZ = {
   'err.cabinet.name_required': 'Familiya va ismni kiriting.', 'err.cabinet.bad_birth': 'Tugʻilgan sana notoʻgʻri.', 'err.cabinet.bad_sex': 'Jinsni tanlang.', 'err.cabinet.bad_node': 'Poliklinikani tanlang.',
   'err.cabinet.exists': 'Bunday JShShIR li bemor bor. Kiring.', 'err.cabinet.bad_credentials': 'JShShIR yoki tugʻilgan sana mos kelmadi.', 'err.cabinet.not_patient': 'Bu bemor kabineti: bemor sifatida kiring.',
   'err.cabinet.bad_lang': 'Til: uz yoki ru.', 'err.cabinet.tg_bad_signature': 'Telegram soʻrovni tasdiqlamadi. Kabinetni bot orqali oching.', 'err.bookings.not_yours': 'Bu yozuv boshqa bemorniki.',
-  'screen.constructor': 'Ekranlar, bosqichlar va savolnomalar', 'screen.bank': 'Savolni kim soʻraydi, kim koʻradi', 'screen.links': 'Sozlamalar bogʻliqligi (texnik)',
+  'screen.constructor': 'Konstruktor: sahifalar va savolnomalar', 'screen.bank': 'Savolni kim soʻraydi, kim koʻradi', 'screen.links': 'Sozlamalar bogʻliqligi (texnik)',
   'cn.packages': 'Oʻzgarishlar paketlari', 'cn.new': 'Yangi paket', 'cn.new.title': 'Nima va nima uchun oʻzgaradi', 'cn.create': 'Paket yaratish', 'cn.open': 'Ochish', 'cn.back': 'Paketlar roʻyxati',
   'cn.state.draft': 'Qoralama', 'cn.state.published': 'Eʼlon qilingan', 'cn.state.rolled_back': 'Qaytarilgan', 'cn.drafts': 'Qoralamalar', 'cn.add': 'Tavsifni paketga qoʻshish', 'cn.add.pick': 'Tavsifni tanlang', 'cn.add.do': 'Qoralama ochish',
   'cn.save': 'Qoralamani saqlash', 'cn.saved': 'Saqlandi', 'cn.remove': 'Paketdan olib tashlash', 'cn.check': 'Bogʻlanishlarni tekshirish', 'cn.check.ok': 'Tekshiruvdan oʻtdi — eʼlon qilish mumkin.', 'cn.check.fail': 'Tekshiruvdan oʻtmadi — eʼlon bloklangan.',
@@ -749,38 +749,34 @@ export const UZ = {
   'queue.prio.other': "Ustuvor",
   'queue.waitExceeded': "Kutish {n} daqiqadan oshdi",
   'err.patients.bad_priority':"Nomaʼlum ustuvorlik belgisi.",
-  'map.tab.map': 'Lavozimlar boʻyicha',
-  'map.tab.packages': 'Oʻzgarishlar tarixi',
+
   'map.autoTitle': "Tahrirlar {date}",
-  'map.working': 'Eʼlon qilinmagan oʻzgarishlar: {n}',
-  'map.noWorking': 'Hozircha oʻzgarish yoʻq. Istalgan maydonni oʻzgartirib «Saqlash»ni bosing — oʻzgarish shu yerda yigʻiladi va eʼlon qilinmaguncha xodimlarga koʻrinmaydi.',
-  'map.review': 'Tekshirish va eʼlon qilish',
-  'map.roles': "Rollar",
-  'map.sectionsShort': "boʻlim",
-  'map.stagesShort': "bosqich",
+
+
+
+
+
   'map.changed': "oʻzgargan",
-  'map.permissions': "Ruxsatlar: {n}",
-  'map.workplace': "Ish oʻrni va boʻlimlar",
+
   'map.noWorkplace': "Bu rolga ish oʻrni biriktirilmagan.",
-  'map.shared': "Bu ish oʻrni boshqa rollar bilan umumiy: {list}",
-  'map.sharedText': "Boʻlimlarni oʻzgartirsangiz, ular hammasida oʻzgaradi.",
-  'map.openEditor': "Toʻliq muharrirni ochish",
-  'map.stages': "Bosqichlar, kartalar va savolnomalar",
-  'map.noStages': "Bu rolning bosqich kartasi yoʻq.",
-  'map.stage': "Bosqich",
-  'map.block': "blok",
-  'map.editQuestions': "Savollarni tahrirlash",
-  'map.addForm': "Savolnoma qoʻshish",
-  'map.add': "Qoʻshish",
-  'map.openCard': "Kartani ochish",
-  'map.openRoute': "Marshrutni ochish",
-  'map.moves': "Rol bajaradigan oʻtishlar",
-  'map.noMoves': "Bu rol marshrutda oʻtishlarni bajarmaydi.",
-  'map.route': "Marshrut",
-  'map.step': "Oʻtish",
-  'map.saveTitle': "Saqlash",
-  'map.closeEditor': "Yopish",
-  'map.separate':"Bu rolga alohida ish oʻrni berish",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   'screen.careWork': "Ish roʻyxati",
   'screen.carePatient': "Bemor kuzatuv kartasi",
   'screen.outreach': "Sayyor xizmat",
@@ -953,10 +949,9 @@ export const UZ = {
   'home.att.testLogin': "Parolsiz kirish (sinov rejimi) yoqilgan",
   'access.pc.turnOn': "Bemor kabinetini yoqish",
   'access.pc.turnOff': "Bemor kabinetini oʻchirish",
-  'map.removeSection': "Olib tashlash",
-  'map.group.clinical': "Bemor bilan ishlaydiganlar",
-  'map.group.admin': "Boshqaruv va xizmat",
-  'map.pick': "Lavozimni tanlang",
+
+
+
   'bank.asks': "Soʻraydi",
   'bank.sees': "Koʻradi",
   'bank.none': "—",
@@ -1044,6 +1039,33 @@ export const UZ = {
   'why.page': '{n}-bet', 'why.general': 'Umumiy qoida — protokol bilan hali solishtirilmagan',
   'dx.protocols': 'Milliy klinik protokol', 'dx.protocol.pdf': 'Protokol (PDF)', 'dx.protocol.std': 'Standart (PDF)',
   'err.visits.rx_reason_long': 'Asos matni juda uzun.',
+  'cn.tab.pages': 'Sahifalar', 'cn.tab.bank': 'Savol kim uchun', 'cn.tab.overrides': 'Muassasa sozlamalari', 'cn.tab.history': 'Oʻzgarishlar tarixi', 'cn.tab.tech': 'Texnik',
+  'cn.techLead': "Mutaxassis uchun: barcha sozlamalarning roʻyxati, ularning bogʻliqligi va meʼyoriy hujjatlar. Odatiy ishda kerak emas — «Sahifalar» yetarli.",
+  'pg.roles': 'Qaysi lavozim ekranini sozlaymiz?', 'pg.roles.clinical': 'Bemor bilan ishlaydiganlar', 'pg.roles.other': 'Boshqaruv va xizmat',
+  'pg.preview': '{role} ekrani', 'pg.previewHint': "— ish joyidagidek koʻrinadi. Oʻzgartirmoqchi boʻlgan joyni bosing.", 'pg.menu': 'Menyu', 'pg.cards': 'Bemor kartasi',
+  'pg.addSection': 'Menyuga sahifa qoʻshish', 'pg.addStep': 'Bosqich qoʻshish', 'pg.addForm': 'Savolnoma qoʻshish', 'pg.addField': 'Savol qoʻshish', 'pg.addFieldHere': 'Shu yerdan keyin savol qoʻshish', 'pg.addOption': 'Javob varianti qoʻshish',
+  'pg.empty': 'Bu lavozimda sahifa yoʻq.', 'pg.noHint': "Sahifa izohi yoʻq — bosib qoʻshing.", 'pg.builtIn': "Bu sahifaning ichi dasturda tayyorlangan. Bu yerda uning nomi, izohi va menyudagi oʻrni sozlanadi.",
+  'pg.cardLead': "Bosqichlar, savolnomalar va savollar — xuddi ish joyidagidek. Istalganini bosing.", 'pg.systemBlock': 'Tizim bloki', 'pg.readonly': 'Faqat koʻrish',
+  'pg.blockText': "Bu bosqichning ichini tizim oʻzi tuzadi (tashxis, reja, retsept, imzo va h.k.). Nomini va tartibini oʻzgartirish mumkin.", 'pg.selectStep': "Bu bosqichdagi savolnomalar bemorning jinsi va yoshiga qarab oʻzi tanlanadi.",
+  'pg.expand': 'Ochish', 'pg.collapse': 'Yigʻish', 'pg.more': "Yana {n} ta savolni koʻrsatish", 'pg.fewer': 'Qisqartirish', 'pg.calc': 'oʻzi hisoblanadi', 'pg.required': 'majburiy',
+  'pg.edit': 'Tahrirlash', 'pg.edit.lead': "Chapdagi ekrandan istalgan narsani bosing: menyu bandi, sahifa nomi, bosqich, savolnoma, savol. Shu yerda uni oʻzgartirasiz, oʻchirasiz yoki yangisini qoʻshasiz.",
+  'pg.k.section': 'Menyu sahifasi', 'pg.k.newSection': 'Yangi sahifa', 'pg.k.card': 'Bemor kartasi', 'pg.k.step': 'Bosqich', 'pg.k.newStep': 'Yangi bosqich', 'pg.k.form': 'Savolnoma', 'pg.k.newForm': 'Yangi savolnoma', 'pg.k.field': 'Savol', 'pg.k.newField': 'Yangi savol',
+  'pg.f.title': 'Nomi', 'pg.f.hint': 'Izoh', 'pg.f.group': 'Menyu guruhi', 'pg.f.page': 'Qaysi sahifa', 'pg.f.position': 'Qayerga', 'pg.f.form': 'Savolnoma', 'pg.f.label': 'Savol matni', 'pg.f.type': 'Javob turi',
+  'pg.f.required': 'Javob berish majburiy', 'pg.f.unit': 'Oʻlchov birligi', 'pg.f.min': 'Eng kichik', 'pg.f.max': 'Eng katta', 'pg.f.options': 'Javob variantlari', 'pg.f.level': 'Belgilash',
+  'pg.lang.uz': 'oʻzbekcha', 'pg.lang.ru': 'ruscha', 'pg.group.none': 'Guruhsiz',
+  'pg.type.yesno': 'Ha / Yoʻq', 'pg.type.choice': 'Bitta variant', 'pg.type.multi': 'Bir nechta variant', 'pg.type.number': 'Son', 'pg.type.text': 'Matn', 'pg.type.date': 'Sana', 'pg.type.section': 'Sarlavha (savollar guruhi)', 'pg.type.note': 'Izoh matni',
+  'pg.level.none': 'Oddiy', 'pg.level.warn': 'Eʼtibor (sariq)', 'pg.level.danger': 'Xavfli (qizil)',
+  'pg.save': 'Saqlash', 'pg.nothing': "hech narsa oʻzgarmagan yoki matn boʻsh", 'pg.up': 'Yuqoriga', 'pg.down': 'Pastga', 'pg.remove': 'Olib tashlash',
+  'pg.removeSection': 'Menyudan olib tashlash', 'pg.removeStep': 'Bosqichni olib tashlash', 'pg.removeForm': 'Bu bosqichdan olib tashlash', 'pg.removeField': 'Savolni olib tashlash',
+  'pg.retiredNote': "Olib tashlangan savol yangi kartalarda chiqmaydi; eski kartalarda javobi saqlanib qoladi.", 'pg.usedBy': "Bu savolga bogʻliq: {list}", 'pg.conditional': "Bu savol faqat boshqa javobga qarab chiqadi.",
+  'pg.inForm': 'Savolnoma: {form}', 'pg.afterField': "«{name}» dan keyin qoʻshiladi", 'pg.formShared': "Bu savolnoma boshqa joylarda ham bor — oʻzgarish hammasiga taʼsir qiladi:",
+  'pg.newSectionLead': "Roʻyxatda — platformada mavjud sahifalar. Tanlangani shu lavozim menyusiga qoʻshiladi.", 'pg.newStepLead': "Yangi bosqich boʻsh boʻladi — keyin unga savolnoma qoʻshing.",
+  'pg.formExisting': 'Mavjudidan tanlash', 'pg.formNew': 'Yangisini yaratish', 'pg.newFormLead': "Yangi savolnoma bitta savol bilan yaratiladi — keyin savollarni qoʻshasiz.", 'pg.nFields': '{n} savol',
+  'pg.firstQuestion': 'Birinchi savol', 'pg.basisNote': 'Konstruktorda yaratilgan (muassasa qarori).', 'pg.before': '«{name}» dan oldin', 'pg.atEnd': 'Oxiriga',
+  'pg.cardEditLead': "Karta nomi bemor kartasi ochilganda sarlavhada koʻrinadi.", 'pg.shared': "Bu ekran boshqa lavozimlarda ham ishlatiladi: {list}. Oʻzgarish ularga ham taʼsir qiladi.",
+  'pg.changes': 'Eʼlon qilinmagan oʻzgarishlar: {n}', 'pg.changesLead': "Ish joylari ularni hali koʻrmaydi.", 'pg.noChanges': 'Hammasi eʼlon qilingan', 'pg.noChangesLead': "Ish joylarida hozir shu koʻrinish.",
+  'pg.history': 'Oʻzgarishlar tarixi', 'pg.discard': 'Hammasini bekor qilish', 'pg.publish': 'Eʼlon qilish…', 'pg.publishNow': 'Eʼlon qilish', 'pg.cancel': 'Bekor qilish',
+  'pg.checkOk': "Tekshiruv oʻtdi: oʻzgarishlar hech narsani buzmaydi.", 'pg.checkFail': "Eʼlon qilib boʻlmaydi — avval tuzating:", 'pg.comment': 'Nima oʻzgardi (qisqacha)', 'pg.commentHint': "Jurnalga yoziladi: kim, qachon, nima uchun.",
   'order.why.screening': 'Skrining: {sex}, {age} yosh', 'order.why.form': "So'rovnoma: {text}", 'order.why.rule': 'Qoida: {text}', 'order.basis': 'Asos',
   'order.summary': '{n} ta tayinlov: {list}', 'order.none': 'Tayinlov belgilanmadi', 'order.save': 'Rejani saqlash: {n} ta tayinlov',
   'order.empty.title': "Tavsiya yo'q", 'order.empty.text': "Javoblar, qoidalar va skrining dasturlari bo'yicha bu bemorga tekshiruv taklif qilinmadi. Rejani tayinlovsiz saqlashingiz mumkin.",

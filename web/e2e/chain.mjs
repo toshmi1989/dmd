@@ -291,8 +291,8 @@ async function main() {
     await page.locator('#audit-table').getByText('staff.assignment.approved').first().waitFor();
     await shot('12-audit');
     await page.locator('#audit-table').getByText('org.node.created').first().waitFor({ state: 'detached' });   // jurnal tur boshlanishi boʻyicha filtrlanadi
-    await page.evaluate(() => document.querySelectorAll('details.side__group--expert').forEach(d => { d.open = true; }));
-    await nav('Barcha sozlamalar roʻyxati (texnik)');
+    await nav('Konstruktor: sahifalar va savolnomalar');
+    await page.locator('#cn-tabs [data-tab=tech]').click();
     await page.locator('#descriptions-table').getByRole('button', { name: 'wp.family_doctor' }).click();
     await page.locator('#description-content').getByText('"visit"').first().waitFor();
     await shot('13-descriptions');
