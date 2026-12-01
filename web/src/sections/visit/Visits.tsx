@@ -307,7 +307,7 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
               <h1>{v.stage === 'emergency' ? t('hist.newEmergency') : t('hist.new')}</h1>
               <Btn level="secondary" icon="down" id="win-min" onClick={minimize}>{items.length ? t('hist.minimize') : t('hist.minimizeNoHistory')}</Btn>
             </div>
-            <CardGate id={id} onLeave={onLeave}>{(card, reload) => <VisitCard card={card} onLeave={onLeave} onStep={setStep} reload={reload} />}</CardGate>
+            <CardGate id={id} onLeave={onLeave}>{(card, reload) => <VisitCard card={card} onLeave={onLeave} onStep={setStep} reload={reload} inWin />}</CardGate>
           </section>
         </div>
       )}

@@ -159,7 +159,7 @@ export function Shell({ me }: { me: Me }) {
         </div>
       </aside>
       <main className="main">
-        <PilotBanners wp={wp} />
+        <PilotBanners />
         {notices.data?.map(n => <Note key={n.id} kind="warn" title={t('cn.notice', { title: n.title, n: n.minutes })} />)}
         <div className={`page${known?.wide || current?.code === 'home' ? ' page--wide' : ''} screen-enter`} key={`${wp?.grant_id}:${current?.code}`}>
           {!wp || !first

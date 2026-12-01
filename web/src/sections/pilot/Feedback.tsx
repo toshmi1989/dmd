@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
@@ -7,7 +7,7 @@ import type { PilotMe } from '../../lib/pilot';
 import type { Workplace } from '../../lib/types';
 import { Btn, Field, Note, Select } from '../../ui/kit';
 
-/* Pilot: ish oʻrnidagi tezkor aloqa — izoh qoldirish tugmasi, haftalik soʻrov va tahrirni muzlatish haqida eslatma (ТЗ 14.2). */
+/* Pilot: ish oʻrnidagi tezkor aloqa — izoh qoldirish tugmasi va tahrirni muzlatish haqida eslatma (ТЗ 14.2). Haftalik soʻrov buyurtmachi qarori bilan olib tashlangan (01.12.2026). */
 
 export function usePilotMe() {
   return useQuery({ queryKey: ['pilot', 'me'], queryFn: () => get<PilotMe>('/api/pilot/me'), retry: false, refetchInterval: 300_000 });
@@ -43,24 +43,8 @@ export function RemarkButton({ wp, where }: { wp: Workplace | undefined; where: 
   );
 }
 
-export function PilotBanners({ wp }: { wp: Workplace | undefined }) {
-  const qc = useQueryClient();
+export function PilotBanners() {
   const me = usePilotMe();
-  const [score, setScore] = useState('');
-  const [comment, setComment] = useState('');
-  const answer = useMutation({ mutationFn: () => post('/api/pilot/survey', { score: Number(score), comment, node_id: wp?.node?.id ?? null }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['pilot', 'me'] }) });
-  if (!me.data) return null;
-  return (
-    <>
-      {me.data.freeze_until && <Note kind="info" title={t('pilot.freeze', { date: fmtDate(me.data.freeze_until) })} />}
-      {me.data.survey_due && (
-        <section className="card stack stack--tight" id="survey" aria-label={t('pilot.survey')}>
-          <p className="strong">{t('pilot.survey')}</p>
-          <Select id="sv-score" label={t('pilot.survey.score')} value={score} onChange={setScore} options={[{ v: '', l: '—' }, ...[1, 2, 3, 4, 5].map(n => ({ v: String(n), l: String(n) }))]} />
-          <Field id="sv-comment" label={t('pilot.survey.comment')} value={comment} onChange={setComment} />
-          {answer.isError && <Note kind="danger" title={errorText(answer.error)} />}
-          <div className="row"><Btn level="secondary" id="sv-send" icon="check" busy={answer.isPending} why={score ? [] : [t('pilot.survey.score')]} whyLead={t('common.because')} onClick={() => answer.mutate()}>{t('pilot.send')}</Btn></div>
-        </section>)}
-    </>
-  );
+  if (!me.data?.freeze_until) return null;
+  return <Note kind="info" title={t('pilot.freeze', { date: fmtDate(me.data.freeze_until) })} />;
 }

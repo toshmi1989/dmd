@@ -44,7 +44,8 @@ function KindChoice({ id, kind, reload }: { id: string; kind: NonNullable<VisitS
   );
 }
 
-export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLeave: () => void; onStep?: (title: string) => void; reload: () => void }) {
+/* inWin — karta tarix ustidagi oʻng panelda: «Nima qoldi» ustuni koʻrsatilmaydi (panel torayadi), qadamlar butun kenglikda. */
+export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card; onLeave: () => void; onStep?: (title: string) => void; reload: () => void; inWin?: boolean }) {
   const qc = useQueryClient();
   const toast = useToast();
   const id = card.visit.id, role = card.card.role;
@@ -375,7 +376,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
           <div className="stack stack--tight form__rows" id="prognosis"><p className="label-caps">{t('advice.title')}</p><AdviceList id={id} version={0} /></div>
         </section>
       )}
-      <div className="cols">
+      <div className={inWin ? 'stack' : 'cols'}>
         <div className="stack" ref={box} id="steps">
           {steps.map((s, i) => {
             const done = stepDone(s), state = s.code === open ? 'open' : done ? 'done' : 'wait';
@@ -395,7 +396,12 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
             );
           })}
         </div>
-        <aside className="stack" aria-label={t('common.todo')} id="side">
+        {inWin ? (
+          <div className="stack stack--tight">
+            {error ? <Note kind="danger" title={errorText(error)} /> : null}
+            <p className="small muted" id="autosave">{savedAt ? <Tick>{t('common.draftSaved', { time: savedAt })}</Tick> : t('common.draftHint')}</p>
+          </div>
+        ) : <aside className="stack" aria-label={t('common.todo')} id="side">
           <div className="card stack">
             <h3>{t('common.todo')}</h3>
             <ul className="todo">
@@ -418,7 +424,7 @@ export function VisitCard({ card, onLeave, onStep, reload }: { card: Card; onLea
                 whyLinks={allDone ? [] : steps.filter(s => !stepDone(s)).map(s => ({ text: loc(s.title), go: () => toggle(s) }))} why={allDone ? [t('visit.closeOpenStep')] : []}>{t('nurse.send')}</Btn>)}
           {error ? <Note kind="danger" title={errorText(error)} /> : null}
           <p className="small muted" id="autosave">{savedAt ? <Tick>{t('common.draftSaved', { time: savedAt })}</Tick> : t('common.draftHint')}</p>
-        </aside>
+        </aside>}
       </div>
     </div>
   );

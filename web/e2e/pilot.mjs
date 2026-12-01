@@ -39,20 +39,18 @@ async function main() {
     await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 90_000 });
     ok('namuna yuklandi');
 
-    console.log('2. Hamshira izoh qoldiradi va soʻrovga javob beradi');
+    console.log('2. Hamshira izoh qoldiradi');
     await page.locator('#logout').click();
     await page.locator('#role-list').waitFor();
     await page.locator('#role-list [data-place="1-son oilaviy poliklinika"]').getByRole('button', { name: /Shifokorgacha koʻrik hamshirasi/ }).first().click();
-    await page.locator('#survey').waitFor();
-    await page.locator('#sv-score').selectOption('4');
-    await page.locator('#sv-send').click();
-    await page.locator('#survey').waitFor({ state: 'detached' });
+    await page.locator('#remark-open').waitFor();
+    assert(await page.locator('#survey').count() === 0, 'haftalik soʻrov yoʻq');
     await page.locator('#remark-open').click();
     await page.locator('#rm-text').fill('Bosim maydoni kichik koʻrinadi');
     await page.locator('#rm-sev').selectOption('critical');
     await page.locator('#rm-send').click();
     await page.locator('#remark-sent').waitFor();
-    ok('izoh yuborildi, soʻrovga javob berildi');
+    ok('izoh yuborildi, haftalik soʻrov chiqmaydi');
 
     console.log('3. Administrator izohni yopadi, hisobotni koʻradi');
     await page.locator('#logout').click();
