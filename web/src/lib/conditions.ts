@@ -7,7 +7,7 @@ export type Json = null | boolean | number | string | Json[] | { [k: string]: Js
 export type Values = Record<string, Json | undefined>;
 export type Cond = { [k: string]: Json };
 
-const OP_NAMES = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in', 'contains', 'filled'] as const;
+const OP_NAMES = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in', 'contains', 'filled', 'prefix'] as const;
 type Op = (typeof OP_NAMES)[number];
 
 /** Python TypeError o‘rniga. */
@@ -78,6 +78,8 @@ const OPS: Record<Op, (a: unknown, b: unknown) => boolean> = {
   in: (a, b) => pyIn(a, b),
   contains: (a, b) => Array.isArray(a) && a.some(x => pyEq(x, b)), // «tanlanganlar orasida» — bir nechta javobli maydon uchun
   filled: (a, b) => !(a == null || a === '' || (Array.isArray(a) && a.length === 0)) === b, // «maydon toʻldirilgan» (true) / «toʻldirilmagan» (false)
+  // «kod … bilan boshlanadi»: MKB kodlari roʻyxati uchun (I1 — I10–I15 ning istalgani); b — bitta prefiks yoki roʻyxat
+  prefix: (a, b) => (Array.isArray(a) ? a : [a]).some(x => (Array.isArray(b) ? b : [b]).some(p => String(x).startsWith(String(p)))),
 };
 
 /** Python truthiness. */

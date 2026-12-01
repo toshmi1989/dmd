@@ -6,7 +6,7 @@ import type { CnPackageFull, CnReport, MapRole, MapStage, RoleMapData } from '..
 import type { Field as FieldDesc, FieldType, FormDesc, Option, Text } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { Btn, ErrorNote, Field, Note, Select, Skeleton, Status, Tag } from '../../ui/kit';
-import { CondEdit, condText } from './CondEdit';
+import { CondEdit, condText, fieldSources, patientSources } from './CondEdit';
 
 /* Konstruktor — «sahifalar»: tanlangan lavozim ekranining nusxasi. Menyu, sahifa nomlari, bemor kartasining bosqichlari, savolnomalar
    va savollar xuddi ish joyidagidek koʻrinadi; istalgan joyni bossangiz — oʻng tomonda oʻsha narsani tahrirlash ochiladi
@@ -47,29 +47,10 @@ export function makeCode(text: string, taken: string[], prefix = ''): string {
 
 /* ───────── Tahrirlash: ishchi paket, qoralama, eʼlon ───────── */
 
-function useDrafts(working: string | null) {
-  return useQuery({ queryKey: ['cn', 'pkg', working], queryFn: () => get<CnPackageFull>(`/api/constructor/packages/${working}`), enabled: !!working });
-}
-
-/** Tavsifning hozirgi matni: ishchi paketdagi qoralama boʻlsa — u, aks holda eʼlon qilingani. */
-function useContents(codes: string[], working: string | null) {
-  const pkg = useDrafts(working);
-  const res = useQueries({ queries: codes.map(code => ({ queryKey: ['cn', 'desc', code], queryFn: () => get<{ content: Json }>(`/api/descriptions/${encodeURIComponent(code)}`).then(r => r.content), staleTime: 60_000 })) });
-  const out: Record<string, Json | undefined> = {};
-  const drafts = pkg.data?.state === 'draft' ? pkg.data.drafts : [];
-  codes.forEach((c, i) => { out[c] = (drafts.find(d => d.code === c)?.content as Json | undefined) ?? res[i]?.data; });
-  return out;
-}
-
-export function Pages({ working, ensure, openHistory }: { working: string | null; ensure: () => Promise<string>; openHistory: () => void }) {
+/** Bitta oʻzgarish: ishchi paket boʻlmasa ochiladi, tavsifning joriy matni olinadi, oʻzgartiriladi va qoralamaga yoziladi. create — yangi tavsif. */
+export function useEdit(ensure: () => Promise<string>) {
   const qc = useQueryClient();
-  const map = useQuery({ queryKey: ['cn', 'map', working], queryFn: () => get<RoleMapData>(`/api/constructor/map${working ? `?package_id=${working}` : ''}`) });
-  const pkg = useDrafts(working);
-  const [roleCode, setRoleCode] = useState('role.nurse');
-  const [view, setView] = useState<View>({ kind: 'section', i: 0 });
-  const [sel, setSel] = useState<Sel | null>(null);
   const [err, setErr] = useState('');
-  /* Bitta oʻzgarish: ishchi paket boʻlmasa ochiladi, tavsifning joriy matni olinadi, oʻzgartiriladi va qoralamaga yoziladi. */
   const edit = useMutation({
     mutationFn: async ({ code, fn, create }: { code: string; fn: (c: Json) => void; create?: Json }) => {
       const id = await ensure();
@@ -82,7 +63,33 @@ export function Pages({ working, ensure, openHistory }: { working: string | null
     onSuccess: () => { setErr(''); void qc.invalidateQueries({ queryKey: ['cn'] }); },
     onError: e => setErr(errorText(e)),
   });
-  const run = (code: string, fn: (c: Json) => void, create?: Json) => edit.mutateAsync({ code, fn, create }).catch(() => undefined);
+  return { run: (code: string, fn: (c: Json) => void, create?: Json) => edit.mutateAsync({ code, fn, create }).catch(() => undefined), busy: edit.isPending, err };
+}
+
+function useDrafts(working: string | null) {
+  return useQuery({ queryKey: ['cn', 'pkg', working], queryFn: () => get<CnPackageFull>(`/api/constructor/packages/${working}`), enabled: !!working });
+}
+
+/** Tavsifning hozirgi matni: ishchi paketdagi qoralama boʻlsa — u, aks holda eʼlon qilingani. */
+export function useContents(codes: string[], working: string | null) {
+  const pkg = useDrafts(working);
+  const drafts = pkg.data?.state === 'draft' ? pkg.data.drafts : [];
+  // Qoralamasi bor tavsif eʼlon qilinganidan soʻralmaydi: yangi (hali eʼlon qilinmagan) tavsif boʻlsa, soʻrov 404 qaytarardi.
+  const ready = !working || pkg.isSuccess || pkg.isError;
+  const res = useQueries({ queries: codes.map(code => ({ queryKey: ['cn', 'desc', code], queryFn: () => get<{ content: Json }>(`/api/descriptions/${encodeURIComponent(code)}`).then(r => r.content), staleTime: 60_000,
+    enabled: ready && !drafts.some(d => d.code === code) })) });
+  const out: Record<string, Json | undefined> = {};
+  codes.forEach((c, i) => { out[c] = (drafts.find(d => d.code === c)?.content as Json | undefined) ?? res[i]?.data; });
+  return out;
+}
+
+export function Pages({ working, ensure, openHistory }: { working: string | null; ensure: () => Promise<string>; openHistory: () => void }) {
+  const map = useQuery({ queryKey: ['cn', 'map', working], queryFn: () => get<RoleMapData>(`/api/constructor/map${working ? `?package_id=${working}` : ''}`) });
+  const pkg = useDrafts(working);
+  const [roleCode, setRoleCode] = useState('role.nurse');
+  const [view, setView] = useState<View>({ kind: 'section', i: 0 });
+  const [sel, setSel] = useState<Sel | null>(null);
+  const { run, busy, err } = useEdit(ensure);
 
   const roles = map.data?.roles ?? [];
   const role: MapRole | undefined = roles.find(r => r.code === roleCode) ?? roles[0];
@@ -148,7 +155,7 @@ export function Pages({ working, ensure, openHistory }: { working: string | null
           </div>
           <aside className="pg-edit card stack" id="pg-edit" aria-label={t('pg.edit')}>
             {shared.length > 0 && <Note kind="info" title={t('pg.shared', { list: shared.map(c => loc(data.roles.find(r => r.code === c)?.title)).join(', ') })} />}
-            <EditPanel sel={sel} setSel={setSel} setView={setView} run={run} busy={edit.isPending} role={role} sections={sections} wpCode={wpCode}
+            <EditPanel sel={sel} setSel={setSel} setView={setView} run={run} busy={busy} role={role} sections={sections} wpCode={wpCode}
               allSections={allSections} cards={cards} contents={contents} working={working} forms={data.forms} />
           </aside>
         </div>)}
@@ -235,7 +242,7 @@ function FormPreview({ code, form, card, step, sel, setSel }: { code: string; fo
         return (
           <Pick key={f.code} on={sel?.kind === 'field' && sel.form === code && sel.code === f.code} onPick={() => setSel({ kind: 'field', form: code, code: f.code })} className={f.show_if ? 'pg-field pg-field--cond' : 'pg-field'}>
             <FieldLook f={f} />
-            {f.show_if && <span className="small muted pg-cond-text" data-cond-of={f.code}>↳ {t('cond.shownIf', { text: condText(f.show_if, form.fields) })}</span>}
+            {f.show_if && <span className="small muted pg-cond-text" data-cond-of={f.code}>↳ {t('cond.shownIf', { text: condText(f.show_if, [...fieldSources(form.fields), ...patientSources()]) })}</span>}
             <span className="pg-field__add" role="presentation" onClick={e => { e.stopPropagation(); setSel({ kind: 'newField', form: code, after: idx }); }} title={t('pg.addFieldHere')}><Icon name="plus" sm /></span>
           </Pick>);
       })}
@@ -290,7 +297,7 @@ function Head({ kind, title }: { kind: Key; title: string }) {
   return <div className="stack stack--tight"><span className="label-caps">{t(kind)}</span><h2>{title || '—'}</h2></div>;
 }
 
-function Texts({ id, label, value, onChange }: { id: string; label: string; value?: Text; onChange: (v: Text) => void }) {
+export function Texts({ id, label, value, onChange }: { id: string; label: string; value?: Text; onChange: (v: Text) => void }) {
   const v = value ?? {};
   return (
     <div className="stack stack--tight" data-texts={id}>
@@ -496,7 +503,7 @@ function FieldForm({ f, set, others }: { f: FieldDesc; set: (f: FieldDesc) => vo
       </div>}
       {(f.type === 'choice' || f.type === 'multi') && <OptionsEdit value={f.options ?? []} onChange={v => set({ ...f, options: v })} />}
       {f.type !== 'section' && <Texts id="pg-fhint" label={t('pg.f.hint')} value={f.hint} onChange={v => set({ ...f, hint: empty(v) ? undefined : v })} />}
-      <CondEdit value={f.show_if} fields={others} onChange={c => set({ ...f, show_if: c })} />
+      <CondEdit value={f.show_if} sources={[...fieldSources(others), ...patientSources()]} onChange={c => set({ ...f, show_if: c })} />
     </>
   );
 }
@@ -559,7 +566,7 @@ function NewField({ form, after, working, run, busy, setSel }: PanelProps & { fo
 
 /* ───────── Eʼlon: tekshiruv → izoh → eʼlon (yoki hammasini bekor qilish) ───────── */
 
-function PublishBar({ working, changes, openHistory }: { working: string | null; changes: number; openHistory: () => void }) {
+export function PublishBar({ working, changes, openHistory }: { working: string | null; changes: number; openHistory: () => void }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [comment, setComment] = useState('');

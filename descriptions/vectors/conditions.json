@@ -346,6 +346,69 @@
         "a": "x"
       },
       "expect": false
+    },
+    {
+      "cond": {
+        "field": "dx",
+        "prefix": [
+          "I10",
+          "I11"
+        ]
+      },
+      "values": {
+        "dx": [
+          "J06.9",
+          "I11.9"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "field": "dx",
+        "prefix": "I1"
+      },
+      "values": {
+        "dx": [
+          "E11.9"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "cond": {
+        "field": "dx",
+        "prefix": "E11"
+      },
+      "values": {
+        "dx": "E11.9"
+      },
+      "expect": true
+    },
+    {
+      "cond": {
+        "field": "dx",
+        "prefix": [
+          "I10"
+        ]
+      },
+      "values": {},
+      "expect": false
+    },
+    {
+      "cond": {
+        "patient": "chronic",
+        "prefix": [
+          "I10"
+        ]
+      },
+      "values": {},
+      "patient": {
+        "chronic": [
+          "I10"
+        ]
+      },
+      "expect": true
     }
   ]
 }

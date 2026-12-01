@@ -11,6 +11,7 @@ import { DocEditor } from './DocEditor';
 import { NoticeEditor } from './NoticeEditor';
 import { RuleEditor } from './RuleEditor';
 import { Pages } from './Pages';
+import { Rules } from './Rules';
 import { BankScreen } from './Bank';
 import { Overrides } from './Overrides';
 import { LinksScreen } from './Links';
@@ -158,7 +159,7 @@ function Packages({ open, setOpen }: { open: string | null; setOpen: (id: string
 
 /* Konstruktor — platformani sozlashning yagona joyi (buyurtmachi qarori 01.12.2026). Asosiysi — «Sahifalar»: lavozim ekranining nusxasi,
    istalgan joyini bosib tahrirlanadi. Qolgan yorliqlar — savollar kimga, muassasaning oʻz sozlamalari, oʻzgarishlar tarixi va texnik roʻyxatlar. */
-const TABS: { v: string; l: Key }[] = [{ v: 'pages', l: 'cn.tab.pages' }, { v: 'bank', l: 'cn.tab.bank' }, { v: 'overrides', l: 'cn.tab.overrides' }, { v: 'history', l: 'cn.tab.history' }, { v: 'tech', l: 'cn.tab.tech' }];
+const TABS: { v: string; l: Key }[] = [{ v: 'pages', l: 'cn.tab.pages' }, { v: 'rules', l: 'cn.tab.rules' }, { v: 'bank', l: 'cn.tab.bank' }, { v: 'overrides', l: 'cn.tab.overrides' }, { v: 'history', l: 'cn.tab.history' }, { v: 'tech', l: 'cn.tab.tech' }];
 const TECH: { v: string; l: Key }[] = [{ v: 'descriptions', l: 'screen.descriptions' }, { v: 'links', l: 'screen.links' }, { v: 'acts', l: 'screen.acts' }];
 
 export function Constructor({ wp }: { wp: Workplace }) {
@@ -185,6 +186,7 @@ export function Constructor({ wp }: { wp: Workplace }) {
       </div>
       <div className="cn-tab">
         {tab === 'pages' ? <Pages working={working} ensure={ensure} openHistory={() => { setOpen(working); go('history'); }} />
+          : tab === 'rules' ? <Rules working={working} ensure={ensure} openHistory={() => { setOpen(working); go('history'); }} />
           : tab === 'bank' ? <BankScreen wp={wp} />
           : tab === 'overrides' ? <Overrides wp={wp} />
           : tab === 'history' ? <Packages open={open} setOpen={setOpen} />
