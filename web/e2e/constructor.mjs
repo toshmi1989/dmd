@@ -254,6 +254,16 @@ async function main() {
     await page.locator('[data-pg-edit=field]').waitFor();
     await page.locator('[data-pg-form="form.nurse.vitals"]').getByText('Oyoqlarda shish bormi?').waitFor();
     await page.locator('#pg-bar[data-changes="2"]').waitFor();
+    // Shartli savol: «Shish qayerda?» faqat «Oyoqlarda shish bormi?» = Bor boʻlsa chiqadi.
+    await page.locator('[data-pg-add-field="form.nurse.vitals"]').click();
+    await page.locator('#pg-label-uz').fill('Shish qayerda?');
+    await page.locator('#pg-type').selectOption('text');
+    await page.locator('#cond-if').check();
+    await page.locator('#cond-0-what').selectOption({ label: 'Oyoqlarda shish bormi?' });
+    await page.locator('#cond-0-val').selectOption({ label: 'Bor' });
+    await page.locator('[data-cond-text]').filter({ hasText: '«Oyoqlarda shish bormi?» = Bor' }).waitFor();
+    await page.locator('#pg-save').click();
+    await page.locator('[data-pg-form="form.nurse.vitals"] .pg-cond-text').filter({ hasText: 'faqat agar «Oyoqlarda shish bormi?» = Bor' }).waitFor();
     await shot('30-pages');
     await page.locator('#pg-publish-open').click();
     await page.locator('#pg-comment').fill('Hamshira menyusi va shish haqidagi savol');
@@ -262,7 +272,9 @@ async function main() {
     const vit = await (await fetch(`${BASE}/api/descriptions/form.nurse.vitals`, { headers: { cookie: (await page.context().cookies()).map(c => `${c.name}=${c.value}`).join('; ') } })).json();
     const added = vit.content.fields.find(f => f.label.uz === 'Oyoqlarda shish bormi?');
     assert(added && added.type === 'choice' && added.options.length === 2 && added.options[1].level === 'warn' && /^[a-z][a-z0-9_]*$/.test(added.code), 'yangi savol eʼlon qilindi: kod oʻzi tuzildi, variantlar bilan');
-    ok('ekran nusxasidan tahrir qilindi, savol qoʻshildi va eʼlon qilindi');
+    const cond = vit.content.fields.find(f => f.label.uz === 'Shish qayerda?');
+    assert(cond && cond.show_if?.field === added.code && cond.show_if?.eq === added.options[1].code && Object.keys(cond.show_if).length === 2, `shartli savol: ${JSON.stringify(cond?.show_if)}`);
+    ok('ekran nusxasidan tahrir qilindi, savol qoʻshildi, shart berildi va eʼlon qilindi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

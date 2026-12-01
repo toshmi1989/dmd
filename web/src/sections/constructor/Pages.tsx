@@ -6,6 +6,7 @@ import type { CnPackageFull, CnReport, MapRole, MapStage, RoleMapData } from '..
 import type { Field as FieldDesc, FieldType, FormDesc, Option, Text } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { Btn, ErrorNote, Field, Note, Select, Skeleton, Status, Tag } from '../../ui/kit';
+import { CondEdit, condText } from './CondEdit';
 
 /* Konstruktor — «sahifalar»: tanlangan lavozim ekranining nusxasi. Menyu, sahifa nomlari, bemor kartasining bosqichlari, savolnomalar
    va savollar xuddi ish joyidagidek koʻrinadi; istalgan joyni bossangiz — oʻng tomonda oʻsha narsani tahrirlash ochiladi
@@ -234,6 +235,7 @@ function FormPreview({ code, form, card, step, sel, setSel }: { code: string; fo
         return (
           <Pick key={f.code} on={sel?.kind === 'field' && sel.form === code && sel.code === f.code} onPick={() => setSel({ kind: 'field', form: code, code: f.code })} className={f.show_if ? 'pg-field pg-field--cond' : 'pg-field'}>
             <FieldLook f={f} />
+            {f.show_if && <span className="small muted pg-cond-text" data-cond-of={f.code}>↳ {t('cond.shownIf', { text: condText(f.show_if, form.fields) })}</span>}
             <span className="pg-field__add" role="presentation" onClick={e => { e.stopPropagation(); setSel({ kind: 'newField', form: code, after: idx }); }} title={t('pg.addFieldHere')}><Icon name="plus" sm /></span>
           </Pick>);
       })}
@@ -479,7 +481,7 @@ function OptionsEdit({ value, onChange }: { value: Option[]; onChange: (v: Optio
   );
 }
 
-function FieldForm({ f, set }: { f: FieldDesc; set: (f: FieldDesc) => void }) {
+function FieldForm({ f, set, others }: { f: FieldDesc; set: (f: FieldDesc) => void; others: FieldDesc[] }) {
   return (
     <>
       <Texts id="pg-label" label={t('pg.f.label')} value={f.label} onChange={v => set({ ...f, label: v })} />
@@ -494,6 +496,7 @@ function FieldForm({ f, set }: { f: FieldDesc; set: (f: FieldDesc) => void }) {
       </div>}
       {(f.type === 'choice' || f.type === 'multi') && <OptionsEdit value={f.options ?? []} onChange={v => set({ ...f, options: v })} />}
       {f.type !== 'section' && <Texts id="pg-fhint" label={t('pg.f.hint')} value={f.hint} onChange={v => set({ ...f, hint: empty(v) ? undefined : v })} />}
+      <CondEdit value={f.show_if} fields={others} onChange={c => set({ ...f, show_if: c })} />
     </>
   );
 }
@@ -503,6 +506,7 @@ const cleanField = (f: FieldDesc): FieldDesc => {
   if (x.type !== 'choice' && x.type !== 'multi') delete x.options;
   if (x.type !== 'number') { delete x.unit; delete x.min; delete x.max; }
   if (x.options) x.options = x.options.filter(o => (o.label.uz ?? '').trim());
+  if (!x.show_if) delete x.show_if;
   return x;
 };
 
@@ -525,8 +529,7 @@ function FieldEdit({ form, code, working, run, busy, setSel }: PanelProps & { fo
     <div className="stack" data-pg-edit="field">
       <Head kind={'pg.k.field'} title={locAny(orig.label)} />
       <p className="small muted">{t('pg.inForm', { form: locAny(content.title) })}</p>
-      {orig.show_if && <Note kind="info" title={t('pg.conditional')} />}
-      <FieldForm f={cur} set={setF} />
+      <FieldForm f={cur} set={setF} others={content.fields.filter(x => x.code !== code)} />
       <Actions dirty={JSON.stringify(cleanField(cur)) !== JSON.stringify(orig) && !empty(cur.label)} busy={busy} save={() => void run(form, c => { (c['fields'] as Json[])[i] = cleanField(cur) as unknown as Json; })} />
       <Move up={li > 0 ? () => move(-1) : undefined} down={li < live.length - 1 ? () => move(1) : undefined}
         remove={() => void run(form, c => { (c['fields'] as Json[])[i]!['retired'] = true; }).then(() => setSel(null))} removeLabel={t('pg.removeField')} />
@@ -545,7 +548,7 @@ function NewField({ form, after, working, run, busy, setSel }: PanelProps & { fo
     <div className="stack" data-pg-edit="newField">
       <Head kind={'pg.k.newField'} title={t('pg.addField')} />
       <p className="small muted">{prev ? t('pg.afterField', { name: locAny(prev.label) }) : t('pg.inForm', { form: locAny(content.title) })}</p>
-      <FieldForm f={f} set={setF} />
+      <FieldForm f={f} set={setF} others={content.fields} />
       <Actions dirty={!empty(f.label)} busy={busy} save={() => {
         const code = makeCode(f.label.uz ?? '', content.fields.map(x => x.code));
         void run(form, c => { (c['fields'] as Json[]).splice(after + 1, 0, cleanField({ ...f, code }) as unknown as Json); }).then(() => setSel({ kind: 'field', form, code }));
