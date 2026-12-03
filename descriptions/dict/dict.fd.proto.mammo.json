@@ -1,0 +1,875 @@
+{
+  "code": "dict.fd.proto.mammo",
+  "version": 1,
+  "title": {
+    "ru": "Маммография (ACR BI-RADS)",
+    "uz": "Mammografiya (ACR BI-RADS)"
+  },
+  "module": "xray",
+  "proto": "mammo",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Протокол рентгенолога, дописан к инструменту в его формате (web/fd-tool/extra-protocols.js, 03.12.2026): флюорография — приказ МЗ № 175; маммография — ACR BI-RADS, 5-е изд. (2013); пазухи и обзорная брюшной полости — общепринятый порядок описания, национального шаблона не найдено. Числовые ориентиры — рабочие, до экспертной верификации. Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "birads",
+    "comp",
+    "l_asym",
+    "l_ax",
+    "l_calc",
+    "l_dist",
+    "l_mass",
+    "l_skin",
+    "prior",
+    "purpose",
+    "r_asym",
+    "r_ax",
+    "r_calc",
+    "r_dist",
+    "r_mass",
+    "r_skin",
+    "urgent",
+    "urgent_t",
+    "vis",
+    "vis_t"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Условия исследования",
+        "uz": "Tekshiruv sharoiti"
+      },
+      "fields": [
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель исследования",
+            "uz": "Tekshiruv maqsadi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "scr",
+              "label": {
+                "ru": "скрининг (45–64 лет, приказ № 175)",
+                "uz": "skrining (45–64 yosh, № 175 buyruq)"
+              },
+              "normal": true
+            },
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая (жалобы, находка)",
+                "uz": "diagnostik (shikoyat, topilma)"
+              },
+              "normal": true
+            },
+            {
+              "v": "fu",
+              "label": {
+                "ru": "контроль",
+                "uz": "nazorat"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "proj",
+          "type": "sel",
+          "label": {
+            "ru": "Проекции",
+            "uz": "Proyeksiyalar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "std",
+              "label": {
+                "ru": "CC и MLO обеих желёз",
+                "uz": "ikkala bez CC va MLO"
+              },
+              "normal": true
+            },
+            {
+              "v": "add",
+              "label": {
+                "ru": "стандартные и дополнительные (прицельные, увеличение)",
+                "uz": "standart va qoʻshimcha (nishonli, kattalashtirish)"
+              },
+              "normal": true
+            },
+            {
+              "v": "one",
+              "label": {
+                "ru": "одной железы",
+                "uz": "bitta bez"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "dose",
+          "type": "num",
+          "label": {
+            "ru": "Эффективная доза",
+            "uz": "Samarali doza"
+          },
+          "unit": {
+            "ru": "мЗв",
+            "uz": "mZv"
+          },
+          "range": [
+            0,
+            5
+          ],
+          "req": true
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Техническое качество",
+            "uz": "Texnik sifati"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "ограниченное (укладка, компрессия)",
+                "uz": "cheklangan (joylashtirish, kompressiya)"
+              },
+              "concl": {
+                "ru": "техническое качество ограничено",
+                "uz": "texnik sifati cheklangan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Что ограничивает оценку",
+            "uz": "Baholashni nima cheklaydi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": "part"
+          }
+        },
+        {
+          "id": "comp",
+          "type": "sel",
+          "label": {
+            "ru": "Тип строения ткани (ACR)",
+            "uz": "Toʻqima tarkibi turi (ACR)"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "a",
+              "label": {
+                "ru": "a — почти полностью жировая",
+                "uz": "a — deyarli butunlay yogʻli"
+              },
+              "normal": true
+            },
+            {
+              "v": "b",
+              "label": {
+                "ru": "b — рассеянные участки фиброгландулярной плотности",
+                "uz": "b — tarqoq fibroglandulyar zichlik"
+              },
+              "normal": true
+            },
+            {
+              "v": "c",
+              "label": {
+                "ru": "c — неоднородно плотная (может скрывать образования)",
+                "uz": "c — notekis zich (hosilalarni yashirishi mumkin)"
+              },
+              "normal": true
+            },
+            {
+              "v": "d",
+              "label": {
+                "ru": "d — крайне плотная (чувствительность снижена)",
+                "uz": "d — oʻta zich (sezuvchanlik pasaygan)"
+              },
+              "normal": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Правая молочная железа",
+        "uz": "Oʻng sut bezi"
+      },
+      "fields": [
+        {
+          "id": "r_mass",
+          "type": "sel",
+          "label": {
+            "ru": "Образование",
+            "uz": "Hosila"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "образование",
+                "uz": "hosila"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_mass_t",
+          "type": "txt",
+          "label": {
+            "ru": "Квадрант / часы, глубина, размер, форма, край, плотность",
+            "uz": "Kvadrant / soat, chuqurlik, oʻlchami, shakli, cheti, zichligi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "r_mass",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "r_calc",
+          "type": "sel",
+          "label": {
+            "ru": "Кальцинаты",
+            "uz": "Kalsinatlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "ben",
+              "label": {
+                "ru": "типично доброкачественные",
+                "uz": "odatiy xavfsiz"
+              },
+              "concl": {
+                "ru": "доброкачественные кальцинаты",
+                "uz": "xavfsiz kalsinatlar"
+              }
+            },
+            {
+              "v": "susp",
+              "label": {
+                "ru": "подозрительной морфологии (аморфные, мелкие плеоморфные, линейные)",
+                "uz": "shubhali morfologiyali (amorf, mayda pleomorf, chiziqli)"
+              },
+              "concl": {
+                "ru": "кальцинаты подозрительной морфологии",
+                "uz": "shubhali morfologiyali kalsinatlar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_calc_t",
+          "type": "txt",
+          "label": {
+            "ru": "Распределение и локализация кальцинатов",
+            "uz": "Kalsinatlarning taqsimoti va joylashuvi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "r_calc",
+            "v": "susp"
+          }
+        },
+        {
+          "id": "r_dist",
+          "type": "sel",
+          "label": {
+            "ru": "Нарушение архитектоники",
+            "uz": "Arxitektonika buzilishi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "нарушение архитектоники",
+                "uz": "arxitektonika buzilishi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_asym",
+          "type": "sel",
+          "label": {
+            "ru": "Асимметрия",
+            "uz": "Asimmetriya"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "a",
+              "label": {
+                "ru": "асимметрия",
+                "uz": "asimmetriya"
+              },
+              "concl": {
+                "ru": "асимметрия",
+                "uz": "asimmetriya"
+              }
+            },
+            {
+              "v": "foc",
+              "label": {
+                "ru": "фокальная",
+                "uz": "fokal"
+              },
+              "concl": {
+                "ru": "фокальная асимметрия",
+                "uz": "fokal asimmetriya"
+              }
+            },
+            {
+              "v": "dev",
+              "label": {
+                "ru": "развивающаяся",
+                "uz": "rivojlanayotgan"
+              },
+              "concl": {
+                "ru": "развивающаяся асимметрия",
+                "uz": "rivojlanayotgan asimmetriya"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_skin",
+          "type": "sel",
+          "label": {
+            "ru": "Кожа, сосок",
+            "uz": "Teri, soʻrgʻich"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "без особенностей",
+                "uz": "xususiyatsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "утолщение кожи, втяжение соска",
+                "uz": "teri qalinlashgan, soʻrgʻich ichkariga tortilgan"
+              },
+              "concl": {
+                "ru": "утолщение кожи / втяжение соска",
+                "uz": "teri qalinlashuvi / soʻrgʻich tortilishi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_ax",
+          "type": "sel",
+          "label": {
+            "ru": "Подмышечные лимфоузлы",
+            "uz": "Qoʻltiq osti limfa tugunlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не изменены",
+                "uz": "oʻzgarmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "увеличены, без жировых ворот",
+                "uz": "kattalashgan, yogʻ darvozasisiz"
+              },
+              "concl": {
+                "ru": "изменённые подмышечные лимфоузлы",
+                "uz": "qoʻltiq osti limfa tugunlari oʻzgargan"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Левая молочная железа",
+        "uz": "Chap sut bezi"
+      },
+      "fields": [
+        {
+          "id": "l_mass",
+          "type": "sel",
+          "label": {
+            "ru": "Образование",
+            "uz": "Hosila"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "образование",
+                "uz": "hosila"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_mass_t",
+          "type": "txt",
+          "label": {
+            "ru": "Квадрант / часы, глубина, размер, форма, край, плотность",
+            "uz": "Kvadrant / soat, chuqurlik, oʻlchami, shakli, cheti, zichligi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "l_mass",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "l_calc",
+          "type": "sel",
+          "label": {
+            "ru": "Кальцинаты",
+            "uz": "Kalsinatlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "ben",
+              "label": {
+                "ru": "типично доброкачественные",
+                "uz": "odatiy xavfsiz"
+              },
+              "concl": {
+                "ru": "доброкачественные кальцинаты",
+                "uz": "xavfsiz kalsinatlar"
+              }
+            },
+            {
+              "v": "susp",
+              "label": {
+                "ru": "подозрительной морфологии (аморфные, мелкие плеоморфные, линейные)",
+                "uz": "shubhali morfologiyali (amorf, mayda pleomorf, chiziqli)"
+              },
+              "concl": {
+                "ru": "кальцинаты подозрительной морфологии",
+                "uz": "shubhali morfologiyali kalsinatlar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_calc_t",
+          "type": "txt",
+          "label": {
+            "ru": "Распределение и локализация кальцинатов",
+            "uz": "Kalsinatlarning taqsimoti va joylashuvi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "l_calc",
+            "v": "susp"
+          }
+        },
+        {
+          "id": "l_dist",
+          "type": "sel",
+          "label": {
+            "ru": "Нарушение архитектоники",
+            "uz": "Arxitektonika buzilishi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "нарушение архитектоники",
+                "uz": "arxitektonika buzilishi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_asym",
+          "type": "sel",
+          "label": {
+            "ru": "Асимметрия",
+            "uz": "Asimmetriya"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "a",
+              "label": {
+                "ru": "асимметрия",
+                "uz": "asimmetriya"
+              },
+              "concl": {
+                "ru": "асимметрия",
+                "uz": "asimmetriya"
+              }
+            },
+            {
+              "v": "foc",
+              "label": {
+                "ru": "фокальная",
+                "uz": "fokal"
+              },
+              "concl": {
+                "ru": "фокальная асимметрия",
+                "uz": "fokal asimmetriya"
+              }
+            },
+            {
+              "v": "dev",
+              "label": {
+                "ru": "развивающаяся",
+                "uz": "rivojlanayotgan"
+              },
+              "concl": {
+                "ru": "развивающаяся асимметрия",
+                "uz": "rivojlanayotgan asimmetriya"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_skin",
+          "type": "sel",
+          "label": {
+            "ru": "Кожа, сосок",
+            "uz": "Teri, soʻrgʻich"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "без особенностей",
+                "uz": "xususiyatsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "утолщение кожи, втяжение соска",
+                "uz": "teri qalinlashgan, soʻrgʻich ichkariga tortilgan"
+              },
+              "concl": {
+                "ru": "утолщение кожи / втяжение соска",
+                "uz": "teri qalinlashuvi / soʻrgʻich tortilishi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_ax",
+          "type": "sel",
+          "label": {
+            "ru": "Подмышечные лимфоузлы",
+            "uz": "Qoʻltiq osti limfa tugunlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не изменены",
+                "uz": "oʻzgarmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "увеличены, без жировых ворот",
+                "uz": "kattalashgan, yogʻ darvozasisiz"
+              },
+              "concl": {
+                "ru": "изменённые подмышечные лимфоузлы",
+                "uz": "qoʻltiq osti limfa tugunlari oʻzgargan"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Итоговая оценка BI-RADS",
+        "uz": "BI-RADS yakuniy bahosi"
+      },
+      "fields": [
+        {
+          "id": "birads",
+          "type": "sel",
+          "label": {
+            "ru": "Категория BI-RADS",
+            "uz": "BI-RADS toifasi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "0",
+              "label": {
+                "ru": "0 — неполная оценка, нужна дополнительная визуализация",
+                "uz": "0 — toʻliq emas, qoʻshimcha tasvirlash kerak"
+              },
+              "concl": {
+                "ru": "оценка неполная, требуется дополнительная визуализация",
+                "uz": "baho toʻliq emas, qoʻshimcha tasvirlash kerak"
+              }
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "1 — норма",
+                "uz": "1 — meʼyor"
+              },
+              "normal": true
+            },
+            {
+              "v": "2",
+              "label": {
+                "ru": "2 — доброкачественные изменения",
+                "uz": "2 — xavfsiz oʻzgarishlar"
+              },
+              "concl": {
+                "ru": "доброкачественные изменения",
+                "uz": "xavfsiz oʻzgarishlar"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "3 — вероятно доброкачественные",
+                "uz": "3 — ehtimol xavfsiz"
+              },
+              "concl": {
+                "ru": "вероятно доброкачественные изменения",
+                "uz": "ehtimol xavfsiz oʻzgarishlar"
+              }
+            },
+            {
+              "v": "4",
+              "label": {
+                "ru": "4 — подозрение на злокачественность",
+                "uz": "4 — xavfli oʻsma gumoni"
+              },
+              "concl": {
+                "ru": "изменения, подозрительные на злокачественные",
+                "uz": "xavfli oʻsmaga shubhali oʻzgarishlar"
+              }
+            },
+            {
+              "v": "5",
+              "label": {
+                "ru": "5 — высокая вероятность злокачественности",
+                "uz": "5 — xavfli oʻsma ehtimoli yuqori"
+              },
+              "concl": {
+                "ru": "высокая вероятность злокачественности",
+                "uz": "xavfli oʻsma ehtimoli yuqori"
+              }
+            },
+            {
+              "v": "6",
+              "label": {
+                "ru": "6 — подтверждённая злокачественность",
+                "uz": "6 — tasdiqlangan xavfli oʻsma"
+              },
+              "concl": {
+                "ru": "верифицированный рак молочной железы",
+                "uz": "tasdiqlangan sut bezi saratoni"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Сравнение и срочные находки",
+        "uz": "Taqqoslash va shoshilinch topilmalar"
+      },
+      "fields": [
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

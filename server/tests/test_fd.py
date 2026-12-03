@@ -103,7 +103,16 @@ def test_the_structured_tool_opens_for_echo_saves_a_draft_and_signs(clinic, orde
 
 
 def test_a_study_without_the_tool_keeps_the_simple_form(clinic):
-    _, vid, _ = signed_visit(clinic, new_patient(clinic, "f", 50), orders=[("fd", "mammo")])
+    _, vid, _ = signed_visit(clinic, new_patient(clinic, "f", 50), orders=[("fd", "spiro")])
     o = next(x for x in clinic["fd"].get("/api/fd/worklist") if x["visit_id"] == vid)
     assert clinic["fd"].get(f"/api/fd/orders/{o['id']}")["protocol"]["tool"] is None
     assert clinic["fd"].put(f"/api/fd/orders/{o['id']}/tool", 400, state={})["code"] == "orders.no_tool"
+
+
+def test_radiologist_protocols_open_for_their_orders(clinic):
+    """Rentgenolog: flyuorografiya, mammografiya (BI-RADS), burun yon boʻshliqlari, qorin boʻshligʻi umumiy rentgenogrammasi — vositaning bayonnomalari."""
+    _, vid, _ = signed_visit(clinic, new_patient(clinic, "f", 52), orders=[("fd", "fluoro"), ("fd", "mammo"), ("fd", "xrsinus"), ("fd", "xrabd")])
+    work = {o["code"]: o for o in clinic["fd"].get("/api/fd/worklist") if o["visit_id"] == vid}
+    got = {c: clinic["fd"].get(f"/api/fd/orders/{o['id']}")["protocol"] for c, o in work.items()}
+    assert {c: (p["code"], p["tool"]["proto"]) for c, p in got.items()} == {"fluoro": ("XR-04-01", "fluoro"), "mammo": ("XR-03-01", "mammo"), "xrsinus": ("XR-05-01", "sinus"), "xrabd": ("XR-06-01", "abdx")}
+    assert any(f["id"] == "birads" for b in got["mammo"]["tool"]["def"]["blocks"] for f in b["fields"])

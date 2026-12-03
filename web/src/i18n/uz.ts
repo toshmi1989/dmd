@@ -1095,7 +1095,7 @@ export const UZ = {
   'cn.tab.fd': 'Diagnostika bayonnomalari',
   'fp.lead': "UTT, ExoKG, EKG va rentgen bayonnomalari — funksional diagnostika shifokori koʻradigandek. Savolni bosing: matnini, javob variantlarini, xulosaga yoziladigan matnni, birligini, chegarasini, referensini va koʻrsatish shartini oʻzgartiring; yangi savol qoʻshing yoki keraksizini yashiring. Hisob-kitob va xulosani yigʻish — vositaning oʻzida.",
   'fp.mod.echo': 'ExoKG', 'fp.mod.ecg': 'EKG', 'fp.mod.uzi': 'UTT', 'fp.mod.xray': 'Rentgen',
-  'fp.p.echo': 'transtorakal', 'fp.p.ecg': 'tinch holatda', 'fp.p.abdomen': 'qorin boʻshligʻi', 'fp.p.liver': 'jigar', 'fp.p.thyroid': 'qalqonsimon bez', 'fp.p.kidneys': 'buyraklar', 'fp.p.chest': 'koʻkrak qafasi', 'fp.p.bone': 'suyak va boʻgʻimlar',
+  'fp.p.echo': 'transtorakal', 'fp.p.ecg': 'tinch holatda', 'fp.p.abdomen': 'qorin boʻshligʻi', 'fp.p.liver': 'jigar', 'fp.p.thyroid': 'qalqonsimon bez', 'fp.p.kidneys': 'buyraklar', 'fp.p.chest': 'koʻkrak qafasi', 'fp.p.bone': 'suyak va boʻgʻimlar', 'fp.p.fluoro': 'flyuorografiya', 'fp.p.mammo': 'mammografiya (BI-RADS)', 'fp.p.sinus': 'burun yon boʻshliqlari', 'fp.p.abdx': 'qorin boʻshligʻi (umumiy)',
   'fp.pick': "Chapdan boʻlim, savol yoki hisoblanadigan koʻrsatkichni bosing.", 'fp.nFields': '{n} ta savol',
   'fp.k.block': 'Bayonnoma boʻlimi', 'fp.k.field': 'Savol', 'fp.k.newField': 'Yangi savol', 'fp.k.calc': 'Hisoblanadigan koʻrsatkich',
   'fp.type.num': 'Son (oʻlchov)', 'fp.type.sel': 'Variantlardan biri', 'fp.type.txt': 'Matn', 'fp.type.chk': 'Belgilash roʻyxati',

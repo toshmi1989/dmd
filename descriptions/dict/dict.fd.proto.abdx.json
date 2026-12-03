@@ -1,0 +1,624 @@
+{
+  "code": "dict.fd.proto.abdx",
+  "version": 1,
+  "title": {
+    "ru": "Обзорная рентгенография брюшной полости",
+    "uz": "Qorin boʻshligʻining umumiy rentgenografiyasi"
+  },
+  "module": "xray",
+  "proto": "abdx",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Протокол рентгенолога, дописан к инструменту в его формате (web/fd-tool/extra-protocols.js, 03.12.2026): флюорография — приказ МЗ № 175; маммография — ACR BI-RADS, 5-е изд. (2013); пазухи и обзорная брюшной полости — общепринятый порядок описания, национального шаблона не найдено. Числовые ориентиры — рабочие, до экспертной верификации. Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "calc",
+    "ce_d",
+    "co_d",
+    "fgas",
+    "gasd",
+    "lvl",
+    "prior",
+    "proj",
+    "purpose",
+    "sb_d",
+    "urgent",
+    "urgent_t",
+    "vis",
+    "vis_t"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Условия исследования",
+        "uz": "Tekshiruv sharoiti"
+      },
+      "fields": [
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель исследования",
+            "uz": "Tekshiruv maqsadi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая",
+                "uz": "diagnostik"
+              },
+              "normal": true
+            },
+            {
+              "v": "prof",
+              "label": {
+                "ru": "профилактическая",
+                "uz": "profilaktik"
+              },
+              "normal": true
+            },
+            {
+              "v": "fu",
+              "label": {
+                "ru": "контроль",
+                "uz": "nazorat"
+              },
+              "normal": true
+            },
+            {
+              "v": "urg",
+              "label": {
+                "ru": "экстренная",
+                "uz": "shoshilinch"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "proj",
+          "type": "sel",
+          "label": {
+            "ru": "Проекции",
+            "uz": "Proyektsiyalar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "st",
+              "label": {
+                "ru": "стоя, прямая",
+                "uz": "tik turib, toʻgʻri"
+              },
+              "normal": true
+            },
+            {
+              "v": "lat",
+              "label": {
+                "ru": "латеропозиция (лёжа на левом боку)",
+                "uz": "lateropozitsiya (chap yonboshda yotib)"
+              },
+              "normal": true
+            },
+            {
+              "v": "sup",
+              "label": {
+                "ru": "лёжа на спине",
+                "uz": "chalqancha yotib"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "ppos",
+          "type": "sel",
+          "label": {
+            "ru": "Положение пациента",
+            "uz": "Bemor holati"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "st",
+              "label": {
+                "ru": "стоя",
+                "uz": "tik turgan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sit",
+              "label": {
+                "ru": "сидя",
+                "uz": "oʻtirgan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sup",
+              "label": {
+                "ru": "лёжа",
+                "uz": "yotgan"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "dose",
+          "type": "num",
+          "label": {
+            "ru": "Эффективная доза",
+            "uz": "Samarali doza"
+          },
+          "unit": {
+            "ru": "мЗв",
+            "uz": "mZv"
+          },
+          "range": [
+            0,
+            50
+          ],
+          "req": true
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Техническое качество снимка",
+            "uz": "Rasmning texnik sifati"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "ограниченное (ротация, недостаточный вдох, экспозиция)",
+                "uz": "cheklangan (rotasiya, yetarli nafas olinmagan, ekspozisiya)"
+              },
+              "concl": {
+                "ru": "техническое качество снимка ограничено",
+                "uz": "rasmning texnik sifati cheklangan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Что ограничивает оценку",
+            "uz": "Baholashni nima cheklaydi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": "part"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Свободный газ, жидкость, кишечник",
+        "uz": "Erkin gaz, suyuqlik, ichak"
+      },
+      "fields": [
+        {
+          "id": "fgas",
+          "type": "sel",
+          "label": {
+            "ru": "Свободный газ в брюшной полости",
+            "uz": "Qorin boʻshligʻida erkin gaz"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не выявлен",
+                "uz": "aniqlanmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть (под диафрагмой / в латеропозиции)",
+                "uz": "bor (diafragma ostida / lateropozitsiyada)"
+              },
+              "concl": {
+                "ru": "свободный газ в брюшной полости",
+                "uz": "qorin boʻshligʻida erkin gaz"
+              }
+            },
+            {
+              "v": "na",
+              "label": {
+                "ru": "оценить нельзя (снимок лёжа)",
+                "uz": "baholab boʻlmaydi (yotgan holatda rasm)"
+              },
+              "concl": {
+                "ru": "свободный газ оценить нельзя (снимок лёжа)",
+                "uz": "erkin gazni baholab boʻlmaydi (yotgan holatda rasm)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lvl",
+          "type": "sel",
+          "label": {
+            "ru": "Горизонтальные уровни жидкости (чаши Клойбера)",
+            "uz": "Gorizontal suyuqlik sathlari (Kloyber kosachalari)"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "sb",
+              "label": {
+                "ru": "в тонкой кишке",
+                "uz": "ingichka ichakda"
+              },
+              "concl": {
+                "ru": "горизонтальные уровни жидкости в тонкой кишке (чаши Клойбера)",
+                "uz": "ingichka ichakda gorizontal suyuqlik sathlari (Kloyber kosachalari)"
+              }
+            },
+            {
+              "v": "lb",
+              "label": {
+                "ru": "в толстой кишке",
+                "uz": "yoʻgʻon ichakda"
+              },
+              "concl": {
+                "ru": "горизонтальные уровни жидкости в толстой кишке",
+                "uz": "yoʻgʻon ichakda gorizontal suyuqlik sathlari"
+              }
+            }
+          ]
+        },
+        {
+          "id": "gasd",
+          "type": "sel",
+          "label": {
+            "ru": "Распределение газа в кишечнике",
+            "uz": "Ichakda gaz taqsimoti"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычное",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неравномерное, вздутие петель",
+                "uz": "notekis, qovuzloqlar shishgan"
+              },
+              "concl": {
+                "ru": "неравномерное распределение газа, вздутие петель кишечника",
+                "uz": "ichakda gaz notekis taqsimlangan, qovuzloqlar shishgan"
+              }
+            },
+            {
+              "v": "none",
+              "label": {
+                "ru": "газа в толстой кишке нет",
+                "uz": "yoʻgʻon ichakda gaz yoʻq"
+              },
+              "concl": {
+                "ru": "отсутствие газа в толстой кишке",
+                "uz": "yoʻgʻon ichakda gaz yoʻq"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sb_d",
+          "type": "num",
+          "label": {
+            "ru": "Тонкая кишка: наибольший диаметр петли",
+            "uz": "Ingichka ichak: qovuzloqning eng katta diametri"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            5,
+            100
+          ],
+          "norm": {
+            "adult": {
+              "max": 30
+            }
+          }
+        },
+        {
+          "id": "co_d",
+          "type": "num",
+          "label": {
+            "ru": "Толстая кишка: наибольший диаметр",
+            "uz": "Yoʻgʻon ichak: eng katta diametri"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            200
+          ],
+          "norm": {
+            "adult": {
+              "max": 60
+            }
+          }
+        },
+        {
+          "id": "ce_d",
+          "type": "num",
+          "label": {
+            "ru": "Слепая кишка: диаметр",
+            "uz": "Koʻr ichak: diametri"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            200
+          ],
+          "norm": {
+            "adult": {
+              "max": 90
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Тени, конкременты, инородные тела",
+        "uz": "Soyalar, toshlar, yot jismlar"
+      },
+      "fields": [
+        {
+          "id": "calc",
+          "type": "sel",
+          "label": {
+            "ru": "Рентгеноконтрастные конкременты",
+            "uz": "Rentgenokontrast toshlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "kid",
+              "label": {
+                "ru": "в проекции почек / мочеточников",
+                "uz": "buyrak / siydik yoʻli proyeksiyasida"
+              },
+              "concl": {
+                "ru": "тени конкрементов в проекции почек (мочеточников)",
+                "uz": "buyrak (siydik yoʻli) proyeksiyasida tosh soyalari"
+              }
+            },
+            {
+              "v": "gb",
+              "label": {
+                "ru": "в проекции желчного пузыря",
+                "uz": "oʻt pufagi proyeksiyasida"
+              },
+              "concl": {
+                "ru": "тени конкрементов в проекции желчного пузыря",
+                "uz": "oʻt pufagi proyeksiyasida tosh soyalari"
+              }
+            },
+            {
+              "v": "oth",
+              "label": {
+                "ru": "другие обызвествления",
+                "uz": "boshqa ohaklanishlar"
+              },
+              "concl": {
+                "ru": "обызвествления в брюшной полости",
+                "uz": "qorin boʻshligʻida ohaklanishlar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "calc_t",
+          "type": "txt",
+          "label": {
+            "ru": "Сторона, размер, уровень",
+            "uz": "Tomoni, oʻlchami, sathi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "calc",
+            "v": [
+              "kid",
+              "gb",
+              "oth"
+            ]
+          }
+        },
+        {
+          "id": "fb",
+          "type": "sel",
+          "label": {
+            "ru": "Инородные тела",
+            "uz": "Yot jismlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "рентгеноконтрастное инородное тело",
+                "uz": "rentgenokontrast yot jism"
+              }
+            }
+          ]
+        },
+        {
+          "id": "fb_t",
+          "type": "txt",
+          "label": {
+            "ru": "Что и где",
+            "uz": "Nima va qayerda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "fb",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "bone",
+          "type": "sel",
+          "label": {
+            "ru": "Кости (позвоночник, таз)",
+            "uz": "Suyaklar (umurtqa, chanoq)"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "без видимых изменений",
+                "uz": "koʻrinadigan oʻzgarishsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "изменения",
+                "uz": "oʻzgarishlar"
+              },
+              "concl": {
+                "ru": "изменения костей в зоне исследования",
+                "uz": "tekshiruv sohasidagi suyaklarda oʻzgarishlar"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Сравнение и срочные находки",
+        "uz": "Taqqoslash va shoshilinch topilmalar"
+      },
+      "fields": [
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

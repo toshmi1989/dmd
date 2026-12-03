@@ -1,6 +1,6 @@
 {
   "code": "dict.orders",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Исследования, которые может назначить врач",
     "uz": "Shifokor tayinlashi mumkin boʻlgan tekshiruvlar"
@@ -335,6 +335,36 @@
         "ru": "Маммография",
         "uz": "Mammografiya"
       }
+    },
+    {
+      "code": "xrabd",
+      "group": "fd",
+      "subgroup": "xr",
+      "title": {
+        "ru": "Обзорная рентгенография брюшной полости",
+        "uz": "Qorin boʻshligʻining umumiy rentgenografiyasi"
+      },
+      "added": true
+    },
+    {
+      "code": "xrsinus",
+      "group": "fd",
+      "subgroup": "xr",
+      "title": {
+        "ru": "Рентгенография придаточных пазух носа",
+        "uz": "Burun yon boʻshliqlari rentgenografiyasi"
+      },
+      "added": true
+    },
+    {
+      "code": "fluoro",
+      "group": "fd",
+      "subgroup": "xr",
+      "title": {
+        "ru": "Флюорография органов грудной клетки",
+        "uz": "Koʻkrak qafasi flyuorografiyasi"
+      },
+      "added": true
     },
     {
       "code": "uric",

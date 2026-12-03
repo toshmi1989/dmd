@@ -1,13 +1,13 @@
 {
   "code": "dict.fd.modules",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Функциональная диагностика: протоколы и коды",
     "uz": "Funksional diagnostika: bayonnomalar va kodlar"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Соответствие назначений протоколам и коды протоколов — по Прототипу (tests/fd.js: ECG-01-01, ECHO-01-01, XR-01-01, XR-02-01). Остальные коды — рабочие. Модули с «tool» открывают структурированный протокол из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026): ЭхоКГ, ЭКГ, рентген грудной клетки и костей, УЗИ брюшной полости, печени, щитовидной железы, почек. Маммография отделена от рентгена грудной клетки — у неё своя простая форма."
+    "note": "Соответствие назначений протоколам и коды протоколов — по Прототипу (tests/fd.js: ECG-01-01, ECHO-01-01, XR-01-01, XR-02-01). Остальные коды — рабочие. Модули с «tool» открывают структурированный протокол из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026): ЭхоКГ, ЭКГ, рентген грудной клетки и костей, УЗИ брюшной полости, печени, щитовидной железы, почек. Маммография отделена от рентгена грудной клетки — у неё своя простая форма. Протоколы рентгенолога дописаны к инструменту в его формате (web/fd-tool/extra-protocols.js): маммография (ACR BI-RADS), флюорография, придаточные пазухи носа, обзорная рентгенография брюшной полости."
   },
   "modules": {
     "ecg": {
@@ -136,6 +136,50 @@
       "title": {
         "ru": "Маммография",
         "uz": "Mammografiya"
+      },
+      "tool": {
+        "mod": "xray",
+        "proto": "mammo",
+        "def": "dict.fd.proto.mammo"
+      }
+    },
+    "fluoro": {
+      "form": "form.fd.xray",
+      "code": "XR-04-01",
+      "title": {
+        "ru": "Флюорография",
+        "uz": "Flyuorografiya"
+      },
+      "tool": {
+        "mod": "xray",
+        "proto": "fluoro",
+        "def": "dict.fd.proto.fluoro"
+      }
+    },
+    "xrsinus": {
+      "form": "form.fd.xray",
+      "code": "XR-05-01",
+      "title": {
+        "ru": "Рентгенография придаточных пазух носа",
+        "uz": "Burun yon boʻshliqlari rentgenografiyasi"
+      },
+      "tool": {
+        "mod": "xray",
+        "proto": "sinus",
+        "def": "dict.fd.proto.sinus"
+      }
+    },
+    "xrabd": {
+      "form": "form.fd.xray",
+      "code": "XR-06-01",
+      "title": {
+        "ru": "Обзорная рентгенография брюшной полости",
+        "uz": "Qorin boʻshligʻining umumiy rentgenografiyasi"
+      },
+      "tool": {
+        "mod": "xray",
+        "proto": "abdx",
+        "def": "dict.fd.proto.abdx"
       }
     }
   },
@@ -156,6 +200,9 @@
     "holter": "other",
     "abpm": "other",
     "fundus": "other",
-    "enmg": "other"
+    "enmg": "other",
+    "fluoro": "fluoro",
+    "xrsinus": "xrsinus",
+    "xrabd": "xrabd"
   }
 }

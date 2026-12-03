@@ -1,0 +1,656 @@
+{
+  "code": "dict.fd.proto.fluoro",
+  "version": 1,
+  "title": {
+    "ru": "Флюорография органов грудной клетки (профилактическая)",
+    "uz": "Koʻkrak qafasi flyuorografiyasi (profilaktik)"
+  },
+  "module": "xray",
+  "proto": "fluoro",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Протокол рентгенолога, дописан к инструменту в его формате (web/fd-tool/extra-protocols.js, 03.12.2026): флюорография — приказ МЗ № 175; маммография — ACR BI-RADS, 5-е изд. (2013); пазухи и обзорная брюшной полости — общепринятый порядок описания, национального шаблона не найдено. Числовые ориентиры — рабочие, до экспертной верификации. Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "dia",
+    "heart",
+    "opac",
+    "pat",
+    "prior",
+    "purpose",
+    "res",
+    "resid",
+    "roots",
+    "sin",
+    "urgent",
+    "urgent_t",
+    "vis",
+    "vis_t"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Условия исследования",
+        "uz": "Tekshiruv sharoiti"
+      },
+      "fields": [
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель исследования",
+            "uz": "Tekshiruv maqsadi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "prof",
+              "label": {
+                "ru": "профилактическая (плановая)",
+                "uz": "profilaktik (rejali)"
+              },
+              "normal": true
+            },
+            {
+              "v": "risk",
+              "label": {
+                "ru": "группа риска по туберкулёзу",
+                "uz": "sil boʻyicha xavf guruhi"
+              },
+              "normal": true
+            },
+            {
+              "v": "cont",
+              "label": {
+                "ru": "контакт с больным туберкулёзом",
+                "uz": "sil bemori bilan aloqa"
+              },
+              "normal": true
+            },
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая",
+                "uz": "diagnostik"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "tbrisk",
+          "type": "sel",
+          "label": {
+            "ru": "Группа риска",
+            "uz": "Xavf guruhi"
+          },
+          "req": true,
+          "neutral": true,
+          "show_if": {
+            "id": "purpose",
+            "v": [
+              "risk",
+              "cont"
+            ]
+          },
+          "opts": [
+            {
+              "v": "hiv",
+              "label": {
+                "ru": "ВИЧ-инфекция",
+                "uz": "OIV infeksiyasi"
+              },
+              "normal": true
+            },
+            {
+              "v": "dm",
+              "label": {
+                "ru": "сахарный диабет",
+                "uz": "qandli diabet"
+              },
+              "normal": true
+            },
+            {
+              "v": "imm",
+              "label": {
+                "ru": "иммуносупрессивная терапия",
+                "uz": "immunosupressiv davolash"
+              },
+              "normal": true
+            },
+            {
+              "v": "prev",
+              "label": {
+                "ru": "перенесённый туберкулёз",
+                "uz": "oʻtkazilgan sil"
+              },
+              "normal": true
+            },
+            {
+              "v": "soc",
+              "label": {
+                "ru": "социальный риск",
+                "uz": "ijtimoiy xavf"
+              },
+              "normal": true
+            },
+            {
+              "v": "oth",
+              "label": {
+                "ru": "другое",
+                "uz": "boshqa"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "dose",
+          "type": "num",
+          "label": {
+            "ru": "Эффективная доза",
+            "uz": "Samarali doza"
+          },
+          "unit": {
+            "ru": "мЗв",
+            "uz": "mZv"
+          },
+          "range": [
+            0,
+            5
+          ],
+          "req": true
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Техническое качество снимка",
+            "uz": "Rasmning texnik sifati"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "ограниченное",
+                "uz": "cheklangan"
+              },
+              "concl": {
+                "ru": "техническое качество снимка ограничено",
+                "uz": "rasmning texnik sifati cheklangan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Что ограничивает оценку",
+            "uz": "Baholashni nima cheklaydi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": "part"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Лёгкие",
+        "uz": "Oʻpkalar"
+      },
+      "fields": [
+        {
+          "id": "opac",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые и инфильтративные изменения",
+            "uz": "Oʻchoqli va infiltrativ oʻzgarishlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не выявлены",
+                "uz": "aniqlanmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "foc",
+              "label": {
+                "ru": "очаговые тени",
+                "uz": "oʻchoqli soyalar"
+              },
+              "concl": {
+                "ru": "очаговые тени в лёгких",
+                "uz": "oʻpkada oʻchoqli soyalar"
+              }
+            },
+            {
+              "v": "inf",
+              "label": {
+                "ru": "инфильтрация",
+                "uz": "infiltratsiya"
+              },
+              "concl": {
+                "ru": "инфильтративные изменения в лёгком",
+                "uz": "oʻpkada infiltrativ oʻzgarishlar"
+              }
+            },
+            {
+              "v": "cav",
+              "label": {
+                "ru": "полость распада",
+                "uz": "parchalanish boʻshligʻi"
+              },
+              "concl": {
+                "ru": "полостное образование в лёгком",
+                "uz": "oʻpkada boʻshliqli hosila"
+              }
+            },
+            {
+              "v": "diss",
+              "label": {
+                "ru": "диссеминация",
+                "uz": "disseminatsiya"
+              },
+              "concl": {
+                "ru": "диссеминированные изменения в лёгких",
+                "uz": "oʻpkada disseminatsiyalangan oʻzgarishlar"
+              }
+            },
+            {
+              "v": "mass",
+              "label": {
+                "ru": "округлое образование",
+                "uz": "yumaloq hosila"
+              },
+              "concl": {
+                "ru": "округлое образование в лёгком",
+                "uz": "oʻpkada yumaloq hosila"
+              }
+            }
+          ]
+        },
+        {
+          "id": "opac_t",
+          "type": "txt",
+          "label": {
+            "ru": "Сторона, доля/сегмент, размер, контуры",
+            "uz": "Tomoni, boʻlak/segment, oʻlchami, konturlari"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "opac",
+            "v": [
+              "foc",
+              "inf",
+              "cav",
+              "diss",
+              "mass"
+            ]
+          }
+        },
+        {
+          "id": "resid",
+          "type": "sel",
+          "label": {
+            "ru": "Остаточные изменения (кальцинаты, фиброз)",
+            "uz": "Qoldiq oʻzgarishlar (kalsinatlar, fibroz)"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "остаточные изменения (кальцинаты, фиброз)",
+                "uz": "qoldiq oʻzgarishlar (kalsinatlar, fibroz)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pat",
+          "type": "sel",
+          "label": {
+            "ru": "Лёгочный рисунок",
+            "uz": "Oʻpka rasmi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не изменён",
+                "uz": "oʻzgarmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "inc",
+              "label": {
+                "ru": "усилен",
+                "uz": "kuchaygan"
+              },
+              "concl": {
+                "ru": "усиление лёгочного рисунка",
+                "uz": "oʻpka rasmi kuchaygan"
+              }
+            },
+            {
+              "v": "def",
+              "label": {
+                "ru": "деформирован",
+                "uz": "deformatsiyalangan"
+              },
+              "concl": {
+                "ru": "деформация лёгочного рисунка",
+                "uz": "oʻpka rasmi deformatsiyasi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "roots",
+          "type": "sel",
+          "label": {
+            "ru": "Корни лёгких",
+            "uz": "Oʻpka ildizlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "структурны",
+                "uz": "tuzilmali"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "расширены, малоструктурны",
+                "uz": "kengaygan, kam tuzilmali"
+              },
+              "concl": {
+                "ru": "расширение корней лёгких",
+                "uz": "oʻpka ildizlari kengaygan"
+              }
+            },
+            {
+              "v": "calc",
+              "label": {
+                "ru": "кальцинаты в корнях",
+                "uz": "ildizlarda kalsinatlar"
+              },
+              "concl": {
+                "ru": "кальцинаты в корнях лёгких",
+                "uz": "oʻpka ildizlarida kalsinatlar"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Плевра, диафрагма, сердце",
+        "uz": "Plevra, diafragma, yurak"
+      },
+      "fields": [
+        {
+          "id": "sin",
+          "type": "sel",
+          "label": {
+            "ru": "Плевральные синусы",
+            "uz": "Plevra sinuslari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "свободны",
+                "uz": "erkin"
+              },
+              "normal": true
+            },
+            {
+              "v": "eff",
+              "label": {
+                "ru": "жидкость",
+                "uz": "suyuqlik"
+              },
+              "concl": {
+                "ru": "плевральный выпот",
+                "uz": "plevrada suyuqlik"
+              }
+            },
+            {
+              "v": "adh",
+              "label": {
+                "ru": "облитерированы",
+                "uz": "obliteratsiyalangan"
+              },
+              "concl": {
+                "ru": "облитерация плевральных синусов",
+                "uz": "plevra sinuslari obliteratsiyasi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "dia",
+          "type": "sel",
+          "label": {
+            "ru": "Купола диафрагмы",
+            "uz": "Diafragma gumbazlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычные",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "изменены (высокое стояние, деформация)",
+                "uz": "oʻzgargan (yuqori joylashgan, deformatsiya)"
+              },
+              "concl": {
+                "ru": "изменение куполов диафрагмы",
+                "uz": "diafragma gumbazlari oʻzgargan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "heart",
+          "type": "sel",
+          "label": {
+            "ru": "Сердце и аорта",
+            "uz": "Yurak va aorta"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "без особенностей",
+                "uz": "xususiyatsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "big",
+              "label": {
+                "ru": "тень сердца расширена",
+                "uz": "yurak soyasi kengaygan"
+              },
+              "concl": {
+                "ru": "расширение тени сердца",
+                "uz": "yurak soyasi kengaygan"
+              }
+            },
+            {
+              "v": "ao",
+              "label": {
+                "ru": "аорта уплотнена, развёрнута",
+                "uz": "aorta zichlashgan, yoyilgan"
+              },
+              "concl": {
+                "ru": "уплотнение и развёрнутость аорты",
+                "uz": "aorta zichlashgan va yoyilgan"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Флюорографическое заключение",
+        "uz": "Flyuorografik xulosa"
+      },
+      "fields": [
+        {
+          "id": "res",
+          "type": "sel",
+          "label": {
+            "ru": "Результат",
+            "uz": "Natija"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "без патологических изменений",
+                "uz": "patologik oʻzgarishsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "resid",
+              "label": {
+                "ru": "остаточные изменения, дообследование не требуется",
+                "uz": "qoldiq oʻzgarishlar, qoʻshimcha tekshiruv shart emas"
+              },
+              "concl": {
+                "ru": "остаточные изменения, дообследование не требуется",
+                "uz": "qoldiq oʻzgarishlar, qoʻshimcha tekshiruv shart emas"
+              }
+            },
+            {
+              "v": "dx",
+              "label": {
+                "ru": "требуется дообследование",
+                "uz": "qoʻshimcha tekshiruv kerak"
+              },
+              "concl": {
+                "ru": "выявлены изменения, требующие дообследования",
+                "uz": "qoʻshimcha tekshiruv talab qiladigan oʻzgarishlar aniqlandi"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Сравнение и срочные находки",
+        "uz": "Taqqoslash va shoshilinch topilmalar"
+      },
+      "fields": [
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

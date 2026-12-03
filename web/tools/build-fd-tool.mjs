@@ -162,7 +162,9 @@ let out = src
   .replace('</style>', SKIN + '</style>')
   .replace(/<title>[^<]*<\/title>/, '<title>Diagnostika bayonnomasi</title>');
 const end = out.lastIndexOf('</script>');
-out = out.slice(0, end + '</script>'.length) + '\n<script>' + BRIDGE + '</script>' + out.slice(end + '</script>'.length);
+// Qoʻshimcha rentgenolog bayonnomalari (flyuorografiya, mammografiya BI-RADS, burun yon boʻshliqlari, qorin boʻshligʻi) — vosita kodidan keyin, koʻprikdan oldin.
+const EXTRA = readFileSync(join(root, 'fd-tool', 'extra-protocols.js'), 'utf8');
+out = out.slice(0, end + '</script>'.length) + '\n<script>' + EXTRA + '</script>\n<script>' + BRIDGE + '</script>' + out.slice(end + '</script>'.length);
 if (out.includes('fonts.googleapis.com/css')) throw new Error('tashqi shrift havolasi qoldi');
 mkdirSync(join(root, 'public', 'fd-tool'), { recursive: true });
 writeFileSync(join(root, 'public', 'fd-tool', 'index.html'), out);

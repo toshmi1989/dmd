@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(root, 'public', 'fd-tool', 'index.html'));
-const PROTOS = ['abdomen', 'liver', 'thyroid', 'kidneys', 'echo', 'ecg', 'chest', 'bone'];
+const PROTOS = ['abdomen', 'liver', 'thyroid', 'kidneys', 'echo', 'ecg', 'chest', 'bone', 'fluoro', 'mammo', 'sinus', 'abdx'];
 const defs = Object.fromEntries(PROTOS.map(p => [p, JSON.parse(readFileSync(join(root, '..', 'descriptions', 'dict', `dict.fd.proto.${p}.json`), 'utf8'))]));
 const srv = createServer((_, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); }).listen(0);
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -20,7 +20,7 @@ try {
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.goto(`http://127.0.0.1:${srv.address().port}/`);
     const run = async apply => page.evaluate(([p, def, apply]) => {
-      const MODS_OF = { abdomen: 'uzi', liver: 'uzi', thyroid: 'uzi', kidneys: 'uzi', echo: 'echo', ecg: 'ecg', chest: 'xray', bone: 'xray' };
+      const MODS_OF = { abdomen: 'uzi', liver: 'uzi', thyroid: 'uzi', kidneys: 'uzi', echo: 'echo', ecg: 'ecg', chest: 'xray', bone: 'xray', fluoro: 'xray', mammo: 'xray', sinus: 'xray', abdx: 'xray' };
       window.fdLatUnits();
       if (apply) window.fdApplyDef(p, def);
       loadExample(); S.lang = 'uz'; S.mod = MODS_OF[p]; S.proto = p; S.view = 'table';

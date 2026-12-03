@@ -1,0 +1,732 @@
+{
+  "code": "dict.fd.proto.sinus",
+  "version": 1,
+  "title": {
+    "ru": "Рентгенография придаточных пазух носа",
+    "uz": "Burun yon boʻshliqlari rentgenografiyasi"
+  },
+  "module": "xray",
+  "proto": "sinus",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Протокол рентгенолога, дописан к инструменту в его формате (web/fd-tool/extra-protocols.js, 03.12.2026): флюорография — приказ МЗ № 175; маммография — ACR BI-RADS, 5-е изд. (2013); пазухи и обзорная брюшной полости — общепринятый порядок описания, национального шаблона не найдено. Числовые ориентиры — рабочие, до экспертной верификации. Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "bone",
+    "fr_l",
+    "fr_r",
+    "mx_l",
+    "mx_l_mm",
+    "mx_r",
+    "mx_r_mm",
+    "prior",
+    "purpose",
+    "urgent",
+    "urgent_t",
+    "vis",
+    "vis_t"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Условия исследования",
+        "uz": "Tekshiruv sharoiti"
+      },
+      "fields": [
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель исследования",
+            "uz": "Tekshiruv maqsadi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая",
+                "uz": "diagnostik"
+              },
+              "normal": true
+            },
+            {
+              "v": "prof",
+              "label": {
+                "ru": "профилактическая",
+                "uz": "profilaktik"
+              },
+              "normal": true
+            },
+            {
+              "v": "fu",
+              "label": {
+                "ru": "контроль",
+                "uz": "nazorat"
+              },
+              "normal": true
+            },
+            {
+              "v": "urg",
+              "label": {
+                "ru": "экстренная",
+                "uz": "shoshilinch"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "proj",
+          "type": "sel",
+          "label": {
+            "ru": "Проекции",
+            "uz": "Proyektsiyalar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "w",
+              "label": {
+                "ru": "носоподбородочная (по Уотерсу)",
+                "uz": "burun-iyak (Uoters boʻyicha)"
+              },
+              "normal": true
+            },
+            {
+              "v": "wf",
+              "label": {
+                "ru": "носоподбородочная и носолобная",
+                "uz": "burun-iyak va burun-peshona"
+              },
+              "normal": true
+            },
+            {
+              "v": "oth",
+              "label": {
+                "ru": "другая",
+                "uz": "boshqa"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "ppos",
+          "type": "sel",
+          "label": {
+            "ru": "Положение пациента",
+            "uz": "Bemor holati"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "st",
+              "label": {
+                "ru": "стоя",
+                "uz": "tik turgan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sit",
+              "label": {
+                "ru": "сидя",
+                "uz": "oʻtirgan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sup",
+              "label": {
+                "ru": "лёжа",
+                "uz": "yotgan"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "dose",
+          "type": "num",
+          "label": {
+            "ru": "Эффективная доза",
+            "uz": "Samarali doza"
+          },
+          "unit": {
+            "ru": "мЗв",
+            "uz": "mZv"
+          },
+          "range": [
+            0,
+            50
+          ],
+          "req": true
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Техническое качество снимка",
+            "uz": "Rasmning texnik sifati"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "ограниченное (ротация, недостаточный вдох, экспозиция)",
+                "uz": "cheklangan (rotasiya, yetarli nafas olinmagan, ekspozisiya)"
+              },
+              "concl": {
+                "ru": "техническое качество снимка ограничено",
+                "uz": "rasmning texnik sifati cheklangan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Что ограничивает оценку",
+            "uz": "Baholashni nima cheklaydi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": "part"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Верхнечелюстные пазухи",
+        "uz": "Yuqori jagʻ boʻshliqlari"
+      },
+      "fields": [
+        {
+          "id": "mx_r",
+          "type": "sel",
+          "label": {
+            "ru": "Правая",
+            "uz": "Oʻng"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "пневматизация сохранена",
+                "uz": "pnevmatizatsiya saqlangan"
+              },
+              "normal": true
+            },
+            {
+              "v": "thick",
+              "label": {
+                "ru": "пристеночное утолщение слизистой",
+                "uz": "devor yonida shilliq qavat qalinlashgan"
+              },
+              "concl": {
+                "ru": "пристеночное утолщение слизистой правой верхнечелюстной пазухи",
+                "uz": "oʻng yuqori jagʻ boʻshligʻi shilliq qavati devor yonida qalinlashgan"
+              }
+            },
+            {
+              "v": "lvl",
+              "label": {
+                "ru": "горизонтальный уровень жидкости",
+                "uz": "gorizontal suyuqlik sathi"
+              },
+              "concl": {
+                "ru": "горизонтальный уровень жидкости в правой верхнечелюстной пазухе",
+                "uz": "oʻng yuqori jagʻ boʻshligʻida gorizontal suyuqlik sathi"
+              }
+            },
+            {
+              "v": "tot",
+              "label": {
+                "ru": "тотальное снижение пневматизации",
+                "uz": "pnevmatizatsiya butunlay pasaygan"
+              },
+              "concl": {
+                "ru": "тотальное снижение пневматизации правой верхнечелюстной пазухи",
+                "uz": "oʻng yuqori jagʻ boʻshligʻi pnevmatizatsiyasi butunlay pasaygan"
+              }
+            },
+            {
+              "v": "cyst",
+              "label": {
+                "ru": "полуовальная тень (киста?)",
+                "uz": "yarim oval soya (kista?)"
+              },
+              "concl": {
+                "ru": "полуовальная тень в правой верхнечелюстной пазухе (киста?)",
+                "uz": "oʻng yuqori jagʻ boʻshligʻida yarim oval soya (kista?)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "mx_r_mm",
+          "type": "num",
+          "label": {
+            "ru": "Правая: толщина слизистой",
+            "uz": "Oʻng: shilliq qavat qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            1,
+            40
+          ],
+          "show_if": {
+            "id": "mx_r",
+            "v": "thick"
+          }
+        },
+        {
+          "id": "mx_l",
+          "type": "sel",
+          "label": {
+            "ru": "Левая",
+            "uz": "Chap"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "пневматизация сохранена",
+                "uz": "pnevmatizatsiya saqlangan"
+              },
+              "normal": true
+            },
+            {
+              "v": "thick",
+              "label": {
+                "ru": "пристеночное утолщение слизистой",
+                "uz": "devor yonida shilliq qavat qalinlashgan"
+              },
+              "concl": {
+                "ru": "пристеночное утолщение слизистой левой верхнечелюстной пазухи",
+                "uz": "chap yuqori jagʻ boʻshligʻi shilliq qavati devor yonida qalinlashgan"
+              }
+            },
+            {
+              "v": "lvl",
+              "label": {
+                "ru": "горизонтальный уровень жидкости",
+                "uz": "gorizontal suyuqlik sathi"
+              },
+              "concl": {
+                "ru": "горизонтальный уровень жидкости в левой верхнечелюстной пазухе",
+                "uz": "chap yuqori jagʻ boʻshligʻida gorizontal suyuqlik sathi"
+              }
+            },
+            {
+              "v": "tot",
+              "label": {
+                "ru": "тотальное снижение пневматизации",
+                "uz": "pnevmatizatsiya butunlay pasaygan"
+              },
+              "concl": {
+                "ru": "тотальное снижение пневматизации левой верхнечелюстной пазухи",
+                "uz": "chap yuqori jagʻ boʻshligʻi pnevmatizatsiyasi butunlay pasaygan"
+              }
+            },
+            {
+              "v": "cyst",
+              "label": {
+                "ru": "полуовальная тень (киста?)",
+                "uz": "yarim oval soya (kista?)"
+              },
+              "concl": {
+                "ru": "полуовальная тень в левой верхнечелюстной пазухе (киста?)",
+                "uz": "chap yuqori jagʻ boʻshligʻida yarim oval soya (kista?)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "mx_l_mm",
+          "type": "num",
+          "label": {
+            "ru": "Левая: толщина слизистой",
+            "uz": "Chap: shilliq qavat qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            1,
+            40
+          ],
+          "show_if": {
+            "id": "mx_l",
+            "v": "thick"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Лобные, решётчатые, клиновидная пазухи",
+        "uz": "Peshona, gʻalvirsimon, ponasimon boʻshliqlar"
+      },
+      "fields": [
+        {
+          "id": "fr_r",
+          "type": "sel",
+          "label": {
+            "ru": "Лобная правая",
+            "uz": "Oʻng peshona"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "пневматизация сохранена",
+                "uz": "pnevmatizatsiya saqlangan"
+              },
+              "normal": true
+            },
+            {
+              "v": "thick",
+              "label": {
+                "ru": "пристеночное утолщение слизистой",
+                "uz": "devor yonida shilliq qavat qalinlashgan"
+              },
+              "concl": {
+                "ru": "пристеночное утолщение слизистой правой лобной пазухи",
+                "uz": "oʻng peshona boʻshligʻi shilliq qavati devor yonida qalinlashgan"
+              }
+            },
+            {
+              "v": "lvl",
+              "label": {
+                "ru": "горизонтальный уровень жидкости",
+                "uz": "gorizontal suyuqlik sathi"
+              },
+              "concl": {
+                "ru": "горизонтальный уровень жидкости в правой лобной пазухе",
+                "uz": "oʻng peshona boʻshligʻida gorizontal suyuqlik sathi"
+              }
+            },
+            {
+              "v": "tot",
+              "label": {
+                "ru": "тотальное снижение пневматизации",
+                "uz": "pnevmatizatsiya butunlay pasaygan"
+              },
+              "concl": {
+                "ru": "тотальное снижение пневматизации правой лобной пазухи",
+                "uz": "oʻng peshona boʻshligʻi pnevmatizatsiyasi butunlay pasaygan"
+              }
+            },
+            {
+              "v": "cyst",
+              "label": {
+                "ru": "полуовальная тень (киста?)",
+                "uz": "yarim oval soya (kista?)"
+              },
+              "concl": {
+                "ru": "полуовальная тень в правой лобной пазухе (киста?)",
+                "uz": "oʻng peshona boʻshligʻida yarim oval soya (kista?)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "fr_l",
+          "type": "sel",
+          "label": {
+            "ru": "Лобная левая",
+            "uz": "Chap peshona"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "пневматизация сохранена",
+                "uz": "pnevmatizatsiya saqlangan"
+              },
+              "normal": true
+            },
+            {
+              "v": "thick",
+              "label": {
+                "ru": "пристеночное утолщение слизистой",
+                "uz": "devor yonida shilliq qavat qalinlashgan"
+              },
+              "concl": {
+                "ru": "пристеночное утолщение слизистой левой лобной пазухи",
+                "uz": "chap peshona boʻshligʻi shilliq qavati devor yonida qalinlashgan"
+              }
+            },
+            {
+              "v": "lvl",
+              "label": {
+                "ru": "горизонтальный уровень жидкости",
+                "uz": "gorizontal suyuqlik sathi"
+              },
+              "concl": {
+                "ru": "горизонтальный уровень жидкости в левой лобной пазухе",
+                "uz": "chap peshona boʻshligʻida gorizontal suyuqlik sathi"
+              }
+            },
+            {
+              "v": "tot",
+              "label": {
+                "ru": "тотальное снижение пневматизации",
+                "uz": "pnevmatizatsiya butunlay pasaygan"
+              },
+              "concl": {
+                "ru": "тотальное снижение пневматизации левой лобной пазухи",
+                "uz": "chap peshona boʻshligʻi pnevmatizatsiyasi butunlay pasaygan"
+              }
+            },
+            {
+              "v": "cyst",
+              "label": {
+                "ru": "полуовальная тень (киста?)",
+                "uz": "yarim oval soya (kista?)"
+              },
+              "concl": {
+                "ru": "полуовальная тень в левой лобной пазухе (киста?)",
+                "uz": "chap peshona boʻshligʻida yarim oval soya (kista?)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eth",
+          "type": "sel",
+          "label": {
+            "ru": "Клетки решётчатого лабиринта",
+            "uz": "Gʻalvirsimon labirint hujayralari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "пневматизация сохранена",
+                "uz": "pnevmatizatsiya saqlangan"
+              },
+              "normal": true
+            },
+            {
+              "v": "lo",
+              "label": {
+                "ru": "пневматизация снижена",
+                "uz": "pnevmatizatsiya pasaygan"
+              },
+              "concl": {
+                "ru": "снижение пневматизации клеток решётчатого лабиринта",
+                "uz": "gʻalvirsimon labirint hujayralari pnevmatizatsiyasi pasaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sph",
+          "type": "sel",
+          "label": {
+            "ru": "Клиновидная пазуха",
+            "uz": "Ponasimon boʻshliq"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "пневматизация сохранена",
+                "uz": "pnevmatizatsiya saqlangan"
+              },
+              "normal": true
+            },
+            {
+              "v": "lo",
+              "label": {
+                "ru": "пневматизация снижена",
+                "uz": "pnevmatizatsiya pasaygan"
+              },
+              "concl": {
+                "ru": "снижение пневматизации клиновидной пазухи",
+                "uz": "ponasimon boʻshliq pnevmatizatsiyasi pasaygan"
+              }
+            },
+            {
+              "v": "na",
+              "label": {
+                "ru": "в проекции не оценивается",
+                "uz": "bu proyeksiyada baholanmaydi"
+              },
+              "normal": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Перегородка и кости",
+        "uz": "Toʻsiq va suyaklar"
+      },
+      "fields": [
+        {
+          "id": "sept",
+          "type": "sel",
+          "label": {
+            "ru": "Носовая перегородка",
+            "uz": "Burun toʻsigʻi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "по средней линии",
+                "uz": "oʻrta chiziqda"
+              },
+              "normal": true
+            },
+            {
+              "v": "dev",
+              "label": {
+                "ru": "искривлена",
+                "uz": "qiyshaygan"
+              },
+              "concl": {
+                "ru": "искривление носовой перегородки",
+                "uz": "burun toʻsigʻi qiyshaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "bone",
+          "type": "sel",
+          "label": {
+            "ru": "Костные стенки пазух",
+            "uz": "Boʻshliqlarning suyak devorlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "целы",
+                "uz": "butun"
+              },
+              "normal": true
+            },
+            {
+              "v": "fx",
+              "label": {
+                "ru": "перелом",
+                "uz": "sinish"
+              },
+              "concl": {
+                "ru": "перелом стенки пазухи",
+                "uz": "boʻshliq devori sinishi"
+              }
+            },
+            {
+              "v": "des",
+              "label": {
+                "ru": "деструкция",
+                "uz": "destruksiya"
+              },
+              "concl": {
+                "ru": "деструкция костной стенки пазухи",
+                "uz": "boʻshliq suyak devori destruksiyasi"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Сравнение и срочные находки",
+        "uz": "Taqqoslash va shoshilinch topilmalar"
+      },
+      "fields": [
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

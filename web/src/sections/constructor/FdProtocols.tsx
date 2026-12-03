@@ -27,6 +27,7 @@ type Sel = { kind: 'block'; b: number } | { kind: 'field'; b: number; id: string
 const PROTOS: { code: string; mod: Key; name: Key }[] = [
   { code: 'echo', mod: 'fp.mod.echo', name: 'fp.p.echo' }, { code: 'ecg', mod: 'fp.mod.ecg', name: 'fp.p.ecg' }, { code: 'abdomen', mod: 'fp.mod.uzi', name: 'fp.p.abdomen' }, { code: 'liver', mod: 'fp.mod.uzi', name: 'fp.p.liver' },
   { code: 'thyroid', mod: 'fp.mod.uzi', name: 'fp.p.thyroid' }, { code: 'kidneys', mod: 'fp.mod.uzi', name: 'fp.p.kidneys' }, { code: 'chest', mod: 'fp.mod.xray', name: 'fp.p.chest' }, { code: 'bone', mod: 'fp.mod.xray', name: 'fp.p.bone' },
+  { code: 'fluoro', mod: 'fp.mod.xray', name: 'fp.p.fluoro' }, { code: 'mammo', mod: 'fp.mod.xray', name: 'fp.p.mammo' }, { code: 'sinus', mod: 'fp.mod.xray', name: 'fp.p.sinus' }, { code: 'abdx', mod: 'fp.mod.xray', name: 'fp.p.abdx' },
 ];
 const TYPE: Record<FField['type'], Key> = { num: 'fp.type.num', sel: 'fp.type.sel', txt: 'fp.type.txt', chk: 'fp.type.chk' };
 const tx = (x?: Text) => x?.uz || x?.ru || '';

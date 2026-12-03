@@ -59,11 +59,14 @@ const out = await page.evaluate(() => {
   return res;
 });
 await b.close(); srv.close();
-const MOD = { abdomen: 'uzi', liver: 'uzi', thyroid: 'uzi', kidneys: 'uzi', echo: 'echo', ecg: 'ecg', chest: 'xray', bone: 'xray' };
+const MOD = { abdomen: 'uzi', liver: 'uzi', thyroid: 'uzi', kidneys: 'uzi', echo: 'echo', ecg: 'ecg', chest: 'xray', bone: 'xray', fluoro: 'xray', mammo: 'xray', sinus: 'xray', abdx: 'xray' };
+// Faqat koʻrsatilgan bayonnomalar (masalan: node tools/extract-fd-protocols.mjs fluoro mammo) — konstruktordagi oʻzgarishlar ustidan yozilmasin.
+const ONLY = process.argv.slice(2);
 for (const [code, p] of Object.entries(out)) {
+  if (ONLY.length && !ONLY.includes(code)) continue;
   const d = {
     code: `dict.fd.proto.${code}`, version: 1, title: p.name, module: MOD[code], proto: code,
-    basis: { state: 'institution_decision', note: 'Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026). Числовые ориентиры — рабочие, до экспертной верификации (так помечено в инструменте). Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются.' },
+    basis: { state: 'institution_decision', note: (['fluoro', 'mammo', 'sinus', 'abdx'].includes(code) ? 'Протокол рентгенолога, дописан к инструменту в его формате (web/fd-tool/extra-protocols.js, 03.12.2026): флюорография — приказ МЗ № 175; маммография — ACR BI-RADS, 5-е изд. (2013); пазухи и обзорная брюшной полости — общепринятый порядок описания, национального шаблона не найдено.' : 'Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026).') + ' Числовые ориентиры — рабочие, до экспертной верификации. Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются.' },
     code_uses: p.code_uses, blocks: p.blocks,
   };
   writeFileSync(join(root, '..', 'descriptions', 'dict', `dict.fd.proto.${code}.json`), JSON.stringify(d, null, 2) + '\n');
