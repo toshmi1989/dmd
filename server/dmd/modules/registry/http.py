@@ -15,6 +15,13 @@ def listing(kind: str | None = None, p: Principal = Depends(auth), db: Session =
     return [_row(r) for r in service.listing(db, kind)]
 
 
+@router.get("/-/basis")
+def basis(db: Session = Depends(get_db, scope="function")):
+    """Обоснования по кодам — для значка «i» у ролей, разделов, форм. Без входа: экран выбора роли тоже показывает обоснование;
+    это ссылки на нормативные акты, не персональные данные."""
+    return {"items": service.basis_map(db)}
+
+
 @router.get("/{code}")
 def get(code: str, version: int | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     content = service.version(db, code, version) if version else service.published(db, code)

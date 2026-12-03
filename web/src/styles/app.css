@@ -280,3 +280,17 @@ a.list-row { cursor: pointer; }
 .rp-demo { align-items: center; }
 .rp-district { padding: var(--sp-4); border-radius: var(--radius-md); background: var(--color-surface-2); }
 .rp-district__title { font-size: var(--text-lg); }
+
+/* «i» — asos (hujjat/qaror): koʻrsatkich yoki fokusda ochiladi, teginishda — bosib qotiriladi */
+.basis-tip { vertical-align: middle; }
+.basis-tip__btn { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit-min); min-height: var(--hit-min); padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--color-info); cursor: help; }
+.basis-tip__btn:hover { background: var(--color-info-soft); }
+.basis-tip__pop { display: none; }
+.basis-tip:hover .basis-tip__pop, .basis-tip:focus-within .basis-tip__pop, .basis-tip[data-pinned] .basis-tip__pop { display: flex; }
+.basis-tip__pop--start { right: auto; left: 0; }
+.basis-tip__pop::before { content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--sp-2)); height: var(--sp-2); }
+.basis-tip__entry + .basis-tip__entry { padding-top: var(--sp-2); border-top: var(--border-w) solid var(--color-border); }
+.rp-roles li { display: flex; align-items: center; gap: var(--sp-1); }
+.rp-roles li > .rp-role { flex: 1; min-width: 0; }
+.page-hint--bare:empty { display: none; }
+.basis-info { gap: var(--sp-1); }

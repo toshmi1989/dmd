@@ -97,7 +97,7 @@ SCHEMAS = {
         "idle_minutes": {"type": "integer", "minimum": 1}, "workplace": {"type": "string"}, "service": {"type": "boolean"}}},
     "workplace": {"type": "object", "required": ["code", "version", "title", "sections"], "additionalProperties": False, "properties": {
         **HEAD, "sections": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False, "properties": {
-            "code": {"type": "string"}, "title": TEXT, "icon": {"type": "string"}, "permission": {"type": "string"},
+            "code": {"type": "string"}, "title": TEXT, "icon": {"type": "string"}, "permission": {"type": "string"}, "basis": {"type": "object"},
             # Группа в меню и подсказка «зачем этот раздел» — для понятной навигации (раздел без группы показывается как раньше).
             "group": {"type": "string"}, "hint": TEXT}}}}},
 }

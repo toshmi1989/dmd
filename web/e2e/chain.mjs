@@ -538,9 +538,9 @@ async function main() {
     await page.locator('#primary').click();
     await page.locator('#win [data-visit-card="card.doctor"]').waitFor();
     await page.locator('#win [data-form="form.doctor.complaints"]').waitFor();
-    await page.locator('[data-basis-info="form.doctor.complaints"] button').click();
-    await page.locator('[data-basis-info="form.doctor.complaints"] [role=note]').waitFor();
-    await page.locator('[data-basis-info="form.doctor.complaints"] button').click();
+    await page.locator('[data-basis-info="form.doctor.complaints"] button').hover();
+    await page.locator('[data-basis-info="form.doctor.complaints"] [role=tooltip]').waitFor();
+    await page.mouse.move(0, 0);
     const openMs = Date.now() - t0;
     assert((await text('#attention')).replace(/\s+/g, ' ').includes('162'), 'eʼtibor bering: hamshira oʻlchovi (QB 162) roʻyxat boshida');
     await page.locator('#prognosis').getByText('2-tur qandli diabet xavfi oshgan').waitFor();     // prognoz — «Eʼtibor bering» ostida

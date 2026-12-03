@@ -1,6 +1,6 @@
 {
   "code": "wp.xray",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Рентген-кабинет",
     "uz": "Rentgen xonasi"
@@ -18,5 +18,9 @@
         "uz": "Rentgenografiya, flyuorografiya va mammografiya yoʻllanmalari navbati. Oching — bayonnoma shu yerda toʻldiriladi va imzolanadi."
       }
     }
-  ]
+  ],
+  "basis": {
+    "state": "institution_decision",
+    "note": "Отдельный кабинет диагностики (рентген, флюорография, маммография) со своей очередью — решение заказчика 03.12.2026. Должность и ставка — по штатному нормативу (dict.staff.norms) при наличии оборудования."
+  }
 }

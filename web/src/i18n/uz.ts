@@ -702,7 +702,7 @@ export const UZ = {
   'ph.allergy': "Allergiya: {a}",
   'ph.allergy.reason': "Shifokor bilan kelishildi — sababini yozing",
   'err.pharmacy.allergy': "Bemorda shu preparatga allergiya bor. Shifokor bilan kelishib, sababni yozing.",
-  'basis.why': "Nega bu soʻraladi",
+  'basis.why': "Nega bu soʻraladi", 'basis.tip': 'Asos', 'basis.post': 'Shtat lavozimi «{post}»: {basis}',
   'net.print':"Chop etish: xulosa / epikriz",
   'err.network.print_not_found':"Bu yoʻllanma uchun bunday chop etiladigan shakl yoʻq yoki hujjat hali imzolanmagan.",
   'cn.csv.export': "CSV yuklash",

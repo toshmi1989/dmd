@@ -10,6 +10,7 @@ import { Icon, type IconName } from '../ui/Icon';
 import { Confirm, Note, Skeleton, Tag } from '../ui/kit';
 import { QUEUE_POLL_SECONDS } from '../lib/visits';
 import { useAuth } from './AuthContext';
+import { BasisTip } from '../ui/BasisTip';
 
 /* Sinov rejimida kirish: rolni tanlash (parolsiz). Rollar viloyat → tuman → muassasa boʻyicha guruhlangan.
    Server buni faqat DMD_TEST_LOGIN=1 boʻlganda beradi; aks holda 404 va oddiy login/parol shakli koʻrinadi.
@@ -108,6 +109,7 @@ function PlaceCard({ title, type, items, pick, busy, currentAccount, waiting }: 
                 {waiting[it.grant_id] ? <span className="rp-wait" role="status">{t('roles.waiting', { n: waiting[it.grant_id]! })}</span> : null}
                 <Icon name="right" sm />
               </button>
+              <BasisTip codes={[it.role_code]} />
             </li>
           );
         })}

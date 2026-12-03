@@ -35,6 +35,7 @@ import { Registry } from '../sections/visit/Registry';
 import { Visits } from '../sections/visit/Visits';
 import { Structure } from '../sections/Structure';
 import { Vacancies } from '../sections/Vacancies';
+import { BasisTip } from '../ui/BasisTip';
 import { Icon, isIcon } from '../ui/Icon';
 import { get } from '../lib/api';
 import type { Notice } from '../lib/constructor';
@@ -108,6 +109,9 @@ function TechToggle() {
   return <label className="row small" htmlFor="tech-toggle"><input type="checkbox" id="tech-toggle" checked={on} onChange={e => { setOn(e.target.checked); remember(TECH_KEY, e.target.checked ? 'on' : 'off'); }} /><span>{t('nav.tech')}</span></label>;
 }
 
+/* Sahifa asosi: boʻlim (wp.kod#boʻlim), ish joyi va rol — qaysi birida asos bor, oʻshalar. */
+const pageBasis = (wp: Workplace, code: string): string[] => [`${wp.workplace?.code}#${code}`, wp.workplace?.code ?? '', wp.role];
+
 export function Shell({ me }: { me: Me }) {
   const { logout } = useAuth();
   const notices = useQuery({ queryKey: ['cn', 'notices'], queryFn: () => get<Notice[]>('/api/constructor/notices'), refetchInterval: 30_000, retry: false });
@@ -137,7 +141,7 @@ export function Shell({ me }: { me: Me }) {
           {usable.length > 1
             ? <Select id="workplace" label={t('shell.workplace')} value={wp.grant_id} onChange={v => { setGrant(v); remember(`${WP_KEY}.${me.account.id}`, v); }}
                 options={usable.map(w => ({ v: w.grant_id, l: [loc(w.workplace?.title), w.node?.name].filter(Boolean).join(' — ') }))} />
-            : <><p className="label-caps">{t('shell.workplace')}</p><p className="strong" id="workplace-title">{loc(wp.workplace?.title)}</p></>}
+            : <><p className="label-caps">{t('shell.workplace')}</p><p className="strong row" id="workplace-title">{loc(wp.workplace?.title)}<BasisTip start codes={[wp.workplace?.code ?? '', wp.role]} /></p></>}
         </div>}
         <nav className="side__nav" aria-label={t('nav.label')}>
           {groupsOf(sections).map(g => {
@@ -165,7 +169,9 @@ export function Shell({ me }: { me: Me }) {
           {!wp || !first
             ? <><h1>{t('shell.noWorkplaceTitle')}</h1><Empty icon="lock" title={t('shell.noWorkplaceTitle')} text={t('shell.noWorkplaceText')} /></>
             // «home» — umumiy ish joyining bosh sahifasi; qabulga yozish huquqi bor xodim uchun bu registratura stoli.
-            : current && <>{current.hint && current.code !== 'admin_home' && <p className="page-hint" data-hint={current.code}><Icon name="info" sm />{loc(current.hint)}</p>}{View ? <View wp={wp} /> : current.code === 'home' && wp.permissions.includes('visits.create') ? <Registry wp={wp} /> : <Later title={loc(current.title)} />}</>}
+            : current && <>{current.code !== 'admin_home' && (current.hint
+                ? <p className="page-hint" data-hint={current.code}><Icon name="info" sm />{loc(current.hint)}<BasisTip start codes={pageBasis(wp, current.code)} /></p>
+                : <p className="page-hint page-hint--bare"><BasisTip start codes={pageBasis(wp, current.code)} /></p>)}{View ? <View wp={wp} /> : current.code === 'home' && wp.permissions.includes('visits.create') ? <Registry wp={wp} /> : <Later title={loc(current.title)} />}</>}
         </div>
       </main>
     </div>

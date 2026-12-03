@@ -188,3 +188,35 @@ def history(db: Session, code: str) -> list[Description]:
 def listing(db: Session, kind: str | None = None) -> list[Description]:
     q = select(Description).where(Description.status == "published").order_by(Description.code)
     return list(db.scalars(q.where(Description.kind == kind) if kind else q))
+
+
+def basis_map(db: Session) -> dict[str, dict]:
+    """Обоснование элементов интерфейса (роль, рабочее место, раздел, форма, опросник, правило): собственное поле basis описания
+    и требования реестра актов (dict.acts), которые этот элемент покрывает. Код раздела рабочего места — «wp.код#раздел»."""
+    out: dict[str, dict] = {}
+    reqs: dict[str, list[dict]] = {}
+    acts = next((r.content for r in listing(db) if r.code == "dict.acts"), None)
+    for r in (acts or {}).get("requirements", []):
+        for code in r.get("covered_by", []):
+            reqs.setdefault(code, []).append({"no": r.get("no"), "text": r.get("text") or r.get("title"), "basis": r.get("basis")})
+    posts: dict[str, list[dict]] = {}      # роль ← штатные должности норматива с их основанием (приказ № 186 и др.)
+    norms = next((r.content for r in listing(db) if r.code == "dict.staff.norms"), None)
+    for st in (norms or {}).get("sets", {}).values():
+        for ps in st.get("posts", []):
+            if ps.get("role") and ps.get("basis"):
+                row = {"title": ps.get("title"), "basis": ps["basis"]}
+                if row not in posts.setdefault(ps["role"], []):
+                    posts[ps["role"]].append(row)
+
+    def put(code: str, title, basis) -> None:
+        b = {k: v for k, v in (basis or {}).items() if k in ("state", "act", "ref", "note") and v} if isinstance(basis, dict) else {}
+        if b or reqs.get(code) or posts.get(code):
+            out[code] = {"title": title, **b, "reqs": reqs.get(code, []), "posts": posts.get(code, [])}
+    for d in listing(db):
+        if d.code == "dict.acts":
+            continue
+        put(d.code, d.content.get("title"), d.content.get("basis"))
+        if d.kind == "workplace":
+            for sec in d.content.get("sections", []):
+                put(f"{d.code}#{sec['code']}", sec.get("title"), sec.get("basis"))
+    return out
