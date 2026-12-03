@@ -88,6 +88,14 @@ async function main() {
     await regBtn.and(page.locator('[data-waiting="5"]')).waitFor();
     const nurseBefore = Number(await nurseBtn.getAttribute('data-waiting'));
     await shot('33a-waiting');
+    const tip = page.locator(place).locator('[data-basis="role.registry"]').first();
+    await tip.scrollIntoViewIfNeeded();
+    await tip.locator('button').hover();
+    const tipText = await tip.locator('[role=tooltip]').innerText();
+    assert(/186/.test(tipText) && /№ \d+/.test(tipText), `registratura asosi: norma va aktlar reyestri talablari — ${tipText}`);
+    await page.waitForTimeout(400);
+    await shot('33c-basis');
+    await page.mouse.move(0, 0);
     if (process.env.E2E_SHOTS) await page.locator(place).screenshot({ path: join(process.env.E2E_SHOTS, '33b-card.png'), animations: 'disabled' });
     await regBtn.click();
     await page.locator('#bookings [data-booking]').first().waitFor();

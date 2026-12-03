@@ -290,7 +290,8 @@ a.list-row { cursor: pointer; }
 .basis-tip__pop--start { right: auto; left: 0; }
 .basis-tip__pop::before { content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--sp-2)); height: var(--sp-2); }
 .basis-tip__entry + .basis-tip__entry { padding-top: var(--sp-2); border-top: var(--border-w) solid var(--color-border); }
-.rp-roles li { display: flex; align-items: center; gap: var(--sp-1); }
-.rp-roles li > .rp-role { flex: 1; min-width: 0; }
+.rp-roles li { display: grid; grid-template-columns: minmax(0, 1fr) var(--hit-min); align-items: center; gap: var(--sp-1); }
 .page-hint--bare:empty { display: none; }
 .basis-info { gap: var(--sp-1); }
+/* Ochiq «i» oynasi qoʻshni kartalar ostida qolmasin */
+:where(.rp-card, .rp-roles li, .page-hint, .card):has(.basis-tip:hover, .basis-tip:focus-within, .basis-tip[data-pinned]) { position: relative; z-index: var(--z-pop); }

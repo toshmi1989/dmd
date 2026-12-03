@@ -205,7 +205,8 @@ def basis_map(db: Session) -> dict[str, dict]:
         for ps in st.get("posts", []):
             if ps.get("role") and ps.get("basis"):
                 row = {"title": ps.get("title"), "basis": ps["basis"]}
-                if row not in posts.setdefault(ps["role"], []):
+                key = lambda r: ((r["title"] or {}).get("uz") or (r["title"] or {}).get("ru"), r["basis"])   # одна должность в разных типах учреждений — одна строка
+                if key(row) not in {key(r) for r in posts.setdefault(ps["role"], [])}:
                     posts[ps["role"]].append(row)
 
     def put(code: str, title, basis) -> None:
