@@ -1090,6 +1090,8 @@ export const UZ = {
   'rl.notReady': 'nom, shart va kamida bitta taklif kerak', 'rl.draftNote': "Bu qoida meʼyoriy hujjat bilan hali tasdiqlanmagan. Klinitsist tekshirgach, holatini «akt boʻyicha» qilib, akt va bandini yozing.",
   'rl.src.dx': 'Tashxislar (shu tashrif va hisobdagi)', 'rl.src.dxVisit': 'Shu tashrif tashxislari', 'rl.src.chronic': 'Hisobdagi tashxislar', 'rl.src.bmi': 'TVI (tana vazni indeksi)',
   'rl.src.packYears': 'Pachka-yil (chekish)', 'rl.src.rxGroup': 'Joriy dorilar soni: {group}', 'rl.src.rx': 'Joriy dorilar (bir yil ichida yozilgan)', 'rl.src.lab': 'Tahlil: {name}', 'rl.src.labDays': 'Tahlil: {name} (necha kun oldin)',
+  'fd.tool': 'Tekshiruv bayonnomasi', 'fd.back': 'Navbatga qaytish',
+  'err.orders.no_tool': "Bu tekshiruv uchun tuzilmali bayonnoma yoʻq — oddiy shaklni toʻldiring.", 'err.orders.tool_too_big': 'Bayonnoma saqlash uchun juda katta.',
   'order.why.screening': 'Skrining: {sex}, {age} yosh', 'order.why.form': "So'rovnoma: {text}", 'order.why.rule': 'Qoida: {text}', 'order.basis': 'Asos',
   'order.summary': '{n} ta tayinlov: {list}', 'order.none': 'Tayinlov belgilanmadi', 'order.save': 'Rejani saqlash: {n} ta tayinlov',
   'order.empty.title': "Tavsiya yo'q", 'order.empty.text': "Javoblar, qoidalar va skrining dasturlari bo'yicha bu bemorga tekshiruv taklif qilinmadi. Rejani tayinlovsiz saqlashingiz mumkin.",

@@ -185,6 +185,30 @@ def fd_protocol(order_id: str, body: ProtocolIn, request: Request, p: Principal 
     return service.detail(db, service.fd_save(db, actor(request, p), _order(db, p, order_id, FD_WORK), body.answers))
 
 
+class ToolIn(BaseModel):
+    state: dict[str, Any]
+
+
+class ToolSignIn(BaseModel):
+    state: dict[str, Any]
+    conclusion: str
+    rec: str = ""
+    urgent: bool = False
+    text: str = ""
+
+
+@fd.put("/orders/{order_id}/tool")
+def fd_tool(order_id: str, body: ToolIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    service.fd_tool_save(db, actor(request, p), _order(db, p, order_id, FD_WORK), body.state)
+    return {"status": "ok"}
+
+
+@fd.post("/orders/{order_id}/tool/sign")
+def fd_tool_sign(order_id: str, body: ToolSignIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    o = service.fd_tool_sign(db, actor(request, p), _order(db, p, order_id, FD_WORK), body.state, body.conclusion, body.rec, body.urgent, body.text, p.account.display_name)
+    return service.detail(db, o)
+
+
 @fd.post("/orders/{order_id}/sign")
 def fd_sign(order_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.detail(db, service.fd_sign(db, actor(request, p), _order(db, p, order_id, FD_WORK), p.account.display_name))

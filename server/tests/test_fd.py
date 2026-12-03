@@ -80,3 +80,29 @@ def test_only_the_functional_diagnostics_doctor_signs_protocols(clinic, ordered)
     _, vid, work = ordered
     assert clinic["nurse"].put(f"/api/fd/orders/{work['ecg']['id']}/protocol", 403, answers=ECG)["code"] == "access.denied"
     assert clinic["lab"].post(f"/api/fd/orders/{work['ecg']['id']}/sign", 403)["code"] == "access.denied"
+
+
+def test_the_structured_tool_opens_for_echo_saves_a_draft_and_signs(clinic, ordered):
+    """ExoKG, EKG, rentgen, UTT — tuzilmali bayonnoma vositasi (buyurtmachi fayli, web/fd-tool/source.html): qoralama va imzo Platformada."""
+    p, vid, work = ordered
+    oid, fd = work["echo"]["id"], clinic["fd"]
+    tool = fd.get(f"/api/fd/orders/{oid}")["protocol"]["tool"]
+    assert (tool["mod"], tool["proto"], tool["state"]) == ("echo", "echo", None) and tool["patient"]["sex"] == "m" and tool["patient"]["name"] == p["full_name"]
+    assert fd.get(f"/api/fd/orders/{work['xray']['id']}")["protocol"]["tool"]["proto"] == "chest"
+    state = {"proto": "echo", "vals": {"lvedd": 49, "ef": 58, "wma": "n"}, "doc": {"concl": "", "rec": ""}}
+    fd.put(f"/api/fd/orders/{oid}/tool", state=state)
+    d = fd.get(f"/api/fd/orders/{oid}")
+    assert d["state"] == "draft" and d["protocol"]["tool"]["state"]["vals"]["ef"] == 58
+    assert fd.post(f"/api/fd/orders/{oid}/tool/sign", 400, state=state, conclusion="  ")["code"] == "orders.protocol_incomplete"
+    done = fd.post(f"/api/fd/orders/{oid}/tool/sign", state=state, conclusion="ФВ ЛЖ (Simpson) 58 %. Структурных изменений не выявлено.", rec="", urgent=False, text="ПРОТОКОЛ ЭХОКАРДИОГРАФИИ\n…")
+    assert done["state"] == "confirmed" and done["protocol"]["document_id"] and done["protocol"]["tool"]["signed_at"] and done["protocol"]["tool"]["text"].startswith("ПРОТОКОЛ")
+    assert fd.put(f"/api/fd/orders/{oid}/tool", 409, state=state)["code"] == "orders.locked"
+    mine = [x for x in clinic["doctor"].get("/api/orders/inbox") if x["id"] == oid]
+    assert mine and mine[0]["protocol"]["conclusion"].startswith("ФВ ЛЖ")
+
+
+def test_a_study_without_the_tool_keeps_the_simple_form(clinic):
+    _, vid, _ = signed_visit(clinic, new_patient(clinic, "f", 50), orders=[("fd", "mammo")])
+    o = next(x for x in clinic["fd"].get("/api/fd/worklist") if x["visit_id"] == vid)
+    assert clinic["fd"].get(f"/api/fd/orders/{o['id']}")["protocol"]["tool"] is None
+    assert clinic["fd"].put(f"/api/fd/orders/{o['id']}/tool", 400, state={})["code"] == "orders.no_tool"

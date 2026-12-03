@@ -9,12 +9,16 @@ import type { Workplace } from '../../lib/types';
 import { Btn, Empty, ErrorNote, Note, Skeleton, Status, Tag } from '../../ui/kit';
 import { FormView } from '../visit/FormView';
 import { RefContextCard } from './Lab';
+import { FdTool } from './FdTool';
+import { useAuth } from '../../auth/AuthContext';
 
 /* Funksional diagnostika stoli: navbat → bayonnoma (shakl tavsifdan) → imzo. «Bajarilgan» — faqat bayonnoma imzolangandan keyin. */
 
 const STATE: Record<string, Key> = { ordered: 'fd.state.ordered', draft: 'fd.state.draft' };
 
-function Detail({ id, base }: { id: string; base: string }) {
+function Detail({ id, base, back }: { id: string; base: string; back: () => void }) {
+  const auth = useAuth();
+  const doctor = auth.state.phase === 'ready' ? auth.state.me.account.display_name : '';
   const qc = useQueryClient();
   const q = useQuery({ queryKey: [base, 'order', id], queryFn: () => get<OrderDetail>(`${base}/orders/${id}`) });
   const [answers, setAnswers] = useState<Values | null>(null);
@@ -37,6 +41,7 @@ function Detail({ id, base }: { id: string; base: string }) {
   const why = run.missing.map(c => loc(p.form.fields.find(f => f.code === c)?.label));
   return (
     <div className="stack" data-fd-order={o.id}>
+      <div className="row"><Btn level="text" icon="list" id="fd-back" onClick={back}>{t('fd.back')}</Btn></div>
       <div className="row row--between"><h2>{o.patient.full_name}</h2><Tag kind="info">{p.code}</Tag></div>
       <p className="muted">{locAny(p.title)} · {t('fd.done')}</p>
       <RefContextCard o={o} />
@@ -44,7 +49,9 @@ function Detail({ id, base }: { id: string; base: string }) {
         <section className="card stack stack--tight" aria-label={t('fd.prior')}><p className="label-caps">{t('fd.prior')}</p>
           {o.prior.map(x => <p key={x.id} className="small" data-prior>{x.date}: {x.conclusion}</p>)}</section>
       )}
-      {signed
+      {p.tool
+        ? <FdTool order={o} base={base} doctor={doctor} />
+        : signed
         ? <>
             <Note kind="ok" title={t('fd.signed')} text={t('fd.trial')} />
             <dl className="kv"><div className="kv__pair"><dt>{t('res.protocol')}</dt><dd>{p.conclusion}</dd></div>{p.rec && <div className="kv__pair"><dt>{t('res.rec')}</dt><dd>{p.rec}</dd></div>}</dl>
@@ -65,7 +72,7 @@ function Desk({ base, title }: { base: string; title: Key }) {
   return (
     <>
       <h1>{t(title)}</h1>
-      <div className="cols cols--tree">
+      {sel ? <section className="stack" aria-live="polite"><Detail key={sel} id={sel} base={base} back={() => setSel(null)} /></section> : <div className="stack">
         <section className="stack" aria-label={t('fd.queue')}>
           <h2>{t('fd.queue')}</h2>
           {list.isPending ? <Skeleton rows={3} /> : list.isError ? <ErrorNote error={list.error} retry={() => void list.refetch()} />
@@ -83,8 +90,7 @@ function Desk({ base, title }: { base: string; title: Key }) {
                 ))}
               </ul>}
         </section>
-        <section className="stack" aria-live="polite">{sel ? <Detail key={sel} id={sel} base={base} /> : <p className="muted">{t('lab.pick')}</p>}</section>
-      </div>
+      </div>}
     </>
   );
 }

@@ -1,13 +1,13 @@
 {
   "code": "dict.fd.modules",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Функциональная диагностика: протоколы и коды",
     "uz": "Funksional diagnostika: bayonnomalar va kodlar"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Соответствие назначений протоколам и коды протоколов — по Прототипу (tests/fd.js: ECG-01-01, ECHO-01-01, XR-01-01, XR-02-01). Остальные коды — рабочие."
+    "note": "Соответствие назначений протоколам и коды протоколов — по Прототипу (tests/fd.js: ECG-01-01, ECHO-01-01, XR-01-01, XR-02-01). Остальные коды — рабочие. Модули с «tool» открывают структурированный протокол из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026): ЭхоКГ, ЭКГ, рентген грудной клетки и костей, УЗИ брюшной полости, печени, щитовидной железы, почек. Маммография отделена от рентгена грудной клетки — у неё своя простая форма."
   },
   "modules": {
     "ecg": {
@@ -16,6 +16,10 @@
       "title": {
         "ru": "ЭКГ",
         "uz": "EKG"
+      },
+      "tool": {
+        "mod": "ecg",
+        "proto": "ecg"
       }
     },
     "echo": {
@@ -24,6 +28,10 @@
       "title": {
         "ru": "ЭхоКГ",
         "uz": "ExoKG"
+      },
+      "tool": {
+        "mod": "echo",
+        "proto": "echo"
       }
     },
     "xray": {
@@ -32,6 +40,10 @@
       "title": {
         "ru": "Рентген грудной клетки",
         "uz": "Koʻkrak qafasi rentgeni"
+      },
+      "tool": {
+        "mod": "xray",
+        "proto": "chest"
       }
     },
     "xrbone": {
@@ -40,6 +52,10 @@
       "title": {
         "ru": "Рентген костей",
         "uz": "Suyaklar rentgeni"
+      },
+      "tool": {
+        "mod": "xray",
+        "proto": "bone"
       }
     },
     "us": {
@@ -57,6 +73,62 @@
         "ru": "Функциональное исследование",
         "uz": "Funksional tekshiruv"
       }
+    },
+    "us_abd": {
+      "form": "form.fd.us",
+      "code": "US-01-01",
+      "title": {
+        "ru": "УЗИ брюшной полости",
+        "uz": "Qorin boʻshligʻi UTT"
+      },
+      "tool": {
+        "mod": "uzi",
+        "proto": "abdomen"
+      }
+    },
+    "us_liver": {
+      "form": "form.fd.us",
+      "code": "US-02-01",
+      "title": {
+        "ru": "УЗИ печени",
+        "uz": "Jigar UTT"
+      },
+      "tool": {
+        "mod": "uzi",
+        "proto": "liver"
+      }
+    },
+    "us_thy": {
+      "form": "form.fd.us",
+      "code": "US-03-01",
+      "title": {
+        "ru": "УЗИ щитовидной железы",
+        "uz": "Qalqonsimon bez UTT"
+      },
+      "tool": {
+        "mod": "uzi",
+        "proto": "thyroid"
+      }
+    },
+    "us_kid": {
+      "form": "form.fd.us",
+      "code": "US-04-01",
+      "title": {
+        "ru": "УЗИ почек и мочевого пузыря",
+        "uz": "Buyrak va siydik pufagi UTT"
+      },
+      "tool": {
+        "mod": "uzi",
+        "proto": "kidneys"
+      }
+    },
+    "mammo": {
+      "form": "form.fd.xray",
+      "code": "XR-03-01",
+      "title": {
+        "ru": "Маммография",
+        "uz": "Mammografiya"
+      }
     }
   },
   "order_map": {
@@ -64,13 +136,13 @@
     "echo": "echo",
     "xray": "xray",
     "xrbone": "xrbone",
-    "mammo": "xray",
-    "usabd": "us",
-    "uskid": "us",
-    "usthy": "us",
+    "mammo": "mammo",
+    "usabd": "us_abd",
+    "uskid": "us_kid",
+    "usthy": "us_thy",
     "usbca": "us",
     "usleg": "us",
-    "usliv": "us",
+    "usliv": "us_liver",
     "usbreast": "us",
     "spiro": "other",
     "holter": "other",

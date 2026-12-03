@@ -251,3 +251,7 @@ a.list-row { cursor: pointer; }
 .pg-condset { border: var(--border-w) solid var(--color-border); border-radius: var(--radius-sm); padding: var(--sp-3); margin: 0; }
 .pg-cond { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2); border-left: var(--border-w-strong) solid var(--color-accent-soft); }
 .pg-cond-text { display: block; padding-top: var(--sp-1); }
+
+/* ───────── Funksional diagnostika: tuzilmali bayonnoma vositasi (iframe) ───────── */
+.fd-tool { width: 100%; height: calc(100vh - var(--sp-12) * 3); min-height: calc(var(--control-h) * 14); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.fd-tool[data-ready="no"] { visibility: hidden; height: 0; min-height: 0; border: 0; }

@@ -2,6 +2,7 @@
 
 Что считается и как показывается — по каталогу `dict.lab.catalog`; здесь только исполнение: состояния, расчёты, права.
 """
+import json
 import math
 from datetime import datetime, timedelta
 
@@ -411,8 +412,12 @@ def fd_detail(db: Session, o: Order) -> dict:
              for x in db.scalars(select(Order).where(Order.patient_id == o.patient_id, Order.kind == o.kind, Order.id != o.id, Order.state.in_(("confirmed", "reviewed"))).order_by(Order.confirmed_at.desc()))
              if fd_module(db, x.code, x.kind)[0] == key][:5]
     r = o.result or {}
+    pat = patients.info(db, o.patient_id)
+    # Tuzilmali bayonnoma vositasi (UTT, ExoKG, EKG, rentgen): qaysi modul va bayonnoma, saqlangan qoralama, bemor kartochkasi.
+    tool = {**mod["tool"], "state": r.get("tool"), "text": r.get("text"), "signed_at": o.confirmed_at.isoformat() if o.confirmed_at else None,
+            "patient": {"name": pat["full_name"], "dob": pat["birth_date"], "sex": pat["sex"], "org": org.node_info(db, o.node_id).get("name", "")}} if mod.get("tool") else None
     return {"protocol": {"module": key, "code": mod["code"], "title": mod["title"], "form": f, "answers": answers, "run": run, "conclusion": r.get("conclusion"), "rec": r.get("rec"),
-                         "urgent": bool(r.get("urgent")), "doctor": r.get("doctor"), "document_id": r.get("document_id"), "next": (r.get("answers") or {}).get("next")},
+                         "urgent": bool(r.get("urgent")), "doctor": r.get("doctor"), "document_id": r.get("document_id"), "next": (r.get("answers") or {}).get("next"), "tool": tool},
             "prior": prior, "collected_at": None, "resulted_at": None}
 
 
@@ -452,6 +457,50 @@ def fd_sign(db: Session, actor: events.Actor, o: Order, signer_name: str) -> Ord
     doc = documents.sign(db, actor, kind="fd_protocol", patient_id=o.patient_id, visit_id=o.visit_id, node_id=o.node_id, content=content, signer_name=signer_name)
     o.result = {**o.result, "conclusion": content["conclusion"], "rec": content["rec"], "urgent": content["urgent"], "doctor": signer_name, "document_id": doc["id"], "protocol_code": mod["code"]}
     o.state, o.confirmed_at, o.confirmed_by, o.urgent = "confirmed", clock.now(), actor.account_id, content["urgent"]
+    db.flush()
+    events.publish(db, events.Event("orders.confirmed", {"code": o.code, "urgent": o.urgent}, o.node_id, f"order:{o.id}"), actor)
+    return o
+
+
+TOOL_STATE_MAX = 300_000
+
+
+def _tool(db: Session, o: Order) -> tuple[str, dict]:
+    _fd(o)
+    key, mod = fd_module(db, o.code, o.kind)
+    if not mod.get("tool"):
+        raise DomainError("orders.no_tool", "Для этого исследования структурированного протокола нет — заполните обычную форму.")
+    return key, mod
+
+
+def _tool_state(state: dict) -> dict:
+    if len(json.dumps(state, ensure_ascii=False)) > TOOL_STATE_MAX:
+        raise DomainError("orders.tool_too_big", "Протокол слишком большой для сохранения.")
+    return state
+
+
+def fd_tool_save(db: Session, actor: events.Actor, o: Order, state: dict) -> Order:
+    """Черновик структурированного протокола (UTT, ExoKG, EKG, rentgen): состояние инструмента целиком, как есть."""
+    _tool(db, o)
+    o.result = {**(o.result or {}), "tool": _tool_state(state)}
+    o.state = "draft"
+    db.flush()
+    return o
+
+
+def fd_tool_sign(db: Session, actor: events.Actor, o: Order, state: dict, conclusion: str, rec: str, urgent: bool, text: str, signer_name: str) -> Order:
+    """Подпись структурированного протокола. Полноту и противоречия проверяет инструмент (кнопка подписи там доступна только
+    для полного протокола без противоречий); сервер требует заключение и сохраняет протокол целиком: состояние, текст, заключение."""
+    key, mod = _tool(db, o)
+    if not conclusion.strip():
+        raise DomainError("orders.protocol_incomplete", "Нет заключения — протокол не подписывается.", fields=["conclusion"])
+    pat = patients.info(db, o.patient_id)
+    content = {"order": {"id": o.id, "code": o.code, "kind": o.kind}, "module": key, "protocol_code": mod["code"], "patient": {k: pat[k] for k in ("id", "full_name", "sex", "birth_date")},
+               "tool": {**mod["tool"], "state": _tool_state(state)}, "text": text, "conclusion": conclusion.strip(), "rec": rec.strip(), "urgent": urgent}
+    doc = documents.sign(db, actor, kind="fd_protocol", patient_id=o.patient_id, visit_id=o.visit_id, node_id=o.node_id, content=content, signer_name=signer_name)
+    o.result = {**(o.result or {}), "tool": state, "text": text, "conclusion": content["conclusion"], "rec": content["rec"], "urgent": urgent, "doctor": signer_name,
+                "document_id": doc["id"], "protocol_code": mod["code"]}
+    o.state, o.confirmed_at, o.confirmed_by, o.urgent = "confirmed", clock.now(), actor.account_id, urgent
     db.flush()
     events.publish(db, events.Event("orders.confirmed", {"code": o.code, "urgent": o.urgent}, o.node_id, f"order:{o.id}"), actor)
     return o

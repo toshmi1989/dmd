@@ -83,15 +83,29 @@ async function main() {
     await page.locator('#fd-worklist [data-order=ecg][data-patient^="Abdullayeva"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('[data-fd-order]').waitFor();
     assert((await text('[data-ref-context]')).includes('I10'), 'EKG yoʻllanmasi ham kontekstni olib keladi');
-    assert(await page.locator('#primary[aria-disabled=true]').count() === 1, 'toʻliq boʻlmagan bayonnoma imzolanmaydi');
-    await page.locator('[data-field="rhythm"] label', { hasText: 'Sinus' }).click();
-    await page.locator('#f-form-fd-ecg-hr').fill('78');
-    await page.locator('[data-field="ischemia"] label', { hasText: 'Yoʻq' }).click();
-    await page.locator('#f-form-fd-ecg-conclusion').fill('Sinus ritmi, ishemiya belgilari yoʻq');
-    await page.locator('[data-field="urgent"] label', { hasText: 'Yoʻq' }).click();
-    await page.locator('#primary:not([aria-disabled])').waitFor();
+    // EKG — buyurtmachining tuzilmali bayonnoma vositasi (web/fd-tool) Platforma ichida.
+    await page.locator('[data-fd-tool="ecg:ecg"] iframe.fd-tool[data-ready=yes]').waitFor();
+    const tool = page.frameLocator('iframe.fd-tool');
+    assert(await tool.locator('#p_name').inputValue() === (await text('[data-fd-order] h2')), 'bemor ismi Platformadan, vositada');
+    assert(await tool.locator('#p_name').evaluate(el => el.readOnly), 'bemor ismini vositada oʻzgartirib boʻlmaydi');
+    assert(await tool.locator('#btnSign').isDisabled(), 'toʻliq boʻlmagan bayonnoma imzolanmaydi');
+    assert((await tool.locator('#patient').innerText()).includes('Bemor va tekshiruv'), 'oʻzbekcha matn');
+    assert(!/[ўқғҳ]/.test(await tool.locator('body').innerText()), 'oʻzbekcha matn lotin yozuvida');
+    // Qiymatlar — vositaning oʻz misolidagi EKG (tez toʻldirish uchun), qolgani — vositaning tugmalari bilan.
+    await tool.locator('body').evaluate(() => {
+      S.vals.ecg = { purpose: 'dx', spd: '25', amp: '10', vis: 'ok', rhy: 'sin', reg: 'r', hr: 78, ext: 'no', pr: 168, qrs: 96, qt: 392, axis: -15, avb: 'n', bbb: 'n', wpw: 'no', st: 'n', tw: 'n', q: 'no', sv1: 13, rv5: 19, hyp: 'no', urgent: 'no' };
+      S.patient.dev_ecg = '12 kanalli elektrokardiograf';
+      renderPatient(); renderForm(); refresh();
+    });
+    await tool.locator('#btnSign:not([disabled])').waitFor();
+    // Qoralama serverga yozildi: sahifani qayta ochganda qiymatlar joyida.
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await page.locator('#fd-worklist [data-order=ecg][data-patient^="Abdullayeva"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('[data-fd-tool="ecg:ecg"] iframe.fd-tool[data-ready=yes]').waitFor();
+    await page.frameLocator('iframe.fd-tool').locator('#btnSign:not([disabled])').waitFor();
     await shot('53-fd-protocol');
-    await page.locator('#primary').click();
+    await page.frameLocator('iframe.fd-tool').locator('#btnSign').click();
     await page.getByText('Sinov imzosi — yuridik kuchga ega emas').waitFor();
     await page.goto(BASE + '/#/roles');
     await page.locator('#role-list').waitFor();
@@ -99,7 +113,7 @@ async function main() {
     await page.locator('nav.side__nav a', { hasText: 'Natijalar' }).click();
     const ecg = page.locator('#results [data-result=ecg][data-patient^="Abdullayeva"]');
     await ecg.waitFor();
-    assert((await ecg.innerText()).includes('Sinus ritmi'), 'shifokor EKG xulosasini koʻradi');
+    assert(/[Ss]inus/.test(await ecg.innerText()), `shifokor EKG xulosasini koʻradi: ${await ecg.innerText()}`);
     await ecg.getByRole('button', { name: 'Koʻrib chiqdim' }).click();
     await ecg.getByText('Koʻrib chiqilgan — bemor koʻradi').waitFor();
     ok('protokol imzolandi, shifokor koʻrib chiqdi');

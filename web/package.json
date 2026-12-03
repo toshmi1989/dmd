@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node tools/build-fd-tool.mjs && tsc --noEmit && vite build",
     "test": "vitest run",
     "check:tokens": "node tools/check-tokens.mjs",
     "e2e": "npm run build && node e2e/chain.mjs && node e2e/roles.mjs && node e2e/booking.mjs && node e2e/lab.mjs && node e2e/lab-trace.mjs && node e2e/pharmacy.mjs && node e2e/cabinet.mjs && node e2e/constructor.mjs && node e2e/pilot.mjs && node e2e/network.mjs && node e2e/care.mjs",
