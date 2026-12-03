@@ -14,7 +14,10 @@ router = APIRouter(prefix="/api/demo", tags=["demo"])
 def load(request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Структура, штат, роли, тестовые пациенты, очередь и история карт. Заодно включает вход выбором роли, чтобы сразу тестировать."""
     require(db, p, "access.manage", None)
-    summary = demo.load(db)
+    if demo.exists(db):
+        summary = demo.top_up(db)            # загружено прежней версией — дозаполнить новых сотрудников (рентгенолог, врач ФД)
+    else:
+        summary = demo.load(db)
     was = identity.test_login_enabled(db)
     if not was:
         identity.set_test_login(db, actor(request, p), True)

@@ -160,6 +160,57 @@ def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, 
             ctx.__exit__(None, None, None)
 
 
+PLANS = [("Shimoliy tuman", [("clinic1a", "clinic2", "1-son oilaviy poliklinika", {"population": 24000, "equipment": {"us": 1, "echo": 1, "ecg": 1, "xray": 1}}),
+                             ("clinic3", "clinic1", "3-son oilaviy poliklinika", {"population": 8000}),
+                             ("branch", "branch", "Qoʻrgʻon filiali", {"population": 2400}),
+                             (None, "hospital", "Markaziy shifoxona", {})]),
+         ("Janubiy tuman", [("clinic5", "clinic2", "5-son oilaviy poliklinika", {"population": 15000, "equipment": {"ecg": 1}})])]
+
+
+def exists(db: Session) -> bool:
+    return db.scalar(select(Node.id).where(Node.name == REGION)) is not None
+
+
+def top_up(db: Session) -> dict:
+    """Намуна-данные уже загружены более старой версией: дозаполнить то, что появилось позже (оборудование и сотрудники из STAFFING,
+    например рентгенолог и врач ФД), не трогая остальное. Пациенты, визиты и прежние сотрудники остаются."""
+    region = db.scalar(select(Node).where(Node.name == REGION, Node.parent_id.is_(None)))
+    names = _Names()
+    names.i = 1000 + (db.scalar(select(__import__("sqlalchemy").func.count()).select_from(staff.Person)) or 0)   # новые вымышленные ПИНФЛ не совпадут с прежними
+    added: list[str] = []
+    for dname, inst in PLANS:
+        d = db.scalar(select(Node).where(Node.parent_id == region.id, Node.name == dname))
+        if not d:
+            continue
+        for key, _ntype, name, params in inst:
+            node = db.scalar(select(Node).where(Node.parent_id == d.id, Node.name == name))
+            if not node or not key:
+                continue
+            eq = {**(node.params or {}).get("equipment", {}), **params.get("equipment", {})}
+            if eq != (node.params or {}).get("equipment", {}):
+                org.update(db, SYSTEM, node.id, params={**(node.params or {}), "equipment": eq})
+            have = {p.post: p for p in staff.positions(db, node.id)}
+            rows = {r["post"]: r for r in staff.proposal(db, node.id)["rows"] if r["rates"]}
+            items = {post: float(p.rates) for post, p in have.items()}
+            for post, r in rows.items():
+                if post not in items or r["rates"] > items[post]:
+                    items[post] = r["rates"]
+            if items != {post: float(p.rates) for post, p in have.items()}:
+                staff.save_positions(db, SYSTEM, node.id, [{"post": k, "rates": v} for k, v in items.items()])
+            pos = {p.post: p for p in staff.positions(db, node.id)}
+            for post, count in STAFFING[key].items():
+                if post not in pos or not pos[post].role_code:
+                    continue
+                busy = db.scalar(select(__import__("sqlalchemy").func.count()).select_from(staff.Assignment).where(staff.Assignment.position_id == pos[post].id, staff.Assignment.status.in_(("approved", "end_proposed")))) or 0
+                for _ in range(count - busy):
+                    pname, ident = names.person()
+                    person = staff.create_person(db, SYSTEM, full_name=pname, ident=ident, specialty=pos[post].title.get("uz") or pos[post].title.get("ru"))
+                    req = staff.propose(db, SYSTEM, position_id=pos[post].id, person_id=person.id, start_date=date(2026, 9, 1))
+                    staff.approve(db, SYSTEM, req.id)
+                    added.append(f"{name}: {pos[post].title.get('uz') or post} — {pname}")
+    return {"region": REGION, "topped_up": added}
+
+
 def load(db: Session) -> dict:
     if db.scalar(select(Node.id).where(Node.name == REGION)):
         raise Conflict("demo.exists", f"Намуна-данные уже загружены: регион «{REGION}» есть в структуре.")
@@ -169,11 +220,7 @@ def load(db: Session) -> dict:
     clinics: dict[str, Node] = {}
     places: dict[str, Node] = {}      # больница и район, где работают центральная лаборатория и курьер
     accounts: dict[str, dict] = {}
-    plans = [("Shimoliy tuman", [("clinic1a", "clinic2", "1-son oilaviy poliklinika", {"population": 24000, "equipment": {"us": 1, "echo": 1, "ecg": 1, "xray": 1}}),
-                                  ("clinic3", "clinic1", "3-son oilaviy poliklinika", {"population": 8000}),
-                                  ("branch", "branch", "Qoʻrgʻon filiali", {"population": 2400}),
-                                  (None, "hospital", "Markaziy shifoxona", {})]),
-             ("Janubiy tuman", [("clinic5", "clinic2", "5-son oilaviy poliklinika", {"population": 15000, "equipment": {"ecg": 1}})])]
+    plans = PLANS
     for dname, inst in plans:
         d = org.create(db, SYSTEM, parent_id=region.id, type="district", name=dname)
         if dname == "Shimoliy tuman":

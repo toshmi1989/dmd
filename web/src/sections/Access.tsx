@@ -12,7 +12,7 @@ import { useToast } from '../ui/toast';
 
 type RoleRow = { code: string; title: Text; requires_password: boolean; requires_2fa: boolean; service: boolean };
 type AccessOut = { test_login: boolean; patient_cabinet: boolean; roles: RoleRow[]; always_password: string };
-type DemoOut = { region: string; districts: string[]; roles: number; patients: number; visits_open: number; visits_signed: number; test_login_enabled_now: boolean };
+type DemoOut = { topped_up?: string[]; region: string; districts: string[]; roles: number; patients: number; visits_open: number; visits_signed: number; test_login_enabled_now: boolean };
 
 export function Access() {
   const qc = useQueryClient();
@@ -115,7 +115,11 @@ export function Access() {
         {load.isError && (load.error instanceof ApiError && load.error.code === 'demo.exists'
           ? <Note kind="info" title={t('access.demo.exists')} text={t('access.demo.existsText')} />
           : <Note kind="danger" title={errorText(load.error)} />)}
-        {demo && (
+        {demo?.topped_up && (
+          <Note kind="ok" title={demo.topped_up.length ? t('access.demo.toppedUp', { n: demo.topped_up.length }) : t('access.demo.upToDate')}>
+            {demo.topped_up.length > 0 && <ul className="plain-list small" data-topped-up>{demo.topped_up.map(x => <li key={x}>{x}</li>)}</ul>}
+          </Note>)}
+        {demo && !demo.topped_up && (
           <Note kind="ok" title={t('access.demo.done', { patients: demo.patients, roles: demo.roles })} text={t('access.demo.doneText', { open: demo.visits_open, signed: demo.visits_signed })}>
             {demo.test_login_enabled_now && <p>{t('access.demo.loginOn')}</p>}
           </Note>

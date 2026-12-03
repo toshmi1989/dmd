@@ -11,7 +11,7 @@ def test_demo_data_gives_roles_by_place_a_queue_and_a_history(admin):
     out = admin.post("/api/demo/load")
     assert out["districts"] == ["Shimoliy tuman", "Janubiy tuman"] and out["patients"] == 14 and out["visits_signed"] == 9 and out["visits_open"] == 7
     assert out["test_login_enabled_now"] is True and admin.get("/api/access")["test_login"] is True
-    assert admin.post("/api/demo/load", 409)["code"] == "demo.exists"                # повторно не загружается
+    assert admin.post("/api/demo/load")["topped_up"] == []                           # повторно не загружается: дозаполняет — а добавлять нечего
 
     items = Api().get("/api/auth/test-roles")["items"]
     places = {}
@@ -53,3 +53,23 @@ def test_demo_login_is_off_for_other_roles_until_enabled(admin):
     Api().get("/api/auth/test-roles", 404)
     assert Api().get("/api/auth/mode") == {"test_login": False}
     assert not settings.test_login
+
+
+
+def test_demo_loaded_by_an_older_version_is_topped_up(admin, monkeypatch):
+    """Песочница с намуна-данными прежней версии: кнопка дозаполняет новых сотрудников (рентгенолог, врач ФД), остальное не трогает."""
+    from dmd import demo
+    admin.post("/api/demo/load")
+    before = Api().get("/api/auth/test-roles")["items"]
+    monkeypatch.setitem(demo.STAFFING, "clinic5", {**demo.STAFFING["clinic5"], "ecg_nurse": 1})
+    out = admin.post("/api/demo/load")
+    assert len(out["topped_up"]) == 1 and out["topped_up"][0].startswith("5-son oilaviy poliklinika")
+    after = Api().get("/api/auth/test-roles")["items"]
+    assert len(after) == len(before) + 1 and {i["role_code"] for i in after} - {i["role_code"] for i in before} <= {"role.fd_doctor"}
+    # Новое оборудование у учреждения (рентген) — появляется ставка рентгенолога, и её занимают.
+    plans = [(d, [(k, t, n, ({**p, "equipment": {**p.get("equipment", {}), "xray": 1}} if k == "clinic5" else p)) for k, t, n, p in inst]) for d, inst in demo.PLANS]
+    monkeypatch.setattr(demo, "PLANS", plans)
+    monkeypatch.setitem(demo.STAFFING, "clinic5", {**demo.STAFFING["clinic5"], "radiologist": 1})
+    out = admin.post("/api/demo/load")
+    assert len(out["topped_up"]) == 1 and "Rentgenolog" in out["topped_up"][0]
+    assert "role.radiologist" in {i["role_code"] for i in Api().get("/api/auth/test-roles")["items"]}

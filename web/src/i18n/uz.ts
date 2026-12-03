@@ -991,6 +991,7 @@ export const UZ = {
   'access.demo.item3': "Toʻqima bemorlar (sinov belgisi bilan), bugungi navbat: shifokorda va hamshirada.",
   'access.demo.item4': "Karimova Dilnoza: 6 ta imzolangan karta tarixi — oxirgi uchtasi toʻliq, oldingilari sana boʻyicha guruhlangan.",
   'access.demo.load': 'Namuna maʼlumotlarni yuklash', 'access.demo.loading': 'Yuklanmoqda — taxminan 20 soniya', 'access.demo.exists': 'Namuna maʼlumotlar allaqachon yuklangan', 'access.demo.existsText': "«Sinov viloyati» tuzilmada bor. Qayta yuklanmaydi.",
+  'access.demo.toppedUp': 'Namuna maʼlumotlar yangilandi: {n} ta yangi xodim qoʻshildi', 'access.demo.upToDate': 'Namuna maʼlumotlar allaqachon toʻliq — qoʻshiladigan narsa yoʻq',
   'access.demo.done': 'Yuklandi: {patients} bemor, {roles} ta rol', 'access.demo.doneText': 'Navbatda {open} ta tashrif, tarixda {signed} ta imzolangan karta.', 'access.demo.loginOn': "Rolni tanlab kirish yoqildi — kirish sahifasida rollar koʻrinadi.",
   'err.access.admin_password': 'Administrator har doim parol bilan kiradi — bu xususiyatni olib boʻlmaydi.', 'err.demo.exists': 'Namuna maʼlumotlar allaqachon yuklangan.',
   'roles.search': 'Qidirish: xodim, lavozim yoki muassasa', 'roles.none': 'Hech narsa topilmadi. Boshqa soʻz bilan urinib koʻring.',
