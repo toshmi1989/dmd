@@ -1,0 +1,15 @@
+{
+  "code": "role.us_doctor",
+  "version": 1,
+  "title": {
+    "ru": "Врач УЗИ",
+    "uz": "UTT shifokori"
+  },
+  "permissions": [
+    "workplace.use",
+    "fd.work",
+    "fd.cabinet.us"
+  ],
+  "workplace": "wp.us",
+  "idle_minutes": 30
+}

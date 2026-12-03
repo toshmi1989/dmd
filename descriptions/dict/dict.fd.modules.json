@@ -1,13 +1,13 @@
 {
   "code": "dict.fd.modules",
-  "version": 4,
+  "version": 5,
   "title": {
     "ru": "Функциональная диагностика: протоколы и коды",
     "uz": "Funksional diagnostika: bayonnomalar va kodlar"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Соответствие назначений протоколам и коды протоколов — по Прототипу (tests/fd.js: ECG-01-01, ECHO-01-01, XR-01-01, XR-02-01). Остальные коды — рабочие. Модули с «tool» открывают структурированный протокол из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026): ЭхоКГ, ЭКГ, рентген грудной клетки и костей, УЗИ брюшной полости, печени, щитовидной железы, почек. Маммография отделена от рентгена грудной клетки — у неё своя простая форма. Протоколы рентгенолога дописаны к инструменту в его формате (web/fd-tool/extra-protocols.js): маммография (ACR BI-RADS), флюорография, придаточные пазухи носа, обзорная рентгенография брюшной полости."
+    "note": "Соответствие назначений протоколам и коды протоколов — по Прототипу (tests/fd.js: ECG-01-01, ECHO-01-01, XR-01-01, XR-02-01). Остальные коды — рабочие. Модули с «tool» открывают структурированный протокол из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026): ЭхоКГ, ЭКГ, рентген грудной клетки и костей, УЗИ брюшной полости, печени, щитовидной железы, почек. Маммография отделена от рентгена грудной клетки — у неё своя простая форма. Протоколы рентгенолога дописаны к инструменту в его формате (web/fd-tool/extra-protocols.js): маммография (ACR BI-RADS), флюорография, придаточные пазухи носа, обзорная рентгенография брюшной полости. cabinet — какой кабинет (роль) исполняет: fd — ЭКГ, ЭхоКГ и прочие функциональные (role.fd_doctor), us — УЗИ (role.us_doctor), xray — рентген, флюорография, маммография (role.radiologist); решение заказчика 03.12.2026."
   },
   "modules": {
     "ecg": {
@@ -21,7 +21,8 @@
         "mod": "ecg",
         "proto": "ecg",
         "def": "dict.fd.proto.ecg"
-      }
+      },
+      "cabinet": "fd"
     },
     "echo": {
       "form": "form.fd.echo",
@@ -34,7 +35,8 @@
         "mod": "echo",
         "proto": "echo",
         "def": "dict.fd.proto.echo"
-      }
+      },
+      "cabinet": "fd"
     },
     "xray": {
       "form": "form.fd.xray",
@@ -47,7 +49,8 @@
         "mod": "xray",
         "proto": "chest",
         "def": "dict.fd.proto.chest"
-      }
+      },
+      "cabinet": "xray"
     },
     "xrbone": {
       "form": "form.fd.xray",
@@ -60,7 +63,8 @@
         "mod": "xray",
         "proto": "bone",
         "def": "dict.fd.proto.bone"
-      }
+      },
+      "cabinet": "xray"
     },
     "us": {
       "form": "form.fd.us",
@@ -68,7 +72,8 @@
       "title": {
         "ru": "УЗИ",
         "uz": "UTT"
-      }
+      },
+      "cabinet": "us"
     },
     "other": {
       "form": "form.fd.other",
@@ -76,7 +81,8 @@
       "title": {
         "ru": "Функциональное исследование",
         "uz": "Funksional tekshiruv"
-      }
+      },
+      "cabinet": "fd"
     },
     "us_abd": {
       "form": "form.fd.us",
@@ -89,7 +95,8 @@
         "mod": "uzi",
         "proto": "abdomen",
         "def": "dict.fd.proto.abdomen"
-      }
+      },
+      "cabinet": "us"
     },
     "us_liver": {
       "form": "form.fd.us",
@@ -102,7 +109,8 @@
         "mod": "uzi",
         "proto": "liver",
         "def": "dict.fd.proto.liver"
-      }
+      },
+      "cabinet": "us"
     },
     "us_thy": {
       "form": "form.fd.us",
@@ -115,7 +123,8 @@
         "mod": "uzi",
         "proto": "thyroid",
         "def": "dict.fd.proto.thyroid"
-      }
+      },
+      "cabinet": "us"
     },
     "us_kid": {
       "form": "form.fd.us",
@@ -128,7 +137,8 @@
         "mod": "uzi",
         "proto": "kidneys",
         "def": "dict.fd.proto.kidneys"
-      }
+      },
+      "cabinet": "us"
     },
     "mammo": {
       "form": "form.fd.xray",
@@ -141,7 +151,8 @@
         "mod": "xray",
         "proto": "mammo",
         "def": "dict.fd.proto.mammo"
-      }
+      },
+      "cabinet": "xray"
     },
     "fluoro": {
       "form": "form.fd.xray",
@@ -154,7 +165,8 @@
         "mod": "xray",
         "proto": "fluoro",
         "def": "dict.fd.proto.fluoro"
-      }
+      },
+      "cabinet": "xray"
     },
     "xrsinus": {
       "form": "form.fd.xray",
@@ -167,7 +179,8 @@
         "mod": "xray",
         "proto": "sinus",
         "def": "dict.fd.proto.sinus"
-      }
+      },
+      "cabinet": "xray"
     },
     "xrabd": {
       "form": "form.fd.xray",
@@ -180,7 +193,8 @@
         "mod": "xray",
         "proto": "abdx",
         "def": "dict.fd.proto.abdx"
-      }
+      },
+      "cabinet": "xray"
     }
   },
   "order_map": {

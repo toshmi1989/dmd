@@ -322,3 +322,33 @@ def dependents(db: Session, node_id: str) -> dict:
 
 def versions(db: Session, node_id: str) -> list[StaffVersion]:
     return list(db.scalars(select(StaffVersion).where(StaffVersion.node_id == node_id).order_by(StaffVersion.number.desc())))
+
+
+def resync_roles(db: Session, actor: events.Actor) -> list[dict]:
+    """Роль должности — из норматива (dict.staff.norms). Если норматив сменил роль поста, должность и доступы работников на ней
+    переводятся на новую роль (без этого после обновления врач УЗИ остался бы в чужом кабинете). Только если новая роль уже есть."""
+    from dmd.modules.identity import contract as identity
+    if not registry.exists(db, NORMS):
+        return []
+    want: dict[str, str] = {}
+    for st in published(db, NORMS)["sets"].values():
+        for p in st["posts"]:
+            if p.get("role"):
+                want.setdefault(p["post"], p["role"])
+    out = []
+    for pos in db.scalars(select(Position).where(Position.role_code.is_not(None))):
+        new = want.get(pos.post)
+        if not new or new == pos.role_code or not identity.role_exists(db, new):
+            continue
+        old, pos.role_code = pos.role_code, new
+        ids = list(db.scalars(select(Assignment.id).where(Assignment.position_id == pos.id, Assignment.status.in_(("approved", "end_proposed")))))
+        events.publish(db, events.Event("staff.position.role_changed", {"position_id": pos.id, "post": pos.post, "old": old, "new": new, "assignment_ids": ids}, pos.node_id, f"position:{pos.id}"), actor)
+        out.append({"post": pos.post, "node_id": pos.node_id, "from": old, "to": new, "assignments": len(ids)})
+    db.flush()
+    return out
+
+
+@events.subscribe("registry.description.published")
+def _on_norms_published(db: Session, e: events.Event, actor: events.Actor) -> None:
+    if e.payload.get("code") in (NORMS,) or str(e.payload.get("code", "")).startswith("role."):
+        resync_roles(db, actor)

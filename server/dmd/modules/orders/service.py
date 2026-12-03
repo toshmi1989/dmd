@@ -507,11 +507,20 @@ def fd_tool_sign(db: Session, actor: events.Actor, o: Order, state: dict, conclu
     return o
 
 
-def fd_worklist(db: Session, node_ids: list[str] | None, kind: str = "fd") -> list[dict]:
+def fd_cabinet(db: Session, o: Order) -> str:
+    """Какой кабинет исполняет назначение ФД: fd — ЭКГ, ЭхоКГ и прочие; us — УЗИ; xray — рентген, флюорография, маммография."""
+    return fd_module(db, o.code, o.kind)[1].get("cabinet", "fd") if o.kind == "fd" else "fd"
+
+
+def fd_worklist(db: Session, node_ids: list[str] | None, kind: str = "fd", cabinets: dict[str, list[str] | None] | None = None) -> list[dict]:
+    """Очередь исполнителя. cabinets — {кабинет: узлы | None (везде)}: врач УЗИ видит только УЗИ, рентгенолог — рентген и т. д."""
     q = select(Order).where(Order.kind == kind, Order.state.in_(FD_OPEN)).order_by(Order.urgent.desc(), Order.ordered_at)
     if node_ids is not None:
         q = q.where(Order.node_id.in_(node_ids))
-    return [_brief(db, o) for o in db.scalars(q)]
+    rows = list(db.scalars(q))
+    if cabinets is not None:
+        rows = [o for o in rows if (c := fd_cabinet(db, o)) in cabinets and (cabinets[c] is None or o.node_id in cabinets[c])]
+    return [_brief(db, o) for o in rows]
 
 
 # ── Прослеживаемость пробы: центрифугирование, перевозка, приём, отказ, контроль качества (приказ № 197) ──

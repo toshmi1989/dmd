@@ -1,0 +1,15 @@
+{
+  "code": "role.radiologist",
+  "version": 1,
+  "title": {
+    "ru": "Врач-рентгенолог",
+    "uz": "Rentgenolog shifokor"
+  },
+  "permissions": [
+    "workplace.use",
+    "fd.work",
+    "fd.cabinet.xray"
+  ],
+  "workplace": "wp.xray",
+  "idle_minutes": 30
+}

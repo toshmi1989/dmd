@@ -1,0 +1,22 @@
+{
+  "code": "wp.xray",
+  "version": 1,
+  "title": {
+    "ru": "Рентген-кабинет",
+    "uz": "Rentgen xonasi"
+  },
+  "sections": [
+    {
+      "code": "fd",
+      "title": {
+        "ru": "Рентген и флюорография",
+        "uz": "Rentgen va flyuorografiya"
+      },
+      "icon": "heart",
+      "hint": {
+        "ru": "Очередь направлений на рентгенографию, флюорографию и маммографию. Откройте — протокол заполняется здесь же и подписывается.",
+        "uz": "Rentgenografiya, flyuorografiya va mammografiya yoʻllanmalari navbati. Oching — bayonnoma shu yerda toʻldiriladi va imzolanadi."
+      }
+    }
+  ]
+}

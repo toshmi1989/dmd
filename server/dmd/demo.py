@@ -37,7 +37,7 @@ PATRONYM_F = ["Rustamovna", "Anvarovna", "Bahodirovna", "Ilhomovna", "Nodirovna"
 
 # post → роль в системе берётся из норматива (dict.staff.norms); здесь только кто сколько человек занят в учреждении
 STAFFING = {
-    "clinic1a": {"head": 1, "head_nurse": 1, "family_doctor": 2, "practice_nurse": 2, "family_nurse": 2, "obgyn": 1, "pediatrician": 1, "us_doctor": 1, "registry_nurse": 1, "lab_tech": 1},
+    "clinic1a": {"head": 1, "head_nurse": 1, "family_doctor": 2, "practice_nurse": 2, "family_nurse": 2, "obgyn": 1, "pediatrician": 1, "us_doctor": 1, "fd_doctor": 1, "radiologist": 1, "registry_nurse": 1, "lab_tech": 1},
     "clinic3": {"head_nurse": 1, "family_doctor": 1, "practice_nurse": 1, "registry_nurse": 1, "lab_tech": 1},
     "branch": {"family_doctor": 1, "practice_nurse": 1},
     "clinic5": {"family_doctor": 1, "practice_nurse": 1, "registry_nurse": 1, "lab_tech": 1},
@@ -169,7 +169,7 @@ def load(db: Session) -> dict:
     clinics: dict[str, Node] = {}
     places: dict[str, Node] = {}      # больница и район, где работают центральная лаборатория и курьер
     accounts: dict[str, dict] = {}
-    plans = [("Shimoliy tuman", [("clinic1a", "clinic2", "1-son oilaviy poliklinika", {"population": 24000, "equipment": {"us": 1, "ecg": 1, "xray": 1}}),
+    plans = [("Shimoliy tuman", [("clinic1a", "clinic2", "1-son oilaviy poliklinika", {"population": 24000, "equipment": {"us": 1, "echo": 1, "ecg": 1, "xray": 1}}),
                                   ("clinic3", "clinic1", "3-son oilaviy poliklinika", {"population": 8000}),
                                   ("branch", "branch", "Qoʻrgʻon filiali", {"population": 2400}),
                                   (None, "hospital", "Markaziy shifoxona", {})]),

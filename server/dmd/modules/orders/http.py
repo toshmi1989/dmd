@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from dmd.core.db import get_db
+from dmd.core.errors import Forbidden
 from dmd.modules.identity.contract import Principal, actor, auth, require, scope_nodes
 from dmd.modules.patients import contract as patients
 
@@ -22,7 +23,22 @@ APPROVE, COURIER = "lab.approve", "logistics.work"
 def _order(db: Session, p: Principal, order_id: str, permission: str):
     o = service.get(db, order_id)
     require(db, p, permission, o.node_id)
+    if permission == FD_WORK:
+        require(db, p, f"fd.cabinet.{service.fd_cabinet(db, o)}", o.node_id)     # врач УЗИ не открывает рентген и наоборот
     return o
+
+
+CABINETS = ("fd", "us", "xray")
+
+
+def _cabinets(db: Session, p: Principal) -> dict[str, list[str] | None]:
+    out = {}
+    for c in CABINETS:
+        try:
+            out[c] = scope_nodes(db, p, f"fd.cabinet.{c}")
+        except Forbidden:
+            pass
+    return out
 
 
 # ── Лаборатория ──
@@ -168,7 +184,7 @@ def confirm(order_id: str, request: Request, p: Principal = Depends(auth), db: S
 
 @fd.get("/worklist")
 def fd_worklist(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
-    return service.fd_worklist(db, scope_nodes(db, p, FD_WORK))
+    return service.fd_worklist(db, scope_nodes(db, p, FD_WORK), cabinets=_cabinets(db, p))
 
 
 @fd.get("/orders/{order_id}")

@@ -257,3 +257,18 @@ a.list-row { cursor: pointer; }
 .fd-tool[data-ready="no"] { visibility: hidden; height: 0; min-height: 0; border: 0; }
 .fp-retired { opacity: 0.55; }
 .fp-opt--ab { border-color: var(--color-warn); }
+
+/* ── Rolni tanlash: tur boʻyicha guruhlar, rangli belgi ── */
+.rp-filter { flex-wrap: wrap; gap: var(--sp-2); }
+.rp-card { border-top: var(--border-w-state) solid var(--color-accent); }
+.rp-card__title { font-size: var(--text-lg); }
+.rp-cat { gap: var(--sp-1); }
+.rp-cat__title { display: flex; align-items: center; gap: var(--sp-2); margin: var(--sp-2) 0 0; font-size: var(--text-sm); font-weight: var(--weight-strong); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: var(--tracking-label); }
+.rp-role { border-left: var(--border-w-state) solid var(--color-border); }
+.rp-role[data-cat="doctor"] { border-left-color: var(--color-accent); }
+.rp-role[data-cat="nurse"] { border-left-color: var(--color-ok); }
+.rp-role[data-cat="diag"] { border-left-color: var(--color-info); }
+.rp-role[data-cat="service"] { border-left-color: var(--color-warn); }
+.rp-role[data-cat="admin"] { border-left-color: var(--color-text-muted); }
+.rp-district { padding: var(--sp-4); border-radius: var(--radius-md); background: var(--color-surface-2); }
+.rp-district__title { font-size: var(--text-lg); }

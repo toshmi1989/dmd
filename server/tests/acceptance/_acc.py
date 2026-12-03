@@ -60,7 +60,7 @@ def clinic(fresh_db):
         temp = admin.post(f"/api/accounts/{r['account']['id']}/reset-password")
         c[kind] = first_login(temp["login"], temp["temporary_password"])
     head, hr = c["head"], c["hr"]
-    node = head.post("/api/org/nodes", 201, parent_id=d["id"], type="clinic2", name="1-son oilaviy poliklinika", params={"population": 24000, "equipment": {"us": 1}})
+    node = head.post("/api/org/nodes", 201, parent_id=d["id"], type="clinic2", name="1-son oilaviy poliklinika", params={"population": 24000, "equipment": {"us": 1, "echo": 1, "xray": 1}})
     prop = head.get(f"/api/staff/nodes/{node['id']}")["proposal"]["rows"]
     head.put(f"/api/staff/nodes/{node['id']}/positions", positions=[{"post": r["post"], "rates": r["rates"]} for r in prop if r["rates"]])
     pos = {p["post"]: p for p in head.get(f"/api/staff/nodes/{node['id']}")["positions"]}
@@ -68,7 +68,9 @@ def clinic(fresh_db):
     for key, post, name, ident in (("reg", "registry_nurse", "Tosheva Nodira", "40505800000011"), ("nurse", "practice_nurse", "Sodiqova Nargiza", "40505800000012"),
                                    ("doctor", "family_doctor", "Aliyev Bobur", "30505800000013"),
                                    ("lab", "lab_tech", "Qosimova Zulfiya", "40505800000014"),
-                                   ("fd", "us_doctor", "Rahmatov Anvar", "30505800000015"),
+                                   ("fd", "fd_doctor", "Rahmatov Anvar", "30505800000015"),
+                                   ("us", "us_doctor", "Yoqubov Sherzod", "30505800000018"),
+                                   ("xray", "radiologist", "Haydarov Olim", "30505800000019"),
                                    ("spec", "obgyn", "Karimova Shahlo", "40505800000016"),
                                    ("hnurse", "head_nurse", "Ergasheva Malika", "40505800000017")):
         person = hr.post("/api/staff/persons", 201, **PERSON(name, ident))

@@ -6,7 +6,7 @@ import { loc } from '../i18n';
 import type { Key } from '../i18n/uz';
 import type { Text } from '../lib/forms';
 import { remember } from '../lib/storage';
-import { Icon } from '../ui/Icon';
+import { Icon, type IconName } from '../ui/Icon';
 import { Note, Skeleton, Tag } from '../ui/kit';
 import { useAuth } from './AuthContext';
 
@@ -41,6 +41,22 @@ const group = <K extends string | null>(items: PickerItem[], key: (i: PickerItem
 };
 const byRole = (a: PickerItem, b: PickerItem) => loc(a.role_title).localeCompare(loc(b.role_title), 'uz') || a.person.localeCompare(b.person, 'uz');
 
+/* Lavozim turlari: kartada rollar shu turlar boʻyicha guruhlanadi, yuqorida — tur boʻyicha filtr. Diagnostika kabinetlari (EKG/ExoKG, UTT,
+   rentgen) va laboratoriya — alohida guruh. Roʻyxatda yoʻq yangi rol — «boshqalar». */
+type Cat = 'doctor' | 'nurse' | 'diag' | 'service' | 'admin' | 'other';
+const CATS: { c: Cat; label: Key; icon: IconName }[] = [
+  { c: 'doctor', label: 'roles.cat.doctor', icon: 'heart' }, { c: 'nurse', label: 'roles.cat.nurse', icon: 'users' }, { c: 'diag', label: 'roles.cat.diag', icon: 'flask' },
+  { c: 'service', label: 'roles.cat.service', icon: 'list' }, { c: 'admin', label: 'roles.cat.admin', icon: 'building' }, { c: 'other', label: 'roles.cat.other', icon: 'user' },
+];
+const ROLE_CAT: Record<string, Cat> = {
+  'role.family_doctor': 'doctor', 'role.specialist': 'doctor', 'role.hospital_doctor': 'doctor', 'role.day_hospital_doctor': 'doctor',
+  'role.nurse': 'nurse', 'role.patronage_nurse': 'nurse', 'role.head_nurse': 'nurse',
+  'role.fd_doctor': 'diag', 'role.us_doctor': 'diag', 'role.radiologist': 'diag', 'role.lab': 'diag', 'role.lab_head': 'diag',
+  'role.registry': 'service', 'role.pharmacist': 'service', 'role.courier': 'service', 'role.hr': 'service',
+  'role.clinic_head': 'admin', 'role.dept_head': 'admin', 'role.inst_admin': 'admin', 'role.methodist': 'admin', 'role.auditor': 'admin', 'role.platform_admin': 'admin',
+};
+const catOf = (it: PickerItem): Cat => ROLE_CAT[it.role_code] ?? 'other';
+
 /** Bitta muassasa (yoki tuman boshqaruvi) kartasi: tepada nomi va turi, ostida rollar — har biri alohida qator: lavozim va xodim. */
 function PlaceCard({ title, type, items, pick, busy, currentAccount }: { title: string; type?: string; items: PickerItem[]; pick: (it: PickerItem) => void; busy: string | null; currentAccount?: string }) {
   return (
@@ -49,13 +65,19 @@ function PlaceCard({ title, type, items, pick, busy, currentAccount }: { title: 
         <h4 className="rp-card__title">{title}</h4>
         {type && TYPE_LABEL[type] ? <Tag>{t(TYPE_LABEL[type]!)}</Tag> : null}
       </header>
+      {CATS.map(({ c, label, icon }) => {
+        const list = items.filter(it => catOf(it) === c);
+        if (!list.length) return null;
+        return (
+      <div key={c} className="stack stack--tight rp-cat" data-cat={c}>
+      <p className="rp-cat__title"><Icon name={icon} sm />{t(label)}</p>
       <ul className="plain-list rp-roles">
-        {[...items].sort(byRole).map(it => {
+        {[...list].sort(byRole).map(it => {
           // Chuqurroq tugun (brigada, kabinet) boʻlsa — nomi kichik yozuvda.
           const deeper = it.path.slice(3).map(p => p.name).join(' › ');
           return (
             <li key={it.grant_id}>
-              <button type="button" className="rp-role" data-account={it.account_id} aria-current={currentAccount === it.account_id ? 'true' : undefined} aria-busy={busy === it.grant_id || undefined}
+              <button type="button" className="rp-role" data-cat={catOf(it)} data-account={it.account_id} aria-current={currentAccount === it.account_id ? 'true' : undefined} aria-busy={busy === it.grant_id || undefined}
                 onClick={() => pick(it)}>
                 <Icon name="user" sm />
                 <span className="rp-role__text"><span className="rp-role__title">{loc(it.role_title)}</span><span className="rp-role__person">{it.person}{deeper ? ` · ${deeper}` : ''}</span></span>
@@ -65,6 +87,8 @@ function PlaceCard({ title, type, items, pick, busy, currentAccount }: { title: 
           );
         })}
       </ul>
+      </div>);
+      })}
     </section>
   );
 }
@@ -75,6 +99,7 @@ export function RoleList({ items, onPicked, currentAccount }: { items: PickerIte
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [q, setQ] = useState('');
+  const [cat, setCat] = useState<Cat | 'all'>('all');
   async function pick(it: PickerItem) {
     if (busy) return;
     setBusy(it.grant_id); setError(null);
@@ -87,7 +112,8 @@ export function RoleList({ items, onPicked, currentAccount }: { items: PickerIte
   }
   if (!items.length) return <Note kind="info" title={t('roles.empty.title')} text={t('roles.empty.text')} />;
   const needle = q.trim().toLowerCase();
-  const shown = needle ? items.filter(it => [it.person, loc(it.role_title), ...it.path.map(p => p.name)].join(' ').toLowerCase().includes(needle)) : items;
+  const shown = items.filter(it => (cat === 'all' || catOf(it) === cat) && (!needle || [it.person, loc(it.role_title), ...it.path.map(p => p.name)].join(' ').toLowerCase().includes(needle)));
+  const present = CATS.filter(x => items.some(it => catOf(it) === x.c));
   const platform = shown.filter(it => it.path.length === 0);
   const regions = group(shown.filter(it => it.path.length > 0), it => it.path[0]!.id);
   const nameOf = (list: PickerItem[], depth: number): PathNode => list[0]!.path[depth]!;
@@ -98,6 +124,10 @@ export function RoleList({ items, onPicked, currentAccount }: { items: PickerIte
         <span className="sr">{t('roles.search')}</span>
         <input className="input" id="role-search" type="search" autoComplete="off" placeholder={t('roles.search')} value={q} onChange={e => setQ(e.target.value)} />
       </label>
+      <div className="row rp-filter" role="group" aria-label={t('roles.filter')}>
+        <button type="button" className="chip" aria-pressed={cat === 'all'} data-rp-cat="all" onClick={() => setCat('all')}>{t('roles.cat.all')} · {items.length}</button>
+        {present.map(x => <button key={x.c} type="button" className="chip" aria-pressed={cat === x.c} data-rp-cat={x.c} onClick={() => setCat(x.c)}><Icon name={x.icon} sm />{t(x.label)} · {items.filter(it => catOf(it) === x.c).length}</button>)}
+      </div>
       {error ? <Note kind="danger" title={t('roles.error')} text={error instanceof ApiError ? error.code : undefined} /> : null}
       {!shown.length && <p className="muted" data-roles-none>{t('roles.none')}</p>}
       {platform.length > 0 && (

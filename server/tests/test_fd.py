@@ -13,16 +13,23 @@ ECG = {"rhythm": "sinus", "hr": 78, "ischemia": "no", "conclusion": "Синус�
 @pytest.fixture()
 def ordered(clinic):
     p, vid, _ = signed_visit(clinic, new_patient(clinic, "m", 55), orders=[("fd", "ecg"), ("fd", "echo"), ("fd", "xray")])
-    work = {o["code"]: o for o in clinic["fd"].get("/api/fd/worklist") if o["visit_id"] == vid}
+    work = {o["code"]: o for api in ("fd", "xray") for o in clinic[api].get("/api/fd/worklist") if o["visit_id"] == vid}
     return p, vid, work
 
 
-def test_the_order_goes_to_the_functional_diagnostics_doctor(clinic, ordered):
+def test_each_study_goes_to_its_cabinet(clinic, ordered):
+    """Kabinetlar alohida (buyurtmachi qarori 03.12.2026): EKG va ExoKG — funksional diagnostika, rentgen — rentgenolog, UTT — UTT shifokori."""
     p, vid, work = ordered
-    assert set(work) == {"ecg", "echo", "xray"} and {o["state"] for o in work.values()} == {"ordered"}
+    mine = lambda api: {o["code"] for o in clinic[api].get("/api/fd/worklist") if o["visit_id"] == vid}
+    assert mine("fd") == {"ecg", "echo"} and mine("xray") == {"xray"} and mine("us") == set()
+    assert {o["state"] for o in work.values()} == {"ordered"}
     d = clinic["fd"].get(f"/api/fd/orders/{work['ecg']['id']}")
     assert d["protocol"]["code"] == "ECG-01-01" and d["protocol"]["form"]["code"] == "form.fd.ecg"
-    assert clinic["fd"].get(f"/api/fd/orders/{work['xray']['id']}")["protocol"]["code"] == "XR-01-01"
+    assert clinic["xray"].get(f"/api/fd/orders/{work['xray']['id']}")["protocol"]["code"] == "XR-01-01"
+    assert clinic["fd"].get(f"/api/fd/orders/{work['xray']['id']}", 403)["code"] == "access.denied"      # chuzhoy kabinet
+    assert clinic["us"].get(f"/api/fd/orders/{work['echo']['id']}", 403)["code"] == "access.denied"
+    _, v2, _ = signed_visit(clinic, new_patient(clinic, "f", 40), orders=[("fd", "usabd")])
+    assert {o["code"] for o in clinic["us"].get("/api/fd/worklist") if o["visit_id"] == v2} == {"usabd"}
 
 
 def test_the_protocol_cannot_be_signed_incomplete_and_done_only_after_the_signature(clinic, ordered):
@@ -58,8 +65,8 @@ def test_an_urgent_finding_goes_first_to_the_doctor(clinic, ordered):
     clinic["fd"].put(f"/api/fd/orders/{oid}/protocol", answers={"ef": 25, "valves": "changes", "effusion": "yes", "conclusion": "ФВ резко снижена", "urgent": "yes"})
     clinic["fd"].post(f"/api/fd/orders/{oid}/sign")
     other = work["xray"]["id"]
-    clinic["fd"].put(f"/api/fd/orders/{other}/protocol", answers={"projection": "прямая", "description": "очаговых теней нет", "pathology": "no", "conclusion": "без патологии", "urgent": "no"})
-    clinic["fd"].post(f"/api/fd/orders/{other}/sign")
+    clinic["xray"].put(f"/api/fd/orders/{other}/protocol", answers={"projection": "прямая", "description": "очаговых теней нет", "pathology": "no", "conclusion": "без патологии", "urgent": "no"})
+    clinic["xray"].post(f"/api/fd/orders/{other}/sign")
     box = [x for x in clinic["doctor"].get("/api/orders/inbox") if x["id"] in (oid, other)]
     assert [x["id"] for x in box] == [oid, other] and box[0]["urgent"] is True
 
@@ -89,7 +96,7 @@ def test_the_structured_tool_opens_for_echo_saves_a_draft_and_signs(clinic, orde
     tool = fd.get(f"/api/fd/orders/{oid}")["protocol"]["tool"]
     assert (tool["mod"], tool["proto"], tool["state"]) == ("echo", "echo", None) and tool["patient"]["sex"] == "m" and tool["patient"]["name"] == p["full_name"]
     assert tool["def"]["code"] == "dict.fd.proto.echo" and any(f["id"] == "ef" for b in tool["def"]["blocks"] for f in b["fields"])     # bayonnoma — konstruktordagi tavsifdan
-    assert fd.get(f"/api/fd/orders/{work['xray']['id']}")["protocol"]["tool"]["proto"] == "chest"
+    assert clinic["xray"].get(f"/api/fd/orders/{work['xray']['id']}")["protocol"]["tool"]["proto"] == "chest"
     state = {"proto": "echo", "vals": {"lvedd": 49, "ef": 58, "wma": "n"}, "doc": {"concl": "", "rec": ""}}
     fd.put(f"/api/fd/orders/{oid}/tool", state=state)
     d = fd.get(f"/api/fd/orders/{oid}")
@@ -112,8 +119,8 @@ def test_a_study_without_the_tool_keeps_the_simple_form(clinic):
 def test_radiologist_protocols_open_for_their_orders(clinic):
     """Rentgenolog: flyuorografiya, mammografiya (BI-RADS), burun yon boʻshliqlari, qorin boʻshligʻi umumiy rentgenogrammasi — vositaning bayonnomalari."""
     _, vid, _ = signed_visit(clinic, new_patient(clinic, "f", 52), orders=[("fd", "fluoro"), ("fd", "mammo"), ("fd", "xrsinus"), ("fd", "xrabd")])
-    work = {o["code"]: o for o in clinic["fd"].get("/api/fd/worklist") if o["visit_id"] == vid}
-    got = {c: clinic["fd"].get(f"/api/fd/orders/{o['id']}")["protocol"] for c, o in work.items()}
+    work = {o["code"]: o for o in clinic["xray"].get("/api/fd/worklist") if o["visit_id"] == vid}
+    got = {c: clinic["xray"].get(f"/api/fd/orders/{o['id']}")["protocol"] for c, o in work.items()}
     assert {c: (p["code"], p["tool"]["proto"]) for c, p in got.items()} == {"fluoro": ("XR-04-01", "fluoro"), "mammo": ("XR-03-01", "mammo"), "xrsinus": ("XR-05-01", "sinus"), "xrabd": ("XR-06-01", "abdx")}
     assert any(f["id"] == "birads" for b in got["mammo"]["tool"]["def"]["blocks"] for f in b["fields"])
 
@@ -128,9 +135,30 @@ def test_fluorography_is_suggested_to_the_tb_risk_group_every_two_years(clinic):
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="E11.9")
     clinic["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": "fd", "code": "fluoro"}])
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
-    o = next(x for x in clinic["fd"].get("/api/fd/worklist") if x["visit_id"] == vid and x["code"] == "fluoro")
-    clinic["fd"].post(f"/api/fd/orders/{o['id']}/tool/sign", state={"proto": "fluoro"}, conclusion="Patologik oʻzgarishsiz.")
+    o = next(x for x in clinic["xray"].get("/api/fd/worklist") if x["visit_id"] == vid and x["code"] == "fluoro")
+    clinic["xray"].post(f"/api/fd/orders/{o['id']}/tool/sign", state={"proto": "fluoro"}, conclusion="Patologik oʻzgarishsiz.")
     _, vid2 = to_doctor(clinic, p)
     assert ("fd", "fluoro") not in sugg(clinic["doctor"], vid2)
     _, vid3 = to_doctor(clinic, new_patient(clinic, "f", 30))
     assert ("fd", "fluoro") not in sugg(clinic["doctor"], vid3)
+
+
+def test_an_update_moves_existing_us_doctors_to_their_cabinet(clinic):
+    """Обновление на работающем сервере: должность «Врач УЗИ» раньше давала роль ФД; после выкладки (resync) работник получает роль УЗИ."""
+    from sqlalchemy import select, update
+    from dmd.core.db import session_scope
+    from dmd.core.events import Actor
+    from dmd.modules.identity.models import Grant
+    from dmd.modules.staff import service as staff
+    from dmd.modules.staff.models import Assignment, Position
+    with session_scope() as db:      # как было до обновления
+        pos = db.scalar(select(Position).where(Position.node_id == clinic["clinic"]["id"], Position.post == "us_doctor"))
+        pos.role_code = "role.fd_doctor"
+        ids = list(db.scalars(select(Assignment.id).where(Assignment.position_id == pos.id)))
+        db.execute(update(Grant).where(Grant.source_id.in_(ids)).values(role_code="role.fd_doctor"))
+    _, vid, _ = signed_visit(clinic, new_patient(clinic, "f", 40), orders=[("fd", "usabd")])
+    assert clinic["us"].get("/api/fd/worklist") == [] or all(o["code"] != "usabd" for o in clinic["us"].get("/api/fd/worklist"))
+    with session_scope() as db:
+        moved = staff.resync_roles(db, Actor.system())
+    assert any(m["post"] == "us_doctor" and m["to"] == "role.us_doctor" for m in moved)
+    assert "usabd" in {o["code"] for o in clinic["us"].get("/api/fd/worklist") if o["visit_id"] == vid}

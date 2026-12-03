@@ -1,6 +1,6 @@
 {
   "code": "wp.fd",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Функциональная диагностика",
     "uz": "Funksional diagnostika"
@@ -9,10 +9,14 @@
     {
       "code": "fd",
       "title": {
-        "ru": "Исследования",
-        "uz": "Tekshiruvlar"
+        "ru": "ЭКГ и ЭхоКГ",
+        "uz": "EKG va ExoKG"
       },
-      "icon": "heart"
+      "icon": "heart",
+      "hint": {
+        "ru": "Очередь направлений на ЭКГ, ЭхоКГ и другие функциональные исследования. Откройте — протокол заполняется здесь же и подписывается.",
+        "uz": "EKG, ExoKG va boshqa funksional tekshiruvlarga yoʻllanmalar navbati. Oching — bayonnoma shu yerda toʻldiriladi va imzolanadi."
+      }
     }
   ]
 }

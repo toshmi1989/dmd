@@ -1,13 +1,14 @@
 {
   "code": "role.fd_doctor",
-  "version": 2,
+  "version": 3,
   "title": {
-    "ru": "Врач функциональной диагностики",
-    "uz": "Funksional diagnostika shifokori"
+    "ru": "Врач функциональной диагностики (ЭКГ, ЭхоКГ)",
+    "uz": "Funksional diagnostika shifokori (EKG, ExoKG)"
   },
   "permissions": [
     "workplace.use",
-    "fd.work"
+    "fd.work",
+    "fd.cabinet.fd"
   ],
   "workplace": "wp.fd",
   "idle_minutes": 30

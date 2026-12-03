@@ -1,6 +1,6 @@
 {
   "code": "dict.staff.norms",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Штатные нормативы",
     "uz": "Shtat meʼyorlari"
@@ -133,7 +133,7 @@
             "per_population": 24000,
             "max": 2
           },
-          "role": "role.fd_doctor",
+          "role": "role.us_doctor",
           "basis": "Приказ МЗ № 186, прил. 1",
           "note": "«1 на оборудованный кабинет, на 24 000, не более 2» — наименьшее из трёх: число кабинетов, население/24 000 (не меньше 1 при кабинете), 2. Толкование подтверждено заказчиком 28.11.2026; правится в конструкторе."
         },
@@ -148,8 +148,23 @@
             "equipment": "xray",
             "max": 1
           },
-          "role": "role.fd_doctor",
+          "role": "role.radiologist",
           "basis": "Приказ МЗ № 186, прил. 1"
+        },
+        {
+          "post": "fd_doctor",
+          "title": {
+            "ru": "Врач функциональной диагностики",
+            "uz": "Funksional diagnostika shifokori"
+          },
+          "rule": {
+            "type": "per_equipped_room",
+            "equipment": "echo",
+            "max": 1
+          },
+          "role": "role.fd_doctor",
+          "basis": "Решение заказчика 03.12.2026",
+          "note": "В приказе № 186 для семейной поликлиники такой должности нет; ставка — при оборудованном кабинете ЭхоКГ (equipment.echo), не более 1. ЭКГ записывает медсестра ЭКГ."
         },
         {
           "post": "day_hospital_doctor",
@@ -497,7 +512,7 @@
           "rule": {
             "type": "manual"
           },
-          "role": "role.fd_doctor",
+          "role": "role.us_doctor",
           "basis": "Приказ МЗ № 186, прил. 1 (ТЗ, Е.2)",
           "note": "На оборудованный кабинет по заключению отдела, не более 3 на район."
         },

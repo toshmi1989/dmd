@@ -400,3 +400,16 @@ def _on_approved(db: Session, e: events.Event, actor: events.Actor) -> None:
 @events.subscribe("staff.assignment.ended")
 def _on_ended(db: Session, e: events.Event, actor: events.Actor) -> None:
     revoke_by_source(db, actor, e.payload["assignment_id"])
+
+
+@events.subscribe("staff.position.role_changed")
+def _on_role_changed(db: Session, e: events.Event, actor: events.Actor) -> None:
+    """Норматив сменил роль должности (например, «Врач УЗИ»: функциональная диагностика → кабинет УЗИ): действующие доступы
+    работников на этой должности получают новую роль. Роль должна уже существовать (описание role.* опубликовано)."""
+    pl = e.payload
+    if not db.get(Role, pl["new"]):
+        return
+    for g in db.scalars(select(Grant).where(Grant.source == "position", Grant.source_id.in_(pl["assignment_ids"]), Grant.active.is_(True), Grant.role_code == pl["old"])):
+        g.role_code = pl["new"]
+        events.publish(db, events.Event("identity.grant.role_changed", {"account_id": g.account_id, "from": pl["old"], "to": pl["new"]}, g.node_id, f"account:{g.account_id}"), actor)
+    db.flush()

@@ -18,7 +18,7 @@ def test_demo_data_gives_roles_by_place_a_queue_and_a_history(admin):
     for i in items:
         places.setdefault(" › ".join(p["name"] for p in i["path"]), set()).add(i["role_code"])
     assert places["Sinov viloyati › Shimoliy tuman › 1-son oilaviy poliklinika"] >= {"role.family_doctor", "role.nurse", "role.registry", "role.lab", "role.patronage_nurse",
-                                                                                      "role.clinic_head", "role.head_nurse", "role.specialist", "role.fd_doctor", "role.inst_admin"}
+                                                                                      "role.clinic_head", "role.head_nurse", "role.specialist", "role.fd_doctor", "role.us_doctor", "role.radiologist", "role.inst_admin"}
     assert places["Sinov viloyati › Shimoliy tuman"] == {"role.dept_head", "role.hr", "role.courier"} and places["Sinov viloyati › Janubiy tuman"] == {"role.dept_head", "role.hr"}
     assert places["Sinov viloyati › Shimoliy tuman › Markaziy shifoxona"] == {"role.lab", "role.lab_head", "role.specialist", "role.hospital_doctor", "role.day_hospital_doctor"}
     assert {"role.methodist", "role.auditor"} <= places["(butun platforma)"] if "(butun platforma)" in places else True

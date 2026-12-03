@@ -1,0 +1,22 @@
+{
+  "code": "wp.us",
+  "version": 1,
+  "title": {
+    "ru": "Кабинет УЗИ",
+    "uz": "UTT xonasi"
+  },
+  "sections": [
+    {
+      "code": "fd",
+      "title": {
+        "ru": "УЗИ",
+        "uz": "UTT tekshiruvlari"
+      },
+      "icon": "heart",
+      "hint": {
+        "ru": "Очередь направлений на УЗИ. Откройте — протокол заполняется здесь же и подписывается.",
+        "uz": "UTT yoʻllanmalari navbati. Oching — bayonnoma shu yerda toʻldiriladi va imzolanadi."
+      }
+    }
+  ]
+}

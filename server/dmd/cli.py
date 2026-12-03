@@ -33,9 +33,13 @@ def main() -> None:
     elif args.cmd == "load-descriptions":
         with session_scope() as db:
             out = registry.load_dir(db, Actor.system(), settings.descriptions_dir)
+            from dmd.modules.staff import service as staff_service
+            moved = staff_service.resync_roles(db, Actor.system())
         print(f"Файлов: {out['files']}; опубликовано новых версий: {len(out['published'])}" + (": " + ", ".join(out["published"]) if out["published"] else ""))
         for x in out["kept_constructor"]:
             print(f"ОСТАВЛЕНО (правили в конструкторе): {x['code']} — на сервере v{x['server']}, в репозитории v{x['file']}. Перенесите изменения вручную через конструктор.")
+        for x in moved:
+            print(f"РОЛЬ ДОЛЖНОСТИ ИЗМЕНЕНА: {x['post']} — {x['from']} → {x['to']} (назначений: {x['assignments']})")
         for x in out["stale"]:
             print(f"ПРОПУЩЕНО (файл изменён без повышения version): {x['code']} — на сервере v{x['server']}, в файле v{x['file']}.")
     elif args.cmd == "load-demo":

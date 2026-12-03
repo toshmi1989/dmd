@@ -66,12 +66,12 @@ function Detail({ id, base, back }: { id: string; base: string; back: () => void
   );
 }
 
-function Desk({ base, title }: { base: string; title: Key }) {
+function Desk({ base, title }: { base: string; title: string }) {
   const [sel, setSel] = useState<string | null>(null);
   const list = useQuery({ queryKey: [base, 'worklist'], queryFn: () => get<OrderBrief[]>(`${base}/worklist`), refetchInterval: ORDER_POLL_SECONDS * 1000 });
   return (
     <>
-      <h1>{t(title)}</h1>
+      <h1>{title}</h1>
       {sel ? <section className="stack" aria-live="polite"><Detail key={sel} id={sel} base={base} back={() => setSel(null)} /></section> : <div className="stack">
         <section className="stack" aria-label={t('fd.queue')}>
           <h2>{t('fd.queue')}</h2>
@@ -95,5 +95,6 @@ function Desk({ base, title }: { base: string; title: Key }) {
   );
 }
 
-export const Fd = ({ wp }: { wp: Workplace }) => { void wp; return <Desk base="/api/fd" title={'screen.fd'} />; };
-export const Specialist = ({ wp }: { wp: Workplace }) => { void wp; return <Desk base="/api/specialist" title={'screen.specialist'} />; };
+// Kabinet nomi ish joyidan (EKG va ExoKG / UTT / rentgen): uchala kabinet bitta ekranda, navbat — kabinet boʻyicha.
+export const Fd = ({ wp }: { wp: Workplace }) => <Desk base="/api/fd" title={loc(wp.workplace?.sections.find(s => s.code === 'fd')?.title) || t('screen.fd')} />;
+export const Specialist = ({ wp }: { wp: Workplace }) => { void wp; return <Desk base="/api/specialist" title={t('screen.specialist')} />; };
