@@ -73,3 +73,57 @@ def test_demo_loaded_by_an_older_version_is_topped_up(admin, monkeypatch):
     out = admin.post("/api/demo/load")
     assert len(out["topped_up"]) == 1 and "Rentgenolog" in out["topped_up"][0]
     assert "role.radiologist" in {i["role_code"] for i in Api().get("/api/auth/test-roles")["items"]}
+
+
+def test_demo_queue_moves_cards_between_roles_lights_the_waiting_role_and_resets(admin):
+    """Демо-очередь: в регистратуре каждого учреждения ждут пять пациентов; направленный — «мигает» у следующей роли; «Сбросить» возвращает всё."""
+    out = admin.post("/api/demo/load")
+    assert out["queue"]["clinics"] >= 3 and out["queue"]["patients"] == 5 * out["queue"]["clinics"]
+    items = Api().get("/api/auth/test-roles")["items"]
+    grant = lambda role, place: next(i for i in items if i["role_code"] == role and i["path"] and i["path"][-1]["name"] == place)
+    reg_g, nurse_g = grant("role.registry", "3-son oilaviy poliklinika"), grant("role.nurse", "3-son oilaviy poliklinika")
+    w = Api().get("/api/demo/waiting")["items"]
+    assert w[reg_g["grant_id"]] == 5 and w[nurse_g["grant_id"]] == 2 and w[grant("role.registry", "5-son oilaviy poliklinika")["grant_id"]] == 5
+
+    reg = Api()
+    reg.post("/api/auth/test-login", account_id=reg_g["account_id"])
+    day = reg.get("/api/bookings/day")["items"]
+    assert len([b for b in day if b["can_send"]]) == 5 and all(b["patient"]["full_name"] for b in day)
+    reg.post(f"/api/bookings/{day[0]['id']}/send", 201)
+    w = Api().get("/api/demo/waiting")["items"]
+    assert w[reg_g["grant_id"]] == 4 and w[nurse_g["grant_id"]] == 3
+
+    r = Api().post("/api/demo/reset")
+    assert r["removed"] == 5 * out["queue"]["clinics"] and r["patients"] == r["removed"]
+    w = Api().get("/api/demo/waiting")["items"]
+    assert w[reg_g["grant_id"]] == 5 and w[nurse_g["grant_id"]] == 2
+
+    admin.put("/api/access/test-login", enabled=False)
+    Api().post("/api/demo/reset", 404)
+    Api().get("/api/demo/waiting", 404)
+
+
+def test_demo_reset_keeps_signed_cards_because_signed_documents_are_immutable(admin):
+    """Подписанный документ не удаляется даже в песочнице: пациент с подписанной демо-картой остаётся (без ПИНФЛ), очередь встаёт заново."""
+    from sqlalchemy import select
+
+    from dmd import demo
+    from dmd.core.db import SessionLocal
+    from dmd.core.events import Actor
+    from dmd.modules.documents.models import Signed
+    from dmd.modules.patients.models import Patient
+    admin.post("/api/demo/load")
+    items = Api().get("/api/auth/test-roles")["items"]
+    acc = lambda role: next(i["account_id"] for i in items if i["role_code"] == role and i["path"] and i["path"][-1]["name"] == "3-son oilaviy poliklinika")
+    node3 = next(i["path"][-1]["id"] for i in items if i["path"] and i["path"][-1]["name"] == "3-son oilaviy poliklinika")
+    with SessionLocal() as db:
+        p = db.scalars(select(Patient).where(Patient.pinfl.like("8%"), Patient.sex == "f", Patient.pregnant.is_(False), Patient.node_id == node3)).first()
+        demo._walk(db, {"reg": Actor(acc("role.registry"), None), "nurse": Actor(acc("role.nurse"), None), "doctor": Actor(acc("role.family_doctor"), None)},
+                   p.id, None, purpose="Demo", dx="I10", age=58, sex="f")
+        pid = p.id
+        db.commit()
+    out = Api().post("/api/demo/reset")
+    assert out["patients"] == out["removed"]
+    with SessionLocal() as db:
+        kept = db.get(Patient, pid)
+        assert kept is not None and kept.pinfl is None and db.scalar(select(Signed.id).where(Signed.patient_id == pid))

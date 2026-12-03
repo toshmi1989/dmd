@@ -716,7 +716,7 @@ def fd_demo(db: Session, actor: events.Actor, node_id: str, code: str) -> Order:
     rnd = random.Random()
     today = clock.now().date()
     pat = patients.create_sandbox(db, actor, full_name=rnd.choice(_DEMO_NAMES[sex]), sex=sex, birth_date=date(today.year - age, rnd.randint(1, 12), rnd.randint(1, 28)),
-                                  node_id=node_id, pinfl="9" + "".join(str(rnd.randint(0, 9)) for _ in range(13)))
+                                  node_id=node_id, pinfl="89" + "".join(str(rnd.randint(0, 9)) for _ in range(12)))
     o = Order(id=new_id(), visit_id=new_id(), patient_id=pat["id"], node_id=node_id, perform_node_id=node_id, kind="fd", code=code, state="ordered", urgent=urgent,
               reason={"text": {"uz": reason}},
               context={"purpose": purpose, "reason": {"text": {"uz": reason}}, "diagnosis": [{"code": dx, "title": {"ru": dx_title}}], "complaints": [{"uz": c} for c in compl], "vitals": vit, "demo": True},

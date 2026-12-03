@@ -80,6 +80,33 @@ async function main() {
     assert(nurseQueue.includes('Yusupov') && nurseQueue.includes('Nazarova') && nurseQueue.includes('Tosheva') && !nurseQueue.includes('Karimova'), 'hamshira navbati: uchta bemor');
     ok('shifokor (tarix bilan) va hamshira (navbat) — rolni almashtirib, parolsiz');
 
+    console.log('3a. Demo-navbat: registratura yuboradi → hamshira kartasi miltillaydi → tiklash');
+    await page.goto(BASE + '/#/roles');
+    await page.locator('#role-list').waitFor();
+    const regBtn = page.locator(place).getByRole('button', { name: /Registratura/ }).first();
+    const nurseBtn = page.locator(place).locator('.rp-role[data-cat=nurse]', { hasText: 'Shifokorgacha koʻrik hamshirasi' }).first();
+    await regBtn.and(page.locator('[data-waiting="5"]')).waitFor();
+    const nurseBefore = Number(await nurseBtn.getAttribute('data-waiting'));
+    await shot('33a-waiting');
+    if (process.env.E2E_SHOTS) await page.locator(place).screenshot({ path: join(process.env.E2E_SHOTS, '33b-card.png'), animations: 'disabled' });
+    await regBtn.click();
+    await page.locator('#bookings [data-booking]').first().waitFor();
+    await page.locator('#bookings [data-booking][data-state=waiting]').first().getByRole('button', { name: 'Hamshiraga yuborish' }).click();
+    await page.locator('#bookings [data-booking][data-state=taken]').first().waitFor();
+    await page.goto(BASE + '/#/roles');
+    await page.locator('#role-list').waitFor();
+    await regBtn.and(page.locator('[data-waiting="4"]')).waitFor();
+    await nurseBtn.and(page.locator(`[data-waiting="${nurseBefore + 1}"]`)).waitFor();
+    await page.locator('[data-rp-cat=waiting]').click();
+    assert(await page.locator('#role-list .rp-role:not([data-waiting])').count() === 0, 'filtr «Bemor kutmoqda»: faqat kutilayotgan rollar');
+    await page.locator('[data-rp-cat=all]').click();
+    await page.locator('#demo-reset-btn').click();
+    await page.locator('#demo-reset-btn-yes').click();
+    await page.locator('#demo-reset').getByText(/Tiklandi/).waitFor({ timeout: 30_000 });
+    await regBtn.and(page.locator('[data-waiting="5"]')).waitFor();
+    await nurseBtn.and(page.locator(`[data-waiting="${nurseBefore}"]`)).waitFor();
+    ok('karta rollar boʻyicha yuradi, kutilgan rol miltillaydi, tiklash hammasini qaytaradi');
+
     console.log('3b. Rentgenolog: namuna tekshiruv yaratadi va bayonnoma vositasida ochadi');
     await page.goto(BASE + '/#/roles');
     await page.locator('#role-list').waitFor();

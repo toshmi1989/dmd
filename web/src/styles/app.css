@@ -270,5 +270,13 @@ a.list-row { cursor: pointer; }
 .rp-role[data-cat="diag"] { border-left-color: var(--color-info); }
 .rp-role[data-cat="service"] { border-left-color: var(--color-warn); }
 .rp-role[data-cat="admin"] { border-left-color: var(--color-text-muted); }
+/* Bemor kutmoqda: rol kartasi miltillaydi (harakatni kamaytirishda — miltillamaydi, faqat rang va belgi) */
+.rp-role[data-waiting] { border-color: var(--color-warn); border-left-color: var(--color-warn); background: var(--color-warn-soft); }
+.rp-role[data-waiting] { position: relative; }
+.rp-role[data-waiting]::after { content: ""; position: absolute; inset: 0; border: var(--border-w-strong) solid var(--color-warn); border-radius: inherit; pointer-events: none; animation: rp-pulse var(--dur-pulse) var(--ease-enter) infinite; }
+.rp-role[data-waiting] .rp-wait { animation: rp-pulse var(--dur-pulse) var(--ease-enter) infinite; }
+.rp-wait { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 0 var(--sp-2); border-radius: var(--radius-full); background: var(--color-warn); color: var(--color-on-accent); font-size: var(--text-sm); font-weight: var(--weight-strong); white-space: nowrap; }
+@keyframes rp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.rp-demo { align-items: center; }
 .rp-district { padding: var(--sp-4); border-radius: var(--radius-md); background: var(--color-surface-2); }
 .rp-district__title { font-size: var(--text-lg); }

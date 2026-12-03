@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { t } from '../i18n';
 import { ApiError, get, post } from '../lib/api';
@@ -7,7 +7,8 @@ import type { Key } from '../i18n/uz';
 import type { Text } from '../lib/forms';
 import { remember } from '../lib/storage';
 import { Icon, type IconName } from '../ui/Icon';
-import { Note, Skeleton, Tag } from '../ui/kit';
+import { Confirm, Note, Skeleton, Tag } from '../ui/kit';
+import { QUEUE_POLL_SECONDS } from '../lib/visits';
 import { useAuth } from './AuthContext';
 
 /* Sinov rejimida kirish: rolni tanlash (parolsiz). Rollar viloyat → tuman → muassasa boʻyicha guruhlangan.
@@ -57,8 +58,31 @@ const ROLE_CAT: Record<string, Cat> = {
 };
 const catOf = (it: PickerItem): Cat => ROLE_CAT[it.role_code] ?? 'other';
 
+/* Demo-navbat: qaysi rolni bemor kutmoqda (karta miltillaydi). Server faqat sinov rejimida beradi; xato boʻlsa — miltillash yoʻq, xolos. */
+type Waiting = Record<string, number>;
+function useWaiting() {
+  return useQuery({ queryKey: ['demo', 'waiting'], queryFn: async () => (await get<{ items: Waiting }>('/api/demo/waiting')).items, refetchInterval: QUEUE_POLL_SECONDS * 1000 / 3, retry: false });
+}
+
+/** Barcha demo harakatlarni tiklash: demo-bemorlar (PINFL «8» bilan) va ularning tashriflari oʻchiriladi, registraturada navbat qaytadan. */
+function DemoReset() {
+  const qc = useQueryClient();
+  const reset = useMutation({ mutationFn: () => post<{ removed: number; patients: number; clinics: number }>('/api/demo/reset'),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['demo', 'waiting'] }); } });
+  return (
+    <div className="stack stack--tight" id="demo-reset">
+      <div className="row row--between rp-demo">
+        <p className="small muted grow">{t('roles.demo.hint')}</p>
+        <Confirm id="demo-reset-btn" level="secondary" icon="refresh" label={t('roles.demo.reset')} question={t('roles.demo.question')} yes={t('roles.demo.yes')} busy={reset.isPending} onYes={() => reset.mutate()} />
+      </div>
+      {reset.isSuccess && <Note kind="ok" title={t('roles.demo.done', { n: reset.data.patients, c: reset.data.clinics })} />}
+      {reset.isError && <Note kind="danger" title={t('roles.error')} text={reset.error instanceof ApiError ? reset.error.code : undefined} />}
+    </div>
+  );
+}
+
 /** Bitta muassasa (yoki tuman boshqaruvi) kartasi: tepada nomi va turi, ostida rollar — har biri alohida qator: lavozim va xodim. */
-function PlaceCard({ title, type, items, pick, busy, currentAccount }: { title: string; type?: string; items: PickerItem[]; pick: (it: PickerItem) => void; busy: string | null; currentAccount?: string }) {
+function PlaceCard({ title, type, items, pick, busy, currentAccount, waiting }: { title: string; type?: string; items: PickerItem[]; pick: (it: PickerItem) => void; busy: string | null; currentAccount?: string; waiting: Waiting }) {
   return (
     <section className="card stack stack--tight rp-card" data-place={title} aria-label={title}>
       <header className="row row--between rp-card__head">
@@ -78,9 +102,10 @@ function PlaceCard({ title, type, items, pick, busy, currentAccount }: { title: 
           return (
             <li key={it.grant_id}>
               <button type="button" className="rp-role" data-cat={catOf(it)} data-account={it.account_id} aria-current={currentAccount === it.account_id ? 'true' : undefined} aria-busy={busy === it.grant_id || undefined}
-                onClick={() => pick(it)}>
+                data-waiting={waiting[it.grant_id] ? waiting[it.grant_id] : undefined} onClick={() => pick(it)}>
                 <Icon name="user" sm />
                 <span className="rp-role__text"><span className="rp-role__title">{loc(it.role_title)}</span><span className="rp-role__person">{it.person}{deeper ? ` · ${deeper}` : ''}</span></span>
+                {waiting[it.grant_id] ? <span className="rp-wait" role="status">{t('roles.waiting', { n: waiting[it.grant_id]! })}</span> : null}
                 <Icon name="right" sm />
               </button>
             </li>
@@ -99,7 +124,9 @@ export function RoleList({ items, onPicked, currentAccount }: { items: PickerIte
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState<Cat | 'all'>('all');
+  const [cat, setCat] = useState<Cat | 'all' | 'waiting'>('all');
+  const waiting = useWaiting().data ?? {};
+  const waitingCount = items.filter(it => waiting[it.grant_id]).length;
   async function pick(it: PickerItem) {
     if (busy) return;
     setBusy(it.grant_id); setError(null);
@@ -112,7 +139,7 @@ export function RoleList({ items, onPicked, currentAccount }: { items: PickerIte
   }
   if (!items.length) return <Note kind="info" title={t('roles.empty.title')} text={t('roles.empty.text')} />;
   const needle = q.trim().toLowerCase();
-  const shown = items.filter(it => (cat === 'all' || catOf(it) === cat) && (!needle || [it.person, loc(it.role_title), ...it.path.map(p => p.name)].join(' ').toLowerCase().includes(needle)));
+  const shown = items.filter(it => (cat === 'all' || (cat === 'waiting' ? !!waiting[it.grant_id] : catOf(it) === cat)) && (!needle || [it.person, loc(it.role_title), ...it.path.map(p => p.name)].join(' ').toLowerCase().includes(needle)));
   const present = CATS.filter(x => items.some(it => catOf(it) === x.c));
   const platform = shown.filter(it => it.path.length === 0);
   const regions = group(shown.filter(it => it.path.length > 0), it => it.path[0]!.id);
@@ -124,16 +151,18 @@ export function RoleList({ items, onPicked, currentAccount }: { items: PickerIte
         <span className="sr">{t('roles.search')}</span>
         <input className="input" id="role-search" type="search" autoComplete="off" placeholder={t('roles.search')} value={q} onChange={e => setQ(e.target.value)} />
       </label>
+      <DemoReset />
       <div className="row rp-filter" role="group" aria-label={t('roles.filter')}>
         <button type="button" className="chip" aria-pressed={cat === 'all'} data-rp-cat="all" onClick={() => setCat('all')}>{t('roles.cat.all')} · {items.length}</button>
         {present.map(x => <button key={x.c} type="button" className="chip" aria-pressed={cat === x.c} data-rp-cat={x.c} onClick={() => setCat(x.c)}><Icon name={x.icon} sm />{t(x.label)} · {items.filter(it => catOf(it) === x.c).length}</button>)}
+        {waitingCount > 0 && <button type="button" className="chip" aria-pressed={cat === 'waiting'} data-rp-cat="waiting" onClick={() => setCat('waiting')}><Icon name="clock" sm />{t('roles.cat.waiting')} · {waitingCount}</button>}
       </div>
       {error ? <Note kind="danger" title={t('roles.error')} text={error instanceof ApiError ? error.code : undefined} /> : null}
       {!shown.length && <p className="muted" data-roles-none>{t('roles.none')}</p>}
       {platform.length > 0 && (
         <section className="stack stack--tight" aria-label={t('roles.platform')}>
           <h2 className="rp-region">{t('roles.platform')}</h2>
-          <div className="rp-grid"><PlaceCard title={t('roles.platformRoles')} items={platform} pick={it => void pick(it)} busy={busy} currentAccount={currentAccount} /></div>
+          <div className="rp-grid"><PlaceCard title={t('roles.platformRoles')} items={platform} pick={it => void pick(it)} busy={busy} currentAccount={currentAccount} waiting={waiting} /></div>
         </section>
       )}
       {[...regions.entries()].map(([rid, rlist]) => (
@@ -147,8 +176,8 @@ export function RoleList({ items, onPicked, currentAccount }: { items: PickerIte
               <div key={did} className="stack stack--tight rp-district" data-district={district?.name ?? ''}>
                 {district && <h3 className="rp-district__title">{district.name}<span className="muted small"> · {t('roles.count', { n: dlist.length })}</span></h3>}
                 <div className="rp-grid">
-                  {own.length > 0 && <PlaceCard title={district ? t('roles.management') : nameOf(rlist, 0).name} items={own} pick={it => void pick(it)} busy={busy} currentAccount={currentAccount} />}
-                  {[...places.entries()].map(([pid, plist]) => <PlaceCard key={pid} title={nameOf(plist, 2).name} type={nameOf(plist, 2).type} items={plist} pick={it => void pick(it)} busy={busy} currentAccount={currentAccount} />)}
+                  {own.length > 0 && <PlaceCard title={district ? t('roles.management') : nameOf(rlist, 0).name} items={own} pick={it => void pick(it)} busy={busy} currentAccount={currentAccount} waiting={waiting} />}
+                  {[...places.entries()].map(([pid, plist]) => <PlaceCard key={pid} title={nameOf(plist, 2).name} type={nameOf(plist, 2).type} items={plist} pick={it => void pick(it)} busy={busy} currentAccount={currentAccount} waiting={waiting} />)}
                 </div>
               </div>
             );

@@ -315,3 +315,105 @@ def load(db: Session) -> dict:
         bookings.create(db, A1["reg"], patient_id=pat[key][0].id, day=bookings.today(), time=when, source="online", application=app)
         summary["bookings"] += 1
     return summary
+
+
+# ── Демо-очередь «передвижение карт»: в регистратуре каждого учреждения ждут вымышленные пациенты ──
+# Их ПИНФЛ начинается с «8» (у намуна-исследований диагноста — тоже): «Сбросить» удаляет всё, что с ними случилось, и ставит очередь заново.
+
+DEMO_PINFL = "8"
+QUEUE = [  # (пол, возраст, беременна, хронические, аллергии, с чем пришёл, срочно)
+    ("f", 58, False, ["I10"], ["Penitsillin"], "Bosh ogʻrigʻi, bosim koʻtarildi", False),
+    ("m", 6, False, [], [], "Yoʻtal va isitma 3 kundan beri", False),
+    ("f", 26, True, [], [], "Homiladorlik boʻyicha roʻyxatga olish", False),
+    ("m", 47, False, ["E11.9"], [], "Qand diabeti boʻyicha nazorat, tahlillar", False),
+    ("m", 63, False, ["I10"], [], "Koʻkrakda ogʻriq va hansirash", True),
+]
+
+
+def _registry_nodes(db: Session) -> list[Node]:
+    from dmd.modules.identity.models import Grant
+    ids = set(db.scalars(select(Grant.node_id).where(Grant.role_code == "role.registry", Grant.active.is_(True), Grant.node_id.is_not(None))))
+    return sorted((n for n in (db.get(Node, i) for i in ids) if n), key=lambda n: n.name)
+
+
+def seed_queue(db: Session) -> dict:
+    """В каждое учреждение с регистратурой — пять пациентов на сегодня (запись через регистратуру): регистратура направляет к медсестре,
+    дальше карта идёт по ролям как в работе. Время — по сетке записи, даже если оно уже прошло: направить можно весь день."""
+    from dmd.core.db import new_id
+    from dmd.modules.visits.models import Booking
+    today = bookings.today()
+    times = bookings.grid(db)
+    names = _Names()
+    made = 0
+    for k, node in enumerate(_registry_nodes(db)):
+        for j, (sex, age, preg, chronic, allergies, problem, urgent) in enumerate(QUEUE):
+            names.i = k * 7 + j + (1 if sex == "f" else 0)
+            full, _ = names.person(female=(sex == "f"))
+            pinfl = f"{DEMO_PINFL}0{k:08d}{j:04d}"
+            if db.scalar(select(patients.Patient.id).where(patients.Patient.pinfl == pinfl)):
+                continue
+            p = patients.create(db, SYSTEM, full_name=full, sex=sex, birth_date=date(today.year - age, 1 + (k + j) % 12, 1 + (k * 3 + j) % 27), node_id=node.id, pinfl=pinfl,
+                                allergies=allergies, chronic=chronic, pregnant=preg, sandbox=True)
+            db.add(Booking(id=new_id(), patient_id=p.id, node_id=node.id, day=today, time=times[min(j * 2, len(times) - 1)], source="registry", state="waiting",
+                           application={"problem": problem}, urgent=urgent, created_at=clock.now(), created_by=None))
+            made += 1
+    db.flush()
+    return {"clinics": len(_registry_nodes(db)), "patients": made}
+
+
+def reset_queue(db: Session) -> dict:
+    """Сбросить все демо-передвижения: удалить демо-пациентов (ПИНФЛ на «8», только песочница) со всеми их визитами, записями, направлениями,
+    документами и рецептами — и поставить очередь в регистратуру заново."""
+    from sqlalchemy import delete
+    from dmd.core.db import Base
+    pids = list(db.scalars(select(patients.Patient.id).where(patients.Patient.pinfl.like(f"{DEMO_PINFL}%"), patients.Patient.sandbox.is_(True))))
+    removed = len(pids)
+    if pids:
+        tables = {t.fullname: t for t in Base.metadata.sorted_tables}
+        vids = list(db.scalars(select(tables["visits.visit"].c.id).where(tables["visits.visit"].c.patient_id.in_(pids))))
+        oids = list(db.scalars(select(tables["orders.order"].c.id).where(tables["orders.order"].c.patient_id.in_(pids))))
+        rids = list(db.scalars(select(tables["network.referral"].c.id).where(tables["network.referral"].c.patient_id.in_(pids)))) if "network.referral" in tables else []
+        signed = tables["documents.signed"]
+        keep = set(db.scalars(select(signed.c.patient_id).where(signed.c.patient_id.in_(pids))))
+        for t in reversed(Base.metadata.sorted_tables):
+            if t is signed:      # подписанный документ неизменяем (ТЗ, принцип 4; триггер в базе) — подписанные демо-карты остаются в архиве пациента
+                continue
+            for col, ids in (("order_id", oids), ("referral_id", rids), ("visit_id", vids), ("patient_id", pids)):
+                if col in t.c and ids:
+                    db.execute(delete(t).where(t.c[col].in_(ids)))
+        db.execute(delete(patients.Patient).where(patients.Patient.id.in_([i for i in pids if i not in keep])))
+        if keep:                 # у кого есть подписанная карта — пациент остаётся (без ПИНФЛ, чтобы очередь встала заново с новыми)
+            db.execute(patients.Patient.__table__.update().where(patients.Patient.id.in_(keep)).values(pinfl=None))
+        db.flush()
+    return {"removed": removed, **seed_queue(db)}
+
+
+def waiting(db: Session) -> dict[str, int]:
+    """Сколько пациентов ждёт каждую роль (по назначениям): для мигающих карточек на экране выбора роли."""
+    from dmd.modules.identity.models import Grant
+    from dmd.modules.orders import service as orders
+    from dmd.modules.visits.models import Booking
+    card_roles = visits.CARD_ROLES(db)
+    cab = {"role.fd_doctor": "fd", "role.us_doctor": "us", "role.radiologist": "xray"}
+    today = bookings.today()
+    cache: dict[tuple[str, str], int] = {}
+    out: dict[str, int] = {}
+    for g in db.scalars(select(Grant).where(Grant.active.is_(True), Grant.node_id.is_not(None))):
+        key = (g.role_code, g.node_id)
+        if key not in cache:
+            n = 0
+            if g.role_code == "role.registry":
+                n = db.scalar(select(__import__("sqlalchemy").func.count()).select_from(Booking).where(Booking.node_id == g.node_id, Booking.day == today, Booking.state == "waiting", Booking.source == "registry")) or 0
+            elif g.role_code in card_roles:
+                # визиты на этапе этой роли; онлайн-запись (stage «booked») принимает медсестра — у врача её не считаем, чтобы не мигали двое
+                n = sum(1 for x in visits.queue(db, [g.node_id], [g.role_code]) if "stage" in x and not x.get("can_take") and (x["stage"] != "booked" or g.role_code == "role.nurse"))
+            elif g.role_code in cab:
+                n = len(orders.fd_worklist(db, [g.node_id], "fd", {cab[g.role_code]: None}))
+            elif g.role_code == "role.lab":
+                n = len([o for o in orders.worklist(db, [g.node_id]) if o["state"] in ("ordered", "collected", "received")])
+            elif g.role_code == "role.lab_head":
+                n = len([o for o in orders.worklist(db, [g.node_id]) if o["state"] == "resulted"])
+            cache[key] = n
+        if cache[key]:
+            out[g.id] = cache[key]
+    return out
