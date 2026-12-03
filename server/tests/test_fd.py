@@ -162,3 +162,22 @@ def test_an_update_moves_existing_us_doctors_to_their_cabinet(clinic):
         moved = staff.resync_roles(db, Actor.system())
     assert any(m["post"] == "us_doctor" and m["to"] == "role.us_doctor" for m in moved)
     assert "usabd" in {o["code"] for o in clinic["us"].get("/api/fd/worklist") if o["visit_id"] == vid}
+
+
+def test_a_diagnostician_can_create_a_sample_study_only_in_test_mode(clinic):
+    """Namuna tekshiruv: diagnost oʻz kabinetini sinab koʻrishi uchun — faqat sinov rejimida, faqat oʻz kabineti tekshiruvlari."""
+    node = clinic["clinic"]["id"]
+    assert clinic["fd"].get("/api/fd/demo") == {"enabled": False, "items": []}
+    assert clinic["fd"].post("/api/fd/demo", 403, code="ecg", node_id=node)["code"] == "orders.demo_off"
+    clinic["admin"].put("/api/access/test-login", enabled=True)
+    try:
+        codes = lambda api: {i["code"] for i in clinic[api].get("/api/fd/demo")["items"]}
+        assert codes("fd") == {"ecg", "echo"} and {"xray", "fluoro", "mammo"} <= codes("xray") and {"usabd", "usthy"} <= codes("us")
+        assert clinic["fd"].post("/api/fd/demo", 403, code="xray", node_id=node)["code"] == "access.denied"
+        d = clinic["xray"].post("/api/fd/demo", 201, code="fluoro", node_id=node)
+        assert d["state"] == "ordered" and d["context"]["demo"] and d["context"]["diagnosis"][0]["code"] == "E11.9"
+        assert d["protocol"]["tool"]["proto"] and d["patient"]["full_name"].startswith("Namuna")
+        assert d["id"] in {o["id"] for o in clinic["xray"].get("/api/fd/worklist")}
+        assert d["id"] not in {o["id"] for o in clinic["fd"].get("/api/fd/worklist")}
+    finally:
+        clinic["admin"].put("/api/access/test-login", enabled=False)

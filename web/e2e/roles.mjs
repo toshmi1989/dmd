@@ -80,6 +80,20 @@ async function main() {
     assert(nurseQueue.includes('Yusupov') && nurseQueue.includes('Nazarova') && nurseQueue.includes('Tosheva') && !nurseQueue.includes('Karimova'), 'hamshira navbati: uchta bemor');
     ok('shifokor (tarix bilan) va hamshira (navbat) — rolni almashtirib, parolsiz');
 
+    console.log('3b. Rentgenolog: namuna tekshiruv yaratadi va bayonnoma vositasida ochadi');
+    await page.goto(BASE + '/#/roles');
+    await page.locator('#role-list').waitFor();
+    await page.locator(place).getByRole('button', { name: /Rentgenolog shifokor/ }).first().click();
+    await page.locator('#workplace-title').filter({ hasText: 'Rentgen' }).waitFor();
+    await page.locator('#fd-demo').waitFor();
+    const studies = await page.locator('#fd-demo-code option').allInnerTexts();
+    assert(studies.length >= 4 && !studies.some(s => /EKG|UTT/i.test(s)), `faqat rentgen kabineti tekshiruvlari: ${studies.join(', ')}`);
+    await page.locator('#fd-demo-code').selectOption('fluoro');
+    await page.locator('#fd-demo').getByRole('button', { name: 'Namuna tekshiruv yaratish' }).click();
+    await page.locator('iframe.fd-tool[data-ready=yes]').waitFor({ timeout: 20_000 });
+    await shot('34-fd-demo');
+    ok('namuna bemor va yoʻllanma yaratildi, bayonnoma vositasi ochildi');
+
     console.log('4. Administrator rejimni oʻchiradi');
     await page.locator('#switch-role').click();
     await page.locator('#as-admin, #roles-back').first().waitFor();

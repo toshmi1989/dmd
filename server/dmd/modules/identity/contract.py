@@ -91,3 +91,8 @@ def create_patient_account(db: Session, actor: Actor, *, patient_id: str, displa
 
 def open_session(db: Session, *, account_id: str, ip: str | None) -> str:
     return service.open_session(db, account_id=account_id, ip=ip)
+
+
+def test_login_enabled(db: Session) -> bool:
+    """Включён ли испытательный режим (вход выбором роли) — признак песочницы: только тогда доступны намуна-действия."""
+    return service.test_login_enabled(db)

@@ -669,3 +669,59 @@ def qc_list(db: Session, node_ids: list[str] | None, limit: int = 30) -> list[di
     if node_ids is not None:
         q = q.where(QcRecord.node_id.in_(node_ids))
     return [{"id": r.id, "node_id": r.node_id, "day": r.day.isoformat(), "kind": r.kind, "ok": r.ok, "note": r.note, "at": r.at.isoformat()} for r in db.scalars(q)]
+
+
+
+# ── Намуна-исследование для диагноста (только в песочнице: включён вход выбором роли) ──
+
+_DEMO = {   # код назначения: (пол, возраст, цель, причина, диагноз, название диагноза, жалобы, измерения, срочно)
+    "echo": ("m", 61, "Dispanser kuzatuvi", "Yurak yetishmovchiligini istisno qilish, chap qorincha gipertrofiyasi?", "I11.9", "Гипертоническая болезнь с поражением сердца", ["Hansirash", "Koʻkrakda ogʻirlik"], {"sys": 152, "dia": 94, "hr": 78, "bmi": 29.4}, False),
+    "ecg": ("f", 54, "Shikoyat bilan", "Yurak urishi tezlashishi, ritm buzilishi?", "I10", "Эссенциальная гипертензия", ["Yurak urishi tezlashadi"], {"sys": 146, "dia": 90, "hr": 96}, False),
+    "usabd": ("f", 47, "Shikoyat bilan", "Oʻng qovurgʻa ostida ogʻriq, oʻt tosh kasalligi?", "K80.2", "Камни желчного пузыря без холецистита", ["Oʻng qovurgʻa ostida ogʻriq", "Ogʻizda achchiq taʼm"], {"sys": 128, "dia": 82, "hr": 74, "bmi": 31.2}, False),
+    "usliv": ("m", 52, "Dispanser kuzatuvi", "Jigar yogʻ bosishi darajasini baholash", "K76.0", "Жировая дегенерация печени", ["Holsizlik"], {"sys": 134, "dia": 86, "hr": 70, "bmi": 33.1}, False),
+    "usthy": ("f", 39, "Shikoyat bilan", "Qalqonsimon bezda tugun (paypaslab topilgan)", "E04.1", "Нетоксический одноузловой зоб", ["Boʻyinda noqulaylik"], {"sys": 118, "dia": 76, "hr": 88}, False),
+    "uskid": ("m", 44, "Shikoyat bilan", "Bel sohasida sanchiqli ogʻriq, buyrak toshi?", "N20.0", "Камни почки", ["Belda sanchiqli ogʻriq"], {"sys": 138, "dia": 88, "hr": 84}, False),
+    "xray": ("m", 58, "Shikoyat bilan", "Yoʻtal, isitma — zotiljamni istisno qilish", "J18.9", "Пневмония неуточнённая", ["Yoʻtal", "Isitma"], {"sys": 124, "dia": 78, "hr": 98, "temp": 38.4}, False),
+    "xrbone": ("f", 63, "Shikoyat bilan", "Tizza boʻgʻimida ogʻriq, osteoartrit?", "M17.1", "Первичный гонартроз", ["Tizzada ogʻriq"], {"sys": 136, "dia": 84, "hr": 72, "bmi": 30.5}, False),
+    "fluoro": ("m", 49, "Profilaktik koʻrik", "Sil boʻyicha xavf guruhi (qandli diabet) — 2 yilda bir", "E11.9", "Сахарный диабет 2 типа", [], {"sys": 132, "dia": 84, "hr": 76}, False),
+    "mammo": ("f", 52, "Skrining", "Sut bezi saratoni skriningi (45–64 yosh)", "Z12.3", "Скрининг рака молочной железы", [], {"sys": 126, "dia": 80, "hr": 72}, False),
+    "xrsinus": ("f", 34, "Shikoyat bilan", "Burun bitishi, peshonada ogʻriq — sinusit?", "J01.0", "Острый верхнечелюстной синусит", ["Burun bitishi", "Bosh ogʻrigʻi"], {"sys": 118, "dia": 74, "hr": 82, "temp": 37.6}, False),
+    "xrabd": ("m", 67, "Shoshilinch", "Qorinda kuchli ogʻriq, ich kelmayapti — ichak tutilishi?", "K56.6", "Кишечная непроходимость неуточнённая", ["Qorinda ogʻriq", "Qusish"], {"sys": 104, "dia": 66, "hr": 112}, True),
+}
+_DEMO_NAMES = {"f": ["Namuna Gulnora", "Namuna Dilfuza", "Namuna Malika"], "m": ["Namuna Anvar", "Namuna Bahrom", "Namuna Sherzod"]}
+
+
+def fd_demo_options(db: Session, cabinets: dict[str, list[str] | None]) -> list[dict]:
+    """Какие намуна-исследования может создать этот диагност: только своего кабинета."""
+    if not registry.exists(db, FD):
+        return []
+    cat = registry.published(db, FD)
+    titles = {i["code"]: i["title"] for i in registry.published(db, "dict.orders")["items"]} if registry.exists(db, "dict.orders") else {}
+    out = []
+    for code in _DEMO:
+        key = cat["order_map"].get(code)
+        if key and cat["modules"][key].get("cabinet", "fd") in cabinets:
+            out.append({"code": code, "title": titles.get(code, {"ru": code, "uz": code}), "cabinet": cat["modules"][key].get("cabinet", "fd")})
+    return out
+
+
+def fd_demo(db: Session, actor: events.Actor, node_id: str, code: str) -> Order:
+    """Намуна-исследование: вымышленный пациент (sandbox) и направление с контекстом — диагност видит свой кабинет в работе.
+    Без визита: направление не связано с приёмом врача (visit_id — свой идентификатор)."""
+    import random
+    from datetime import date
+    if code not in _DEMO:
+        raise DomainError("orders.demo_unknown", "Для этого исследования примера нет.", code=code)
+    sex, age, purpose, reason, dx, dx_title, compl, vit, urgent = _DEMO[code]
+    rnd = random.Random()
+    today = clock.now().date()
+    pat = patients.create_sandbox(db, actor, full_name=rnd.choice(_DEMO_NAMES[sex]), sex=sex, birth_date=date(today.year - age, rnd.randint(1, 12), rnd.randint(1, 28)),
+                                  node_id=node_id, pinfl="9" + "".join(str(rnd.randint(0, 9)) for _ in range(13)))
+    o = Order(id=new_id(), visit_id=new_id(), patient_id=pat["id"], node_id=node_id, perform_node_id=node_id, kind="fd", code=code, state="ordered", urgent=urgent,
+              reason={"text": {"uz": reason}},
+              context={"purpose": purpose, "reason": {"text": {"uz": reason}}, "diagnosis": [{"code": dx, "title": {"ru": dx_title}}], "complaints": [{"uz": c} for c in compl], "vitals": vit, "demo": True},
+              ordered_at=clock.now(), ordered_by=actor.account_id)
+    db.add(o)
+    db.flush()
+    events.publish(db, events.Event("orders.created", {"kind": o.kind, "code": o.code, "demo": True}, o.node_id, f"order:{o.id}"), actor)
+    return o

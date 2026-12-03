@@ -187,6 +187,37 @@ def fd_worklist(p: Principal = Depends(auth), db: Session = Depends(get_db, scop
     return service.fd_worklist(db, scope_nodes(db, p, FD_WORK), cabinets=_cabinets(db, p))
 
 
+class DemoIn(BaseModel):
+    code: str
+    node_id: str
+
+
+def _sandbox(db: Session) -> None:
+    from dmd.modules.identity.contract import test_login_enabled
+    if not test_login_enabled(db):
+        raise Forbidden("orders.demo_off", "Намуна-исследования — только в испытательном режиме (вход выбором роли).")
+
+
+@fd.get("/demo")
+def fd_demo_options(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Что может создать диагност для проверки своего кабинета; пусто — испытательный режим выключен."""
+    from dmd.modules.identity.contract import test_login_enabled
+    if not test_login_enabled(db):
+        return {"enabled": False, "items": []}
+    return {"enabled": True, "items": service.fd_demo_options(db, _cabinets(db, p))}
+
+
+@fd.post("/demo", status_code=201)
+def fd_demo(body: DemoIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    _sandbox(db)
+    require(db, p, FD_WORK, body.node_id)
+    opts = {x["code"]: x for x in service.fd_demo_options(db, _cabinets(db, p))}
+    if body.code not in opts:
+        raise Forbidden("access.denied", "Это исследование не вашего кабинета.")
+    require(db, p, f"fd.cabinet.{opts[body.code]['cabinet']}", body.node_id)
+    return service.detail(db, service.fd_demo(db, actor(request, p), body.node_id, body.code))
+
+
 @fd.get("/orders/{order_id}")
 def fd_order(order_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.detail(db, _order(db, p, order_id, FD_WORK))

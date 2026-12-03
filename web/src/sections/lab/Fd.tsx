@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loc, locAny, t, type Key } from '../../i18n';
+import { loc, locAny, t, type Key, type Title } from '../../i18n';
 import type { Values } from '../../lib/conditions';
 import { errorText, get, post, put } from '../../lib/api';
 import { run as runForm } from '../../lib/forms';
 import { ORDER_POLL_SECONDS, type OrderBrief, type OrderDetail } from '../../lib/orders';
 import type { Workplace } from '../../lib/types';
-import { Btn, Empty, ErrorNote, Note, Skeleton, Status, Tag } from '../../ui/kit';
+import { Btn, Empty, ErrorNote, Note, Select, Skeleton, Status, Tag } from '../../ui/kit';
 import { FormView } from '../visit/FormView';
 import { RefContextCard } from './Lab';
 import { FdTool } from './FdTool';
@@ -66,7 +66,31 @@ function Detail({ id, base, back }: { id: string; base: string; back: () => void
   );
 }
 
-function Desk({ base, title }: { base: string; title: string }) {
+type DemoOpts = { enabled: boolean; items: { code: string; title: Title; cabinet: string }[] };
+
+/* Namuna tekshiruv: faqat sinov rejimida (rol tanlab kirish yoqilgan) — diagnost oʻz kabinetini toʻqima bemorda sinab koʻradi. */
+function Demo({ nodeId, open }: { nodeId: string; open: (id: string) => void }) {
+  const qc = useQueryClient();
+  const opts = useQuery({ queryKey: ['/api/fd', 'demo'], queryFn: () => get<DemoOpts>('/api/fd/demo') });
+  const [code, setCode] = useState('');
+  const make = useMutation({ mutationFn: (c: string) => post<OrderDetail>('/api/fd/demo', { code: c, node_id: nodeId }),
+    onSuccess: d => { qc.setQueryData(['/api/fd', 'order', d.id], d); void qc.invalidateQueries({ queryKey: ['/api/fd', 'worklist'] }); open(d.id); } });
+  if (!opts.data?.enabled || !opts.data.items.length) return null;
+  const pick = code || (opts.data.items[0]?.code ?? '');
+  return (
+    <section className="card stack" id="fd-demo" aria-label={t('fd.demo.title')}>
+      <h2>{t('fd.demo.title')}</h2>
+      <p className="small muted">{t('fd.demo.text')}</p>
+      <div className="row">
+        <Select id="fd-demo-code" label={t('fd.demo.study')} value={pick} onChange={setCode} options={opts.data.items.map(i => ({ v: i.code, l: loc(i.title) || i.code }))} />
+        <Btn icon="plus" busy={make.isPending} onClick={() => make.mutate(pick)}>{t('fd.demo.create')}</Btn>
+      </div>
+      {make.isError && <ErrorNote error={make.error} />}
+    </section>
+  );
+}
+
+function Desk({ base, title, nodeId }: { base: string; title: string; nodeId?: string }) {
   const [sel, setSel] = useState<string | null>(null);
   const list = useQuery({ queryKey: [base, 'worklist'], queryFn: () => get<OrderBrief[]>(`${base}/worklist`), refetchInterval: ORDER_POLL_SECONDS * 1000 });
   return (
@@ -90,11 +114,12 @@ function Desk({ base, title }: { base: string; title: string }) {
                 ))}
               </ul>}
         </section>
+        {nodeId && <Demo nodeId={nodeId} open={setSel} />}
       </div>}
     </>
   );
 }
 
 // Kabinet nomi ish joyidan (EKG va ExoKG / UTT / rentgen): uchala kabinet bitta ekranda, navbat — kabinet boʻyicha.
-export const Fd = ({ wp }: { wp: Workplace }) => <Desk base="/api/fd" title={loc(wp.workplace?.sections.find(s => s.code === 'fd')?.title) || t('screen.fd')} />;
+export const Fd = ({ wp }: { wp: Workplace }) => <Desk base="/api/fd" title={loc(wp.workplace?.sections.find(s => s.code === 'fd')?.title) || t('screen.fd')} nodeId={wp.node?.id} />;
 export const Specialist = ({ wp }: { wp: Workplace }) => { void wp; return <Desk base="/api/specialist" title={t('screen.specialist')} />; };
