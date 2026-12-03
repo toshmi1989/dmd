@@ -31,7 +31,7 @@ const BRIDGE = String.raw`
 (function(){
   "use strict";
   /* ── Koʻprik: Platforma ↔ vosita (window.postMessage, faqat oʻz domeni) ── */
-  var ORIGIN = location.origin, ready = false, timer = 0, locked = {};
+  var ORIGIN = location.origin, ready = false, timer = 0, locked = {}, preview = false;
   try { localStorage.removeItem(LS); } catch (e) {}
   function post(m){ m.src = "fd-tool"; parent.postMessage(m, ORIGIN); }
 
@@ -61,6 +61,40 @@ const BRIDGE = String.raw`
       (b.calcs || []).forEach(function(c){ if (c.unit) c.unit = unitLat(c.unit); });
     }); });
   }
+  /* Konstruktordagi bayonnoma tavsifi (dict.fd.proto.*): boʻlim nomlari, maydonlar, variantlar va xulosa matnlari, birliklar, chegaralar,
+     referenslar, koʻrsatish sharti, majburiylik, yangi va yashirilgan maydonlar. Hisob-kitob, xulosa yigʻish va tavsiyalar — vositaning oʻzida. */
+  function arr(x){ return x && typeof x === "object" && !Array.isArray(x) ? [x.ru || x.uz || "", x.uz || x.ru || ""] : x; }
+  function normFn(n){
+    if (!n) return null;
+    return function(c){ if (!c || c.age == null || c.age < 18) return null; if (n.m || n.f) return c.sex === "m" ? (n.m || null) : c.sex === "f" ? (n.f || null) : null; return n.adult || null; };
+  }
+  function applyDef(proto, def){
+    var P = PROTO[proto]; if (!P || !def || !Array.isArray(def.blocks)) return;
+    def.blocks.forEach(function(db, i){
+      var b = P.blocks[i]; if (!b || !db) return;
+      if (db.title) b.title = arr(db.title);
+      if (Array.isArray(db.fields)) {
+        var orig = {}; (b.fields || []).forEach(function(f){ orig[f.id] = f; });
+        b.fields = db.fields.filter(function(df){ return !df.retired; }).map(function(df){
+          var f = orig[df.id] ? Object.assign({}, orig[df.id]) : { id: df.id };
+          f.type = df.type || f.type; f.label = arr(df.label);
+          f.unit = df.unit ? arr(df.unit) : (f.type === "num" ? "" : undefined);
+          f.req = !!df.req; f.neutral = !!df.neutral; f.manual = !!df.manual; f.lim = !!df.lim; f.wide = !!df.wide; f.adultOnly = !!df.adult_only;
+          f.range = df.range || (f.type === "num" ? [0, 100000] : undefined);
+          f.showIf = df.show_if || undefined;
+          if (df.norm !== "builtin") f.norm = normFn(df.norm);
+          if (f.type === "sel") f.opts = (df.opts || []).map(function(o){ return { v: o.v, label: arr(o.label), normal: !!o.normal, concl: o.concl ? arr(o.concl) : undefined }; });
+          if (f.type === "chk") f.items = (df.items || []).map(function(it){ return [it.id, arr(it.label)]; });
+          return f;
+        });
+      }
+      if (Array.isArray(db.calcs) && b.calcs) db.calcs.forEach(function(dc){
+        var k = b.calcs.filter(function(x){ return x.id === dc.id; })[0]; if (!k) return;
+        if (dc.label) k.label = arr(dc.label); if (dc.unit != null) k.unit = dc.unit; if (dc.norm !== "builtin") k.norm = normFn(dc.norm) || undefined;
+      });
+    });
+  }
+  window.fdLat = lat; window.fdUnitLat = function(u){ return unitLat(u); }; window.fdApplyDef = applyDef; window.fdLatUnits = function(){ latUnits(); };
   var t0 = t;
   t = function(a){ var s = t0(a); return S.lang === "uz" ? lat(s) : s; };
 
@@ -71,7 +105,7 @@ const BRIDGE = String.raw`
     return { proto: S.proto, vals: S.vals[S.proto], les: S.les[S.proto], nodules: S.proto === "thyroid" ? S.nodules : [], patient: p, view: S.view, sub: S.sub[S.proto] || null,
              doc: { concl: d.concl, rec: d.rec, conclEdited: d.conclEdited, recEdited: d.recEdited, conclLang: d.conclLang } };
   }
-  save = function(){ if (!ready || D().signed) return; clearTimeout(timer); timer = setTimeout(function(){ post({ type: "draft", state: snapshot() }); }, 600); };
+  save = function(){ if (!ready || preview || D().signed) return; clearTimeout(timer); timer = setTimeout(function(){ post({ type: "draft", state: snapshot() }); }, 600); };
   load = function(){ return false; };
 
   /* Platformadan kelgan bemor maʼlumotlari (ism, tugʻilgan sana, jins) oʻzgartirilmaydi. */
@@ -87,6 +121,8 @@ const BRIDGE = String.raw`
       ready = false;
       var lang = m.lang === "ru" ? "ru" : "uz";
       if (lang === "uz") latUnits();
+      if (m.def) applyDef(m.proto, m.def);
+      preview = !!m.preview;
       S = blank(); S.lang = lang; S.mod = m.mod; S.proto = m.proto; S.pm[m.mod] = m.proto;
       S.patient = Object.assign({ exdate: todayISO(), extime: nowHM() }, m.patient || {});
       locked = {}; ["name","dob","sex"].forEach(function(k){ if (m.patient && m.patient[k]) locked[k] = true; });

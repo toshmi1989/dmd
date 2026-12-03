@@ -20,7 +20,7 @@ export type OrderBrief = {
 };
 export type Protocol = { module: string; code: string; title: Text; form: FormDesc; answers: Record<string, string | number>; run: Run; conclusion?: string | null; rec?: string | null; urgent: boolean; doctor?: string | null; document_id?: string | null; next?: string | null; tool?: ProtocolTool | null };
 /* Tuzilmali bayonnoma vositasi (web/fd-tool): qaysi modul va bayonnoma; saqlangan holat — vositaning oʻzi talqin qiladi. */
-export type ProtocolTool = { mod: string; proto: string; state: Record<string, unknown> | null; text?: string | null; signed_at?: string | null; patient: { name: string; dob: string; sex: string; org: string } };
+export type ProtocolTool = { mod: string; proto: string; def?: Record<string, unknown> | null; state: Record<string, unknown> | null; text?: string | null; signed_at?: string | null; patient: { name: string; dob: string; sex: string; org: string } };
 export type TraceStep = { step: string; at: string; by: string | null; node_id: string | null; data: Record<string, unknown> | null };
 export type Criterion = { code: string; title: Text };
 export type LabProcess = { centrifuge_after_minutes: number; reject_after_hours: number; temp_range: { min: number; max: number }; rejection: Criterion[] };

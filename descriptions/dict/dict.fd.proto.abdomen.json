@@ -1,0 +1,2582 @@
+{
+  "code": "dict.fd.proto.abdomen",
+  "version": 1,
+  "title": {
+    "ru": "Комплексное УЗИ брюшной полости (№01)",
+    "uz": "Qorin boʻshligʻi kompleks UTT (№01)"
+  },
+  "module": "uzi",
+  "proto": "abdomen",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026). Числовые ориентиры — рабочие, до экспертной верификации (так помечено в инструменте). Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "ao",
+    "ao_an",
+    "lv_cont",
+    "lv_echo",
+    "lv_les",
+    "lv_str",
+    "prior",
+    "purpose",
+    "urgent",
+    "urgent_t",
+    "vis",
+    "vis_t"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Условия исследования",
+        "uz": "Tekshiruv sharoiti"
+      },
+      "fields": [
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель исследования",
+            "uz": "Tekshiruv maqsadi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая",
+                "uz": "diagnostik"
+              },
+              "normal": true
+            },
+            {
+              "v": "fu",
+              "label": {
+                "ru": "динамическое наблюдение",
+                "uz": "dinamik kuzatuv"
+              },
+              "normal": true
+            },
+            {
+              "v": "urg",
+              "label": {
+                "ru": "экстренное",
+                "uz": "shoshilinch"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "prep",
+          "type": "sel",
+          "label": {
+            "ru": "Подготовка",
+            "uz": "Tayyorgarlik"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "fast",
+              "label": {
+                "ru": "натощак",
+                "uz": "och qoringa"
+              },
+              "normal": true
+            },
+            {
+              "v": "none",
+              "label": {
+                "ru": "без подготовки",
+                "uz": "tayyorgarliksiz"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "prep_h",
+          "type": "num",
+          "label": {
+            "ru": "Голод, часов",
+            "uz": "Ochlik, soat"
+          },
+          "unit": {
+            "ru": "ч",
+            "uz": "soat"
+          },
+          "range": [
+            0,
+            48
+          ],
+          "show_if": {
+            "id": "prep",
+            "v": "fast"
+          }
+        },
+        {
+          "id": "pos",
+          "type": "sel",
+          "label": {
+            "ru": "Положение пациента",
+            "uz": "Bemor holati"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "sup",
+              "label": {
+                "ru": "на спине",
+                "uz": "chalqancha"
+              },
+              "normal": true
+            },
+            {
+              "v": "lat",
+              "label": {
+                "ru": "на спине и на боку",
+                "uz": "chalqancha va yonbosh"
+              },
+              "normal": true
+            },
+            {
+              "v": "oth",
+              "label": {
+                "ru": "другое (сидя, стоя)",
+                "uz": "boshqa (oʻtirgan, tik)"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Качество визуализации",
+            "uz": "Vizualizasiya sifati"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "частично ограничено",
+                "uz": "qisman cheklangan"
+              },
+              "concl": {
+                "ru": "визуализация частично ограничена",
+                "uz": "vizualizasiya qisman cheklangan"
+              }
+            },
+            {
+              "v": "sev",
+              "label": {
+                "ru": "резко ограничено",
+                "uz": "keskin cheklangan"
+              },
+              "concl": {
+                "ru": "визуализация резко ограничена",
+                "uz": "vizualizasiya keskin cheklangan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Причина ограничения и невизуализированные отделы",
+            "uz": "Cheklov sababi va koʻrinmagan sohalar"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": [
+              "part",
+              "sev"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Печень",
+        "uz": "Jigar"
+      },
+      "fields": [
+        {
+          "id": "lv_acc",
+          "type": "sel",
+          "label": {
+            "ru": "Акустический доступ",
+            "uz": "Akustik kirish"
+          },
+          "req": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительный",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "lim",
+              "label": {
+                "ru": "ограничен",
+                "uz": "cheklangan"
+              },
+              "concl": {
+                "ru": "акустический доступ ограничен: печень",
+                "uz": "akustik kirish cheklangan: jigar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_cc",
+          "type": "num",
+          "label": {
+            "ru": "Правая доля, краниокаудальный размер по СКЛ",
+            "uz": "Oʻng boʻlak, kraniokaudal oʻlcham (OʻOʻCh)"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            20,
+            300
+          ],
+          "req": true,
+          "norm": "builtin"
+        },
+        {
+          "id": "lv_caud",
+          "type": "sel",
+          "label": {
+            "ru": "Хвостатая доля",
+            "uz": "Kaudal (dumsimon) boʻlak"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не увеличена",
+                "uz": "kattalashmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "увеличена",
+                "uz": "kattalashgan"
+              },
+              "concl": {
+                "ru": "увеличение хвостатой доли печени",
+                "uz": "jigarning kaudal boʻlagi kattalashgan"
+              }
+            },
+            {
+              "v": "ns",
+              "label": {
+                "ru": "не визуализируется",
+                "uz": "koʻrinmaydi"
+              },
+              "concl": {
+                "ru": "хвостатая доля не визуализируется",
+                "uz": "kaudal boʻlak koʻrinmaydi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_cont",
+          "type": "sel",
+          "label": {
+            "ru": "Контур (поверхность)",
+            "uz": "Konturi (yuzasi)"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "ровный",
+                "uz": "tekis"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неровный",
+                "uz": "notekis"
+              },
+              "concl": {
+                "ru": "неровность контура печени",
+                "uz": "jigar konturi notekis"
+              }
+            },
+            {
+              "v": "nod",
+              "label": {
+                "ru": "узловатый",
+                "uz": "tugunli"
+              },
+              "concl": {
+                "ru": "узловатость поверхности печени",
+                "uz": "jigar yuzasi tugunli"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_edge",
+          "type": "sel",
+          "label": {
+            "ru": "Нижний край",
+            "uz": "Pastki qirrasi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "острый",
+                "uz": "oʻtkir"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "закруглён",
+                "uz": "toʻmtoqlashgan"
+              },
+              "concl": {
+                "ru": "закругление нижнего края печени",
+                "uz": "jigarning pastki qirrasi toʻmtoqlashgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_echo",
+          "type": "sel",
+          "label": {
+            "ru": "Эхогенность (относительно коры почки)",
+            "uz": "Exogenligi (buyrak poʻstlogʻiga nisbatan)"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "равна или слегка выше",
+                "uz": "teng yoki biroz yuqori"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "отчётливо выше",
+                "uz": "aniq yuqori"
+              },
+              "concl": {
+                "ru": "эхогенность паренхимы печени повышена относительно коры почки",
+                "uz": "jigar parenximasi exogenligi buyrak poʻstlogʻiga nisbatan oshgan"
+              }
+            },
+            {
+              "v": "lo",
+              "label": {
+                "ru": "ниже",
+                "uz": "past"
+              },
+              "concl": {
+                "ru": "эхогенность паренхимы печени снижена",
+                "uz": "jigar parenximasi exogenligi pasaygan"
+              }
+            },
+            {
+              "v": "na",
+              "label": {
+                "ru": "сравнить не удалось",
+                "uz": "taqqoslab boʻlmadi"
+              },
+              "concl": {
+                "ru": "эхогенность печени с корой почки сравнить не удалось",
+                "uz": "jigar exogenligini buyrak poʻstlogʻi bilan taqqoslab boʻlmadi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_str",
+          "type": "sel",
+          "label": {
+            "ru": "Эхоструктура",
+            "uz": "Exotuzilishi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "однородная",
+                "uz": "bir xil"
+              },
+              "normal": true
+            },
+            {
+              "v": "coarse",
+              "label": {
+                "ru": "грубая",
+                "uz": "dagʻal"
+              },
+              "concl": {
+                "ru": "грубая эхоструктура паренхимы печени",
+                "uz": "jigar parenximasi exotuzilishi dagʻal"
+              }
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неоднородная",
+                "uz": "notekis"
+              },
+              "concl": {
+                "ru": "неоднородная эхоструктура паренхимы печени",
+                "uz": "jigar parenximasi exotuzilishi notekis"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_att",
+          "type": "sel",
+          "label": {
+            "ru": "Затухание сигнала в глубоких отделах",
+            "uz": "Chuqur qismlarda signal soʻnishi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "затухание сигнала в глубоких отделах печени",
+                "uz": "jigarning chuqur qismlarida signal soʻnadi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ihd",
+          "type": "sel",
+          "label": {
+            "ru": "Внутрипечёночные желчные протоки",
+            "uz": "Jigar ichi oʻt yoʻllari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не расширены",
+                "uz": "kengaymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "dil",
+              "label": {
+                "ru": "расширены",
+                "uz": "kengaygan"
+              },
+              "concl": {
+                "ru": "расширение внутрипечёночных протоков",
+                "uz": "jigar ichi oʻt yoʻllari kengaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pv",
+          "type": "num",
+          "label": {
+            "ru": "Воротная вена, диаметр",
+            "uz": "Portal vena diametri"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            1,
+            30
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "max": 13
+            }
+          }
+        },
+        {
+          "id": "pv_lum",
+          "type": "sel",
+          "label": {
+            "ru": "Просвет воротной вены",
+            "uz": "Portal vena boʻshligʻi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "свободен",
+                "uz": "erkin"
+              },
+              "normal": true
+            },
+            {
+              "v": "thr",
+              "label": {
+                "ru": "тромб",
+                "uz": "tromb"
+              },
+              "concl": {
+                "ru": "тромб в просвете воротной вены",
+                "uz": "portal vena boʻshligʻida tromb"
+              }
+            },
+            {
+              "v": "na",
+              "label": {
+                "ru": "оценить не удалось",
+                "uz": "baholab boʻlmadi"
+              },
+              "concl": {
+                "ru": "просвет воротной вены оценить не удалось",
+                "uz": "portal vena boʻshligʻini baholab boʻlmadi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hv",
+          "type": "sel",
+          "label": {
+            "ru": "Печёночные вены",
+            "uz": "Jigar venalari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "проходимы, не расширены",
+                "uz": "oʻtkazuvchan, kengaymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "dil",
+              "label": {
+                "ru": "расширены",
+                "uz": "kengaygan"
+              },
+              "concl": {
+                "ru": "расширение печёночных вен",
+                "uz": "jigar venalari kengaygan"
+              }
+            },
+            {
+              "v": "ns",
+              "label": {
+                "ru": "не визуализируются",
+                "uz": "koʻrinmaydi"
+              },
+              "concl": {
+                "ru": "печёночные вены не визуализируются",
+                "uz": "jigar venalari koʻrinmaydi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_les",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые образования",
+            "uz": "Oʻchoqli hosilalar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Желчный пузырь и желчные протоки",
+        "uz": "Oʻt pufagi va oʻt yoʻllari"
+      },
+      "fields": [
+        {
+          "id": "gb_st",
+          "type": "sel",
+          "label": {
+            "ru": "Желчный пузырь",
+            "uz": "Oʻt pufagi"
+          },
+          "req": true,
+          "manual": true,
+          "opts": [
+            {
+              "v": "yes",
+              "label": {
+                "ru": "визуализируется",
+                "uz": "koʻrinadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "rem",
+              "label": {
+                "ru": "удалён (холецистэктомия)",
+                "uz": "olib tashlangan (xolesistektomiya)"
+              },
+              "normal": true
+            },
+            {
+              "v": "ns",
+              "label": {
+                "ru": "не визуализируется",
+                "uz": "koʻrinmaydi"
+              },
+              "concl": {
+                "ru": "желчный пузырь не визуализируется",
+                "uz": "oʻt pufagi koʻrinmaydi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "gb_len",
+          "type": "num",
+          "label": {
+            "ru": "Длина",
+            "uz": "Uzunligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            5,
+            200
+          ],
+          "req": true,
+          "show_if": {
+            "id": "gb_st",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "gb_tr",
+          "type": "num",
+          "label": {
+            "ru": "Ширина",
+            "uz": "Kengligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            3,
+            100
+          ],
+          "show_if": {
+            "id": "gb_st",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "gb_wall",
+          "type": "num",
+          "label": {
+            "ru": "Толщина стенки",
+            "uz": "Devori qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            0.5,
+            20
+          ],
+          "req": true,
+          "show_if": {
+            "id": "gb_st",
+            "v": "yes"
+          },
+          "norm": {
+            "adult": {
+              "max": 3
+            }
+          }
+        },
+        {
+          "id": "gb_wstr",
+          "type": "sel",
+          "label": {
+            "ru": "Структура стенки",
+            "uz": "Devori tuzilishi"
+          },
+          "req": true,
+          "show_if": {
+            "id": "gb_st",
+            "v": "yes"
+          },
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "однородная",
+                "uz": "bir xil"
+              },
+              "normal": true
+            },
+            {
+              "v": "lay",
+              "label": {
+                "ru": "слоистая",
+                "uz": "qatlamli"
+              },
+              "concl": {
+                "ru": "слоистость стенки желчного пузыря",
+                "uz": "oʻt pufagi devori qatlamli"
+              }
+            },
+            {
+              "v": "dense",
+              "label": {
+                "ru": "уплотнена",
+                "uz": "zichlashgan"
+              },
+              "concl": {
+                "ru": "уплотнение стенки желчного пузыря",
+                "uz": "oʻt pufagi devori zichlashgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "gb_shape",
+          "type": "sel",
+          "label": {
+            "ru": "Форма",
+            "uz": "Shakli"
+          },
+          "req": true,
+          "show_if": {
+            "id": "gb_st",
+            "v": "yes"
+          },
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычная",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "bend",
+              "label": {
+                "ru": "перегиб, деформация",
+                "uz": "bukilish, deformasiya"
+              },
+              "concl": {
+                "ru": "деформация желчного пузыря",
+                "uz": "oʻt pufagi deformasiyasi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "gb_lum",
+          "type": "sel",
+          "label": {
+            "ru": "Полость",
+            "uz": "Boʻshligʻi"
+          },
+          "req": true,
+          "show_if": {
+            "id": "gb_st",
+            "v": "yes"
+          },
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "анэхогенная",
+                "uz": "anexogen"
+              },
+              "normal": true
+            },
+            {
+              "v": "sed",
+              "label": {
+                "ru": "осадок",
+                "uz": "choʻkma"
+              },
+              "concl": {
+                "ru": "осадок в желчном пузыре",
+                "uz": "oʻt pufagida choʻkma"
+              }
+            },
+            {
+              "v": "st",
+              "label": {
+                "ru": "конкременты",
+                "uz": "konkrementlar"
+              },
+              "concl": {
+                "ru": "конкременты желчного пузыря",
+                "uz": "oʻt pufagida konkrementlar"
+              }
+            },
+            {
+              "v": "pol",
+              "label": {
+                "ru": "полипы",
+                "uz": "poliplar"
+              },
+              "concl": {
+                "ru": "полип желчного пузыря",
+                "uz": "oʻt pufagi polipi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "gb_t",
+          "type": "txt",
+          "label": {
+            "ru": "Число, размер, подвижность, акустическая тень",
+            "uz": "Soni, oʻlchami, harakatchanligi, akustik soya"
+          },
+          "req": true,
+          "show_if": {
+            "id": "gb_lum",
+            "v": [
+              "st",
+              "pol"
+            ]
+          }
+        },
+        {
+          "id": "gb_peri",
+          "type": "sel",
+          "label": {
+            "ru": "Жидкость вокруг пузыря",
+            "uz": "Pufak atrofida suyuqlik"
+          },
+          "req": true,
+          "show_if": {
+            "id": "gb_st",
+            "v": "yes"
+          },
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "жидкость вокруг желчного пузыря",
+                "uz": "oʻt pufagi atrofida suyuqlik"
+              }
+            }
+          ]
+        },
+        {
+          "id": "cbd",
+          "type": "num",
+          "label": {
+            "ru": "Общий желчный проток",
+            "uz": "Umumiy oʻt yoʻli"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            0.5,
+            30
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "max": 6
+            }
+          }
+        },
+        {
+          "id": "cbd_lum",
+          "type": "sel",
+          "label": {
+            "ru": "Просвет общего желчного протока",
+            "uz": "Umumiy oʻt yoʻli boʻshligʻi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "свободен",
+                "uz": "erkin"
+              },
+              "normal": true
+            },
+            {
+              "v": "st",
+              "label": {
+                "ru": "конкремент",
+                "uz": "konkrement"
+              },
+              "concl": {
+                "ru": "конкремент общего желчного протока",
+                "uz": "umumiy oʻt yoʻlida konkrement"
+              }
+            },
+            {
+              "v": "obs",
+              "label": {
+                "ru": "признаки обструкции или стриктуры",
+                "uz": "obstruktsiya yoki striktura belgilari"
+              },
+              "concl": {
+                "ru": "признаки обструкции общего желчного протока",
+                "uz": "umumiy oʻt yoʻlida obstruktsiya belgilari"
+              }
+            },
+            {
+              "v": "na",
+              "label": {
+                "ru": "оценить не удалось",
+                "uz": "baholab boʻlmadi"
+              },
+              "concl": {
+                "ru": "просвет общего желчного протока оценить не удалось",
+                "uz": "umumiy oʻt yoʻli boʻshligʻini baholab boʻlmadi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "gb_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Поджелудочная железа",
+        "uz": "Oshqozon osti bezi"
+      },
+      "fields": [
+        {
+          "id": "pn_vis",
+          "type": "sel",
+          "label": {
+            "ru": "Визуализация железы",
+            "uz": "Bezning koʻrinishi"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "full",
+              "label": {
+                "ru": "полностью",
+                "uz": "toʻliq"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "частично",
+                "uz": "qisman"
+              },
+              "concl": {
+                "ru": "поджелудочная железа визуализирована частично",
+                "uz": "oshqozon osti bezi qisman koʻrindi"
+              }
+            },
+            {
+              "v": "ns",
+              "label": {
+                "ru": "не визуализируется",
+                "uz": "koʻrinmaydi"
+              },
+              "concl": {
+                "ru": "поджелудочная железа не визуализируется",
+                "uz": "oshqozon osti bezi koʻrinmaydi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pn_h",
+          "type": "num",
+          "label": {
+            "ru": "Головка",
+            "uz": "Boshi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            3,
+            80
+          ],
+          "show_if": {
+            "id": "pn_vis",
+            "v": [
+              "full",
+              "part"
+            ]
+          },
+          "norm": {
+            "adult": {
+              "max": 35
+            }
+          }
+        },
+        {
+          "id": "pn_b",
+          "type": "num",
+          "label": {
+            "ru": "Тело",
+            "uz": "Tanasi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            2,
+            60
+          ],
+          "show_if": {
+            "id": "pn_vis",
+            "v": [
+              "full",
+              "part"
+            ]
+          },
+          "norm": {
+            "adult": {
+              "max": 25
+            }
+          }
+        },
+        {
+          "id": "pn_t",
+          "type": "num",
+          "label": {
+            "ru": "Хвост",
+            "uz": "Dumi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            2,
+            60
+          ],
+          "show_if": {
+            "id": "pn_vis",
+            "v": [
+              "full",
+              "part"
+            ]
+          },
+          "norm": {
+            "adult": {
+              "max": 30
+            }
+          }
+        },
+        {
+          "id": "pn_cont",
+          "type": "sel",
+          "label": {
+            "ru": "Контур",
+            "uz": "Konturi"
+          },
+          "req": true,
+          "show_if": {
+            "id": "pn_vis",
+            "v": [
+              "full",
+              "part"
+            ]
+          },
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "ровный, чёткий",
+                "uz": "tekis, aniq"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неровный, нечёткий",
+                "uz": "notekis, noaniq"
+              },
+              "concl": {
+                "ru": "нечёткость контура поджелудочной железы",
+                "uz": "oshqozon osti bezi konturi noaniq"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pn_echo",
+          "type": "sel",
+          "label": {
+            "ru": "Эхогенность",
+            "uz": "Exogenligi"
+          },
+          "req": true,
+          "show_if": {
+            "id": "pn_vis",
+            "v": [
+              "full",
+              "part"
+            ]
+          },
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "средняя",
+                "uz": "oʻrtacha"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "повышена",
+                "uz": "oshgan"
+              },
+              "concl": {
+                "ru": "повышение эхогенности поджелудочной железы",
+                "uz": "oshqozon osti bezi exogenligi oshgan"
+              }
+            },
+            {
+              "v": "lo",
+              "label": {
+                "ru": "понижена",
+                "uz": "pasaygan"
+              },
+              "concl": {
+                "ru": "снижение эхогенности поджелудочной железы",
+                "uz": "oshqozon osti bezi exogenligi pasaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pn_str",
+          "type": "sel",
+          "label": {
+            "ru": "Эхоструктура",
+            "uz": "Exotuzilishi"
+          },
+          "req": true,
+          "show_if": {
+            "id": "pn_vis",
+            "v": [
+              "full",
+              "part"
+            ]
+          },
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "однородная",
+                "uz": "bir xil"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неоднородная",
+                "uz": "notekis"
+              },
+              "concl": {
+                "ru": "неоднородная эхоструктура поджелудочной железы",
+                "uz": "oshqozon osti bezi exotuzilishi notekis"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pn_duct",
+          "type": "num",
+          "label": {
+            "ru": "Главный панкреатический проток",
+            "uz": "Asosiy pankreatik yoʻl"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            0.5,
+            15
+          ],
+          "show_if": {
+            "id": "pn_vis",
+            "v": [
+              "full",
+              "part"
+            ]
+          },
+          "norm": {
+            "adult": {
+              "max": 3
+            }
+          }
+        },
+        {
+          "id": "pn_peri",
+          "type": "sel",
+          "label": {
+            "ru": "Жидкость или инфильтрация вокруг железы",
+            "uz": "Bez atrofida suyuqlik yoki infiltrasiya"
+          },
+          "req": true,
+          "show_if": {
+            "id": "pn_vis",
+            "v": [
+              "full",
+              "part"
+            ]
+          },
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "жидкость или инфильтрация вокруг поджелудочной железы",
+                "uz": "oshqozon osti bezi atrofida suyuqlik yoki infiltrasiya"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pn_les",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые образования, кисты",
+            "uz": "Oʻchoqli hosilalar, kistalar"
+          },
+          "req": true,
+          "show_if": {
+            "id": "pn_vis",
+            "v": [
+              "full",
+              "part"
+            ]
+          },
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pn_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Селезёнка",
+        "uz": "Taloq"
+      },
+      "fields": [
+        {
+          "id": "sp_acc",
+          "type": "sel",
+          "label": {
+            "ru": "Акустический доступ",
+            "uz": "Akustik kirish"
+          },
+          "req": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительный",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "lim",
+              "label": {
+                "ru": "ограничен",
+                "uz": "cheklangan"
+              },
+              "concl": {
+                "ru": "акустический доступ ограничен: селезёнка",
+                "uz": "akustik kirish cheklangan: taloq"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sp_len",
+          "type": "num",
+          "label": {
+            "ru": "Длина",
+            "uz": "Uzunligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            20,
+            300
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "max": 120
+            }
+          }
+        },
+        {
+          "id": "sp_thk",
+          "type": "num",
+          "label": {
+            "ru": "Толщина",
+            "uz": "Qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            150
+          ]
+        },
+        {
+          "id": "sp_cont",
+          "type": "sel",
+          "label": {
+            "ru": "Контур",
+            "uz": "Konturi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "ровный",
+                "uz": "tekis"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неровный",
+                "uz": "notekis"
+              },
+              "concl": {
+                "ru": "неровность контура селезёнки",
+                "uz": "taloq konturi notekis"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sp_str",
+          "type": "sel",
+          "label": {
+            "ru": "Эхоструктура",
+            "uz": "Exotuzilishi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "однородная",
+                "uz": "bir xil"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неоднородная",
+                "uz": "notekis"
+              },
+              "concl": {
+                "ru": "неоднородная эхоструктура селезёнки",
+                "uz": "taloq exotuzilishi notekis"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sp_les",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые образования",
+            "uz": "Oʻchoqli hosilalar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sp_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Правая почка",
+        "uz": "Oʻng buyrak"
+      },
+      "fields": [
+        {
+          "id": "kr_acc",
+          "type": "sel",
+          "label": {
+            "ru": "Акустический доступ",
+            "uz": "Akustik kirish"
+          },
+          "req": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительный",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "lim",
+              "label": {
+                "ru": "ограничен",
+                "uz": "cheklangan"
+              },
+              "concl": {
+                "ru": "акустический доступ ограничен: правая почка",
+                "uz": "akustik kirish cheklangan: oʻng buyrak"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kr_len",
+          "type": "num",
+          "label": {
+            "ru": "Длина",
+            "uz": "Uzunligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            20,
+            220
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "min": 90,
+              "max": 120
+            }
+          }
+        },
+        {
+          "id": "kr_wid",
+          "type": "num",
+          "label": {
+            "ru": "Ширина",
+            "uz": "Kengligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            120
+          ],
+          "req": true
+        },
+        {
+          "id": "kr_par",
+          "type": "num",
+          "label": {
+            "ru": "Толщина паренхимы",
+            "uz": "Parenxima qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            3,
+            40
+          ],
+          "req": true
+        },
+        {
+          "id": "kr_echo",
+          "type": "sel",
+          "label": {
+            "ru": "Эхогенность паренхимы",
+            "uz": "Parenxima exogenligi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычная",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "повышена",
+                "uz": "oshgan"
+              },
+              "concl": {
+                "ru": "повышение эхогенности паренхимы почки",
+                "uz": "buyrak parenximasi exogenligi oshgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kr_pcs",
+          "type": "sel",
+          "label": {
+            "ru": "Чашечно-лоханочная система",
+            "uz": "Kosacha-jom tizimi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не расширена",
+                "uz": "kengaymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "dil",
+              "label": {
+                "ru": "расширена",
+                "uz": "kengaygan"
+              },
+              "concl": {
+                "ru": "расширение чашечно-лоханочной системы",
+                "uz": "kosacha-jom tizimi kengaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kr_st",
+          "type": "sel",
+          "label": {
+            "ru": "Конкременты",
+            "uz": "Konkrementlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "конкремент почки",
+                "uz": "buyrakda konkrement"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kr_stt",
+          "type": "txt",
+          "label": {
+            "ru": "Конкремент: локализация, размер",
+            "uz": "Konkrement: joyi, oʻlchami"
+          },
+          "show_if": {
+            "id": "kr_st",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "kr_les",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые образования, кисты",
+            "uz": "Oʻchoqli hosilalar, kistalar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kr_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Левая почка",
+        "uz": "Chap buyrak"
+      },
+      "fields": [
+        {
+          "id": "kl_acc",
+          "type": "sel",
+          "label": {
+            "ru": "Акустический доступ",
+            "uz": "Akustik kirish"
+          },
+          "req": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительный",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "lim",
+              "label": {
+                "ru": "ограничен",
+                "uz": "cheklangan"
+              },
+              "concl": {
+                "ru": "акустический доступ ограничен: левая почка",
+                "uz": "akustik kirish cheklangan: chap buyrak"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kl_len",
+          "type": "num",
+          "label": {
+            "ru": "Длина",
+            "uz": "Uzunligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            20,
+            220
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "min": 90,
+              "max": 120
+            }
+          }
+        },
+        {
+          "id": "kl_wid",
+          "type": "num",
+          "label": {
+            "ru": "Ширина",
+            "uz": "Kengligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            120
+          ],
+          "req": true
+        },
+        {
+          "id": "kl_par",
+          "type": "num",
+          "label": {
+            "ru": "Толщина паренхимы",
+            "uz": "Parenxima qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            3,
+            40
+          ],
+          "req": true
+        },
+        {
+          "id": "kl_echo",
+          "type": "sel",
+          "label": {
+            "ru": "Эхогенность паренхимы",
+            "uz": "Parenxima exogenligi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычная",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "повышена",
+                "uz": "oshgan"
+              },
+              "concl": {
+                "ru": "повышение эхогенности паренхимы почки",
+                "uz": "buyrak parenximasi exogenligi oshgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kl_pcs",
+          "type": "sel",
+          "label": {
+            "ru": "Чашечно-лоханочная система",
+            "uz": "Kosacha-jom tizimi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не расширена",
+                "uz": "kengaymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "dil",
+              "label": {
+                "ru": "расширена",
+                "uz": "kengaygan"
+              },
+              "concl": {
+                "ru": "расширение чашечно-лоханочной системы",
+                "uz": "kosacha-jom tizimi kengaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kl_st",
+          "type": "sel",
+          "label": {
+            "ru": "Конкременты",
+            "uz": "Konkrementlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "конкремент почки",
+                "uz": "buyrakda konkrement"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kl_stt",
+          "type": "txt",
+          "label": {
+            "ru": "Конкремент: локализация, размер",
+            "uz": "Konkrement: joyi, oʻlchami"
+          },
+          "show_if": {
+            "id": "kl_st",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "kl_les",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые образования, кисты",
+            "uz": "Oʻchoqli hosilalar, kistalar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kl_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Брюшная аорта и нижняя полая вена",
+        "uz": "Qorin aortasi va pastki kovak vena"
+      },
+      "fields": [
+        {
+          "id": "ao_acc",
+          "type": "sel",
+          "label": {
+            "ru": "Акустический доступ",
+            "uz": "Akustik kirish"
+          },
+          "req": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительный",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "lim",
+              "label": {
+                "ru": "ограничен",
+                "uz": "cheklangan"
+              },
+              "concl": {
+                "ru": "акустический доступ ограничен: аорта и нижняя полая вена",
+                "uz": "akustik kirish cheklangan: aorta va pastki kovak vena"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ao",
+          "type": "num",
+          "label": {
+            "ru": "Аорта, наибольший диаметр",
+            "uz": "Aorta, eng katta diametri"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            3,
+            120
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "lt": 30
+            }
+          }
+        },
+        {
+          "id": "ao_m",
+          "type": "sel",
+          "label": {
+            "ru": "Способ измерения аорты",
+            "uz": "Aortani oʻlchash usuli"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "oo",
+              "label": {
+                "ru": "наружная–наружная стенка",
+                "uz": "tashqi–tashqi devor"
+              },
+              "normal": true
+            },
+            {
+              "v": "ii",
+              "label": {
+                "ru": "внутренняя–внутренняя стенка",
+                "uz": "ichki–ichki devor"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "ao_wall",
+          "type": "sel",
+          "label": {
+            "ru": "Стенки аорты",
+            "uz": "Aorta devorlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не изменены",
+                "uz": "oʻzgarishsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "изменены (утолщение, кальциноз)",
+                "uz": "oʻzgargan (qalinlashuv, kaltsinoz)"
+              },
+              "concl": {
+                "ru": "изменения стенок брюшной аорты",
+                "uz": "qorin aortasi devorlari oʻzgargan"
+              }
+            },
+            {
+              "v": "thr",
+              "label": {
+                "ru": "пристеночный тромб",
+                "uz": "devor oldi trombi"
+              },
+              "concl": {
+                "ru": "пристеночный тромб брюшной аорты",
+                "uz": "qorin aortasida devor oldi trombi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ao_an",
+          "type": "sel",
+          "label": {
+            "ru": "Аневризматическое расширение аорты",
+            "uz": "Aortaning anevrizmatik kengayishi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "аневризматическое расширение брюшной аорты",
+                "uz": "qorin aortasining anevrizmatik kengayishi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ivc",
+          "type": "num",
+          "label": {
+            "ru": "Нижняя полая вена, диаметр",
+            "uz": "Pastki kovak vena diametri"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            2,
+            50
+          ]
+        },
+        {
+          "id": "ivc_r",
+          "type": "sel",
+          "label": {
+            "ru": "Изменение диаметра НПВ при дыхании",
+            "uz": "PKV diametrining nafasda oʻzgarishi"
+          },
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "сохранено",
+                "uz": "saqlangan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "снижено или отсутствует",
+                "uz": "pasaygan yoki yoʻq"
+              },
+              "concl": {
+                "ru": "снижение дыхательных колебаний нижней полой вены",
+                "uz": "pastki kovak vena diametrining nafasda oʻzgarishi pasaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ao_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Брюшная полость",
+        "uz": "Qorin boʻshligʻi"
+      },
+      "fields": [
+        {
+          "id": "asc",
+          "type": "sel",
+          "label": {
+            "ru": "Свободная жидкость",
+            "uz": "Erkin suyuqlik"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "свободная жидкость в брюшной полости",
+                "uz": "qorin boʻshligʻida erkin suyuqlik"
+              }
+            }
+          ]
+        },
+        {
+          "id": "asct",
+          "type": "txt",
+          "label": {
+            "ru": "Жидкость: локализация, количество",
+            "uz": "Suyuqlik: joyi, miqdori"
+          },
+          "req": true,
+          "show_if": {
+            "id": "asc",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "aln",
+          "type": "sel",
+          "label": {
+            "ru": "Лимфоузлы",
+            "uz": "Limfa tugunlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не увеличены",
+                "uz": "kattalashmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "увеличены",
+                "uz": "kattalashgan"
+              },
+              "concl": {
+                "ru": "увеличенные лимфоузлы",
+                "uz": "limfa tugunlari kattalashgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "alnt",
+          "type": "txt",
+          "label": {
+            "ru": "Лимфоузлы: локализация, размер",
+            "uz": "Limfa tugunlari: joyi, oʻlchami"
+          },
+          "req": true,
+          "show_if": {
+            "id": "aln",
+            "v": "ab"
+          }
+        },
+        {
+          "id": "mass",
+          "type": "sel",
+          "label": {
+            "ru": "Объёмные образования вне органов",
+            "uz": "Aʼzolardan tashqari hajmli hosilalar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "cav_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Документирование",
+        "uz": "Hujjatlashtirish"
+      },
+      "fields": [
+        {
+          "id": "img",
+          "type": "chk",
+          "label": {
+            "ru": "Сохранённые обязательные изображения",
+            "uz": "Saqlangan majburiy tasvirlar"
+          },
+          "items": [
+            {
+              "id": "1",
+              "label": {
+                "ru": "Печень: правая, левая и хвостатая доли",
+                "uz": "Jigar: oʻng, chap va kaudal boʻlaklar"
+              }
+            },
+            {
+              "id": "2",
+              "label": {
+                "ru": "Печень и правая почка в одном кадре",
+                "uz": "Jigar va oʻng buyrak bir kadrda"
+              }
+            },
+            {
+              "id": "3",
+              "label": {
+                "ru": "Воротная и печёночные вены",
+                "uz": "Portal vena va jigar venalari"
+              }
+            },
+            {
+              "id": "4",
+              "label": {
+                "ru": "Желчный пузырь: продольно и поперечно",
+                "uz": "Oʻt pufagi: boʻylama va koʻndalang"
+              }
+            },
+            {
+              "id": "5",
+              "label": {
+                "ru": "Общий желчный проток с измерением",
+                "uz": "Umumiy oʻt yoʻli, oʻlchov bilan"
+              }
+            },
+            {
+              "id": "6",
+              "label": {
+                "ru": "Поджелудочная железа: головка, тело, хвост",
+                "uz": "Oshqozon osti bezi: boshi, tanasi, dumi"
+              }
+            },
+            {
+              "id": "7",
+              "label": {
+                "ru": "Селезёнка: продольно и поперечно",
+                "uz": "Taloq: boʻylama va koʻndalang"
+              }
+            },
+            {
+              "id": "8",
+              "label": {
+                "ru": "Обе почки: продольно и поперечно",
+                "uz": "Ikkala buyrak: boʻylama va koʻndalang"
+              }
+            },
+            {
+              "id": "9",
+              "label": {
+                "ru": "Брюшная аорта и нижняя полая вена",
+                "uz": "Qorin aortasi va pastki kovak vena"
+              }
+            },
+            {
+              "id": "10",
+              "label": {
+                "ru": "Патологические изменения с измерениями (если есть)",
+                "uz": "Patologik oʻzgarishlar, oʻlchov bilan (boʻlsa)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "img_t",
+          "type": "txt",
+          "label": {
+            "ru": "Причина, если сохранены не все изображения",
+            "uz": "Barcha tasvir saqlanmagan boʻlsa, sababi"
+          },
+          "wide": true
+        },
+        {
+          "id": "cine",
+          "type": "sel",
+          "label": {
+            "ru": "Кинопетли",
+            "uz": "Kinopetlya"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

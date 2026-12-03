@@ -1,0 +1,961 @@
+{
+  "code": "dict.fd.proto.chest",
+  "version": 1,
+  "title": {
+    "ru": "Рентгенография органов грудной клетки",
+    "uz": "Koʻkrak qafasi aʼzolari rentgenografiyasi"
+  },
+  "module": "xray",
+  "proto": "chest",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026). Числовые ориентиры — рабочие, до экспертной верификации (так помечено в инструменте). Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "dia",
+    "hw",
+    "opac",
+    "prior",
+    "proj",
+    "ptx",
+    "purpose",
+    "transp",
+    "tw",
+    "urgent",
+    "urgent_t",
+    "vis",
+    "vis_t"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Условия исследования",
+        "uz": "Tekshiruv sharoiti"
+      },
+      "fields": [
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель исследования",
+            "uz": "Tekshiruv maqsadi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая",
+                "uz": "diagnostik"
+              },
+              "normal": true
+            },
+            {
+              "v": "prof",
+              "label": {
+                "ru": "профилактическая",
+                "uz": "profilaktik"
+              },
+              "normal": true
+            },
+            {
+              "v": "fu",
+              "label": {
+                "ru": "контроль",
+                "uz": "nazorat"
+              },
+              "normal": true
+            },
+            {
+              "v": "urg",
+              "label": {
+                "ru": "экстренная",
+                "uz": "shoshilinch"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "proj",
+          "type": "sel",
+          "label": {
+            "ru": "Проекции",
+            "uz": "Proyektsiyalar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "pa",
+              "label": {
+                "ru": "прямая задне-передняя (PA)",
+                "uz": "toʻgʻri orqa-oldingi (PA)"
+              },
+              "normal": true
+            },
+            {
+              "v": "pal",
+              "label": {
+                "ru": "PA и боковая",
+                "uz": "PA va yon"
+              },
+              "normal": true
+            },
+            {
+              "v": "ap",
+              "label": {
+                "ru": "прямая передне-задняя (AP, у постели)",
+                "uz": "toʻgʻri old-orqa (AP, toʻshak yonida)"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "ppos",
+          "type": "sel",
+          "label": {
+            "ru": "Положение пациента",
+            "uz": "Bemor holati"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "st",
+              "label": {
+                "ru": "стоя",
+                "uz": "tik turgan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sit",
+              "label": {
+                "ru": "сидя",
+                "uz": "oʻtirgan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sup",
+              "label": {
+                "ru": "лёжа",
+                "uz": "yotgan"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "dose",
+          "type": "num",
+          "label": {
+            "ru": "Эффективная доза",
+            "uz": "Samarali doza"
+          },
+          "unit": {
+            "ru": "мЗв",
+            "uz": "mZv"
+          },
+          "range": [
+            0,
+            50
+          ],
+          "req": true
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Техническое качество снимка",
+            "uz": "Rasmning texnik sifati"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "ограниченное (ротация, недостаточный вдох, экспозиция)",
+                "uz": "cheklangan (rotasiya, yetarli nafas olinmagan, ekspozisiya)"
+              },
+              "concl": {
+                "ru": "техническое качество снимка ограничено",
+                "uz": "rasmning texnik sifati cheklangan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Что ограничивает оценку",
+            "uz": "Baholashni nima cheklaydi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": "part"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Лёгкие",
+        "uz": "Oʻpkalar"
+      },
+      "fields": [
+        {
+          "id": "transp",
+          "type": "sel",
+          "label": {
+            "ru": "Прозрачность лёгочных полей",
+            "uz": "Oʻpka maydonlari tiniqligi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычная",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "lo",
+              "label": {
+                "ru": "снижена",
+                "uz": "pasaygan"
+              },
+              "concl": {
+                "ru": "снижение прозрачности лёгочной ткани",
+                "uz": "oʻpka toʻqimasi tiniqligi pasaygan"
+              }
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "повышена",
+                "uz": "oshgan"
+              },
+              "concl": {
+                "ru": "повышение прозрачности лёгочных полей",
+                "uz": "oʻpka maydonlari tiniqligi oshgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "opac",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые и инфильтративные изменения",
+            "uz": "Oʻchoqli va infiltrativ oʻzgarishlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не выявлены",
+                "uz": "aniqlanmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "inf",
+              "label": {
+                "ru": "инфильтрация",
+                "uz": "infiltrasiya"
+              },
+              "concl": {
+                "ru": "инфильтративные изменения в лёгком",
+                "uz": "oʻpkada infiltrativ oʻzgarishlar"
+              }
+            },
+            {
+              "v": "foc",
+              "label": {
+                "ru": "очаговые тени",
+                "uz": "oʻchoqli soyaalar"
+              },
+              "concl": {
+                "ru": "очаговые тени в лёгком",
+                "uz": "oʻpkada oʻchoqli soyalar"
+              }
+            },
+            {
+              "v": "mass",
+              "label": {
+                "ru": "округлое образование",
+                "uz": "yumaloq hosila"
+              },
+              "concl": {
+                "ru": "округлое образование лёгкого",
+                "uz": "oʻpkada yumaloq hosila"
+              }
+            },
+            {
+              "v": "atel",
+              "label": {
+                "ru": "ателектаз",
+                "uz": "atelektaz"
+              },
+              "concl": {
+                "ru": "ателектаз",
+                "uz": "atelektaz"
+              }
+            },
+            {
+              "v": "cav",
+              "label": {
+                "ru": "полость",
+                "uz": "boʻshliq"
+              },
+              "concl": {
+                "ru": "полостное образование в лёгком",
+                "uz": "oʻpkada boʻshliqli hosila"
+              }
+            },
+            {
+              "v": "fib",
+              "label": {
+                "ru": "фиброзные изменения",
+                "uz": "fibroz oʻzgarishlar"
+              },
+              "concl": {
+                "ru": "фиброзные изменения лёгочной ткани",
+                "uz": "oʻpka toʻqimasida fibroz oʻzgarishlar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "opac_t",
+          "type": "txt",
+          "label": {
+            "ru": "Сторона, доля/сегмент, размер, структура, контуры",
+            "uz": "Tomoni, boʻlak/segment, oʻlchami, tuzilishi, konturlari"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "opac",
+            "v": [
+              "inf",
+              "foc",
+              "mass",
+              "atel",
+              "cav",
+              "fib"
+            ]
+          }
+        },
+        {
+          "id": "pat",
+          "type": "sel",
+          "label": {
+            "ru": "Лёгочный рисунок",
+            "uz": "Oʻpka rasmi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не изменён",
+                "uz": "oʻzgarmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "inc",
+              "label": {
+                "ru": "усилен",
+                "uz": "kuchaygan"
+              },
+              "concl": {
+                "ru": "усиление лёгочного рисунка",
+                "uz": "oʻpka rasmi kuchaygan"
+              }
+            },
+            {
+              "v": "def",
+              "label": {
+                "ru": "деформирован, сетчатый",
+                "uz": "deformasiyalangan, toʻrsimon"
+              },
+              "concl": {
+                "ru": "деформация (сетчатость) лёгочного рисунка",
+                "uz": "oʻpka rasmi deformasiyasi (toʻrsimon)"
+              }
+            },
+            {
+              "v": "cong",
+              "label": {
+                "ru": "венозный застой",
+                "uz": "venoz dimlanish"
+              },
+              "concl": {
+                "ru": "признаки венозного застоя в малом круге",
+                "uz": "kichik doirada venoz dimlanish belgilari"
+              }
+            }
+          ]
+        },
+        {
+          "id": "roots",
+          "type": "sel",
+          "label": {
+            "ru": "Корни лёгких",
+            "uz": "Oʻpka ildizlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "структурны, не расширены",
+                "uz": "tuzilmali, kengaymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "расширены, малоструктурны",
+                "uz": "kengaygan, kam tuzilmali"
+              },
+              "concl": {
+                "ru": "расширение и малоструктурность корней лёгких",
+                "uz": "oʻpka ildizlari kengaygan va kam tuzilmali"
+              }
+            },
+            {
+              "v": "ln",
+              "label": {
+                "ru": "увеличение лимфоузлов",
+                "uz": "limfa tugunlari kattalashgan"
+              },
+              "concl": {
+                "ru": "увеличение внутригрудных лимфоузлов",
+                "uz": "koʻkrak ichi limfa tugunlari kattalashgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lu_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Плевра и диафрагма",
+        "uz": "Plevra va diafragma"
+      },
+      "fields": [
+        {
+          "id": "sin",
+          "type": "sel",
+          "label": {
+            "ru": "Плевральные синусы",
+            "uz": "Plevra sinuslari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "свободны",
+                "uz": "erkin"
+              },
+              "normal": true
+            },
+            {
+              "v": "eff",
+              "label": {
+                "ru": "жидкость",
+                "uz": "suyuqlik"
+              },
+              "concl": {
+                "ru": "плевральный выпот",
+                "uz": "plevrada suyuqlik"
+              }
+            },
+            {
+              "v": "adh",
+              "label": {
+                "ru": "облитерированы (спайки)",
+                "uz": "obliterasiyalangan (bitishmalar)"
+              },
+              "concl": {
+                "ru": "облитерация плевральных синусов",
+                "uz": "plevra sinuslari obliterasiyasi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sin_t",
+          "type": "txt",
+          "label": {
+            "ru": "Сторона, уровень жидкости",
+            "uz": "Tomoni, suyuqlik sathi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "sin",
+            "v": "eff"
+          }
+        },
+        {
+          "id": "ptx",
+          "type": "sel",
+          "label": {
+            "ru": "Пневмоторакс",
+            "uz": "Pnevmotoraks"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "пневмоторакс",
+                "uz": "pnevmotoraks"
+              }
+            }
+          ]
+        },
+        {
+          "id": "dia",
+          "type": "sel",
+          "label": {
+            "ru": "Купола диафрагмы",
+            "uz": "Diafragma gumbazlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "ровные, чёткие, на обычном уровне",
+                "uz": "tekis, aniq, odatiy sathda"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "высокое стояние",
+                "uz": "yuqori joylashgan"
+              },
+              "concl": {
+                "ru": "высокое стояние купола диафрагмы",
+                "uz": "diafragma gumbazi yuqori joylashgan"
+              }
+            },
+            {
+              "v": "flat",
+              "label": {
+                "ru": "уплощены",
+                "uz": "yassi"
+              },
+              "concl": {
+                "ru": "уплощение куполов диафрагмы",
+                "uz": "diafragma gumbazlari yassi"
+              }
+            },
+            {
+              "v": "free",
+              "label": {
+                "ru": "свободный газ под диафрагмой",
+                "uz": "diafragma ostida erkin gaz"
+              },
+              "concl": {
+                "ru": "свободный газ под диафрагмой",
+                "uz": "diafragma ostida erkin gaz"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Средостение и сердце",
+        "uz": "Koʻks oraligʻi va yurak"
+      },
+      "fields": [
+        {
+          "id": "med",
+          "type": "sel",
+          "label": {
+            "ru": "Средостение",
+            "uz": "Koʻks oraligʻi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не расширено, не смещено",
+                "uz": "kengaymagan, siljimagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "wide",
+              "label": {
+                "ru": "расширено",
+                "uz": "kengaygan"
+              },
+              "concl": {
+                "ru": "расширение тени средостения",
+                "uz": "koʻks oraligʻi soyasi kengaygan"
+              }
+            },
+            {
+              "v": "shift",
+              "label": {
+                "ru": "смещено",
+                "uz": "siljigan"
+              },
+              "concl": {
+                "ru": "смещение средостения",
+                "uz": "koʻks oraligʻi siljigan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hw",
+          "type": "num",
+          "label": {
+            "ru": "Поперечник сердца",
+            "uz": "Yurak koʻndalangi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            40,
+            300
+          ]
+        },
+        {
+          "id": "tw",
+          "type": "num",
+          "label": {
+            "ru": "Внутренний поперечник грудной клетки",
+            "uz": "Koʻkrak qafasining ichki koʻndalangi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            100,
+            450
+          ]
+        },
+        {
+          "id": "hsh",
+          "type": "sel",
+          "label": {
+            "ru": "Конфигурация сердца",
+            "uz": "Yurak konfigurasiyasi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычная",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "ao",
+              "label": {
+                "ru": "аортальная",
+                "uz": "aortal"
+              },
+              "concl": {
+                "ru": "аортальная конфигурация сердца",
+                "uz": "yurakning aortal konfigurasiyasi"
+              }
+            },
+            {
+              "v": "mit",
+              "label": {
+                "ru": "митральная",
+                "uz": "mitral"
+              },
+              "concl": {
+                "ru": "митральная конфигурация сердца",
+                "uz": "yurakning mitral konfigurasiyasi"
+              }
+            },
+            {
+              "v": "gl",
+              "label": {
+                "ru": "шаровидная (трапециевидная)",
+                "uz": "sharsimon (trapesiyasimon)"
+              },
+              "concl": {
+                "ru": "шаровидная конфигурация сердечной тени",
+                "uz": "yurak soyasining sharsimon konfigurasiyasi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "aor",
+          "type": "sel",
+          "label": {
+            "ru": "Аорта",
+            "uz": "Aorta"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не изменена",
+                "uz": "oʻzgarmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "развёрнута, уплотнена",
+                "uz": "yoyilgan, zichlashgan"
+              },
+              "concl": {
+                "ru": "аорта развёрнута, уплотнена",
+                "uz": "aorta yoyilgan, zichlashgan"
+              }
+            }
+          ]
+        }
+      ],
+      "calcs": [
+        {
+          "id": "ctr",
+          "label": {
+            "ru": "Кардиоторакальный индекс",
+            "uz": "Kardiotorakal indeks"
+          },
+          "unit": "",
+          "norm": {
+            "adult": {
+              "max": 0.5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Кости, мягкие ткани, инородные тела",
+        "uz": "Suyaklar, yumshoq toʻqimalar, yot jismlar"
+      },
+      "fields": [
+        {
+          "id": "bone",
+          "type": "sel",
+          "label": {
+            "ru": "Костные структуры",
+            "uz": "Suyak tuzilmalari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "без видимых изменений",
+                "uz": "koʻrinadigan oʻzgarishsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "fx",
+              "label": {
+                "ru": "перелом рёбер / ключицы",
+                "uz": "qovurgʻa / oʻmrov sinishi"
+              },
+              "concl": {
+                "ru": "перелом костей грудной клетки",
+                "uz": "koʻkrak qafasi suyaklari sinishi"
+              }
+            },
+            {
+              "v": "des",
+              "label": {
+                "ru": "деструктивные изменения",
+                "uz": "destruktiv oʻzgarishlar"
+              },
+              "concl": {
+                "ru": "деструктивные изменения костей",
+                "uz": "suyaklarda destruktiv oʻzgarishlar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "dev",
+          "type": "sel",
+          "label": {
+            "ru": "Катетеры, трубки, ЭКС, инородные тела",
+            "uz": "Kateterlar, naychalar, EKS, yot jismlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "dev",
+              "label": {
+                "ru": "медицинские устройства",
+                "uz": "tibbiy moslamalar"
+              },
+              "normal": true
+            },
+            {
+              "v": "fb",
+              "label": {
+                "ru": "инородное тело",
+                "uz": "yot jism"
+              },
+              "concl": {
+                "ru": "рентгеноконтрастное инородное тело",
+                "uz": "rentgenokontrast yot jism"
+              }
+            }
+          ]
+        },
+        {
+          "id": "dev_t",
+          "type": "txt",
+          "label": {
+            "ru": "Что и где (положение кончика)",
+            "uz": "Nima va qayerda (uchining holati)"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "dev",
+            "v": [
+              "dev",
+              "fb"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Сравнение и срочные находки",
+        "uz": "Taqqoslash va shoshilinch topilmalar"
+      },
+      "fields": [
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

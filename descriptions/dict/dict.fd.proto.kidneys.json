@@ -1,0 +1,840 @@
+{
+  "code": "dict.fd.proto.kidneys",
+  "version": 1,
+  "title": {
+    "ru": "Почки и мочевой пузырь",
+    "uz": "Buyraklar va siydik pufagi"
+  },
+  "module": "uzi",
+  "proto": "kidneys",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026). Числовые ориентиры — рабочие, до экспертной верификации (так помечено в инструменте). Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "bl_h",
+    "bl_l",
+    "bl_w"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Правая почка",
+        "uz": "Oʻng buyrak"
+      },
+      "fields": [
+        {
+          "id": "r_len",
+          "type": "num",
+          "label": {
+            "ru": "Длина",
+            "uz": "Uzunligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            20,
+            220
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "min": 90,
+              "max": 120
+            }
+          }
+        },
+        {
+          "id": "r_wid",
+          "type": "num",
+          "label": {
+            "ru": "Ширина",
+            "uz": "Kengligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            120
+          ],
+          "req": true
+        },
+        {
+          "id": "r_thk",
+          "type": "num",
+          "label": {
+            "ru": "Толщина",
+            "uz": "Qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            8,
+            100
+          ]
+        },
+        {
+          "id": "r_par",
+          "type": "num",
+          "label": {
+            "ru": "Толщина паренхимы",
+            "uz": "Parenxima qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            3,
+            40
+          ],
+          "req": true
+        },
+        {
+          "id": "r_pos",
+          "type": "sel",
+          "label": {
+            "ru": "Положение",
+            "uz": "Joylashuvi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычное",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "low",
+              "label": {
+                "ru": "опущена",
+                "uz": "pastga tushgan"
+              },
+              "concl": {
+                "ru": "нефроптоз",
+                "uz": "nefroptoz"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_cmd",
+          "type": "sel",
+          "label": {
+            "ru": "Кортико-медуллярная дифференциация",
+            "uz": "Kortiko-medullyar differentsiasiya"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "сохранена",
+                "uz": "saqlangan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "сглажена",
+                "uz": "silliqlashgan"
+              },
+              "concl": {
+                "ru": "сглаженность кортико-медуллярной дифференциации",
+                "uz": "kortiko-medullyar differentsiasiya silliqlashgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_echo",
+          "type": "sel",
+          "label": {
+            "ru": "Эхогенность паренхимы",
+            "uz": "Parenxima exogenligi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычная",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "повышена",
+                "uz": "oshgan"
+              },
+              "concl": {
+                "ru": "повышение эхогенности паренхимы почки",
+                "uz": "buyrak parenximasi exogenligi oshgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_pcs",
+          "type": "sel",
+          "label": {
+            "ru": "Чашечно-лоханочная система",
+            "uz": "Kosacha-jom tizimi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не расширена",
+                "uz": "kengaymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "dil",
+              "label": {
+                "ru": "расширена",
+                "uz": "kengaygan"
+              },
+              "concl": {
+                "ru": "расширение чашечно-лоханочной системы",
+                "uz": "kosacha-jom tizimi kengaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_pelv",
+          "type": "num",
+          "label": {
+            "ru": "Лоханка",
+            "uz": "Jom"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            1,
+            80
+          ],
+          "show_if": {
+            "id": "r_pcs",
+            "v": "dil"
+          }
+        },
+        {
+          "id": "r_cal",
+          "type": "num",
+          "label": {
+            "ru": "Чашечки",
+            "uz": "Kosachalar"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            1,
+            50
+          ],
+          "show_if": {
+            "id": "r_pcs",
+            "v": "dil"
+          }
+        },
+        {
+          "id": "r_st",
+          "type": "sel",
+          "label": {
+            "ru": "Конкременты",
+            "uz": "Konkrementlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "конкремент почки",
+                "uz": "buyrakda konkrement"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_stt",
+          "type": "txt",
+          "label": {
+            "ru": "Конкремент: локализация, размер",
+            "uz": "Konkrement: joyi, oʻlchami"
+          },
+          "show_if": {
+            "id": "r_st",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "r_les",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые образования, кисты",
+            "uz": "Oʻchoqli hosilalar, kistalar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r_lest",
+          "type": "txt",
+          "label": {
+            "ru": "Образование: описание, размер",
+            "uz": "Hosila: tavsifi, oʻlchami"
+          },
+          "show_if": {
+            "id": "r_les",
+            "v": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Левая почка",
+        "uz": "Chap buyrak"
+      },
+      "fields": [
+        {
+          "id": "l_len",
+          "type": "num",
+          "label": {
+            "ru": "Длина",
+            "uz": "Uzunligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            20,
+            220
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "min": 90,
+              "max": 120
+            }
+          }
+        },
+        {
+          "id": "l_wid",
+          "type": "num",
+          "label": {
+            "ru": "Ширина",
+            "uz": "Kengligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            120
+          ],
+          "req": true
+        },
+        {
+          "id": "l_thk",
+          "type": "num",
+          "label": {
+            "ru": "Толщина",
+            "uz": "Qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            8,
+            100
+          ]
+        },
+        {
+          "id": "l_par",
+          "type": "num",
+          "label": {
+            "ru": "Толщина паренхимы",
+            "uz": "Parenxima qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            3,
+            40
+          ],
+          "req": true
+        },
+        {
+          "id": "l_pos",
+          "type": "sel",
+          "label": {
+            "ru": "Положение",
+            "uz": "Joylashuvi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычное",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "low",
+              "label": {
+                "ru": "опущена",
+                "uz": "pastga tushgan"
+              },
+              "concl": {
+                "ru": "нефроптоз",
+                "uz": "nefroptoz"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_cmd",
+          "type": "sel",
+          "label": {
+            "ru": "Кортико-медуллярная дифференциация",
+            "uz": "Kortiko-medullyar differentsiasiya"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "сохранена",
+                "uz": "saqlangan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "сглажена",
+                "uz": "silliqlashgan"
+              },
+              "concl": {
+                "ru": "сглаженность кортико-медуллярной дифференциации",
+                "uz": "kortiko-medullyar differentsiasiya silliqlashgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_echo",
+          "type": "sel",
+          "label": {
+            "ru": "Эхогенность паренхимы",
+            "uz": "Parenxima exogenligi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычная",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "повышена",
+                "uz": "oshgan"
+              },
+              "concl": {
+                "ru": "повышение эхогенности паренхимы почки",
+                "uz": "buyrak parenximasi exogenligi oshgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_pcs",
+          "type": "sel",
+          "label": {
+            "ru": "Чашечно-лоханочная система",
+            "uz": "Kosacha-jom tizimi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не расширена",
+                "uz": "kengaymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "dil",
+              "label": {
+                "ru": "расширена",
+                "uz": "kengaygan"
+              },
+              "concl": {
+                "ru": "расширение чашечно-лоханочной системы",
+                "uz": "kosacha-jom tizimi kengaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_pelv",
+          "type": "num",
+          "label": {
+            "ru": "Лоханка",
+            "uz": "Jom"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            1,
+            80
+          ],
+          "show_if": {
+            "id": "l_pcs",
+            "v": "dil"
+          }
+        },
+        {
+          "id": "l_cal",
+          "type": "num",
+          "label": {
+            "ru": "Чашечки",
+            "uz": "Kosachalar"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            1,
+            50
+          ],
+          "show_if": {
+            "id": "l_pcs",
+            "v": "dil"
+          }
+        },
+        {
+          "id": "l_st",
+          "type": "sel",
+          "label": {
+            "ru": "Конкременты",
+            "uz": "Konkrementlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "конкремент почки",
+                "uz": "buyrakda konkrement"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_stt",
+          "type": "txt",
+          "label": {
+            "ru": "Конкремент: локализация, размер",
+            "uz": "Konkrement: joyi, oʻlchami"
+          },
+          "show_if": {
+            "id": "l_st",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "l_les",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые образования, кисты",
+            "uz": "Oʻchoqli hosilalar, kistalar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l_lest",
+          "type": "txt",
+          "label": {
+            "ru": "Образование: описание, размер",
+            "uz": "Hosila: tavsifi, oʻlchami"
+          },
+          "show_if": {
+            "id": "l_les",
+            "v": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Мочевой пузырь",
+        "uz": "Siydik pufagi"
+      },
+      "fields": [
+        {
+          "id": "bl_l",
+          "type": "num",
+          "label": {
+            "ru": "Длина",
+            "uz": "Uzunligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            5,
+            250
+          ]
+        },
+        {
+          "id": "bl_w",
+          "type": "num",
+          "label": {
+            "ru": "Ширина",
+            "uz": "Eni"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            5,
+            250
+          ]
+        },
+        {
+          "id": "bl_h",
+          "type": "num",
+          "label": {
+            "ru": "Высота",
+            "uz": "Balandligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            5,
+            250
+          ]
+        },
+        {
+          "id": "bl_wall",
+          "type": "num",
+          "label": {
+            "ru": "Стенка (при наполнении)",
+            "uz": "Devori (toʻlgan holatda)"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            0.5,
+            20
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "max": 3
+            }
+          }
+        },
+        {
+          "id": "bl_lum",
+          "type": "sel",
+          "label": {
+            "ru": "Полость",
+            "uz": "Boʻshligʻi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "анэхогенная",
+                "uz": "anexogen"
+              },
+              "normal": true
+            },
+            {
+              "v": "sed",
+              "label": {
+                "ru": "осадок",
+                "uz": "choʻkma"
+              },
+              "concl": {
+                "ru": "осадок в мочевом пузыре",
+                "uz": "siydik pufagida choʻkma"
+              }
+            },
+            {
+              "v": "st",
+              "label": {
+                "ru": "конкремент",
+                "uz": "konkrement"
+              },
+              "concl": {
+                "ru": "конкремент мочевого пузыря",
+                "uz": "siydik pufagida konkrement"
+              }
+            },
+            {
+              "v": "mass",
+              "label": {
+                "ru": "образование",
+                "uz": "hosila"
+              },
+              "concl": {
+                "ru": "образование мочевого пузыря",
+                "uz": "siydik pufagida hosila"
+              }
+            }
+          ]
+        },
+        {
+          "id": "bl_t",
+          "type": "txt",
+          "label": {
+            "ru": "Описание, размер",
+            "uz": "Tavsifi, oʻlchami"
+          },
+          "req": true,
+          "show_if": {
+            "id": "bl_lum",
+            "v": [
+              "st",
+              "mass"
+            ]
+          }
+        },
+        {
+          "id": "pvr",
+          "type": "num",
+          "label": {
+            "ru": "Остаточная моча",
+            "uz": "Qoldiq siydik"
+          },
+          "unit": {
+            "ru": "мл",
+            "uz": "ml"
+          },
+          "range": [
+            0,
+            2000
+          ],
+          "norm": {
+            "adult": {
+              "max": 50
+            }
+          }
+        }
+      ],
+      "calcs": [
+        {
+          "id": "blv",
+          "label": {
+            "ru": "Объём мочевого пузыря",
+            "uz": "Siydik pufagi hajmi"
+          },
+          "unit": "ml"
+        }
+      ]
+    }
+  ]
+}

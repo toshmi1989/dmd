@@ -27,7 +27,7 @@ export function FdTool({ order, base, doctor }: { order: OrderDetail; base: stri
       const m = e.data;
       if (m.type === 'loaded') {
         const p = tool.patient;
-        send({ type: 'init', mod: tool.mod, proto: tool.proto, lang: 'uz', state: tool.state, signed: tool.signed_at ? fmtDateTime(tool.signed_at) : null,
+        send({ type: 'init', mod: tool.mod, proto: tool.proto, def: tool.def, lang: 'uz', state: tool.state, signed: tool.signed_at ? fmtDateTime(tool.signed_at) : null,
           patient: { name: p.name, dob: p.dob, sex: p.sex, org: p.org, dx: (order.context?.diagnosis ?? []).map(d => `${d.code} ${locAny(d.title)}`).join('; '), [`doc${tool.mod === 'uzi' ? '' : `_${tool.mod}`}`]: doctor } });
       }
       if (m.type === 'ready') setReady(true);

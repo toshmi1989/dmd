@@ -88,6 +88,7 @@ def test_the_structured_tool_opens_for_echo_saves_a_draft_and_signs(clinic, orde
     oid, fd = work["echo"]["id"], clinic["fd"]
     tool = fd.get(f"/api/fd/orders/{oid}")["protocol"]["tool"]
     assert (tool["mod"], tool["proto"], tool["state"]) == ("echo", "echo", None) and tool["patient"]["sex"] == "m" and tool["patient"]["name"] == p["full_name"]
+    assert tool["def"]["code"] == "dict.fd.proto.echo" and any(f["id"] == "ef" for b in tool["def"]["blocks"] for f in b["fields"])     # bayonnoma — konstruktordagi tavsifdan
     assert fd.get(f"/api/fd/orders/{work['xray']['id']}")["protocol"]["tool"]["proto"] == "chest"
     state = {"proto": "echo", "vals": {"lvedd": 49, "ef": 58, "wma": "n"}, "doc": {"concl": "", "rec": ""}}
     fd.put(f"/api/fd/orders/{oid}/tool", state=state)

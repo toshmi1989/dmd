@@ -1,0 +1,1033 @@
+{
+  "code": "dict.fd.proto.ecg",
+  "version": 1,
+  "title": {
+    "ru": "ЭКГ в 12 отведениях в покое",
+    "uz": "Tinch holatda 12 ulanishli EKG"
+  },
+  "module": "ecg",
+  "proto": "ecg",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026). Числовые ориентиры — рабочие, до экспертной верификации (так помечено в инструменте). Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "avb",
+    "axis",
+    "bbb",
+    "hr",
+    "hyp",
+    "pr",
+    "prior",
+    "purpose",
+    "qrs",
+    "reg",
+    "rhy",
+    "rv5",
+    "st",
+    "sv1",
+    "urgent",
+    "urgent_t",
+    "vis",
+    "vis_t"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Регистрация",
+        "uz": "Qayd etish"
+      },
+      "fields": [
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель",
+            "uz": "Maqsad"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая",
+                "uz": "diagnostik"
+              },
+              "normal": true
+            },
+            {
+              "v": "prof",
+              "label": {
+                "ru": "профилактический осмотр",
+                "uz": "profilaktik koʻrik"
+              },
+              "normal": true
+            },
+            {
+              "v": "fu",
+              "label": {
+                "ru": "динамика",
+                "uz": "dinamika"
+              },
+              "normal": true
+            },
+            {
+              "v": "urg",
+              "label": {
+                "ru": "экстренная",
+                "uz": "shoshilinch"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "spd",
+          "type": "sel",
+          "label": {
+            "ru": "Скорость записи",
+            "uz": "Yozish tezligi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "25",
+              "label": {
+                "ru": "25 мм/с",
+                "uz": "25 mm/s"
+              },
+              "normal": true
+            },
+            {
+              "v": "50",
+              "label": {
+                "ru": "50 мм/с",
+                "uz": "50 mm/s"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "amp",
+          "type": "sel",
+          "label": {
+            "ru": "Калибровка",
+            "uz": "Kalibrovka"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "10",
+              "label": {
+                "ru": "10 мм/мВ",
+                "uz": "10 mm/mV"
+              },
+              "normal": true
+            },
+            {
+              "v": "5",
+              "label": {
+                "ru": "5 мм/мВ",
+                "uz": "5 mm/mV"
+              },
+              "normal": true
+            },
+            {
+              "v": "20",
+              "label": {
+                "ru": "20 мм/мВ",
+                "uz": "20 mm/mV"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Качество записи",
+            "uz": "Yozuv sifati"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "art",
+              "label": {
+                "ru": "артефакты, дрейф изолинии",
+                "uz": "artefaktlar, izoliniya dreyfi"
+              },
+              "concl": {
+                "ru": "запись с артефактами",
+                "uz": "yozuvda artefaktlar"
+              }
+            },
+            {
+              "v": "lead",
+              "label": {
+                "ru": "подозрение на неправильное наложение электродов",
+                "uz": "elektrodlar notoʻgʻri qoʻyilganiga shubha"
+              },
+              "concl": {
+                "ru": "возможна ошибка наложения электродов",
+                "uz": "elektrodlar notoʻgʻri qoʻyilgan boʻlishi mumkin"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Какие отведения не оцениваются",
+            "uz": "Qaysi ulanishlar baholanmaydi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": [
+              "art",
+              "lead"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Ритм и ЧСС",
+        "uz": "Ritm va YUUS"
+      },
+      "fields": [
+        {
+          "id": "rhy",
+          "type": "sel",
+          "label": {
+            "ru": "Ритм",
+            "uz": "Ritm"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "sin",
+              "label": {
+                "ru": "синусовый",
+                "uz": "sinus"
+              },
+              "normal": true
+            },
+            {
+              "v": "af",
+              "label": {
+                "ru": "фибрилляция предсердий",
+                "uz": "boʻlmachalar fibrillyasiyasi"
+              },
+              "concl": {
+                "ru": "фибрилляция предсердий",
+                "uz": "boʻlmachalar fibrillyasiyasi"
+              }
+            },
+            {
+              "v": "afl",
+              "label": {
+                "ru": "трепетание предсердий",
+                "uz": "boʻlmachalar titrashi"
+              },
+              "concl": {
+                "ru": "трепетание предсердий",
+                "uz": "boʻlmachalar titrashi"
+              }
+            },
+            {
+              "v": "ect",
+              "label": {
+                "ru": "эктопический предсердный / узловой",
+                "uz": "ektopik boʻlmacha / tugun"
+              },
+              "concl": {
+                "ru": "эктопический (несинусовый) ритм",
+                "uz": "ektopik (sinus boʻlmagan) ritm"
+              }
+            },
+            {
+              "v": "svt",
+              "label": {
+                "ru": "наджелудочковая тахикардия",
+                "uz": "qorincha usti taxikardiyasi"
+              },
+              "concl": {
+                "ru": "наджелудочковая тахикардия",
+                "uz": "qorincha usti taxikardiyasi"
+              }
+            },
+            {
+              "v": "vt",
+              "label": {
+                "ru": "желудочковая тахикардия",
+                "uz": "qorincha taxikardiyasi"
+              },
+              "concl": {
+                "ru": "желудочковая тахикардия",
+                "uz": "qorincha taxikardiyasi"
+              }
+            },
+            {
+              "v": "pace",
+              "label": {
+                "ru": "ритм ЭКС",
+                "uz": "EKS ritmi"
+              },
+              "concl": {
+                "ru": "ритм электрокардиостимулятора",
+                "uz": "elektrokardiostimulyator ritmi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "reg",
+          "type": "sel",
+          "label": {
+            "ru": "Регулярность",
+            "uz": "Muntazamligi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "r",
+              "label": {
+                "ru": "регулярный",
+                "uz": "muntazam"
+              },
+              "normal": true
+            },
+            {
+              "v": "ir",
+              "label": {
+                "ru": "нерегулярный",
+                "uz": "nomuntazam"
+              },
+              "concl": {
+                "ru": "нерегулярный ритм",
+                "uz": "nomuntazam ritm"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hr",
+          "type": "num",
+          "label": {
+            "ru": "ЧСС",
+            "uz": "YUUS"
+          },
+          "unit": {
+            "ru": "уд/мин",
+            "uz": "marta/daq"
+          },
+          "range": [
+            15,
+            300
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "min": 60,
+              "max": 100
+            }
+          }
+        },
+        {
+          "id": "ext",
+          "type": "sel",
+          "label": {
+            "ru": "Экстрасистолия",
+            "uz": "Ekstrasistoliya"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "sv",
+              "label": {
+                "ru": "наджелудочковая",
+                "uz": "qorincha usti"
+              },
+              "concl": {
+                "ru": "наджелудочковая экстрасистолия",
+                "uz": "qorincha usti ekstrasistoliyasi"
+              }
+            },
+            {
+              "v": "v",
+              "label": {
+                "ru": "желудочковая",
+                "uz": "qorincha"
+              },
+              "concl": {
+                "ru": "желудочковая экстрасистолия",
+                "uz": "qorincha ekstrasistoliyasi"
+              }
+            },
+            {
+              "v": "both",
+              "label": {
+                "ru": "наджелудочковая и желудочковая",
+                "uz": "qorincha usti va qorincha"
+              },
+              "concl": {
+                "ru": "наджелудочковая и желудочковая экстрасистолия",
+                "uz": "qorincha usti va qorincha ekstrasistoliyasi"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Интервалы и электрическая ось",
+        "uz": "Intervallar va elektr oʻqi"
+      },
+      "fields": [
+        {
+          "id": "pr",
+          "type": "num",
+          "label": {
+            "ru": "Интервал PQ (PR)",
+            "uz": "PQ (PR) intervali"
+          },
+          "unit": {
+            "ru": "мс",
+            "uz": "ms"
+          },
+          "range": [
+            40,
+            600
+          ],
+          "show_if": {
+            "id": "rhy",
+            "v": [
+              "sin",
+              "ect",
+              "pace"
+            ]
+          },
+          "norm": {
+            "adult": {
+              "min": 120,
+              "max": 200
+            }
+          }
+        },
+        {
+          "id": "qrs",
+          "type": "num",
+          "label": {
+            "ru": "Длительность QRS",
+            "uz": "QRS davomiyligi"
+          },
+          "unit": {
+            "ru": "мс",
+            "uz": "ms"
+          },
+          "range": [
+            40,
+            300
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "lt": 120
+            }
+          }
+        },
+        {
+          "id": "qt",
+          "type": "num",
+          "label": {
+            "ru": "Интервал QT",
+            "uz": "QT intervali"
+          },
+          "unit": {
+            "ru": "мс",
+            "uz": "ms"
+          },
+          "range": [
+            200,
+            800
+          ],
+          "req": true
+        },
+        {
+          "id": "axis",
+          "type": "num",
+          "label": {
+            "ru": "Электрическая ось (угол α)",
+            "uz": "Elektr oʻqi (α burchagi)"
+          },
+          "unit": {
+            "ru": "°",
+            "uz": "°"
+          },
+          "range": [
+            -180,
+            180
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "min": -30,
+              "max": 90
+            }
+          }
+        }
+      ],
+      "calcs": [
+        {
+          "id": "qtcb",
+          "label": {
+            "ru": "QTc (Базетт)",
+            "uz": "QTc (Bazett)"
+          },
+          "unit": "ms",
+          "norm": "builtin"
+        },
+        {
+          "id": "qtcf",
+          "label": {
+            "ru": "QTc (Фридеричиа)",
+            "uz": "QTc (Friderichia)"
+          },
+          "unit": "ms",
+          "norm": "builtin"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Проводимость",
+        "uz": "Oʻtkazuvchanlik"
+      },
+      "fields": [
+        {
+          "id": "avb",
+          "type": "sel",
+          "label": {
+            "ru": "Атриовентрикулярная проводимость",
+            "uz": "Atrioventrikulyar oʻtkazuvchanlik"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не нарушена",
+                "uz": "buzilmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "АВ-блокада I степени",
+                "uz": "I darajali AV blokada"
+              },
+              "concl": {
+                "ru": "АВ-блокада I степени",
+                "uz": "I darajali AV blokada"
+              }
+            },
+            {
+              "v": "2a",
+              "label": {
+                "ru": "АВ-блокада II степени, Мобитц I",
+                "uz": "II darajali AV blokada, Mobitts I"
+              },
+              "concl": {
+                "ru": "АВ-блокада II степени (Мобитц I)",
+                "uz": "II darajali AV blokada (Mobitts I)"
+              }
+            },
+            {
+              "v": "2b",
+              "label": {
+                "ru": "АВ-блокада II степени, Мобитц II",
+                "uz": "II darajali AV blokada, Mobitts II"
+              },
+              "concl": {
+                "ru": "АВ-блокада II степени (Мобитц II)",
+                "uz": "II darajali AV blokada (Mobitts II)"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "полная АВ-блокада (III степени)",
+                "uz": "toʻliq AV blokada (III daraja)"
+              },
+              "concl": {
+                "ru": "полная АВ-блокада",
+                "uz": "toʻliq AV blokada"
+              }
+            }
+          ]
+        },
+        {
+          "id": "bbb",
+          "type": "sel",
+          "label": {
+            "ru": "Внутрижелудочковая проводимость",
+            "uz": "Qorincha ichi oʻtkazuvchanligi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не нарушена",
+                "uz": "buzilmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "irbbb",
+              "label": {
+                "ru": "неполная блокада ПНПГ",
+                "uz": "GTOʻO notoʻliq blokadasi"
+              },
+              "concl": {
+                "ru": "неполная блокада правой ножки пучка Гиса",
+                "uz": "Gis tutami oʻng oyoqchasining notoʻliq blokadasi"
+              }
+            },
+            {
+              "v": "rbbb",
+              "label": {
+                "ru": "полная блокада ПНПГ",
+                "uz": "GTOʻO toʻliq blokadasi"
+              },
+              "concl": {
+                "ru": "полная блокада правой ножки пучка Гиса",
+                "uz": "Gis tutami oʻng oyoqchasining toʻliq blokadasi"
+              }
+            },
+            {
+              "v": "lbbb",
+              "label": {
+                "ru": "полная блокада ЛНПГ",
+                "uz": "GTCHO toʻliq blokadasi"
+              },
+              "concl": {
+                "ru": "полная блокада левой ножки пучка Гиса",
+                "uz": "Gis tutami chap oyoqchasining toʻliq blokadasi"
+              }
+            },
+            {
+              "v": "lafb",
+              "label": {
+                "ru": "блокада передней ветви ЛНПГ",
+                "uz": "GTCHO oldingi tarmogʻi blokadasi"
+              },
+              "concl": {
+                "ru": "блокада передней ветви левой ножки пучка Гиса",
+                "uz": "Gis tutami chap oyoqchasi oldingi tarmogʻi blokadasi"
+              }
+            },
+            {
+              "v": "ivcd",
+              "label": {
+                "ru": "неспецифическое нарушение",
+                "uz": "nospesifik buzilish"
+              },
+              "concl": {
+                "ru": "неспецифическое нарушение внутрижелудочковой проводимости",
+                "uz": "qorincha ichi oʻtkazuvchanligining nospesifik buzilishi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "wpw",
+          "type": "sel",
+          "label": {
+            "ru": "Предвозбуждение желудочков (дельта-волна)",
+            "uz": "Qorinchalarning oldindan qoʻzgʻalishi (delta toʻlqin)"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "феномен предвозбуждения желудочков (WPW)",
+                "uz": "qorinchalarning oldindan qoʻzgʻalish fenomeni (WPW)"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Реполяризация, ишемия, гипертрофия",
+        "uz": "Repolyarizasiya, ishemiya, gipertrofiya"
+      },
+      "fields": [
+        {
+          "id": "st",
+          "type": "sel",
+          "label": {
+            "ru": "Сегмент ST",
+            "uz": "ST segmenti"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "на изолинии",
+                "uz": "izoliniyada"
+              },
+              "normal": true
+            },
+            {
+              "v": "el",
+              "label": {
+                "ru": "элевация",
+                "uz": "koʻtarilishi"
+              },
+              "concl": {
+                "ru": "элевация сегмента ST",
+                "uz": "ST segmenti koʻtarilishi"
+              }
+            },
+            {
+              "v": "dep",
+              "label": {
+                "ru": "депрессия",
+                "uz": "pasayishi"
+              },
+              "concl": {
+                "ru": "депрессия сегмента ST",
+                "uz": "ST segmenti pasayishi"
+              }
+            },
+            {
+              "v": "ner",
+              "label": {
+                "ru": "синдром ранней реполяризации",
+                "uz": "erta repolyarizasiya sindromi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "st_t",
+          "type": "txt",
+          "label": {
+            "ru": "Отведения и амплитуда (мм)",
+            "uz": "Ulanishlar va amplituda (mm)"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "st",
+            "v": [
+              "el",
+              "dep"
+            ]
+          }
+        },
+        {
+          "id": "tw",
+          "type": "sel",
+          "label": {
+            "ru": "Зубец T",
+            "uz": "T tishcha"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "без особенностей",
+                "uz": "xususiyatsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "neg",
+              "label": {
+                "ru": "отрицательный",
+                "uz": "manfiy"
+              },
+              "concl": {
+                "ru": "отрицательные зубцы T",
+                "uz": "manfiy T tishchalar"
+              }
+            },
+            {
+              "v": "flat",
+              "label": {
+                "ru": "сглажен",
+                "uz": "tekislangan"
+              },
+              "concl": {
+                "ru": "сглаженные зубцы T",
+                "uz": "tekislangan T tishchalar"
+              }
+            },
+            {
+              "v": "peak",
+              "label": {
+                "ru": "высокий заострённый",
+                "uz": "baland oʻtkir"
+              },
+              "concl": {
+                "ru": "высокие заострённые зубцы T",
+                "uz": "baland oʻtkir T tishchalar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "q",
+          "type": "sel",
+          "label": {
+            "ru": "Патологический зубец Q / QS",
+            "uz": "Patologik Q / QS tishcha"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "патологические зубцы Q",
+                "uz": "patologik Q tishchalar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "q_t",
+          "type": "txt",
+          "label": {
+            "ru": "Отведения (локализация)",
+            "uz": "Ulanishlar (joylashuvi)"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "q",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "sv1",
+          "type": "num",
+          "label": {
+            "ru": "Амплитуда S в V1",
+            "uz": "V1 da S amplitudasi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            0,
+            60
+          ]
+        },
+        {
+          "id": "rv5",
+          "type": "num",
+          "label": {
+            "ru": "Амплитуда R в V5 или V6 (большая)",
+            "uz": "V5 yoki V6 da R amplitudasi (kattasi)"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            0,
+            60
+          ]
+        },
+        {
+          "id": "hyp",
+          "type": "sel",
+          "label": {
+            "ru": "Признаки гипертрофии",
+            "uz": "Gipertrofiya belgilari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "lvh",
+              "label": {
+                "ru": "гипертрофия ЛЖ",
+                "uz": "CHQ gipertrofiyasi"
+              },
+              "concl": {
+                "ru": "признаки гипертрофии левого желудочка",
+                "uz": "chap qorincha gipertrofiyasi belgilari"
+              }
+            },
+            {
+              "v": "rvh",
+              "label": {
+                "ru": "гипертрофия ПЖ",
+                "uz": "OʻQ gipertrofiyasi"
+              },
+              "concl": {
+                "ru": "признаки гипертрофии правого желудочка",
+                "uz": "oʻng qorincha gipertrofiyasi belgilari"
+              }
+            },
+            {
+              "v": "la",
+              "label": {
+                "ru": "перегрузка ЛП",
+                "uz": "CHB zoʻriqishi"
+              },
+              "concl": {
+                "ru": "признаки перегрузки левого предсердия",
+                "uz": "chap boʻlmacha zoʻriqishi belgilari"
+              }
+            }
+          ]
+        }
+      ],
+      "calcs": [
+        {
+          "id": "sok",
+          "label": {
+            "ru": "Индекс Соколова–Лайона (SV1 + RV5/6)",
+            "uz": "Sokolov–Layon indeksi (SV1 + RV5/6)"
+          },
+          "unit": "mm",
+          "norm": {
+            "adult": {
+              "max": 35
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Сравнение и срочные находки",
+        "uz": "Taqqoslash va shoshilinch topilmalar"
+      },
+      "fields": [
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

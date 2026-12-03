@@ -414,7 +414,8 @@ def fd_detail(db: Session, o: Order) -> dict:
     r = o.result or {}
     pat = patients.info(db, o.patient_id)
     # Tuzilmali bayonnoma vositasi (UTT, ExoKG, EKG, rentgen): qaysi modul va bayonnoma, saqlangan qoralama, bemor kartochkasi.
-    tool = {**mod["tool"], "state": r.get("tool"), "text": r.get("text"), "signed_at": o.confirmed_at.isoformat() if o.confirmed_at else None,
+    proto_def = mod["tool"].get("def") if mod.get("tool") else None
+    tool = {**mod["tool"], "def": registry.published(db, proto_def) if proto_def and registry.exists(db, proto_def) else None, "state": r.get("tool"), "text": r.get("text"), "signed_at": o.confirmed_at.isoformat() if o.confirmed_at else None,
             "patient": {"name": pat["full_name"], "dob": pat["birth_date"], "sex": pat["sex"], "org": org.node_info(db, o.node_id).get("name", "")}} if mod.get("tool") else None
     return {"protocol": {"module": key, "code": mod["code"], "title": mod["title"], "form": f, "answers": answers, "run": run, "conclusion": r.get("conclusion"), "rec": r.get("rec"),
                          "urgent": bool(r.get("urgent")), "doctor": r.get("doctor"), "document_id": r.get("document_id"), "next": (r.get("answers") or {}).get("next"), "tool": tool},

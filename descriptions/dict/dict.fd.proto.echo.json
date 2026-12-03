@@ -1,0 +1,1701 @@
+{
+  "code": "dict.fd.proto.echo",
+  "version": 1,
+  "title": {
+    "ru": "Трансторакальная эхокардиография",
+    "uz": "Transtorakal exokardiografiya"
+  },
+  "module": "echo",
+  "proto": "echo",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026). Числовые ориентиры — рабочие, до экспертной верификации (так помечено в инструменте). Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "a_v",
+    "ar",
+    "as",
+    "e_l",
+    "e_s",
+    "e_v",
+    "ef",
+    "lvedd",
+    "lvesd",
+    "lvth",
+    "mr",
+    "peff",
+    "prior",
+    "purpose",
+    "pwd",
+    "tamp",
+    "trv",
+    "urgent",
+    "urgent_t",
+    "vis",
+    "vis_t",
+    "wma"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Условия исследования",
+        "uz": "Tekshiruv sharoiti"
+      },
+      "fields": [
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель исследования",
+            "uz": "Tekshiruv maqsadi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая",
+                "uz": "diagnostik"
+              },
+              "normal": true
+            },
+            {
+              "v": "fu",
+              "label": {
+                "ru": "динамическое наблюдение",
+                "uz": "dinamik kuzatuv"
+              },
+              "normal": true
+            },
+            {
+              "v": "urg",
+              "label": {
+                "ru": "экстренное",
+                "uz": "shoshilinch"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "rhy",
+          "type": "sel",
+          "label": {
+            "ru": "Ритм во время исследования",
+            "uz": "Tekshiruv vaqtidagi ritm"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "sin",
+              "label": {
+                "ru": "синусовый",
+                "uz": "sinus"
+              },
+              "normal": true
+            },
+            {
+              "v": "af",
+              "label": {
+                "ru": "фибрилляция предсердий",
+                "uz": "boʻlmachalar fibrillyasiyasi"
+              },
+              "normal": true
+            },
+            {
+              "v": "oth",
+              "label": {
+                "ru": "другой",
+                "uz": "boshqa"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "hr",
+          "type": "num",
+          "label": {
+            "ru": "ЧСС",
+            "uz": "YUUS"
+          },
+          "unit": {
+            "ru": "уд/мин",
+            "uz": "marta/daq"
+          },
+          "range": [
+            20,
+            250
+          ]
+        },
+        {
+          "id": "ht",
+          "type": "num",
+          "label": {
+            "ru": "Рост",
+            "uz": "Boʻyi"
+          },
+          "unit": {
+            "ru": "см",
+            "uz": "sm"
+          },
+          "range": [
+            40,
+            250
+          ],
+          "req": true
+        },
+        {
+          "id": "wt",
+          "type": "num",
+          "label": {
+            "ru": "Масса тела",
+            "uz": "Tana vazni"
+          },
+          "unit": {
+            "ru": "кг",
+            "uz": "kg"
+          },
+          "range": [
+            2,
+            300
+          ],
+          "req": true
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Качество визуализации (эхо-окно)",
+            "uz": "Vizualizasiya sifati (exo-oyna)"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "ограниченное",
+                "uz": "cheklangan"
+              },
+              "concl": {
+                "ru": "ограниченное эхо-окно",
+                "uz": "exo-oyna cheklangan"
+              }
+            },
+            {
+              "v": "sev",
+              "label": {
+                "ru": "плохое",
+                "uz": "yomon"
+              },
+              "concl": {
+                "ru": "плохое эхо-окно, оценка ограничена",
+                "uz": "exo-oyna yomon, baholash cheklangan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Что не удалось оценить",
+            "uz": "Nimani baholab boʻlmadi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": [
+              "part",
+              "sev"
+            ]
+          }
+        }
+      ],
+      "calcs": [
+        {
+          "id": "bsa",
+          "label": {
+            "ru": "Площадь поверхности тела (Mosteller)",
+            "uz": "Tana yuzasi (Mosteller)"
+          },
+          "unit": "m²"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Левый желудочек",
+        "uz": "Chap qorincha"
+      },
+      "fields": [
+        {
+          "id": "lvedd",
+          "type": "num",
+          "label": {
+            "ru": "КДР ЛЖ",
+            "uz": "CHQ oxirgi diastolik oʻlchami"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            15,
+            100
+          ],
+          "req": true,
+          "norm": {
+            "m": {
+              "min": 42,
+              "max": 58
+            },
+            "f": {
+              "min": 38,
+              "max": 52
+            }
+          }
+        },
+        {
+          "id": "lvesd",
+          "type": "num",
+          "label": {
+            "ru": "КСР ЛЖ",
+            "uz": "CHQ oxirgi sistolik oʻlchami"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            5,
+            90
+          ],
+          "norm": {
+            "m": {
+              "min": 25,
+              "max": 40
+            },
+            "f": {
+              "min": 22,
+              "max": 35
+            }
+          }
+        },
+        {
+          "id": "ivsd",
+          "type": "num",
+          "label": {
+            "ru": "Толщина МЖП в диастолу",
+            "uz": "QAT qalinligi (diastola)"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            2,
+            40
+          ],
+          "req": true,
+          "norm": {
+            "m": {
+              "min": 6,
+              "max": 10
+            },
+            "f": {
+              "min": 6,
+              "max": 9
+            }
+          }
+        },
+        {
+          "id": "pwd",
+          "type": "num",
+          "label": {
+            "ru": "Толщина задней стенки ЛЖ в диастолу",
+            "uz": "CHQ orqa devori qalinligi (diastola)"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            2,
+            40
+          ],
+          "req": true,
+          "norm": {
+            "m": {
+              "min": 6,
+              "max": 10
+            },
+            "f": {
+              "min": 6,
+              "max": 9
+            }
+          }
+        },
+        {
+          "id": "ef",
+          "type": "num",
+          "label": {
+            "ru": "ФВ ЛЖ (Simpson, бипланово)",
+            "uz": "CHQ otish fraktsiyasi (Simpson, biplan)"
+          },
+          "unit": {
+            "ru": "%",
+            "uz": "%"
+          },
+          "range": [
+            5,
+            90
+          ],
+          "req": true,
+          "norm": {
+            "m": {
+              "min": 52
+            },
+            "f": {
+              "min": 54
+            }
+          }
+        },
+        {
+          "id": "wma",
+          "type": "sel",
+          "label": {
+            "ru": "Локальная сократимость",
+            "uz": "Mahalliy qisqaruvchanlik"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не нарушена",
+                "uz": "buzilmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "hypo",
+              "label": {
+                "ru": "гипокинез",
+                "uz": "gipokinez"
+              },
+              "concl": {
+                "ru": "зоны гипокинеза миокарда ЛЖ",
+                "uz": "CHQ miokardida gipokinez zonalari"
+              }
+            },
+            {
+              "v": "akin",
+              "label": {
+                "ru": "акинез / дискинез",
+                "uz": "akinez / diskinez"
+              },
+              "concl": {
+                "ru": "зоны акинеза (дискинеза) миокарда ЛЖ",
+                "uz": "CHQ miokardida akinez (diskinez) zonalari"
+              }
+            }
+          ]
+        },
+        {
+          "id": "wma_t",
+          "type": "txt",
+          "label": {
+            "ru": "Сегменты (по 17-сегментной модели)",
+            "uz": "Segmentlar (17 segmentli model boʻyicha)"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "wma",
+            "v": [
+              "hypo",
+              "akin"
+            ]
+          }
+        },
+        {
+          "id": "lvth",
+          "type": "sel",
+          "label": {
+            "ru": "Тромб в полости ЛЖ",
+            "uz": "CHQ boʻshligʻida tromb"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "тромб в полости ЛЖ",
+                "uz": "CHQ boʻshligʻida tromb"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ],
+      "calcs": [
+        {
+          "id": "rwt",
+          "label": {
+            "ru": "Относительная толщина стенки (ОТС)",
+            "uz": "Devorning nisbiy qalinligi (DNQ)"
+          },
+          "unit": "",
+          "norm": {
+            "adult": {
+              "max": 0.42
+            }
+          }
+        },
+        {
+          "id": "lvm",
+          "label": {
+            "ru": "Масса миокарда ЛЖ (ASE)",
+            "uz": "CHQ miokard massasi (ASE)"
+          },
+          "unit": "g"
+        },
+        {
+          "id": "lvmi",
+          "label": {
+            "ru": "Индекс массы миокарда ЛЖ",
+            "uz": "CHQ miokard massasi indeksi"
+          },
+          "unit": "g/m²",
+          "norm": {
+            "m": {
+              "max": 115
+            },
+            "f": {
+              "max": 95
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Диастолическая функция и левое предсердие",
+        "uz": "Diastolik funktsiya va chap boʻlmacha"
+      },
+      "fields": [
+        {
+          "id": "e_v",
+          "type": "num",
+          "label": {
+            "ru": "Трансмитральный поток: E",
+            "uz": "Transmitral oqim: E"
+          },
+          "unit": {
+            "ru": "см/с",
+            "uz": "sm/s"
+          },
+          "range": [
+            10,
+            250
+          ]
+        },
+        {
+          "id": "a_v",
+          "type": "num",
+          "label": {
+            "ru": "Трансмитральный поток: A",
+            "uz": "Transmitral oqim: A"
+          },
+          "unit": {
+            "ru": "см/с",
+            "uz": "sm/s"
+          },
+          "range": [
+            10,
+            250
+          ]
+        },
+        {
+          "id": "e_s",
+          "type": "num",
+          "label": {
+            "ru": "e' септальный",
+            "uz": "e' septal"
+          },
+          "unit": {
+            "ru": "см/с",
+            "uz": "sm/s"
+          },
+          "range": [
+            1,
+            30
+          ],
+          "norm": {
+            "adult": {
+              "min": 7
+            }
+          }
+        },
+        {
+          "id": "e_l",
+          "type": "num",
+          "label": {
+            "ru": "e' латеральный",
+            "uz": "e' lateral"
+          },
+          "unit": {
+            "ru": "см/с",
+            "uz": "sm/s"
+          },
+          "range": [
+            1,
+            30
+          ],
+          "norm": {
+            "adult": {
+              "min": 10
+            }
+          }
+        },
+        {
+          "id": "lavi",
+          "type": "num",
+          "label": {
+            "ru": "Индекс объёма ЛП",
+            "uz": "CHB hajmi indeksi"
+          },
+          "unit": {
+            "ru": "мл/м²",
+            "uz": "ml/m²"
+          },
+          "range": [
+            5,
+            200
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "max": 34
+            }
+          }
+        },
+        {
+          "id": "dd",
+          "type": "sel",
+          "label": {
+            "ru": "Диастолическая функция ЛЖ",
+            "uz": "CHQ diastolik funktsiyasi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не нарушена",
+                "uz": "buzilmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "g1",
+              "label": {
+                "ru": "нарушение I типа (замедленная релаксация)",
+                "uz": "I tur buzilish (sekinlashgan relaksasiya)"
+              },
+              "concl": {
+                "ru": "диастолическая дисфункция ЛЖ I типа",
+                "uz": "CHQ I tur diastolik disfunktsiyasi"
+              }
+            },
+            {
+              "v": "g2",
+              "label": {
+                "ru": "II типа (псевдонормальный)",
+                "uz": "II tur (psevdonormal)"
+              },
+              "concl": {
+                "ru": "диастолическая дисфункция ЛЖ II типа",
+                "uz": "CHQ II tur diastolik disfunktsiyasi"
+              }
+            },
+            {
+              "v": "g3",
+              "label": {
+                "ru": "III типа (рестриктивный)",
+                "uz": "III tur (restriktiv)"
+              },
+              "concl": {
+                "ru": "диастолическая дисфункция ЛЖ III типа",
+                "uz": "CHQ III tur diastolik disfunktsiyasi"
+              }
+            },
+            {
+              "v": "ind",
+              "label": {
+                "ru": "не определена",
+                "uz": "aniqlanmadi"
+              },
+              "concl": {
+                "ru": "диастолическую функцию ЛЖ оценить не удалось",
+                "uz": "CHQ diastolik funktsiyasini baholab boʻlmadi"
+              }
+            }
+          ]
+        }
+      ],
+      "calcs": [
+        {
+          "id": "ea",
+          "label": {
+            "ru": "E/A",
+            "uz": "E/A"
+          },
+          "unit": ""
+        },
+        {
+          "id": "ee",
+          "label": {
+            "ru": "E/e' средний",
+            "uz": "Oʻrtacha E/e'"
+          },
+          "unit": "",
+          "norm": {
+            "adult": {
+              "max": 14
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Правые отделы и лёгочная гипертензия",
+        "uz": "Oʻng boʻlimlar va oʻpka gipertenziyasi"
+      },
+      "fields": [
+        {
+          "id": "rvd",
+          "type": "num",
+          "label": {
+            "ru": "ПЖ, базальный диаметр",
+            "uz": "OʻQ bazal diametri"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            80
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "max": 41
+            }
+          }
+        },
+        {
+          "id": "tapse",
+          "type": "num",
+          "label": {
+            "ru": "TAPSE",
+            "uz": "TAPSE"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            3,
+            40
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "min": 17
+            }
+          }
+        },
+        {
+          "id": "rvs",
+          "type": "num",
+          "label": {
+            "ru": "S' трикуспидального кольца",
+            "uz": "Trikuspidal halqa S'"
+          },
+          "unit": {
+            "ru": "см/с",
+            "uz": "sm/s"
+          },
+          "range": [
+            2,
+            25
+          ],
+          "norm": {
+            "adult": {
+              "min": 9.5
+            }
+          }
+        },
+        {
+          "id": "raa",
+          "type": "num",
+          "label": {
+            "ru": "Площадь ПП",
+            "uz": "OʻB yuzasi"
+          },
+          "unit": {
+            "ru": "см²",
+            "uz": "sm²"
+          },
+          "range": [
+            3,
+            60
+          ],
+          "norm": {
+            "adult": {
+              "max": 18
+            }
+          }
+        },
+        {
+          "id": "trv",
+          "type": "num",
+          "label": {
+            "ru": "Пиковая скорость ТР",
+            "uz": "TR eng yuqori tezligi"
+          },
+          "unit": {
+            "ru": "м/с",
+            "uz": "m/s"
+          },
+          "range": [
+            0.5,
+            6.5
+          ],
+          "norm": {
+            "adult": {
+              "max": 2.8
+            }
+          }
+        },
+        {
+          "id": "ivc_d",
+          "type": "num",
+          "label": {
+            "ru": "НПВ, диаметр",
+            "uz": "PKV diametri"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            3,
+            45
+          ],
+          "norm": {
+            "adult": {
+              "max": 21
+            }
+          }
+        },
+        {
+          "id": "ivc_col",
+          "type": "sel",
+          "label": {
+            "ru": "Коллабирование НПВ на вдохе",
+            "uz": "Nafas olishda PKV kollabirlanishi"
+          },
+          "opts": [
+            {
+              "v": "gt",
+              "label": {
+                "ru": "> 50 %",
+                "uz": "> 50 %"
+              },
+              "normal": true
+            },
+            {
+              "v": "lt",
+              "label": {
+                "ru": "< 50 %",
+                "uz": "< 50 %"
+              },
+              "concl": {
+                "ru": "снижение инспираторного коллабирования НПВ",
+                "uz": "PKV nafas kollabirlanishi pasaygan"
+              }
+            }
+          ]
+        }
+      ],
+      "calcs": [
+        {
+          "id": "rap",
+          "label": {
+            "ru": "Давление в ПП (оценка по НПВ)",
+            "uz": "OʻB bosimi (PKV boʻyicha baho)"
+          },
+          "unit": "mm sim. ust."
+        },
+        {
+          "id": "spap",
+          "label": {
+            "ru": "СДЛА = 4·V²ТР + ДПП",
+            "uz": "OʻASB = 4·V²TR + OʻBB"
+          },
+          "unit": "mm sim. ust.",
+          "norm": {
+            "adult": {
+              "max": 35
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Клапаны",
+        "uz": "Klapanlar"
+      },
+      "fields": [
+        {
+          "id": "av_m",
+          "type": "sel",
+          "label": {
+            "ru": "Аортальный клапан: морфология",
+            "uz": "Aorta klapani: morfologiyasi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "трёхстворчатый, не изменён",
+                "uz": "uch tavaqali, oʻzgarmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sc",
+              "label": {
+                "ru": "уплотнение, кальциноз створок",
+                "uz": "tavaqalar zichlashgan, kaltsinoz"
+              },
+              "concl": {
+                "ru": "уплотнение (кальциноз) створок аортального клапана",
+                "uz": "aorta klapani tavaqalari zichlashgan (kaltsinoz)"
+              }
+            },
+            {
+              "v": "bic",
+              "label": {
+                "ru": "двустворчатый",
+                "uz": "ikki tavaqali"
+              },
+              "concl": {
+                "ru": "двустворчатый аортальный клапан",
+                "uz": "ikki tavaqali aorta klapani"
+              }
+            }
+          ]
+        },
+        {
+          "id": "av_vmax",
+          "type": "num",
+          "label": {
+            "ru": "АК: пиковая скорость",
+            "uz": "AK: eng yuqori tezlik"
+          },
+          "unit": {
+            "ru": "м/с",
+            "uz": "m/s"
+          },
+          "range": [
+            0.5,
+            7
+          ],
+          "norm": {
+            "adult": {
+              "max": 2.5
+            }
+          }
+        },
+        {
+          "id": "as",
+          "type": "sel",
+          "label": {
+            "ru": "Аортальный стеноз",
+            "uz": "Aorta stenozi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "0",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "лёгкий",
+                "uz": "yengil"
+              },
+              "concl": {
+                "ru": "лёгкий аортальный стеноз",
+                "uz": "yengil aorta stenozi"
+              }
+            },
+            {
+              "v": "2",
+              "label": {
+                "ru": "умеренный",
+                "uz": "oʻrtacha"
+              },
+              "concl": {
+                "ru": "умеренный аортальный стеноз",
+                "uz": "oʻrtacha aorta stenozi"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "тяжёлый",
+                "uz": "ogʻir"
+              },
+              "concl": {
+                "ru": "тяжёлый аортальный стеноз",
+                "uz": "ogʻir aorta stenozi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ar",
+          "type": "sel",
+          "label": {
+            "ru": "Аортальная регургитация",
+            "uz": "Aorta regurgitasiyasi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "0",
+              "label": {
+                "ru": "нет или физиологическая",
+                "uz": "yoʻq yoki fiziologik"
+              },
+              "normal": true
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "лёгкая (I ст.)",
+                "uz": "yengil (I dar.)"
+              },
+              "concl": {
+                "ru": "лёгкая аортальная регургитация",
+                "uz": "yengil aorta regurgitasiyasi"
+              }
+            },
+            {
+              "v": "2",
+              "label": {
+                "ru": "умеренная (II ст.)",
+                "uz": "oʻrtacha (II dar.)"
+              },
+              "concl": {
+                "ru": "умеренная аортальная регургитация",
+                "uz": "oʻrtacha aorta regurgitasiyasi"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "выраженная (III ст.)",
+                "uz": "yaqqol (III dar.)"
+              },
+              "concl": {
+                "ru": "выраженная аортальная регургитация",
+                "uz": "yaqqol aorta regurgitasiyasi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "mv_m",
+          "type": "sel",
+          "label": {
+            "ru": "Митральный клапан: морфология",
+            "uz": "Mitral klapan: morfologiyasi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не изменён",
+                "uz": "oʻzgarmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sc",
+              "label": {
+                "ru": "уплотнение створок, кальциноз кольца",
+                "uz": "tavaqalar zichlashgan, halqa kaltsinozi"
+              },
+              "concl": {
+                "ru": "уплотнение створок (кальциноз кольца) митрального клапана",
+                "uz": "mitral klapan tavaqalari zichlashgan (halqa kaltsinozi)"
+              }
+            },
+            {
+              "v": "pr",
+              "label": {
+                "ru": "пролапс створки",
+                "uz": "tavaqa prolapsi"
+              },
+              "concl": {
+                "ru": "пролапс митрального клапана",
+                "uz": "mitral klapan prolapsi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ms",
+          "type": "sel",
+          "label": {
+            "ru": "Митральный стеноз",
+            "uz": "Mitral stenoz"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "0",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "лёгкий",
+                "uz": "yengil"
+              },
+              "concl": {
+                "ru": "лёгкий митральный стеноз",
+                "uz": "yengil mitral stenoz"
+              }
+            },
+            {
+              "v": "2",
+              "label": {
+                "ru": "умеренный",
+                "uz": "oʻrtacha"
+              },
+              "concl": {
+                "ru": "умеренный митральный стеноз",
+                "uz": "oʻrtacha mitral stenoz"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "тяжёлый",
+                "uz": "ogʻir"
+              },
+              "concl": {
+                "ru": "тяжёлый митральный стеноз",
+                "uz": "ogʻir mitral stenoz"
+              }
+            }
+          ]
+        },
+        {
+          "id": "mr",
+          "type": "sel",
+          "label": {
+            "ru": "Митральная регургитация",
+            "uz": "Mitral regurgitasiya"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "0",
+              "label": {
+                "ru": "нет или физиологическая",
+                "uz": "yoʻq yoki fiziologik"
+              },
+              "normal": true
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "лёгкая (I ст.)",
+                "uz": "yengil (I dar.)"
+              },
+              "concl": {
+                "ru": "лёгкая митральная регургитация",
+                "uz": "yengil mitral regurgitasiya"
+              }
+            },
+            {
+              "v": "2",
+              "label": {
+                "ru": "умеренная (II ст.)",
+                "uz": "oʻrtacha (II dar.)"
+              },
+              "concl": {
+                "ru": "умеренная митральная регургитация",
+                "uz": "oʻrtacha mitral regurgitasiya"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "выраженная (III ст.)",
+                "uz": "yaqqol (III dar.)"
+              },
+              "concl": {
+                "ru": "выраженная митральная регургитация",
+                "uz": "yaqqol mitral regurgitasiya"
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr",
+          "type": "sel",
+          "label": {
+            "ru": "Трикуспидальная регургитация",
+            "uz": "Trikuspidal regurgitasiya"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "0",
+              "label": {
+                "ru": "нет или физиологическая",
+                "uz": "yoʻq yoki fiziologik"
+              },
+              "normal": true
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "лёгкая (I ст.)",
+                "uz": "yengil (I dar.)"
+              },
+              "concl": {
+                "ru": "лёгкая трикуспидальная регургитация",
+                "uz": "yengil trikuspidal regurgitasiya"
+              }
+            },
+            {
+              "v": "2",
+              "label": {
+                "ru": "умеренная (II ст.)",
+                "uz": "oʻrtacha (II dar.)"
+              },
+              "concl": {
+                "ru": "умеренная трикуспидальная регургитация",
+                "uz": "oʻrtacha trikuspidal regurgitasiya"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "выраженная (III ст.)",
+                "uz": "yaqqol (III dar.)"
+              },
+              "concl": {
+                "ru": "выраженная трикуспидальная регургитация",
+                "uz": "yaqqol trikuspidal regurgitasiya"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pr",
+          "type": "sel",
+          "label": {
+            "ru": "Регургитация на клапане ЛА",
+            "uz": "Oʻpka arteriyasi klapani regurgitasiyasi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "0",
+              "label": {
+                "ru": "нет или физиологическая",
+                "uz": "yoʻq yoki fiziologik"
+              },
+              "normal": true
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "лёгкая (I ст.)",
+                "uz": "yengil (I dar.)"
+              },
+              "concl": {
+                "ru": "лёгкая регургитация на клапане лёгочной артерии",
+                "uz": "yengil oʻpka arteriyasi klapani regurgitasiyasi"
+              }
+            },
+            {
+              "v": "2",
+              "label": {
+                "ru": "умеренная (II ст.)",
+                "uz": "oʻrtacha (II dar.)"
+              },
+              "concl": {
+                "ru": "умеренная регургитация на клапане лёгочной артерии",
+                "uz": "oʻrtacha oʻpka arteriyasi klapani regurgitasiyasi"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "выраженная (III ст.)",
+                "uz": "yaqqol (III dar.)"
+              },
+              "concl": {
+                "ru": "выраженная регургитация на клапане лёгочной артерии",
+                "uz": "yaqqol oʻpka arteriyasi klapani regurgitasiyasi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vlv_t",
+          "type": "txt",
+          "label": {
+            "ru": "Количественные параметры (EROA, площадь отверстия, градиенты)",
+            "uz": "Miqdoriy koʻrsatkichlar (EROA, teshik yuzasi, gradiyentlar)"
+          },
+          "wide": true,
+          "show_if": {
+            "id": "as",
+            "v": [
+              "1",
+              "2",
+              "3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Аорта, перегородки, перикард",
+        "uz": "Aorta, toʻsiqlar, perikard"
+      },
+      "fields": [
+        {
+          "id": "ao_s",
+          "type": "num",
+          "label": {
+            "ru": "Аорта на уровне синусов Вальсальвы",
+            "uz": "Aorta Valsalva sinuslari sathida"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            90
+          ],
+          "req": true,
+          "norm": {
+            "m": {
+              "max": 40
+            },
+            "f": {
+              "max": 36
+            }
+          }
+        },
+        {
+          "id": "ao_a",
+          "type": "num",
+          "label": {
+            "ru": "Восходящая аорта",
+            "uz": "Koʻtariluvchi aorta"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            10,
+            90
+          ],
+          "norm": {
+            "adult": {
+              "max": 38
+            }
+          }
+        },
+        {
+          "id": "shunt",
+          "type": "sel",
+          "label": {
+            "ru": "Межпредсердная и межжелудочковая перегородки",
+            "uz": "Boʻlmachalararo va qorinchalararo toʻsiqlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "интактны, сброса нет",
+                "uz": "butun, oqim yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "asd",
+              "label": {
+                "ru": "дефект МПП / сброс",
+                "uz": "BAT nuqsoni / oqim"
+              },
+              "concl": {
+                "ru": "дефект межпредсердной перегородки (сброс)",
+                "uz": "boʻlmachalararo toʻsiq nuqsoni (oqim)"
+              }
+            },
+            {
+              "v": "vsd",
+              "label": {
+                "ru": "дефект МЖП",
+                "uz": "QAT nuqsoni"
+              },
+              "concl": {
+                "ru": "дефект межжелудочковой перегородки",
+                "uz": "qorinchalararo toʻsiq nuqsoni"
+              }
+            },
+            {
+              "v": "pfo",
+              "label": {
+                "ru": "открытое овальное окно",
+                "uz": "ochiq oval teshik"
+              },
+              "concl": {
+                "ru": "открытое овальное окно",
+                "uz": "ochiq oval teshik"
+              }
+            }
+          ]
+        },
+        {
+          "id": "peff",
+          "type": "sel",
+          "label": {
+            "ru": "Выпот в перикарде",
+            "uz": "Perikardda suyuqlik"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "s",
+              "label": {
+                "ru": "незначительный (< 10 мм)",
+                "uz": "kam (< 10 mm)"
+              },
+              "concl": {
+                "ru": "незначительный выпот в перикарде",
+                "uz": "perikardda kam miqdorda suyuqlik"
+              }
+            },
+            {
+              "v": "m",
+              "label": {
+                "ru": "умеренный (10–20 мм)",
+                "uz": "oʻrtacha (10–20 mm)"
+              },
+              "concl": {
+                "ru": "умеренный выпот в перикарде",
+                "uz": "perikardda oʻrtacha miqdorda suyuqlik"
+              }
+            },
+            {
+              "v": "l",
+              "label": {
+                "ru": "большой (> 20 мм)",
+                "uz": "koʻp (> 20 mm)"
+              },
+              "concl": {
+                "ru": "большой выпот в перикарде",
+                "uz": "perikardda koʻp miqdorda suyuqlik"
+              }
+            }
+          ]
+        },
+        {
+          "id": "tamp",
+          "type": "sel",
+          "label": {
+            "ru": "Признаки тампонады",
+            "uz": "Tamponada belgilari"
+          },
+          "req": true,
+          "show_if": {
+            "id": "peff",
+            "v": [
+              "s",
+              "m",
+              "l"
+            ]
+          },
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "эхокардиографические признаки тампонады сердца",
+                "uz": "yurak tamponadasining exokardiografik belgilari"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ao_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Документирование",
+        "uz": "Hujjatlashtirish"
+      },
+      "fields": [
+        {
+          "id": "img",
+          "type": "chk",
+          "label": {
+            "ru": "Сохранённые обязательные изображения",
+            "uz": "Saqlangan majburiy tasvirlar"
+          },
+          "items": [
+            {
+              "id": "1",
+              "label": {
+                "ru": "Парастернальная длинная ось (с М-/2D-измерениями)",
+                "uz": "Parasternal uzun oʻq (M-/2D-oʻlchovlar bilan)"
+              }
+            },
+            {
+              "id": "2",
+              "label": {
+                "ru": "Парастернальная короткая ось: АК, МК, папиллярные мышцы",
+                "uz": "Parasternal qisqa oʻq: AK, MK, papillyar mushaklar"
+              }
+            },
+            {
+              "id": "3",
+              "label": {
+                "ru": "Апикальная 4-камерная (Simpson)",
+                "uz": "Apikal 4 kamerali (Simpson)"
+              }
+            },
+            {
+              "id": "4",
+              "label": {
+                "ru": "Апикальная 2-камерная (Simpson)",
+                "uz": "Apikal 2 kamerali (Simpson)"
+              }
+            },
+            {
+              "id": "5",
+              "label": {
+                "ru": "Апикальная 3-камерная / 5-камерная",
+                "uz": "Apikal 3 / 5 kamerali"
+              }
+            },
+            {
+              "id": "6",
+              "label": {
+                "ru": "Спектры трансмитрального потока и тканевого допплера (e')",
+                "uz": "Transmitral oqim va toʻqima doppleri (e') spektrlari"
+              }
+            },
+            {
+              "id": "7",
+              "label": {
+                "ru": "Трикуспидальная регургитация (CW) и TAPSE",
+                "uz": "Trikuspidal regurgitasiya (CW) va TAPSE"
+              }
+            },
+            {
+              "id": "8",
+              "label": {
+                "ru": "Субкостальная позиция, НПВ",
+                "uz": "Subkostal pozisiya, PKV"
+              }
+            }
+          ]
+        },
+        {
+          "id": "img_t",
+          "type": "txt",
+          "label": {
+            "ru": "Причина, если сохранены не все изображения",
+            "uz": "Barcha tasvir saqlanmagan boʻlsa, sababi"
+          },
+          "wide": true
+        },
+        {
+          "id": "cine",
+          "type": "sel",
+          "label": {
+            "ru": "Кинопетли",
+            "uz": "Kinopetlya"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

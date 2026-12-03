@@ -1,0 +1,432 @@
+{
+  "code": "dict.fd.proto.thyroid",
+  "version": 1,
+  "title": {
+    "ru": "Щитовидная железа",
+    "uz": "Qalqonsimon bez"
+  },
+  "module": "uzi",
+  "proto": "thyroid",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026). Числовые ориентиры — рабочие, до экспертной верификации (так помечено в инструменте). Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "l_d",
+    "l_l",
+    "l_w",
+    "r_d",
+    "r_l",
+    "r_w"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Размеры",
+        "uz": "Oʻlchamlar"
+      },
+      "fields": [
+        {
+          "id": "r_w",
+          "type": "num",
+          "label": {
+            "ru": "Правая доля: ширина",
+            "uz": "Oʻng boʻlak: eni"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            2,
+            60
+          ],
+          "req": true
+        },
+        {
+          "id": "r_d",
+          "type": "num",
+          "label": {
+            "ru": "Правая доля: толщина",
+            "uz": "Oʻng boʻlak: qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            2,
+            60
+          ],
+          "req": true
+        },
+        {
+          "id": "r_l",
+          "type": "num",
+          "label": {
+            "ru": "Правая доля: длина",
+            "uz": "Oʻng boʻlak: uzunligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            5,
+            110
+          ],
+          "req": true
+        },
+        {
+          "id": "l_w",
+          "type": "num",
+          "label": {
+            "ru": "Левая доля: ширина",
+            "uz": "Chap boʻlak: eni"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            2,
+            60
+          ],
+          "req": true
+        },
+        {
+          "id": "l_d",
+          "type": "num",
+          "label": {
+            "ru": "Левая доля: толщина",
+            "uz": "Chap boʻlak: qalinligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            2,
+            60
+          ],
+          "req": true
+        },
+        {
+          "id": "l_l",
+          "type": "num",
+          "label": {
+            "ru": "Левая доля: длина",
+            "uz": "Chap boʻlak: uzunligi"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            5,
+            110
+          ],
+          "req": true
+        },
+        {
+          "id": "isth",
+          "type": "num",
+          "label": {
+            "ru": "Перешеек",
+            "uz": "Boʻyincha"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            0.3,
+            25
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "max": 4
+            }
+          }
+        }
+      ],
+      "calcs": [
+        {
+          "id": "vr",
+          "label": {
+            "ru": "Объём правой доли",
+            "uz": "Oʻng boʻlak hajmi"
+          },
+          "unit": "sm³"
+        },
+        {
+          "id": "vl",
+          "label": {
+            "ru": "Объём левой доли",
+            "uz": "Chap boʻlak hajmi"
+          },
+          "unit": "sm³"
+        },
+        {
+          "id": "vt",
+          "label": {
+            "ru": "Общий объём",
+            "uz": "Umumiy hajmi"
+          },
+          "unit": "sm³",
+          "norm": {
+            "m": {
+              "max": 25
+            },
+            "f": {
+              "max": 18
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Структура",
+        "uz": "Tuzilishi"
+      },
+      "fields": [
+        {
+          "id": "pos",
+          "type": "sel",
+          "label": {
+            "ru": "Расположение",
+            "uz": "Joylashuvi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычное",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "low",
+              "label": {
+                "ru": "низкое",
+                "uz": "past"
+              },
+              "concl": {
+                "ru": "низкое расположение щитовидной железы",
+                "uz": "qalqonsimon bez past joylashgan"
+              }
+            },
+            {
+              "v": "ret",
+              "label": {
+                "ru": "загрудинное",
+                "uz": "toʻsh orti"
+              },
+              "concl": {
+                "ru": "загрудинное расположение щитовидной железы",
+                "uz": "qalqonsimon bez toʻsh ortida joylashgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "cont",
+          "type": "sel",
+          "label": {
+            "ru": "Контур",
+            "uz": "Konturi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "ровный, чёткий",
+                "uz": "tekis, aniq"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неровный",
+                "uz": "notekis"
+              },
+              "concl": {
+                "ru": "неровность контура щитовидной железы",
+                "uz": "qalqonsimon bez konturi notekis"
+              }
+            }
+          ]
+        },
+        {
+          "id": "echo",
+          "type": "sel",
+          "label": {
+            "ru": "Эхогенность",
+            "uz": "Exogenligi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "средняя",
+                "uz": "oʻrtacha"
+              },
+              "normal": true
+            },
+            {
+              "v": "lo",
+              "label": {
+                "ru": "понижена",
+                "uz": "pasaygan"
+              },
+              "concl": {
+                "ru": "снижение эхогенности паренхимы",
+                "uz": "parenxima exogenligi pasaygan"
+              }
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "повышена",
+                "uz": "oshgan"
+              },
+              "concl": {
+                "ru": "повышение эхогенности паренхимы",
+                "uz": "parenxima exogenligi oshgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "str",
+          "type": "sel",
+          "label": {
+            "ru": "Эхоструктура",
+            "uz": "Exotuzilishi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "однородная",
+                "uz": "bir xil"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "диффузно неоднородная",
+                "uz": "diffuz notekis"
+              },
+              "concl": {
+                "ru": "диффузная неоднородность паренхимы",
+                "uz": "parenxima diffuz notekis"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vasc",
+          "type": "sel",
+          "label": {
+            "ru": "Васкуляризация (ЦДК)",
+            "uz": "Vaskulyarizasiya (RDK)"
+          },
+          "manual": true,
+          "opts": [
+            {
+              "v": "nd",
+              "label": {
+                "ru": "не оценивалась",
+                "uz": "baholanmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "n",
+              "label": {
+                "ru": "обычная",
+                "uz": "odatiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "усилена",
+                "uz": "kuchaygan"
+              },
+              "concl": {
+                "ru": "усиление васкуляризации",
+                "uz": "vaskulyarizasiya kuchaygan"
+              }
+            },
+            {
+              "v": "lo",
+              "label": {
+                "ru": "снижена",
+                "uz": "pasaygan"
+              },
+              "concl": {
+                "ru": "снижение васкуляризации",
+                "uz": "vaskulyarizasiya pasaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ln",
+          "type": "sel",
+          "label": {
+            "ru": "Регионарные лимфоузлы",
+            "uz": "Regionar limfa tugunlari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не изменены",
+                "uz": "oʻzgarishsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "изменены",
+                "uz": "oʻzgargan"
+              },
+              "concl": {
+                "ru": "изменённые регионарные лимфоузлы",
+                "uz": "regionar limfa tugunlari oʻzgargan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lnt",
+          "type": "txt",
+          "label": {
+            "ru": "Лимфоузлы: уровень, размер, структура",
+            "uz": "Limfa tugunlari: darajasi, oʻlchami, tuzilishi"
+          },
+          "req": true,
+          "show_if": {
+            "id": "ln",
+            "v": "ab"
+          }
+        }
+      ]
+    }
+  ]
+}

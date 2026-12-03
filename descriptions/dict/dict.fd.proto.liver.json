@@ -1,0 +1,1316 @@
+{
+  "code": "dict.fd.proto.liver",
+  "version": 1,
+  "title": {
+    "ru": "Печень (№02)",
+    "uz": "Jigar (№02)"
+  },
+  "module": "uzi",
+  "proto": "liver",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026). Числовые ориентиры — рабочие, до экспертной верификации (так помечено в инструменте). Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "afp",
+    "lv_cont",
+    "lv_echo",
+    "lv_les",
+    "lv_str",
+    "prior",
+    "purpose",
+    "urgent",
+    "urgent_t",
+    "us_cat",
+    "vis",
+    "vis_sc",
+    "vis_t"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Условия исследования",
+        "uz": "Tekshiruv sharoiti"
+      },
+      "fields": [
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель исследования",
+            "uz": "Tekshiruv maqsadi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая",
+                "uz": "diagnostik"
+              },
+              "normal": true
+            },
+            {
+              "v": "fu",
+              "label": {
+                "ru": "динамическое наблюдение",
+                "uz": "dinamik kuzatuv"
+              },
+              "normal": true
+            },
+            {
+              "v": "hcc",
+              "label": {
+                "ru": "скрининг ГЦК (группа риска)",
+                "uz": "GTSK skriningi (xavf guruhi)"
+              },
+              "normal": true
+            },
+            {
+              "v": "urg",
+              "label": {
+                "ru": "экстренное",
+                "uz": "shoshilinch"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "prep",
+          "type": "sel",
+          "label": {
+            "ru": "Подготовка",
+            "uz": "Tayyorgarlik"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "fast",
+              "label": {
+                "ru": "натощак",
+                "uz": "och qoringa"
+              },
+              "normal": true
+            },
+            {
+              "v": "none",
+              "label": {
+                "ru": "без подготовки",
+                "uz": "tayyorgarliksiz"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "prep_h",
+          "type": "num",
+          "label": {
+            "ru": "Голод, часов",
+            "uz": "Ochlik, soat"
+          },
+          "unit": {
+            "ru": "ч",
+            "uz": "soat"
+          },
+          "range": [
+            0,
+            48
+          ],
+          "show_if": {
+            "id": "prep",
+            "v": "fast"
+          }
+        },
+        {
+          "id": "pos",
+          "type": "sel",
+          "label": {
+            "ru": "Положение пациента",
+            "uz": "Bemor holati"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "sup",
+              "label": {
+                "ru": "на спине",
+                "uz": "chalqancha"
+              },
+              "normal": true
+            },
+            {
+              "v": "lat",
+              "label": {
+                "ru": "на спине и на боку",
+                "uz": "chalqancha va yonbosh"
+              },
+              "normal": true
+            },
+            {
+              "v": "oth",
+              "label": {
+                "ru": "другое (сидя, стоя)",
+                "uz": "boshqa (oʻtirgan, tik)"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Качество визуализации",
+            "uz": "Vizualizasiya sifati"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "частично ограничено",
+                "uz": "qisman cheklangan"
+              },
+              "concl": {
+                "ru": "визуализация частично ограничена",
+                "uz": "vizualizasiya qisman cheklangan"
+              }
+            },
+            {
+              "v": "sev",
+              "label": {
+                "ru": "резко ограничено",
+                "uz": "keskin cheklangan"
+              },
+              "concl": {
+                "ru": "визуализация резко ограничена",
+                "uz": "vizualizasiya keskin cheklangan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Причина ограничения и невизуализированные отделы",
+            "uz": "Cheklov sababi va koʻrinmagan sohalar"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": [
+              "part",
+              "sev"
+            ]
+          }
+        },
+        {
+          "id": "risk",
+          "type": "sel",
+          "label": {
+            "ru": "Фактор риска ГЦК",
+            "uz": "GTSK xavf omili"
+          },
+          "req": true,
+          "neutral": true,
+          "adult_only": true,
+          "show_if": {
+            "id": "purpose",
+            "v": "hcc"
+          },
+          "opts": [
+            {
+              "v": "cir",
+              "label": {
+                "ru": "цирроз",
+                "uz": "sirroz"
+              },
+              "normal": true
+            },
+            {
+              "v": "hbv",
+              "label": {
+                "ru": "хронический гепатит B",
+                "uz": "surunkali gepatit B"
+              },
+              "normal": true
+            },
+            {
+              "v": "oth",
+              "label": {
+                "ru": "другой (указать в направлении)",
+                "uz": "boshqa (yoʻllanmada koʻrsatilgan)"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "afp",
+          "type": "sel",
+          "label": {
+            "ru": "Альфа-фетопротеин",
+            "uz": "Alfa-fetoprotein"
+          },
+          "req": true,
+          "neutral": true,
+          "adult_only": true,
+          "show_if": {
+            "id": "purpose",
+            "v": "hcc"
+          },
+          "opts": [
+            {
+              "v": "unk",
+              "label": {
+                "ru": "неизвестен",
+                "uz": "maʼlum emas"
+              },
+              "normal": true
+            },
+            {
+              "v": "norm",
+              "label": {
+                "ru": "не повышен",
+                "uz": "oshmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "повышен или нарастает",
+                "uz": "oshgan yoki oʻsmoqda"
+              },
+              "normal": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Печень",
+        "uz": "Jigar"
+      },
+      "fields": [
+        {
+          "id": "lv_cc",
+          "type": "num",
+          "label": {
+            "ru": "Правая доля, краниокаудальный размер по СКЛ",
+            "uz": "Oʻng boʻlak, kraniokaudal oʻlcham (OʻOʻCh)"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            20,
+            300
+          ],
+          "req": true,
+          "norm": "builtin"
+        },
+        {
+          "id": "breath",
+          "type": "sel",
+          "label": {
+            "ru": "Условия измерения",
+            "uz": "Oʻlchash sharoiti"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "q",
+              "label": {
+                "ru": "спокойное дыхание",
+                "uz": "tinch nafas"
+              },
+              "normal": true
+            },
+            {
+              "v": "d",
+              "label": {
+                "ru": "глубокий вдох",
+                "uz": "chuqur nafas"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "lv_caud",
+          "type": "sel",
+          "label": {
+            "ru": "Хвостатая доля",
+            "uz": "Kaudal (dumsimon) boʻlak"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не увеличена",
+                "uz": "kattalashmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "увеличена",
+                "uz": "kattalashgan"
+              },
+              "concl": {
+                "ru": "увеличение хвостатой доли печени",
+                "uz": "jigarning kaudal boʻlagi kattalashgan"
+              }
+            },
+            {
+              "v": "ns",
+              "label": {
+                "ru": "не визуализируется",
+                "uz": "koʻrinmaydi"
+              },
+              "concl": {
+                "ru": "хвостатая доля не визуализируется",
+                "uz": "kaudal boʻlak koʻrinmaydi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_cont",
+          "type": "sel",
+          "label": {
+            "ru": "Контур (поверхность)",
+            "uz": "Konturi (yuzasi)"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "ровный",
+                "uz": "tekis"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неровный",
+                "uz": "notekis"
+              },
+              "concl": {
+                "ru": "неровность контура печени",
+                "uz": "jigar konturi notekis"
+              }
+            },
+            {
+              "v": "nod",
+              "label": {
+                "ru": "узловатый",
+                "uz": "tugunli"
+              },
+              "concl": {
+                "ru": "узловатость поверхности печени",
+                "uz": "jigar yuzasi tugunli"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_edge",
+          "type": "sel",
+          "label": {
+            "ru": "Нижний край",
+            "uz": "Pastki qirrasi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "острый",
+                "uz": "oʻtkir"
+              },
+              "normal": true
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "закруглён",
+                "uz": "toʻmtoqlashgan"
+              },
+              "concl": {
+                "ru": "закругление нижнего края печени",
+                "uz": "jigarning pastki qirrasi toʻmtoqlashgan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_echo",
+          "type": "sel",
+          "label": {
+            "ru": "Эхогенность (относительно коры почки)",
+            "uz": "Exogenligi (buyrak poʻstlogʻiga nisbatan)"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "равна или слегка выше",
+                "uz": "teng yoki biroz yuqori"
+              },
+              "normal": true
+            },
+            {
+              "v": "hi",
+              "label": {
+                "ru": "отчётливо выше",
+                "uz": "aniq yuqori"
+              },
+              "concl": {
+                "ru": "эхогенность паренхимы печени повышена относительно коры почки",
+                "uz": "jigar parenximasi exogenligi buyrak poʻstlogʻiga nisbatan oshgan"
+              }
+            },
+            {
+              "v": "lo",
+              "label": {
+                "ru": "ниже",
+                "uz": "past"
+              },
+              "concl": {
+                "ru": "эхогенность паренхимы печени снижена",
+                "uz": "jigar parenximasi exogenligi pasaygan"
+              }
+            },
+            {
+              "v": "na",
+              "label": {
+                "ru": "сравнить не удалось",
+                "uz": "taqqoslab boʻlmadi"
+              },
+              "concl": {
+                "ru": "эхогенность печени с корой почки сравнить не удалось",
+                "uz": "jigar exogenligini buyrak poʻstlogʻi bilan taqqoslab boʻlmadi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_str",
+          "type": "sel",
+          "label": {
+            "ru": "Эхоструктура",
+            "uz": "Exotuzilishi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "однородная",
+                "uz": "bir xil"
+              },
+              "normal": true
+            },
+            {
+              "v": "coarse",
+              "label": {
+                "ru": "грубая",
+                "uz": "dagʻal"
+              },
+              "concl": {
+                "ru": "грубая эхоструктура паренхимы печени",
+                "uz": "jigar parenximasi exotuzilishi dagʻal"
+              }
+            },
+            {
+              "v": "ab",
+              "label": {
+                "ru": "неоднородная",
+                "uz": "notekis"
+              },
+              "concl": {
+                "ru": "неоднородная эхоструктура паренхимы печени",
+                "uz": "jigar parenximasi exotuzilishi notekis"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_att",
+          "type": "sel",
+          "label": {
+            "ru": "Затухание сигнала в глубоких отделах",
+            "uz": "Chuqur qismlarda signal soʻnishi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "затухание сигнала в глубоких отделах печени",
+                "uz": "jigarning chuqur qismlarida signal soʻnadi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ihd",
+          "type": "sel",
+          "label": {
+            "ru": "Внутрипечёночные желчные протоки",
+            "uz": "Jigar ichi oʻt yoʻllari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не расширены",
+                "uz": "kengaymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "dil",
+              "label": {
+                "ru": "расширены",
+                "uz": "kengaygan"
+              },
+              "concl": {
+                "ru": "расширение внутрипечёночных протоков",
+                "uz": "jigar ichi oʻt yoʻllari kengaygan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "dia",
+          "type": "sel",
+          "label": {
+            "ru": "Купол диафрагмы и плевральный синус",
+            "uz": "Diafragma gumbazi va plevra boʻshligʻi"
+          },
+          "req": true,
+          "manual": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "визуализированы, без изменений",
+                "uz": "koʻrindi, oʻzgarishsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "eff",
+              "label": {
+                "ru": "плевральный выпот",
+                "uz": "plevral suyuqlik"
+              },
+              "concl": {
+                "ru": "плевральный выпот справа",
+                "uz": "oʻng plevra boʻshligʻida suyuqlik"
+              }
+            },
+            {
+              "v": "ns",
+              "label": {
+                "ru": "не визуализированы",
+                "uz": "koʻrinmadi"
+              },
+              "concl": {
+                "ru": "купол диафрагмы не визуализирован",
+                "uz": "diafragma gumbazi koʻrinmadi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "lv_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Сосуды",
+        "uz": "Tomirlar"
+      },
+      "fields": [
+        {
+          "id": "pv",
+          "type": "num",
+          "label": {
+            "ru": "Воротная вена, диаметр",
+            "uz": "Portal vena diametri"
+          },
+          "unit": {
+            "ru": "мм",
+            "uz": "mm"
+          },
+          "range": [
+            1,
+            30
+          ],
+          "req": true,
+          "norm": {
+            "adult": {
+              "max": 13
+            }
+          }
+        },
+        {
+          "id": "pv_lum",
+          "type": "sel",
+          "label": {
+            "ru": "Просвет воротной вены",
+            "uz": "Portal vena boʻshligʻi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "свободен",
+                "uz": "erkin"
+              },
+              "normal": true
+            },
+            {
+              "v": "thr",
+              "label": {
+                "ru": "тромб",
+                "uz": "tromb"
+              },
+              "concl": {
+                "ru": "тромб в просвете воротной вены",
+                "uz": "portal vena boʻshligʻida tromb"
+              }
+            },
+            {
+              "v": "na",
+              "label": {
+                "ru": "оценить не удалось",
+                "uz": "baholab boʻlmadi"
+              },
+              "concl": {
+                "ru": "просвет воротной вены оценить не удалось",
+                "uz": "portal vena boʻshligʻini baholab boʻlmadi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pv_dir",
+          "type": "sel",
+          "label": {
+            "ru": "Направление портального кровотока (допплер)",
+            "uz": "Portal oqim yoʻnalishi (doppler)"
+          },
+          "manual": true,
+          "opts": [
+            {
+              "v": "nd",
+              "label": {
+                "ru": "допплер не выполнялся",
+                "uz": "doppler bajarilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "pet",
+              "label": {
+                "ru": "гепатопетальный",
+                "uz": "gepatopetal"
+              },
+              "normal": true
+            },
+            {
+              "v": "fug",
+              "label": {
+                "ru": "гепатофугальный",
+                "uz": "gepatofugal"
+              },
+              "concl": {
+                "ru": "гепатофугальный кровоток в воротной вене",
+                "uz": "portal venada gepatofugal oqim"
+              }
+            },
+            {
+              "v": "bi",
+              "label": {
+                "ru": "двунаправленный",
+                "uz": "ikki tomonlama"
+              },
+              "concl": {
+                "ru": "двунаправленный кровоток в воротной вене",
+                "uz": "portal venada ikki tomonlama oqim"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ha",
+          "type": "sel",
+          "label": {
+            "ru": "Печёночная артерия (допплер)",
+            "uz": "Jigar arteriyasi (doppler)"
+          },
+          "manual": true,
+          "opts": [
+            {
+              "v": "nd",
+              "label": {
+                "ru": "не оценивалась",
+                "uz": "baholanmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "ok",
+              "label": {
+                "ru": "кровоток определяется",
+                "uz": "oqim aniqlanadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "no",
+              "label": {
+                "ru": "кровоток не определяется",
+                "uz": "oqim aniqlanmaydi"
+              },
+              "concl": {
+                "ru": "кровоток в печёночной артерии не определяется",
+                "uz": "jigar arteriyasida oqim aniqlanmaydi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hv",
+          "type": "sel",
+          "label": {
+            "ru": "Печёночные вены",
+            "uz": "Jigar venalari"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "проходимы, не расширены",
+                "uz": "oʻtkazuvchan, kengaymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "dil",
+              "label": {
+                "ru": "расширены",
+                "uz": "kengaygan"
+              },
+              "concl": {
+                "ru": "расширение печёночных вен",
+                "uz": "jigar venalari kengaygan"
+              }
+            },
+            {
+              "v": "ns",
+              "label": {
+                "ru": "не визуализируются",
+                "uz": "koʻrinmaydi"
+              },
+              "concl": {
+                "ru": "печёночные вены не визуализируются",
+                "uz": "jigar venalari koʻrinmaydi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "coll",
+          "type": "sel",
+          "label": {
+            "ru": "Портосистемные коллатерали",
+            "uz": "Portosistem kollaterallar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "портосистемные коллатерали",
+                "uz": "portosistem kollaterallar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "coll_t",
+          "type": "txt",
+          "label": {
+            "ru": "Коллатерали: вид и локализация",
+            "uz": "Kollaterallar: turi va joyi"
+          },
+          "req": true,
+          "show_if": {
+            "id": "coll",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "tips",
+          "type": "sel",
+          "label": {
+            "ru": "Стент TIPS",
+            "uz": "TIPS stenti"
+          },
+          "manual": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "ok",
+              "label": {
+                "ru": "есть, кровоток определяется",
+                "uz": "bor, oqim aniqlanadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "bad",
+              "label": {
+                "ru": "есть, кровоток не определяется",
+                "uz": "bor, oqim aniqlanmaydi"
+              },
+              "concl": {
+                "ru": "кровоток в стенте TIPS не определяется",
+                "uz": "TIPS stentida oqim aniqlanmaydi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ves_c",
+          "type": "txt",
+          "label": {
+            "ru": "Дополнительно (свободный комментарий)",
+            "uz": "Qoʻshimcha (erkin izoh)"
+          },
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Очаговые образования и окружение печени",
+        "uz": "Oʻchoqli hosilalar va jigar atrofi"
+      },
+      "fields": [
+        {
+          "id": "lv_les",
+          "type": "sel",
+          "label": {
+            "ru": "Очаговые образования",
+            "uz": "Oʻchoqli hosilalar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pf",
+          "type": "sel",
+          "label": {
+            "ru": "Жидкость вокруг печени",
+            "uz": "Jigar atrofida suyuqlik"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "жидкость вокруг печени",
+                "uz": "jigar atrofida suyuqlik"
+              }
+            }
+          ]
+        },
+        {
+          "id": "pf_t",
+          "type": "txt",
+          "label": {
+            "ru": "Жидкость: локализация",
+            "uz": "Suyuqlik: joyi"
+          },
+          "req": true,
+          "show_if": {
+            "id": "pf",
+            "v": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Скрининг ГЦК: ACR LI-RADS US Surveillance v2024",
+        "uz": "GTSK skriningi: ACR LI-RADS US Surveillance v2024"
+      },
+      "fields": [
+        {
+          "id": "us_cat",
+          "type": "sel",
+          "label": {
+            "ru": "Категория",
+            "uz": "Toifa"
+          },
+          "req": true,
+          "manual": true,
+          "adult_only": true,
+          "show_if": {
+            "id": "purpose",
+            "v": "hcc"
+          },
+          "opts": [
+            {
+              "v": "1",
+              "label": {
+                "ru": "US-1: отрицательный",
+                "uz": "US-1: manfiy"
+              },
+              "normal": true
+            },
+            {
+              "v": "2",
+              "label": {
+                "ru": "US-2: менее 10 мм, не определённо доброкачественный",
+                "uz": "US-2: 10 mm dan kichik, aniq xavfsiz emas"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "US-3: 10 мм и более, деформация паренхимы или новый тромб",
+                "uz": "US-3: 10 mm va katta, parenxima deformasiyasi yoki yangi tromb"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_sc",
+          "type": "sel",
+          "label": {
+            "ru": "Балл визуализации",
+            "uz": "Vizualizasiya balli"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "adult_only": true,
+          "show_if": {
+            "id": "purpose",
+            "v": "hcc"
+          },
+          "opts": [
+            {
+              "v": "A",
+              "label": {
+                "ru": "VIS-A: без ограничений или минимальные",
+                "uz": "VIS-A: cheklov yoʻq yoki juda kam"
+              },
+              "normal": true
+            },
+            {
+              "v": "B",
+              "label": {
+                "ru": "VIS-B: умеренные ограничения",
+                "uz": "VIS-B: oʻrtacha cheklov"
+              },
+              "concl": {
+                "ru": "LI-RADS VIS-B",
+                "uz": "LI-RADS VIS-B"
+              }
+            },
+            {
+              "v": "C",
+              "label": {
+                "ru": "VIS-C: выраженные ограничения",
+                "uz": "VIS-C: ogʻir cheklov"
+              },
+              "concl": {
+                "ru": "LI-RADS VIS-C",
+                "uz": "LI-RADS VIS-C"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Документирование",
+        "uz": "Hujjatlashtirish"
+      },
+      "fields": [
+        {
+          "id": "img",
+          "type": "chk",
+          "label": {
+            "ru": "Сохранённые обязательные изображения",
+            "uz": "Saqlangan majburiy tasvirlar"
+          },
+          "items": [
+            {
+              "id": "1",
+              "label": {
+                "ru": "Левая доля продольно, на уровне аорты",
+                "uz": "Chap boʻlak boʻylama, aorta sathida"
+              }
+            },
+            {
+              "id": "2",
+              "label": {
+                "ru": "Левая и хвостатая доли, на уровне НПВ",
+                "uz": "Chap va kaudal boʻlak, PKV sathida"
+              }
+            },
+            {
+              "id": "3",
+              "label": {
+                "ru": "Левая доля поперечно",
+                "uz": "Chap boʻlak koʻndalang"
+              }
+            },
+            {
+              "id": "4",
+              "label": {
+                "ru": "Правая доля продольно по СКЛ, с измерением",
+                "uz": "Oʻng boʻlak boʻylama OʻOʻChda, oʻlchov bilan"
+              }
+            },
+            {
+              "id": "5",
+              "label": {
+                "ru": "Правая доля и правая почка в одном кадре",
+                "uz": "Oʻng boʻlak va oʻng buyrak bir kadrda"
+              }
+            },
+            {
+              "id": "6",
+              "label": {
+                "ru": "Купол диафрагмы и плевральный синус",
+                "uz": "Diafragma gumbazi va plevra boʻshligʻi"
+              }
+            },
+            {
+              "id": "7",
+              "label": {
+                "ru": "Слияние печёночных вен",
+                "uz": "Jigar venalari qoʻshilishi"
+              }
+            },
+            {
+              "id": "8",
+              "label": {
+                "ru": "Бифуркация воротной вены",
+                "uz": "Portal vena bifurkasiyasi"
+              }
+            },
+            {
+              "id": "9",
+              "label": {
+                "ru": "Воротная вена в воротах, с измерением",
+                "uz": "Portal vena darvozada, oʻlchov bilan"
+              }
+            },
+            {
+              "id": "10",
+              "label": {
+                "ru": "Правая доля поперечно, задние сегменты",
+                "uz": "Oʻng boʻlak koʻndalang, orqa segmentlar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "img_t",
+          "type": "txt",
+          "label": {
+            "ru": "Причина, если сохранены не все изображения",
+            "uz": "Barcha tasvir saqlanmagan boʻlsa, sababi"
+          },
+          "wide": true
+        },
+        {
+          "id": "cine",
+          "type": "sel",
+          "label": {
+            "ru": "Кинопетли",
+            "uz": "Kinopetlya"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

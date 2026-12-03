@@ -1,0 +1,781 @@
+{
+  "code": "dict.fd.proto.bone",
+  "version": 1,
+  "title": {
+    "ru": "Рентгенография костей и суставов",
+    "uz": "Suyak va boʻgʻimlar rentgenografiyasi"
+  },
+  "module": "xray",
+  "proto": "bone",
+  "basis": {
+    "state": "institution_decision",
+    "note": "Перенесено из инструмента диагностики заказчика (web/fd-tool/source.html, 03.12.2026). Числовые ориентиры — рабочие, до экспертной верификации (так помечено в инструменте). Расчёты, сборка заключения, рекомендации и противоречия — в коде инструмента; поля из code_uses ими используются."
+  },
+  "code_uses": [
+    "dens",
+    "des",
+    "fx",
+    "lux",
+    "per",
+    "prior",
+    "proj",
+    "purpose",
+    "urgent",
+    "urgent_t",
+    "vis",
+    "vis_t"
+  ],
+  "blocks": [
+    {
+      "title": {
+        "ru": "Условия исследования",
+        "uz": "Tekshiruv sharoiti"
+      },
+      "fields": [
+        {
+          "id": "reg",
+          "type": "txt",
+          "label": {
+            "ru": "Анатомическая область",
+            "uz": "Anatomik soha"
+          },
+          "req": true,
+          "wide": true
+        },
+        {
+          "id": "side",
+          "type": "sel",
+          "label": {
+            "ru": "Сторона",
+            "uz": "Tomoni"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "r",
+              "label": {
+                "ru": "правая",
+                "uz": "oʻng"
+              },
+              "normal": true
+            },
+            {
+              "v": "l",
+              "label": {
+                "ru": "левая",
+                "uz": "chap"
+              },
+              "normal": true
+            },
+            {
+              "v": "b",
+              "label": {
+                "ru": "обе",
+                "uz": "ikkalasi"
+              },
+              "normal": true
+            },
+            {
+              "v": "na",
+              "label": {
+                "ru": "непарная область",
+                "uz": "juft boʻlmagan soha"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "purpose",
+          "type": "sel",
+          "label": {
+            "ru": "Цель исследования",
+            "uz": "Tekshiruv maqsadi"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "dx",
+              "label": {
+                "ru": "диагностическая",
+                "uz": "diagnostik"
+              },
+              "normal": true
+            },
+            {
+              "v": "prof",
+              "label": {
+                "ru": "профилактическая",
+                "uz": "profilaktik"
+              },
+              "normal": true
+            },
+            {
+              "v": "fu",
+              "label": {
+                "ru": "контроль",
+                "uz": "nazorat"
+              },
+              "normal": true
+            },
+            {
+              "v": "urg",
+              "label": {
+                "ru": "экстренная",
+                "uz": "shoshilinch"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "proj",
+          "type": "sel",
+          "label": {
+            "ru": "Проекции",
+            "uz": "Proyektsiyalar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "2",
+              "label": {
+                "ru": "две стандартные проекции",
+                "uz": "ikkita standart proyektsiya"
+              },
+              "normal": true
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "одна проекция",
+                "uz": "bitta proyektsiya"
+              },
+              "normal": true
+            },
+            {
+              "v": "sp",
+              "label": {
+                "ru": "специальные / функциональные",
+                "uz": "maxsus / funktsional"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "ppos",
+          "type": "sel",
+          "label": {
+            "ru": "Положение пациента",
+            "uz": "Bemor holati"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "st",
+              "label": {
+                "ru": "стоя",
+                "uz": "tik turgan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sit",
+              "label": {
+                "ru": "сидя",
+                "uz": "oʻtirgan"
+              },
+              "normal": true
+            },
+            {
+              "v": "sup",
+              "label": {
+                "ru": "лёжа",
+                "uz": "yotgan"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "dose",
+          "type": "num",
+          "label": {
+            "ru": "Эффективная доза",
+            "uz": "Samarali doza"
+          },
+          "unit": {
+            "ru": "мЗв",
+            "uz": "mZv"
+          },
+          "range": [
+            0,
+            50
+          ],
+          "req": true
+        },
+        {
+          "id": "vis",
+          "type": "sel",
+          "label": {
+            "ru": "Техническое качество снимка",
+            "uz": "Rasmning texnik sifati"
+          },
+          "req": true,
+          "manual": true,
+          "lim": true,
+          "opts": [
+            {
+              "v": "ok",
+              "label": {
+                "ru": "удовлетворительное",
+                "uz": "qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "part",
+              "label": {
+                "ru": "ограниченное (ротация, недостаточный вдох, экспозиция)",
+                "uz": "cheklangan (rotasiya, yetarli nafas olinmagan, ekspozisiya)"
+              },
+              "concl": {
+                "ru": "техническое качество снимка ограничено",
+                "uz": "rasmning texnik sifati cheklangan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "vis_t",
+          "type": "txt",
+          "label": {
+            "ru": "Что ограничивает оценку",
+            "uz": "Baholashni nima cheklaydi"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "vis",
+            "v": "part"
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Костные структуры",
+        "uz": "Suyak tuzilmalari"
+      },
+      "fields": [
+        {
+          "id": "fx",
+          "type": "sel",
+          "label": {
+            "ru": "Перелом",
+            "uz": "Sinish"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "перелом",
+                "uz": "sinish"
+              }
+            }
+          ]
+        },
+        {
+          "id": "fx_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кость и отдел, линия перелома, смещение (мм, угол), внутрисуставной ли",
+            "uz": "Suyak va boʻlimi, sinish chizigʻi, siljish (mm, burchak), boʻgʻim ichidami"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "fx",
+            "v": "yes"
+          }
+        },
+        {
+          "id": "dens",
+          "type": "sel",
+          "label": {
+            "ru": "Структура и плотность кости",
+            "uz": "Suyak tuzilishi va zichligi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не изменены",
+                "uz": "oʻzgarmagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "op",
+              "label": {
+                "ru": "остеопороз (рентгенологически)",
+                "uz": "osteoporoz (rentgenologik)"
+              },
+              "concl": {
+                "ru": "рентгенологические признаки остеопороза",
+                "uz": "osteoporozning rentgenologik belgilari"
+              }
+            },
+            {
+              "v": "scl",
+              "label": {
+                "ru": "остеосклероз",
+                "uz": "osteoskleroz"
+              },
+              "concl": {
+                "ru": "участки остеосклероза",
+                "uz": "osteoskleroz sohalari"
+              }
+            }
+          ]
+        },
+        {
+          "id": "des",
+          "type": "sel",
+          "label": {
+            "ru": "Деструктивные (литические) очаги",
+            "uz": "Destruktiv (litik) oʻchoqlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "очаг костной деструкции",
+                "uz": "suyak destruktsiyasi oʻchogʻi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "per",
+          "type": "sel",
+          "label": {
+            "ru": "Периостальная реакция",
+            "uz": "Periostal reaktsiya"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "периостальная реакция",
+                "uz": "periostal reaktsiya"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Суставы",
+        "uz": "Boʻgʻimlar"
+      },
+      "fields": [
+        {
+          "id": "lux",
+          "type": "sel",
+          "label": {
+            "ru": "Вывих, подвывих",
+            "uz": "Chiqish, yarim chiqish"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "вывих (подвывих)",
+                "uz": "chiqish (yarim chiqish)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "jsp",
+          "type": "sel",
+          "label": {
+            "ru": "Суставная щель",
+            "uz": "Boʻgʻim yorigʻi"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "не сужена",
+                "uz": "toraymagan"
+              },
+              "normal": true
+            },
+            {
+              "v": "un",
+              "label": {
+                "ru": "сужена неравномерно",
+                "uz": "notekis toraygan"
+              },
+              "concl": {
+                "ru": "неравномерное сужение суставной щели",
+                "uz": "boʻgʻim yorigʻining notekis torayishi"
+              }
+            },
+            {
+              "v": "eq",
+              "label": {
+                "ru": "сужена равномерно",
+                "uz": "tekis toraygan"
+              },
+              "concl": {
+                "ru": "равномерное сужение суставной щели",
+                "uz": "boʻgʻim yorigʻining tekis torayishi"
+              }
+            },
+            {
+              "v": "na",
+              "label": {
+                "ru": "сустав в зоне не оценивается",
+                "uz": "sohada boʻgʻim baholanmaydi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "ost",
+          "type": "sel",
+          "label": {
+            "ru": "Остеофиты, субхондральный склероз",
+            "uz": "Osteofitlar, subxondral skleroz"
+          },
+          "req": true,
+          "show_if": {
+            "id": "jsp",
+            "v": [
+              "n",
+              "un",
+              "eq"
+            ]
+          },
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "есть",
+                "uz": "bor"
+              },
+              "concl": {
+                "ru": "краевые остеофиты, субхондральный склероз",
+                "uz": "chekka osteofitlar, subxondral skleroz"
+              }
+            }
+          ]
+        },
+        {
+          "id": "kl",
+          "type": "sel",
+          "label": {
+            "ru": "Стадия остеоартрита (Kellgren–Lawrence)",
+            "uz": "Osteoartrit bosqichi (Kellgren–Lawrence)"
+          },
+          "manual": true,
+          "show_if": {
+            "id": "ost",
+            "v": "yes"
+          },
+          "opts": [
+            {
+              "v": "0",
+              "label": {
+                "ru": "0",
+                "uz": "0"
+              },
+              "normal": true
+            },
+            {
+              "v": "1",
+              "label": {
+                "ru": "I (сомнительная)",
+                "uz": "I (shubhali)"
+              },
+              "normal": true
+            },
+            {
+              "v": "2",
+              "label": {
+                "ru": "II",
+                "uz": "II"
+              },
+              "concl": {
+                "ru": "остеоартрит II стадии по Kellgren–Lawrence",
+                "uz": "Kellgren–Lawrence boʻyicha II bosqich osteoartrit"
+              }
+            },
+            {
+              "v": "3",
+              "label": {
+                "ru": "III",
+                "uz": "III"
+              },
+              "concl": {
+                "ru": "остеоартрит III стадии по Kellgren–Lawrence",
+                "uz": "Kellgren–Lawrence boʻyicha III bosqich osteoartrit"
+              }
+            },
+            {
+              "v": "4",
+              "label": {
+                "ru": "IV",
+                "uz": "IV"
+              },
+              "concl": {
+                "ru": "остеоартрит IV стадии по Kellgren–Lawrence",
+                "uz": "Kellgren–Lawrence boʻyicha IV bosqich osteoartrit"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Мягкие ткани и инородные тела",
+        "uz": "Yumshoq toʻqimalar va yot jismlar"
+      },
+      "fields": [
+        {
+          "id": "soft",
+          "type": "sel",
+          "label": {
+            "ru": "Мягкие ткани",
+            "uz": "Yumshoq toʻqimalar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "n",
+              "label": {
+                "ru": "без особенностей",
+                "uz": "xususiyatsiz"
+              },
+              "normal": true
+            },
+            {
+              "v": "sw",
+              "label": {
+                "ru": "отёк, уплотнение",
+                "uz": "shish, zichlashuv"
+              },
+              "concl": {
+                "ru": "отёк (уплотнение) мягких тканей",
+                "uz": "yumshoq toʻqimalar shishi (zichlashuvi)"
+              }
+            },
+            {
+              "v": "cal",
+              "label": {
+                "ru": "обызвествления",
+                "uz": "ohaklanishlar"
+              },
+              "concl": {
+                "ru": "обызвествления в мягких тканях",
+                "uz": "yumshoq toʻqimalarda ohaklanishlar"
+              }
+            },
+            {
+              "v": "gas",
+              "label": {
+                "ru": "газ",
+                "uz": "gaz"
+              },
+              "concl": {
+                "ru": "газ в мягких тканях",
+                "uz": "yumshoq toʻqimalarda gaz"
+              }
+            }
+          ]
+        },
+        {
+          "id": "fb",
+          "type": "sel",
+          "label": {
+            "ru": "Металлоконструкции, инородные тела",
+            "uz": "Metall konstruktsiyalar, yot jismlar"
+          },
+          "req": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "нет",
+                "uz": "yoʻq"
+              },
+              "normal": true
+            },
+            {
+              "v": "imp",
+              "label": {
+                "ru": "металлоконструкция, стояние удовлетворительное",
+                "uz": "metall konstruktsiya, holati qoniqarli"
+              },
+              "normal": true
+            },
+            {
+              "v": "impx",
+              "label": {
+                "ru": "металлоконструкция: нестабильность, перелом",
+                "uz": "metall konstruktsiya: nobarqarorlik, sinish"
+              },
+              "concl": {
+                "ru": "нестабильность (перелом) металлоконструкции",
+                "uz": "metall konstruktsiya nobarqarorligi (sinishi)"
+              }
+            },
+            {
+              "v": "fb",
+              "label": {
+                "ru": "инородное тело",
+                "uz": "yot jism"
+              },
+              "concl": {
+                "ru": "рентгеноконтрастное инородное тело",
+                "uz": "rentgenokontrast yot jism"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ru": "Сравнение и срочные находки",
+        "uz": "Taqqoslash va shoshilinch topilmalar"
+      },
+      "fields": [
+        {
+          "id": "prior",
+          "type": "txt",
+          "label": {
+            "ru": "Сравнение с предыдущим исследованием: дата и изменения",
+            "uz": "Avvalgi tekshiruv bilan taqqos: sana va oʻzgarishlar"
+          },
+          "wide": true
+        },
+        {
+          "id": "urgent",
+          "type": "sel",
+          "label": {
+            "ru": "Сообщение о срочной находке",
+            "uz": "Shoshilinch topilma haqida xabar"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "no",
+              "label": {
+                "ru": "не требовалось",
+                "uz": "talab etilmadi"
+              },
+              "normal": true
+            },
+            {
+              "v": "yes",
+              "label": {
+                "ru": "передано",
+                "uz": "berildi"
+              },
+              "normal": true
+            }
+          ]
+        },
+        {
+          "id": "urgent_t",
+          "type": "txt",
+          "label": {
+            "ru": "Кому, когда, каким способом",
+            "uz": "Kimga, qachon, qanday usulda"
+          },
+          "req": true,
+          "wide": true,
+          "show_if": {
+            "id": "urgent",
+            "v": "yes"
+          }
+        }
+      ]
+    }
+  ]
+}

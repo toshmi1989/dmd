@@ -8,7 +8,7 @@
     "build": "node tools/build-fd-tool.mjs && tsc --noEmit && vite build",
     "test": "vitest run",
     "check:tokens": "node tools/check-tokens.mjs",
-    "e2e": "npm run build && node e2e/chain.mjs && node e2e/roles.mjs && node e2e/booking.mjs && node e2e/lab.mjs && node e2e/lab-trace.mjs && node e2e/pharmacy.mjs && node e2e/cabinet.mjs && node e2e/constructor.mjs && node e2e/pilot.mjs && node e2e/network.mjs && node e2e/care.mjs",
+    "e2e": "npm run build && node e2e/chain.mjs && node e2e/roles.mjs && node e2e/booking.mjs && node e2e/lab.mjs && node e2e/lab-trace.mjs && node e2e/pharmacy.mjs && node e2e/cabinet.mjs && node e2e/constructor.mjs && node e2e/pilot.mjs && node e2e/network.mjs && node e2e/care.mjs && node e2e/fd-protocols.mjs",
     "e2e:roles": "npm run build && node e2e/roles.mjs",
     "e2e:booking": "npm run build && node e2e/booking.mjs",
     "e2e:lab": "npm run build && node e2e/lab.mjs",
@@ -18,7 +18,8 @@
     "e2e:constructor": "npm run build && node e2e/constructor.mjs",
     "e2e:pilot": "npm run build && node e2e/pilot.mjs",
     "e2e:network": "npm run build && node e2e/network.mjs",
-    "e2e:care": "npm run build && node e2e/care.mjs"
+    "e2e:care": "npm run build && node e2e/care.mjs",
+    "e2e:fd": "npm run build && node e2e/fd-protocols.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

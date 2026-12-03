@@ -1,6 +1,6 @@
 {
   "code": "dict.fd.modules",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Функциональная диагностика: протоколы и коды",
     "uz": "Funksional diagnostika: bayonnomalar va kodlar"
@@ -19,7 +19,8 @@
       },
       "tool": {
         "mod": "ecg",
-        "proto": "ecg"
+        "proto": "ecg",
+        "def": "dict.fd.proto.ecg"
       }
     },
     "echo": {
@@ -31,7 +32,8 @@
       },
       "tool": {
         "mod": "echo",
-        "proto": "echo"
+        "proto": "echo",
+        "def": "dict.fd.proto.echo"
       }
     },
     "xray": {
@@ -43,7 +45,8 @@
       },
       "tool": {
         "mod": "xray",
-        "proto": "chest"
+        "proto": "chest",
+        "def": "dict.fd.proto.chest"
       }
     },
     "xrbone": {
@@ -55,7 +58,8 @@
       },
       "tool": {
         "mod": "xray",
-        "proto": "bone"
+        "proto": "bone",
+        "def": "dict.fd.proto.bone"
       }
     },
     "us": {
@@ -83,7 +87,8 @@
       },
       "tool": {
         "mod": "uzi",
-        "proto": "abdomen"
+        "proto": "abdomen",
+        "def": "dict.fd.proto.abdomen"
       }
     },
     "us_liver": {
@@ -95,7 +100,8 @@
       },
       "tool": {
         "mod": "uzi",
-        "proto": "liver"
+        "proto": "liver",
+        "def": "dict.fd.proto.liver"
       }
     },
     "us_thy": {
@@ -107,7 +113,8 @@
       },
       "tool": {
         "mod": "uzi",
-        "proto": "thyroid"
+        "proto": "thyroid",
+        "def": "dict.fd.proto.thyroid"
       }
     },
     "us_kid": {
@@ -119,7 +126,8 @@
       },
       "tool": {
         "mod": "uzi",
-        "proto": "kidneys"
+        "proto": "kidneys",
+        "def": "dict.fd.proto.kidneys"
       }
     },
     "mammo": {
