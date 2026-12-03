@@ -116,3 +116,21 @@ def test_radiologist_protocols_open_for_their_orders(clinic):
     got = {c: clinic["fd"].get(f"/api/fd/orders/{o['id']}")["protocol"] for c, o in work.items()}
     assert {c: (p["code"], p["tool"]["proto"]) for c, p in got.items()} == {"fluoro": ("XR-04-01", "fluoro"), "mammo": ("XR-03-01", "mammo"), "xrsinus": ("XR-05-01", "sinus"), "xrabd": ("XR-06-01", "abdx")}
     assert any(f["id"] == "birads" for b in got["mammo"]["tool"]["def"]["blocks"] for f in b["fields"])
+
+
+def test_fluorography_is_suggested_to_the_tb_risk_group_every_two_years(clinic):
+    """Приказ № 175, п. 34: группа риска по ТБ (диагноз на учёте) — флюорография раз в 2 года; после подписанной флюорографии не предлагается."""
+    p = new_patient(clinic, "m", 55, chronic=["E11.9"])
+    _, vid = to_doctor(clinic, p)
+    f = sugg(clinic["doctor"], vid)[("fd", "fluoro")]
+    assert f["reasons"][0]["source"] == "rule.tv.fluoro.risk" and f["reasons"][0]["basis"]["state"] == "by_act"
+    doctor_fill(clinic, vid)
+    clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="E11.9")
+    clinic["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": "fd", "code": "fluoro"}])
+    clinic["doctor"].post(f"/api/visits/{vid}/sign")
+    o = next(x for x in clinic["fd"].get("/api/fd/worklist") if x["visit_id"] == vid and x["code"] == "fluoro")
+    clinic["fd"].post(f"/api/fd/orders/{o['id']}/tool/sign", state={"proto": "fluoro"}, conclusion="Patologik oʻzgarishsiz.")
+    _, vid2 = to_doctor(clinic, p)
+    assert ("fd", "fluoro") not in sugg(clinic["doctor"], vid2)
+    _, vid3 = to_doctor(clinic, new_patient(clinic, "f", 30))
+    assert ("fd", "fluoro") not in sugg(clinic["doctor"], vid3)

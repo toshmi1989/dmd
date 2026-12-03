@@ -361,3 +361,4 @@ def test_tavsiya_checks_allergy(clinic):
     amox = sugg(clinic, vid)[("rx", "amoxc")]
     assert amox["reasons"][0]["refs"][0]["src"] == "orvi_pr"
     assert [(x["kind"], x["level"]) for x in amox["checks"]] == [("allergy", "danger")]
+

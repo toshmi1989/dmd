@@ -433,3 +433,18 @@ def test_the_role_map_shows_sections_stages_and_forms_per_role_and_reflects_draf
     after = {r["code"]: r for r in a.get(f"/api/constructor/map?package_id={pid}")["roles"]}["role.nurse"]
     assert after["workplace"]["sections"][0]["title"]["uz"] == "Mening qabulim" and after["workplace"]["draft"] is True
     assert {r["code"]: r for r in a.get("/api/constructor/map")["roles"]}["role.nurse"]["workplace"]["sections"][0]["title"]["uz"] != "Mening qabulim"
+
+
+def test_a_redeploy_keeps_what_was_published_in_the_constructor(clinic):
+    """Выкладка (load-descriptions при старте контейнера) не затирает правки конструктора и не падает на них."""
+    from conftest import REAL
+    from dmd.core.db import session_scope
+    from dmd.core.events import Actor
+    from dmd.modules.registry import service as registry
+    pid = _pkg(clinic, "Правка на сервере")
+    clinic["admin"].put(f"/api/constructor/packages/{pid}/drafts/{FORM}", content=_relabel(clinic, FORM, "height", "Рост (правка методиста)"))
+    clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", comment="Правка методиста")
+    with session_scope() as db:
+        out = registry.load_dir(db, Actor.system(), REAL)
+    assert FORM in {x["code"] for x in out["kept_constructor"]} and FORM not in out["published"]
+    assert next(f for f in _current(clinic, FORM)["fields"] if f["code"] == "height")["label"]["ru"] == "Рост (правка методиста)"

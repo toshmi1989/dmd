@@ -33,3 +33,18 @@ def lab_facts(db, patient_id: str) -> dict:
                     if key not in out and isinstance(val, (int, float)) and not isinstance(val, bool):
                         out[key], out[f"{key}.days"] = val, (now - at).days
     return out
+
+
+def fd_facts(db, patient_id: str) -> dict:
+    """Давность подписанных исследований ФД для правил: «fd.<код назначения>.days» — сколько дней назад подписан последний протокол
+    (например, fd.fluoro.days, fd.xray.days — правило флюорографии групп риска, приказ № 175, п. 34)."""
+    from dmd.core import clock
+
+    from . import service
+    out: dict = {}
+    now = clock.now()
+    for o in service.of_patient(db, patient_id):
+        if o.kind == "fd" and o.state in ("confirmed", "reviewed") and o.confirmed_at:
+            key = f"fd.{o.code}.days"
+            out[key] = min(out.get(key, 10**6), (now - o.confirmed_at).days)
+    return out

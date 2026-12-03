@@ -231,6 +231,7 @@ def facts(db: Session, v: Visit) -> dict:
         for g in d.get("groups", []):
             out[f"ctx.rx_group.{g['code']}"] = sum(1 for c in current if atc.get(c, "").startswith(tuple(g["atc"])))
     out.update(lab_orders.lab_facts(db, v.patient_id))
+    out.update(lab_orders.fd_facts(db, v.patient_id))
     return out
 
 

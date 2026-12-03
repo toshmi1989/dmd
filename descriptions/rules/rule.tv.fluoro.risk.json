@@ -1,0 +1,178 @@
+{
+  "code": "rule.tv.fluoro.risk",
+  "version": 1,
+  "title": {
+    "ru": "Флюорография группы риска по туберкулёзу раз в 2 года",
+    "uz": "Sil boʻyicha xavf guruhiga 2 yilda bir flyuorografiya"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ РУз № 175 от 20.06.2025",
+    "ref": "п. 34 (алгоритм 12): раннее выявление туберкулёза у больных с хроническими заболеваниями",
+    "note": "Группы риска из п. 34: контактные с больными ТБ, лица с хроническими заболеваниями, живущие с ВИЧ, освобождённые из мест заключения, мигранты, нуждающиеся в соцзащите. В правиле — то, что Платформа знает: диагнозы (ВИЧ, перенесённый ТБ, контакт Z20.1, СД, ХОБЛ, ХБП) и любой диагноз на учёте. Социальные группы (освобождённые, мигранты, соцзащита) в данных пациента пока не отмечаются. Периодичность «1 раз в 2 года» — при отсутствии изменений на прошлой флюорографии. Учитывается и рентгенография грудной клетки."
+  },
+  "when": {
+    "all": [
+      {
+        "patient": "age",
+        "gte": 18
+      },
+      {
+        "any": [
+          {
+            "field": "ctx.dx",
+            "prefix": [
+              "B20",
+              "B21",
+              "B22",
+              "B23",
+              "B24",
+              "Z21",
+              "A15",
+              "A16",
+              "A17",
+              "A18",
+              "A19",
+              "B90",
+              "Z20.1",
+              "E10",
+              "E11",
+              "E13",
+              "E14",
+              "J44",
+              "N18"
+            ]
+          },
+          {
+            "patient": "chronic_count",
+            "gte": 1
+          }
+        ]
+      },
+      {
+        "not": {
+          "field": "fd.fluoro.days",
+          "lte": 730
+        }
+      },
+      {
+        "not": {
+          "field": "fd.xray.days",
+          "lte": 730
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "fluoro"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Группа риска по туберкулёзу (хроническое заболевание, ВИЧ, перенесённый ТБ или контакт): флюорография 1 раз в 2 года, за 2 года её не было",
+    "uz": "Sil boʻyicha xavf guruhi (surunkali kasallik, OIV, oʻtkazilgan sil yoki aloqa): 2 yilda bir flyuorografiya, 2 yil ichida qilinmagan"
+  },
+  "grounds": [
+    {
+      "when": {
+        "field": "fd.fluoro.days",
+        "filled": true
+      },
+      "text": {
+        "ru": "последняя флюорография {fd.fluoro.days} дн. назад",
+        "uz": "oxirgi flyuorografiya {fd.fluoro.days} kun oldin"
+      }
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "patient": {
+        "age": 50,
+        "chronic_count": 0
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": []
+      },
+      "patient": {
+        "age": 50,
+        "chronic_count": 1
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "fd.fluoro.days": 300
+      },
+      "patient": {
+        "age": 50,
+        "chronic_count": 1
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "fd.fluoro.days": 800
+      },
+      "patient": {
+        "age": 50,
+        "chronic_count": 1
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "E11.9"
+        ],
+        "fd.xray.days": 100
+      },
+      "patient": {
+        "age": 50,
+        "chronic_count": 1
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "J06.9"
+        ]
+      },
+      "patient": {
+        "age": 50,
+        "chronic_count": 0
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "Z20.1"
+        ]
+      },
+      "patient": {
+        "age": 16,
+        "chronic_count": 0
+      },
+      "expect": false
+    }
+  ]
+}

@@ -165,8 +165,20 @@ def load_dir(db: Session, actor: events.Actor, root: Path) -> dict:
     files = [p for p in sorted(root.rglob("*.json")) if "vectors" not in p.parts]
     items = [(p, json.loads(p.read_text(encoding="utf-8"))) for p in files]
     items.sort(key=lambda x: order.get(kind_of(x[1]["code"]), 9))
-    created = [c["code"] for p, c in items if publish(db, actor, c, str(p.relative_to(root)))[1]]
-    return {"files": len(items), "published": created}
+    created, kept, stale = [], [], []
+    for p, c in items:
+        cur = current(db, c["code"])
+        if cur and cur.package_id and cur.sha256 != hashlib.sha256(json.dumps(c, ensure_ascii=False, sort_keys=True).encode()).hexdigest():
+            # Описание правили в конструкторе на этом сервере: выкладка его не затирает (иначе правки методиста пропадут молча).
+            # Новую версию из репозитория переносят вручную: открыть в конструкторе, сравнить, опубликовать.
+            kept.append({"code": c["code"], "server": cur.version, "file": c["version"]})
+            continue
+        if cur and c["version"] <= cur.version and cur.sha256 != hashlib.sha256(json.dumps(c, ensure_ascii=False, sort_keys=True).encode()).hexdigest():
+            stale.append({"code": c["code"], "server": cur.version, "file": c["version"]})     # файл изменён без повышения версии — не публикуется, запуск не падает
+            continue
+        if publish(db, actor, c, str(p.relative_to(root)))[1]:
+            created.append(c["code"])
+    return {"files": len(items), "published": created, "kept_constructor": kept, "stale": stale}
 
 
 def history(db: Session, code: str) -> list[Description]:
