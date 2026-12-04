@@ -10,7 +10,8 @@ def info(db: Session, patient_id: str) -> dict:
     """Шапка пациента и то, что нужно условиям форм: пол, возраст, состояния."""
     p = service.get(db, patient_id)
     return {"id": p.id, "full_name": p.full_name, "sex": p.sex, "birth_date": p.birth_date.isoformat(), "node_id": p.node_id,
-            "allergies": list(p.allergies), "risk_group": p.risk_group, "priority": list(p.priority or []), **service.context(p)}
+            "allergies": list(p.allergies), "risk_group": p.risk_group, "priority": list(p.priority or []), "doctor_id": p.doctor_id, "nurse_id": p.nurse_id,
+            "sandbox": p.sandbox, **service.context(p)}
 
 
 def set_risk_group(db: Session, patient_id: str, group: int | None) -> None:
@@ -61,3 +62,29 @@ def create_newborn(db: Session, actor, mother_id: str, *, full_name: str, sex: s
     mother = service.get(db, mother_id)
     child = service.create(db, actor, full_name=full_name, sex=sex, birth_date=birth_date, node_id=mother.node_id)
     return info(db, child.id)
+
+
+def panel(db: Session, *, doctor_id: str | None = None, nurse_id: str | None = None) -> list[dict]:
+    """Контингент участка: пациенты семейного врача (doctor_id) или семейной медсестры (nurse_id)."""
+    from sqlalchemy import select
+
+    from .models import Patient
+    q = select(Patient)
+    if doctor_id:
+        q = q.where(Patient.doctor_id == doctor_id)
+    elif nurse_id:
+        q = q.where(Patient.nurse_id == nurse_id)
+    else:
+        return []
+    return [{"id": p.id, "full_name": p.full_name, "sex": p.sex, "birth_date": p.birth_date.isoformat(), "node_id": p.node_id, "risk_group": p.risk_group,
+             "doctor_id": p.doctor_id, "nurse_id": p.nurse_id, **service.context(p)} for p in db.scalars(q.order_by(Patient.full_name))]
+
+
+def set_panel(db: Session, actor, patient_id: str, *, doctor_id: str | None, nurse_id: str | None) -> dict:
+    """Прикрепить к участку: семейный врач и семейная медсестра (учётные записи). None — снять."""
+    from dmd.core import events
+    p = service.get(db, patient_id)
+    p.doctor_id, p.nurse_id = doctor_id, nurse_id
+    db.flush()
+    events.publish(db, events.Event("patients.panel_set", {"doctor_id": doctor_id, "nurse_id": nurse_id}, p.node_id, f"patient:{p.id}"), actor)
+    return info(db, p.id)

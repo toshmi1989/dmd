@@ -1,11 +1,29 @@
 {
   "code": "wp.patronage_nurse",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Семейная (патронажная) медсестра",
     "uz": "Oila hamshirasi (patronaj)"
   },
   "sections": [
+    {
+      "code": "district",
+      "title": {
+        "ru": "Мой участок",
+        "uz": "Mening uchastkam"
+      },
+      "icon": "users",
+      "basis": {
+        "state": "by_act",
+        "act": "Приказ МЗ № 175 от 20.06.2025",
+        "ref": "прил. 1, 2, 12",
+        "note": "Семейная медсестра ведёт свой участок: план патронажа на месяц, неделю и день; универсальный патронаж (беременные 12 и 32 нед., родильницы, дети с 3-го дня до 5 лет), прогрессивный — по уровню риска; приглашение на скрининг. Прил. 12: патронаж детей ≤89 % и беременные после 12 недель — минус 30 баллов."
+      },
+      "hint": {
+        "uz": "Uchastkangiz: patronaj rejasi (bugun, hafta, oy), homiladorlar, chaqaloqlar, skriningga taklif qilinadiganlar.",
+        "ru": "Ваш участок: план патронажа (сегодня, неделя, месяц), беременные, младенцы, кого пригласить на скрининг."
+      }
+    },
     {
       "code": "care_work",
       "title": {

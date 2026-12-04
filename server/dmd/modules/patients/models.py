@@ -23,6 +23,9 @@ class Patient(Base):
     risk_group: Mapped[int | None] = mapped_column(Integer)
     priority: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")     # приоритет в очереди: инвалидность, подвижность, цифровая помощь (единый стандарт, прил. 13)
     sandbox: Mapped[bool] = mapped_column(Boolean, default=False)     # тестовый пациент песочницы (ТЗ 6.5)
+    # Участок внутри учреждения: бригада семейного врача и участок семейной медсестры (приказ № 175, прил. 1; № 352, п. 3) — учётные записи
+    doctor_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    nurse_id: Mapped[str | None] = mapped_column(String(36), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

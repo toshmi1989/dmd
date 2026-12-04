@@ -18,7 +18,7 @@ def load(request: Request, p: Principal = Depends(auth), db: Session = Depends(g
         summary = demo.top_up(db)            # загружено прежней версией — дозаполнить новых сотрудников (рентгенолог, врач ФД)
     else:
         summary = demo.load(db)
-    summary = {**summary, "queue": demo.seed_queue(db)}   # очередь в регистратуру всех учреждений — для передвижения карт по ролям
+    summary = {**summary, "district": demo.districts(db), "queue": demo.seed_queue(db)}   # участки: контингент врача и медсестры с историей визитов   # очередь в регистратуру всех учреждений — для передвижения карт по ролям
     was = identity.test_login_enabled(db)
     if not was:
         identity.set_test_login(db, actor(request, p), True)

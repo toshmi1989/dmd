@@ -129,6 +129,32 @@ async function main() {
     await shot('34-fd-demo');
     ok('namuna bemor va yoʻllanma yaratildi, bayonnoma vositasi ochildi');
 
+    console.log('3c. Mening uchastkam: shifokor va oilaviy hamshira — biriktirilgan aholi, koʻrsatkichlar, roʻyxat → karta');
+    for (const [role, shotName] of [[/Oilaviy shifokor/, '35-district-doctor'], [/patronaj\) hamshira/, '36-district-nurse']]) {
+      await page.goto(BASE + '/#/roles');
+      await page.locator('#role-list').waitFor();
+      await page.locator(place).getByRole('button', { name: role }).first().click();
+      await page.locator('nav.side__nav a', { hasText: 'Mening uchastkam' }).click();
+      await page.locator('#district-kpis [data-kpi]').first().waitFor({ timeout: 20_000 });
+      const lead = await text('#district-lead');
+      const n = Number(lead.match(/(\d+) kishi/)?.[1] ?? 0);
+      assert(n >= 20, `uchastkada kamida 20 kishi: ${lead}`);
+      assert(await page.locator('[data-kpi=vaccination][data-state=no_calendar]').count() === 1, 'emlash qamrovi hisoblanmaydi: taqvim olinmagan');
+      assert(await page.locator('[data-kpi=pregnancy12][data-state=bad]').count() === 1, 'homiladorlar 12 haftagacha: kechikkan bor — jarima chegarasida');
+      for (const seg of ['inf', 'pg_late', 'd_over', 'd_gap', 'inf_nov', 'vac_refused', 'ev_week']) {
+        const c = Number(await page.locator(`[data-seg=${seg}] .district-seg__count`).innerText());
+        assert(c >= 1, `segment ${seg} boʻsh emas`);
+      }
+      await page.locator('[data-seg=pg_late]').click();
+      await page.locator('#district-members [data-member]').first().waitFor();
+      assert(/haftada hisobga olingan/.test(await text('#district-members')), 'nega roʻyxatda: qaysi haftada hisobga olingani');
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${shotName}.png`), fullPage: true });
+      await page.locator('#district-members [data-member]').first().getByRole('button', { name: 'Karta' }).click();
+      await page.locator('[data-care-card]').waitFor();
+      assert(/Homiladorlik|homilador/i.test(await text('[data-care-card]')), 'bemor kuzatuv kartasi ochildi: homiladorlik bor');
+    }
+    ok('shifokor va hamshira oʻz uchastkasini koʻradi: koʻrsatkichlar, segmentlar, roʻyxatdan kartaga');
+
     console.log('4. Administrator rejimni oʻchiradi');
     await page.locator('#switch-role').click();
     await page.locator('#as-admin, #roles-back').first().waitFor();

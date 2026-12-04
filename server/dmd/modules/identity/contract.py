@@ -96,3 +96,13 @@ def open_session(db: Session, *, account_id: str, ip: str | None) -> str:
 def test_login_enabled(db: Session) -> bool:
     """Включён ли испытательный режим (вход выбором роли) — признак песочницы: только тогда доступны намуна-действия."""
     return service.test_login_enabled(db)
+
+
+def holders(db: Session, role_code: str, node_id: str) -> list[dict]:
+    """Кто занимает роль в узле (действующие назначения): для выбора семейного врача и медсестры участка."""
+    from sqlalchemy import select
+
+    from .models import Account, Grant
+    rows = db.execute(select(Account.id, Account.display_name).join(Grant, Grant.account_id == Account.id)
+                      .where(Grant.role_code == role_code, Grant.node_id == node_id, Grant.active.is_(True), Account.enabled.is_(True)).order_by(Account.display_name)).all()
+    return [{"account_id": a, "name": n} for a, n in rows]

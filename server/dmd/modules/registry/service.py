@@ -123,18 +123,30 @@ def current(db: Session, code: str) -> Description | None:
     return db.scalar(select(Description).where(Description.code == code, Description.status == "published"))
 
 
+def _cache(db: Session) -> dict:
+    """Кэш описаний на время одной сессии базы (одного запроса): карта визита читает одни и те же формы тысячи раз.
+    Версия описания неизменна; «действующая» сбрасывается при публикации в этой же сессии."""
+    return db.info.setdefault("registry_cache", {})
+
+
 def published(db: Session, code: str) -> dict:
-    row = current(db, code)
-    if not row:
-        raise NotFound("registry.not_found", f"Описание «{code}» не опубликовано.")
-    return row.content
+    c = _cache(db)
+    if ("pub", code) not in c:
+        row = current(db, code)
+        if not row:
+            raise NotFound("registry.not_found", f"Описание «{code}» не опубликовано.")
+        c[("pub", code)] = row.content
+    return c[("pub", code)]
 
 
 def version(db: Session, code: str, ver: int) -> dict:
-    row = db.scalar(select(Description).where(Description.code == code, Description.version == ver))
-    if not row:
-        raise NotFound("registry.version_not_found", f"У описания «{code}» нет версии {ver}.")
-    return row.content
+    c = _cache(db)
+    if ("ver", code, ver) not in c:
+        row = db.scalar(select(Description).where(Description.code == code, Description.version == ver))
+        if not row:
+            raise NotFound("registry.version_not_found", f"У описания «{code}» нет версии {ver}.")
+        c[("ver", code, ver)] = row.content
+    return c[("ver", code, ver)]
 
 
 def publish(db: Session, actor: events.Actor, content: dict, source: str, package_id: str | None = None, comment: str = "") -> tuple[Description, bool]:
@@ -151,6 +163,7 @@ def publish(db: Session, actor: events.Actor, content: dict, source: str, packag
         raise Conflict("registry.version_not_raised", f"Описание «{code}» изменено, но версия не повышена (опубликована {cur.version}, в файле {ver}). Повысьте version.")
     if cur:
         cur.status = "superseded"
+    _cache(db).pop(("pub", code), None)
     row = Description(id=new_id(), code=code, kind=kind_of(code), version=ver, status="published", content=content, sha256=digest,
                       source=source, published_at=clock.now(), published_by=actor.account_id, package_id=package_id, comment=comment)
     db.add(row)
@@ -183,6 +196,12 @@ def load_dir(db: Session, actor: events.Actor, root: Path) -> dict:
 
 def history(db: Session, code: str) -> list[Description]:
     return list(db.scalars(select(Description).where(Description.code == code).order_by(Description.version.desc())))
+
+
+def listing_prefix(db: Session, prefix: str) -> list[Description]:
+    """Отбор по началу кода в базе — без чтения всего каталога (опросники «scr.» читаются на каждом шаге карты)."""
+    q = select(Description).where(Description.status == "published", Description.code.startswith(prefix, autoescape=True)).order_by(Description.code)
+    return list(db.scalars(q))
 
 
 def listing(db: Session, kind: str | None = None) -> list[Description]:

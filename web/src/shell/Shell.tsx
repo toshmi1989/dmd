@@ -19,6 +19,7 @@ import { BankScreen } from '../sections/constructor/Bank';
 import { Constructor } from '../sections/constructor/Constructor';
 import { LinksScreen } from '../sections/constructor/Links';
 import { CarePatient, CareWork, OutreachScreen } from '../sections/care/Care';
+import { District } from '../sections/care/District';
 import { AdminHome } from '../sections/AdminHome';
 import { Attachments } from '../sections/Attachments';
 import { Integrations } from '../sections/Integrations';
@@ -58,6 +59,7 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   referrals: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="out" /> },   // chiquvchi yoʻllanmalar
   net_in: { wide: true, view: ({ wp }) => <NetworkScreen wp={wp} box="in" /> },        // kiruvchi yoʻllanmalar
   admin_home: { wide: true, view: AdminHome },     // administrator bosh sahifasi: qadamlar, vazifalar, eʼtibor
+  district: { wide: true, view: District },          // mening uchastkam: biriktirilgan aholi, reja, koʻrsatkichlar
   care_work: { wide: true, view: CareWork },         // ish roʻyxati: patronaj, dispanser, emlash
   care_patient: { wide: true, view: CarePatient },   // bemor kuzatuv kartasi
   outreach: { wide: true, view: OutreachScreen },    // sayyor xizmat

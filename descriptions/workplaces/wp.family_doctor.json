@@ -1,6 +1,6 @@
 {
   "code": "wp.family_doctor",
-  "version": 4,
+  "version": 5,
   "title": {
     "ru": "Семейный врач",
     "uz": "Oilaviy shifokor"
@@ -28,7 +28,17 @@
         "ru": "Мой участок",
         "uz": "Mening uchastkam"
       },
-      "icon": "users"
+      "icon": "users",
+      "basis": {
+        "state": "by_act",
+        "act": "Приказ МЗ № 175 от 20.06.2025",
+        "ref": "прил. 1, 6, 8, 12",
+        "note": "Семейный врач ведёт профиль здоровья прикреплённого населения и таблицу по возрастам, годовой план, группы риска 1–4, диспансерный учёт (34 нозологии), беременных — с постановкой до 12 недель. Показатели и штрафы — прил. 12. Охват прививками не считается: национальный календарь не получен."
+      },
+      "hint": {
+        "uz": "Biriktirilgan aholi: yosh guruhlari, xavf guruhlari, homiladorlar, dispanser hisobi, skrining va reja. Har bir raqam — odamlar roʻyxati.",
+        "ru": "Прикреплённое население: возрастные и риск-группы, беременные, Д-учёт, скрининг и план. Каждая цифра — список людей."
+      }
     },
     {
       "code": "reports",

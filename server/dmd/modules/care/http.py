@@ -210,3 +210,19 @@ def outreach_report(outreach_id: str, body: ReportIn, request: Request, p: Princ
 @router.get("/outreach/month")
 def outreach_month(month: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.outreach_month(db, scope_nodes(db, p, OUT), month)
+
+
+@router.get("/district")
+def district(who: str = "doctor", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """«Mening uchastkam»: контингент, прикреплённый ко мне как к семейному врачу (who=doctor) или семейной медсестре (who=nurse), планы и показатели."""
+    from dmd.core.errors import DomainError
+
+    from . import district as dash
+    if who not in ("doctor", "nurse"):
+        raise DomainError("care.bad_who", "who: doctor или nurse.")
+    pats = patients.panel(db, **({"doctor_id": p.actor_id} if who == "doctor" else {"nurse_id": p.actor_id}))
+    for node in {x["node_id"] for x in pats}:
+        require(db, p, WORK, node)
+    if not scope_nodes(db, p, WORK) and scope_nodes(db, p, WORK) is not None:
+        require(db, p, WORK, None)
+    return dash.build(db, pats, who)

@@ -87,3 +87,37 @@ def report_rows(db: Session, node_ids: list[str] | None, since, until) -> list[d
         out.append({"id": v.id, "patient_id": v.patient_id, "day": v.created_at.date().isoformat(), "month": v.created_at.strftime("%Y-%m"), "node_id": v.node_id, "stage": v.stage, "urgent": bool(v.urgent),
                     "kind": v.kind, "signed": v.document_id is not None, "risk_group": v.risk_group, "sex": pat.get("sex"), "age": age, "age_group": group, "dx": dx, "dx_group": dx[0] if dx else None, "purpose": v.purpose})
     return out
+
+
+def panel_facts(db: Session, patient_ids: list[str]) -> dict[str, dict]:
+    """Для дашборда участка: дата последнего подписанного визита, последние даты закрытых форм и назначенных исследований,
+    число подписанных визитов за год. {patient_id: {"last": date|None, "forms": {code: date}, "orders": {code: date}, "year": int}}."""
+    from datetime import timedelta
+
+    from sqlalchemy import func, select
+
+    from dmd.core import clock
+
+    from .models import Visit, VisitForm, VisitOrder
+    out: dict[str, dict] = {pid: {"last": None, "forms": {}, "orders": {}, "year": 0} for pid in patient_ids}
+    if not patient_ids:
+        return out
+    year_ago = clock.now() - timedelta(days=365)
+    for pid, last in db.execute(select(Visit.patient_id, func.max(Visit.created_at)).where(Visit.patient_id.in_(patient_ids), Visit.document_id.is_not(None)).group_by(Visit.patient_id)):
+        out[pid]["last"] = last.date()
+    for pid, n in db.execute(select(Visit.patient_id, func.count()).where(Visit.patient_id.in_(patient_ids), Visit.document_id.is_not(None), Visit.created_at >= year_ago).group_by(Visit.patient_id)):
+        out[pid]["year"] = n
+    signed = select(Visit.id).where(Visit.patient_id.in_(patient_ids), Visit.document_id.is_not(None))
+    for pid, code, at in db.execute(select(VisitForm.patient_id, VisitForm.form_code, func.max(VisitForm.updated_at)).where(VisitForm.visit_id.in_(signed), VisitForm.state == "done")
+                                    .group_by(VisitForm.patient_id, VisitForm.form_code)):
+        out[pid]["forms"][code] = at.date()
+    for pid, code, at in db.execute(select(VisitOrder.patient_id, VisitOrder.code, func.max(VisitOrder.created_at)).where(VisitOrder.visit_id.in_(signed))
+                                    .group_by(VisitOrder.patient_id, VisitOrder.code)):
+        out[pid]["orders"][code] = at.date()
+    return out
+
+
+def program_applies(prog: dict, pat: dict) -> bool:
+    """Подпадает ли пациент под программу скрининга (пол, возраст, «только в эти годы»)."""
+    from .service import _program_applies
+    return _program_applies(prog, pat)

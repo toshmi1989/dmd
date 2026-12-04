@@ -11,12 +11,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dmd.core import clock
-from dmd.core.errors import Conflict
+from dmd.core.errors import Conflict, DomainError
 from dmd.core.events import Actor
 from dmd.modules.identity import service as identity
 from dmd.modules.identity.models import Account
 from dmd.modules.org import service as org
 from dmd.modules.org.models import Node
+from dmd.modules.forms import contract as forms_contract
+from dmd.modules.patients import contract as patients_contract
 from dmd.modules.patients import service as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.staff import service as staff
@@ -120,6 +122,19 @@ def _fill(db: Session, actor: Actor, v, role: str, over_by_form: dict) -> None:
                 continue
             fields = {f["code"]: f for f in item["form"]["fields"]}
             over, answers = over_by_form.get(item["code"], {}), dict(item["answers"])
+            # ответы подбираются без записи (движок форм — чистая функция), затем одна запись с закрытием формы
+            ctx, pat = visits.values(db, v), patients_contract.info(db, v.patient_id)
+            for _ in range(40):
+                run = forms_contract.run(item["form"], answers, pat, item.get("as_role") or role, ctx)
+                if run["complete"]:
+                    break
+                for code in run["missing"] + run["invalid"]:
+                    answers[code] = _answer(fields[code], over)
+            try:
+                visits.save_form(db, actor, v, role, item["code"], answers, finish=True)
+                continue
+            except DomainError:
+                pass
             for _ in range(40):
                 run = visits.save_form(db, actor, v, role, item["code"], answers)["run"]
                 if run["complete"]:
@@ -317,6 +332,188 @@ def load(db: Session) -> dict:
     return summary
 
 
+
+# ── Участки: контингент семейного врача и семейной медсестры (приказ № 175, прил. 1, 2, 6, 8) ──
+# Каждой паре «врач + семейная медсестра» 1-й поликлиники — свой участок из ~20 вымышленных жителей разного возраста и состояния:
+# младенцы с патронажем, беременные (вовремя и поздно взятые на учёт), Д-учёт с просроченным осмотром, хронические без учёта,
+# давно не приходившие взрослые, отказ от прививки и медотвод. У каждого — подписанные визиты в прошлом (история амбулаторной карты).
+
+PANEL_PINFL = "6"
+# (пол, возраст: годы или («d»|«m», дни|месяцы), хронические, группа риска, давность визитов в днях, диагноз визитов, сценарий)
+PANEL = [
+    ("f", ("d", 10), [], None, [7], "Z00.0", {"infant": True}),
+    ("m", ("m", 2), [], None, [32], "Z00.0", {"infant": True}),
+    ("f", ("m", 7), [], None, [120], "Z00.0", {"infant": True, "miss_last": True}),
+    ("m", 2, [], None, [400, 60], "Z00.0", {"refused": "mmr"}),
+    ("f", 4, [], None, [240], "J06.9", {"exempt": "flu"}),
+    ("m", 7, ["J45.9"], None, [300, 90], "J45.9", {"disp": ["fd28"]}),
+    ("f", 12, [], None, [150], "Z00.0", {}),
+    ("m", 16, [], None, [430], "J06.9", {}),
+    ("f", 26, [], None, [5], "Z00.0", {"preg": {"weeks": 9, "ago": 4, "risk": "low", "factors": []}}),
+    ("f", 31, [], None, [40, 10], "D50.9", {"preg": {"weeks": 16, "ago": 42, "risk": "medium", "factors": ["anemia"]}}),
+    ("f", 38, ["I10"], 3, [170, 60, 14], "I10", {"preg": {"weeks": 10, "ago": 189, "risk": "high", "factors": ["age_35", "hypertension"]}, "disp": ["fd1"]}),
+    ("m", 34, [], 1, [120], "Z00.0", {}),
+    ("f", 45, [], 2, [70], "Z00.0", {}),
+    ("m", 52, ["I10"], 3, [240, 60], "I10", {"disp": ["fd1"]}),
+    ("f", 58, ["E11.9", "I10"], 3, [330, 150], "E11.9", {"disp": ["fd8", "fd1"], "overdue": True}),
+    ("m", 61, ["I25.9"], 4, [430], "I25.9", {"disp": ["fd2"]}),
+    ("f", 67, ["I10"], 3, [35], "I10", {}),
+    ("m", 72, ["J44.9"], 3, [200, 45], "J44.9", {"disp": ["fd26"]}),
+    ("f", 41, ["K29.5"], 2, [100], "K29.5", {}),
+    ("f", 29, [], None, [180], "Z00.0", {}),
+]
+
+
+def _holders(db: Session, node_id: str, role: str) -> list[str]:
+    from dmd.modules.identity.models import Grant
+    return list(db.scalars(select(Grant.account_id).where(Grant.role_code == role, Grant.node_id == node_id, Grant.active.is_(True)).order_by(Grant.created_at, Grant.account_id)))
+
+
+def _team(db: Session, node_id: str) -> list[dict]:
+    """Бригады учреждения: i-й семейный врач + i-я семейная медсестра + i-я медсестра приёма (если есть) + регистратура."""
+    docs, pats, nurses, regs = (_holders(db, node_id, r) for r in ("role.family_doctor", "role.patronage_nurse", "role.nurse", "role.registry"))
+    if not docs or not regs or not nurses:
+        return []
+    return [{"doctor": d, "pnurse": pats[i] if i < len(pats) else None, "actors": {"reg": Actor(regs[0], None), "nurse": Actor(nurses[i % len(nurses)], None), "doctor": Actor(d, None)}}
+            for i, d in enumerate(docs)]
+
+
+def _at(day: date, hour: int = 10) -> datetime:
+    return datetime(day.year, day.month, day.day, hour, 0, tzinfo=timezone.utc)
+
+
+def _history(db: Session, actors: dict, p, days_ago: list[int], dx: str, today: date) -> int:
+    """Подписанные визиты в прошлом — заполненная амбулаторная карта (все формы медсестры и врача, диагноз, подпись)."""
+    from dmd.modules.visits.models import Visit
+    n = 0
+    age = lambda d: (d - p.birth_date).days // 365
+    # сегодняшний открытый визит (пациент в очереди) не мешает дописать прошлое: на время записи истории он «прикрыт» и сразу возвращается
+    open_now = list(db.scalars(select(Visit).where(Visit.patient_id == p.id, Visit.closed_at.is_(None))))
+    for v in open_now:
+        v.closed_at = clock.now()
+    db.flush()
+    try:
+        for k, ago in enumerate(sorted(days_ago, reverse=True)):
+            day = today - timedelta(days=ago)
+            if day < p.birth_date + timedelta(days=3):
+                continue
+            _walk(db, actors, p.id, _at(day, 9 + k % 6), purpose="Navbatdagi koʻrik" if dx == "Z00.0" else "Shikoyat bilan murojaat", dx=dx, age=age(day), sex=p.sex)
+            n += 1
+    finally:
+        for v in open_now:
+            v.closed_at = None
+        db.flush()
+    return n
+
+
+def _close(e, by: str, when: date, state: str = "done", risk: str | None = "none", reason: str | None = None) -> None:
+    """Отметить прошедший контакт так, как его отметили бы в срок (без побочных новых контактов — это история)."""
+    e.state, e.done_by, e.done_at = state, by, _at(when, 11)
+    e.risk = risk if state == "done" and e.kind == "patronage" else None
+    e.record = {"notes": "Tashrif oʻtkazildi" if state == "done" else "", **({"reason": reason} if reason else {})}
+
+
+def districts(db: Session) -> dict:
+    """Участки 1-й поликлиники заполняются жителями (один раз); прежние намуна-пациенты прикрепляются к врачам и получают историю визитов."""
+    from dmd.modules.care import service as care
+    from dmd.modules.care.models import CareEvent
+    from dmd.modules.visits.models import Visit
+    region = db.scalar(select(Node).where(Node.name == REGION, Node.parent_id.is_(None)))
+    if not region:
+        return {}
+    today = clock.now().date()
+    nodes = [n for n in db.scalars(select(Node).where(Node.type.in_(("clinic1", "clinic2", "branch")))) if region.id in org.ancestors(db, n.id)]
+    out = {"panel_patients": 0, "visits_signed": 0, "attached": 0}
+    signed = lambda pid: db.scalar(select(Visit.id).where(Visit.patient_id == pid, Visit.document_id.is_not(None)).limit(1)) is not None
+
+    # 1. Прежние намуна-пациенты (ПИНФЛ «9…»): к первой бригаде своего учреждения; у кого нет подписанных визитов — один-два визита в прошлом.
+    for p in db.scalars(select(patients.Patient).where(patients.Patient.pinfl.like("9%"), patients.Patient.sandbox.is_(True), patients.Patient.node_id.in_([n.id for n in nodes])).order_by(patients.Patient.pinfl)):
+        team = _team(db, p.node_id)
+        if not team:
+            continue
+        if not p.doctor_id:
+            p.doctor_id, p.nurse_id = team[0]["doctor"], team[0]["pnurse"]
+            out["attached"] += 1
+        a = (today - p.birth_date).days // 365
+        if p.risk_group is None and a >= 18:
+            p.risk_group = 3 if p.chronic else (2 if a >= 40 else 1)
+        if not signed(p.id):
+            dx = (p.chronic or ["Z00.0"])[0]
+            out["visits_signed"] += _history(db, team[0]["actors"], p, [200, 45] if p.chronic else [150], dx, today)
+        for c in p.chronic or []:
+            code = {"I10": "fd1", "E11.9": "fd8"}.get(c)
+            # Karimova и Rahimov — на учёте; остальные с I10 остаются «без Д-учёта» для проверки сегмента
+            if code and p.pinfl in ("90000000000001", "90000000000004") and not db.scalar(select(care.Dispensary.id).where(care.Dispensary.patient_id == p.id, care.Dispensary.nosology == code)):
+                with clock.override(_at(today - timedelta(days=300))):
+                    care.enrol(db, Actor(p.doctor_id, None), p.id, code, f"{c}: tashxis tasdiqlangan, shifokor qarori", None)
+                _close_past(db, p.id, p.doctor_id, today, care, CareEvent)
+
+    # 2. Жители участков (ПИНФЛ «6…») — один раз.
+    # ПИНФЛ на «6» бывает и у настоящих людей (первая цифра — век и пол): признак засева — песочница и узлы намуна-региона
+    if db.scalar(select(patients.Patient.id).where(patients.Patient.pinfl.like(f"{PANEL_PINFL}%"), patients.Patient.sandbox.is_(True), patients.Patient.node_id.in_([n.id for n in nodes])).limit(1)):
+        db.flush()
+        return out
+    names = _Names()
+    for ci, node in enumerate(sorted(nodes, key=lambda n: n.name)):
+        for ti, team in enumerate(_team(db, node.id)):
+            rows = PANEL if node.name == "1-son oilaviy poliklinika" else PANEL[::4]       # в остальных учреждениях — небольшой участок
+            for j, (sex, age, chronic, rg, days_ago, dx, sc) in enumerate(rows):
+                names.i = 300 + ci * 97 + ti * 31 + j * 2 + (1 if sex == "f" else 0)
+                full, _ = names.person(female=(sex == "f"))
+                if isinstance(age, tuple):
+                    born = today - timedelta(days=age[1]) if age[0] == "d" else care.add_months(today, -age[1]) - timedelta(days=4 + j)
+                else:
+                    born = date(today.year - age, 1 + (j * 5 + ti) % 12, 1 + (j * 7 + ci) % 27)
+                    if born > care.add_months(today, -12 * age):
+                        born = date(born.year - 1, born.month, born.day)
+                preg = "preg" in sc
+                p = patients.create(db, SYSTEM, full_name=full, sex=sex, birth_date=born, node_id=node.id, pinfl=f"{PANEL_PINFL}{ci:03d}{ti:02d}{j:08d}",
+                                    allergies=["Penitsillin"] if j % 7 == 3 else [], chronic=chronic, pregnant=preg, sandbox=True)
+                p.doctor_id, p.nurse_id, p.risk_group = team["doctor"], team["pnurse"], rg if (today - born).days >= 18 * 365 else None
+                out["panel_patients"] += 1
+                doc, by = Actor(team["doctor"], None), team["pnurse"] or team["doctor"]
+                # беременность: взята на учёт ago дней назад на сроке weeks
+                if preg:
+                    g = sc["preg"]
+                    with clock.override(_at(today - timedelta(days=g["ago"]))):
+                        care.register_pregnancy(db, doc, p.id, edd=None, weeks=g["weeks"], risk=g["risk"], factors=g["factors"])
+                # Д-учёт: взят год назад (или раньше первого визита); прошедшие осмотры проведены, у «overdue» — последний пропущен
+                for code in sc.get("disp", []):
+                    start = today - timedelta(days=max(days_ago) + 10)
+                    with clock.override(_at(start)):
+                        care.enrol(db, doc, p.id, code, f"{(chronic or [dx])[0]}: tashxis tasdiqlangan, shifokor qarori", start)
+                _close_past(db, p.id, by, today, care, CareEvent, keep_last=sc.get("overdue", False))
+                # младенец: универсальный патронаж с рождения; прошедшие визиты проведены, у «miss_last» последний не состоялся
+                if sc.get("infant"):
+                    with clock.override(_at(born)):
+                        care.child_schedule(db, p.id, node.id, born)
+                    past = list(db.scalars(select(CareEvent).where(CareEvent.patient_id == p.id, CareEvent.kind == "patronage", CareEvent.state == "planned", CareEvent.due_date < today).order_by(CareEvent.due_date)))
+                    for k, e in enumerate(past):
+                        if sc.get("miss_last") and k == len(past) - 1:
+                            _close(e, by, e.due_date + timedelta(days=2), "missed", None, "unreachable")
+                        else:
+                            _close(e, by, e.due_date, risk="medium" if k == 1 and j == 1 else "none")
+                if "refused" in sc:
+                    with clock.override(_at(today - timedelta(days=60))):
+                        care.vaccinate(db, Actor(by, None), p.id, vaccine=sc["refused"], state="refused", dose_no=1, given_on=None, series="", expiry=None, site="", route="",
+                                       reaction="", reason="Ota-ona yozma ravishda rad etdi", review_on=None, consent=False)
+                if "exempt" in sc:
+                    with clock.override(_at(today - timedelta(days=20))):
+                        care.vaccinate(db, doc, p.id, vaccine=sc["exempt"], state="exempt", dose_no=1, given_on=None, series="", expiry=None, site="", route="",
+                                       reaction="", reason="Oʻtkir respirator kasallik", review_on=today + timedelta(days=6), consent=False)
+                out["visits_signed"] += _history(db, team["actors"], p, days_ago, dx, today)
+    db.flush()
+    return out
+
+
+def _close_past(db: Session, pid: str, by: str, today: date, care, CareEvent, keep_last: bool = False) -> None:
+    past = list(db.scalars(select(CareEvent).where(CareEvent.patient_id == pid, CareEvent.kind == "dispensary", CareEvent.state == "planned", CareEvent.due_date < today).order_by(CareEvent.due_date)))
+    for k, e in enumerate(past):
+        if keep_last and k == len(past) - 1:
+            continue                    # срок прошёл, осмотра не было — «Д-осмотр просрочен»
+        _close(e, by, e.due_date, risk=None)
+
+
 # ── Демо-очередь «передвижение карт»: в регистратуре каждого учреждения ждут вымышленные пациенты ──
 # Их ПИНФЛ начинается с «8» (у намуна-исследований диагноста — тоже): «Сбросить» удаляет всё, что с ними случилось, и ставит очередь заново.
 
@@ -338,51 +535,77 @@ def _registry_nodes(db: Session) -> list[Node]:
 
 def seed_queue(db: Session) -> dict:
     """В каждое учреждение с регистратурой — пять пациентов на сегодня (запись через регистратуру): регистратура направляет к медсестре,
-    дальше карта идёт по ролям как в работе. Время — по сетке записи, даже если оно уже прошло: направить можно весь день."""
+    дальше карта идёт по ролям как в работе. Время — по сетке записи, даже если оно уже прошло: направить можно весь день.
+    Пациент заводится один раз: прикрепляется к первой бригаде учреждения и получает историю — подписанный визит в прошлом
+    (у хронических — два); после «Сбросить» он снова ждёт в регистратуре, история остаётся."""
     from dmd.core.db import new_id
-    from dmd.modules.visits.models import Booking
+    from dmd.modules.visits.models import Booking, Visit
     today = bookings.today()
     times = bookings.grid(db)
     names = _Names()
-    made = 0
+    made = queued = 0
     for k, node in enumerate(_registry_nodes(db)):
+        team = _team(db, node.id)
         for j, (sex, age, preg, chronic, allergies, problem, urgent) in enumerate(QUEUE):
             names.i = k * 7 + j + (1 if sex == "f" else 0)
             full, _ = names.person(female=(sex == "f"))
             pinfl = f"{DEMO_PINFL}0{k:08d}{j:04d}"
-            if db.scalar(select(patients.Patient.id).where(patients.Patient.pinfl == pinfl)):
+            p = db.scalar(select(patients.Patient).where(patients.Patient.pinfl == pinfl))
+            if not p:
+                p = patients.create(db, SYSTEM, full_name=full, sex=sex, birth_date=date(today.year - age, 1 + (k + j) % 12, 1 + (k * 3 + j) % 27), node_id=node.id, pinfl=pinfl,
+                                    allergies=allergies, chronic=chronic, pregnant=preg, sandbox=True)
+                made += 1
+            if team and not p.doctor_id:          # и новые, и заведённые прежней версией (без истории и участка)
+                p.doctor_id, p.nurse_id = team[0]["doctor"], team[0]["pnurse"]
+                p.risk_group = (3 if chronic else 2 if age >= 40 else 1) if age >= 18 else None
+                if not db.scalar(select(Visit.id).where(Visit.patient_id == p.id, Visit.document_id.is_not(None)).limit(1)):
+                    _history(db, team[0]["actors"], p, [210, 75] if chronic else [120], chronic[0] if chronic else "Z00.0" if age < 18 or preg else "J06.9", today)
+            if db.scalar(select(Booking.id).where(Booking.patient_id == p.id, Booking.day == today, Booking.state == "waiting")):
                 continue
-            p = patients.create(db, SYSTEM, full_name=full, sex=sex, birth_date=date(today.year - age, 1 + (k + j) % 12, 1 + (k * 3 + j) % 27), node_id=node.id, pinfl=pinfl,
-                                allergies=allergies, chronic=chronic, pregnant=preg, sandbox=True)
             db.add(Booking(id=new_id(), patient_id=p.id, node_id=node.id, day=today, time=times[min(j * 2, len(times) - 1)], source="registry", state="waiting",
                            application={"problem": problem}, urgent=urgent, created_at=clock.now(), created_by=None))
-            made += 1
+            queued += 1
     db.flush()
-    return {"clinics": len(_registry_nodes(db)), "patients": made}
+    return {"clinics": len(_registry_nodes(db)), "patients": made, "queued": queued}
 
 
 def reset_queue(db: Session) -> dict:
-    """Сбросить все демо-передвижения: удалить демо-пациентов (ПИНФЛ на «8», только песочница) со всеми их визитами, записями, направлениями,
-    документами и рецептами — и поставить очередь в регистратуру заново."""
-    from sqlalchemy import delete
+    """Сбросить все демо-передвижения (только песочница, ПИНФЛ на «8»): у пациентов очереди удаляется всё незавершённое — открытые визиты
+    с их формами, назначениями, направлениями и рецептами, записи; подписанные карты остаются в истории (их не изменить — ТЗ, принцип 4).
+    Намуна-исследования диагноста (ПИНФЛ «89…») удаляются целиком. Затем очередь в регистратуру ставится заново."""
+    from sqlalchemy import delete, or_
+
     from dmd.core.db import Base
-    pids = list(db.scalars(select(patients.Patient.id).where(patients.Patient.pinfl.like(f"{DEMO_PINFL}%"), patients.Patient.sandbox.is_(True))))
-    removed = len(pids)
+    tables = {t.fullname: t for t in Base.metadata.sorted_tables}
+    visit, order, signed = tables["visits.visit"], tables["orders.order"], tables["documents.signed"]
+    demo = select(patients.Patient.id).where(patients.Patient.pinfl.like(f"{DEMO_PINFL}%"), patients.Patient.sandbox.is_(True))
+    pids = list(db.scalars(demo))
+    fd = list(db.scalars(demo.where(patients.Patient.pinfl.like(f"{DEMO_PINFL}9%"))))       # намуна-исследования диагноста: пациент только ради них
+    removed = 0
     if pids:
-        tables = {t.fullname: t for t in Base.metadata.sorted_tables}
-        vids = list(db.scalars(select(tables["visits.visit"].c.id).where(tables["visits.visit"].c.patient_id.in_(pids))))
-        oids = list(db.scalars(select(tables["orders.order"].c.id).where(tables["orders.order"].c.patient_id.in_(pids))))
+        vids = list(db.scalars(select(visit.c.id).where(visit.c.patient_id.in_(pids), or_(visit.c.document_id.is_(None), visit.c.patient_id.in_(fd)))))
+        oids = list(db.scalars(select(order.c.id).where(order.c.patient_id.in_(pids), or_(order.c.visit_id.in_(vids), order.c.patient_id.in_(fd)))))
+        # направления и сопровождение (беременность, Д-учёт, патронаж, прививки) у пациентов очереди при посеве не создаются — всё это демо-действия
         rids = list(db.scalars(select(tables["network.referral"].c.id).where(tables["network.referral"].c.patient_id.in_(pids)))) if "network.referral" in tables else []
-        signed = tables["documents.signed"]
-        keep = set(db.scalars(select(signed.c.patient_id).where(signed.c.patient_id.in_(pids))))
+        removed = len(vids)
+        keep = set(db.scalars(select(signed.c.patient_id).where(signed.c.patient_id.in_(fd))))
         for t in reversed(Base.metadata.sorted_tables):
-            if t is signed:      # подписанный документ неизменяем (ТЗ, принцип 4; триггер в базе) — подписанные демо-карты остаются в архиве пациента
+            if t is signed:      # подписанный документ неизменяем (триггер в базе)
                 continue
-            for col, ids in (("order_id", oids), ("referral_id", rids), ("visit_id", vids), ("patient_id", pids)):
+            for col, ids in (("order_id", oids), ("referral_id", rids), ("visit_id", vids)):
                 if col in t.c and ids:
                     db.execute(delete(t).where(t.c[col].in_(ids)))
-        db.execute(delete(patients.Patient).where(patients.Patient.id.in_([i for i in pids if i not in keep])))
-        if keep:                 # у кого есть подписанная карта — пациент остаётся (без ПИНФЛ, чтобы очередь встала заново с новыми)
+            if t.fullname == "visits.booking" or (t.schema == "care" and "patient_id" in t.c):
+                db.execute(delete(t).where(t.c.patient_id.in_(pids)))
+            elif "patient_id" in t.c and fd and t.fullname != "patients.patient":
+                db.execute(delete(t).where(t.c.patient_id.in_(fd)))
+        for t, col, ids in ((order, "id", oids), (visit, "id", vids)):
+            if ids:
+                db.execute(delete(t).where(t.c[col].in_(ids)))
+        if "network.referral" in tables and rids:
+            db.execute(delete(tables["network.referral"]).where(tables["network.referral"].c.id.in_(rids)))
+        db.execute(delete(patients.Patient).where(patients.Patient.id.in_([i for i in fd if i not in keep])))
+        if keep:
             db.execute(patients.Patient.__table__.update().where(patients.Patient.id.in_(keep)).values(pinfl=None))
         db.flush()
     return {"removed": removed, **seed_queue(db)}

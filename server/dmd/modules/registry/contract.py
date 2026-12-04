@@ -34,7 +34,7 @@ def history(db: Session, code: str) -> list[dict]:
 
 def published_by_prefix(db: Session, prefix: str) -> list[dict]:
     """Все действующие описания, код которых начинается с prefix (например, опросники «scr.»)."""
-    return [r.content for r in service.listing(db) if r.code.startswith(prefix)]
+    return [r.content for r in service.listing_prefix(db, prefix)]
 
 
 def published_of_kind(db: Session, kind: str) -> list[dict]:

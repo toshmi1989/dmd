@@ -94,7 +94,7 @@ def test_demo_queue_moves_cards_between_roles_lights_the_waiting_role_and_resets
     assert w[reg_g["grant_id"]] == 4 and w[nurse_g["grant_id"]] == 3
 
     r = Api().post("/api/demo/reset")
-    assert r["removed"] == 5 * out["queue"]["clinics"] and r["patients"] == r["removed"]
+    assert r["removed"] == 1 and r["patients"] == 0 and r["queued"] == 5 * out["queue"]["clinics"]     # открытый визит снят, пациенты те же — с историей
     w = Api().get("/api/demo/waiting")["items"]
     assert w[reg_g["grant_id"]] == 5 and w[nurse_g["grant_id"]] == 2
 
@@ -104,26 +104,30 @@ def test_demo_queue_moves_cards_between_roles_lights_the_waiting_role_and_resets
 
 
 def test_demo_reset_keeps_signed_cards_because_signed_documents_are_immutable(admin):
-    """Подписанный документ не удаляется даже в песочнице: пациент с подписанной демо-картой остаётся (без ПИНФЛ), очередь встаёт заново."""
-    from sqlalchemy import select
+    """Подписанный документ не удаляется даже в песочнице: подписанная в демо карта остаётся в истории пациента, пациент снова ждёт в регистратуре."""
+    from sqlalchemy import func, select
 
     from dmd import demo
     from dmd.core.db import SessionLocal
     from dmd.core.events import Actor
-    from dmd.modules.documents.models import Signed
     from dmd.modules.patients.models import Patient
+    from dmd.modules.visits.models import Booking, Visit
     admin.post("/api/demo/load")
     items = Api().get("/api/auth/test-roles")["items"]
     acc = lambda role: next(i["account_id"] for i in items if i["role_code"] == role and i["path"] and i["path"][-1]["name"] == "3-son oilaviy poliklinika")
     node3 = next(i["path"][-1]["id"] for i in items if i["path"] and i["path"][-1]["name"] == "3-son oilaviy poliklinika")
+    signed = lambda db, pid: db.scalar(select(func.count()).select_from(Visit).where(Visit.patient_id == pid, Visit.document_id.is_not(None)))
     with SessionLocal() as db:
         p = db.scalars(select(Patient).where(Patient.pinfl.like("8%"), Patient.sex == "f", Patient.pregnant.is_(False), Patient.node_id == node3)).first()
+        before = signed(db, p.id)
+        assert before == 2 and p.doctor_id == acc("role.family_doctor")                   # история при посеве: два подписанных визита (хроническая), прикреплена к врачу
         demo._walk(db, {"reg": Actor(acc("role.registry"), None), "nurse": Actor(acc("role.nurse"), None), "doctor": Actor(acc("role.family_doctor"), None)},
                    p.id, None, purpose="Demo", dx="I10", age=58, sex="f")
-        pid = p.id
+        pid, pinfl = p.id, p.pinfl
         db.commit()
     out = Api().post("/api/demo/reset")
-    assert out["patients"] == out["removed"]
+    assert out["patients"] == 0
     with SessionLocal() as db:
         kept = db.get(Patient, pid)
-        assert kept is not None and kept.pinfl is None and db.scalar(select(Signed.id).where(Signed.patient_id == pid))
+        assert kept.pinfl == pinfl and signed(db, pid) == before + 1
+        assert db.scalar(select(Booking.id).where(Booking.patient_id == pid, Booking.state == "waiting")) is not None

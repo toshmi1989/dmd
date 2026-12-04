@@ -61,6 +61,40 @@ def set_priority(patient_id: str, body: PriorityIn, request: Request, p: Princip
     return info(db, patient_id)
 
 
+class PanelIn(BaseModel):
+    doctor_id: str | None = None
+    nurse_id: str | None = None
+
+
+PANEL_ROLES = {"doctor_id": "role.family_doctor", "nurse_id": "role.patronage_nurse"}
+
+
+@router.get("/{patient_id}/panel")
+def panel_options(patient_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Кого можно выбрать участковыми: семейные врачи и семейные медсёстры учреждения пациента."""
+    from dmd.modules.identity.contract import holders
+    pat = info(db, patient_id)
+    node = pat["node_id"]
+    require(db, p, "patients.attach", node)          # выбирает тот, кто прикрепляет
+    return {**{k: holders(db, role, node) for k, role in PANEL_ROLES.items()}, "current": {k: pat[k] for k in PANEL_ROLES}}
+
+
+@router.put("/{patient_id}/panel")
+def set_panel(patient_id: str, body: PanelIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Прикрепление к участку внутри учреждения (бригада врача и участок медсестры) — администратор учреждения или заведующий (ТЗ 4: «прикрепление населения к бригадам и участкам»)."""
+    from dmd.core.errors import DomainError
+    from dmd.modules.identity.contract import holders
+
+    from . import contract
+    node = info(db, patient_id)["node_id"]
+    require(db, p, "patients.attach", node)
+    for k, role in PANEL_ROLES.items():
+        v = getattr(body, k)
+        if v and v not in {h["account_id"] for h in holders(db, role, node)}:
+            raise DomainError("patients.panel_bad", "Этот сотрудник не работает в учреждении пациента в нужной роли.", field=k)
+    return contract.set_panel(db, actor(request, p), patient_id, doctor_id=body.doctor_id, nurse_id=body.nurse_id)
+
+
 @router.get("/attachments/queue")
 def attach_queue(state: str | None = "pending", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Заявления в мою поликлинику: решает принимающая сторона."""

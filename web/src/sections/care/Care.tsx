@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { loc, t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
 import type { CareCard, CareEvent, Nosology, Outreach, Vacc } from '../../lib/care';
@@ -159,7 +160,9 @@ function Vaccines({ card }: { card: CareCard }) {
 
 export function CarePatient({ wp }: { wp: Workplace }) {
   const [q, setQ] = useState('');
-  const [sel, setSel] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();      // «Mening uchastkam»dan: ?p=<bemor> — karta darhol ochiladi
+  const [sel, setSelRaw] = useState<string | null>(params.get('p'));
+  const setSel = (id: string | null) => { setSelRaw(id); if (!id && params.has('p')) setParams({}, { replace: true }); };
   const found = useQuery({ queryKey: ['care', 'find', q], queryFn: () => get<{ items: Patient[] }>(`/api/patients?q=${encodeURIComponent(q)}`), enabled: q.trim().length >= 2 });
   const card = useQuery({ queryKey: ['care', 'card', sel], queryFn: () => get<CareCard>(`/api/care/patient/${sel}`), enabled: !!sel });
   const qc = useQueryClient();

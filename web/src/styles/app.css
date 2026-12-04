@@ -295,3 +295,24 @@ a.list-row { cursor: pointer; }
 .basis-info { gap: var(--sp-1); }
 /* Ochiq «i» oynasi qoʻshni kartalar ostida qolmasin */
 :where(.rp-card, .rp-roles li, .page-hint, .card):has(.basis-tip:hover, .basis-tip:focus-within, .basis-tip[data-pinned]) { position: relative; z-index: var(--z-pop); }
+
+/* Mening uchastkam: koʻrsatkichlar, segmentlar (raqam = odamlar roʻyxati), xavf guruhlari chizigʻi, 4 haftalik yuklama */
+.district-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--sp-3); }
+.district-kpi { border-top: var(--sp-1) solid var(--color-border-strong); }
+.district-kpi[data-state="ok"] { border-top-color: var(--color-ok); }
+.district-kpi[data-state="warn"] { border-top-color: var(--color-warn); }
+.district-kpi[data-state="bad"] { border-top-color: var(--color-danger); }
+.district-kpi__value { font-size: var(--text-xl); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; line-height: var(--leading-tight); }
+.district-segs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--sp-2); }
+.district-seg { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-1); text-align: left; padding: var(--sp-3); border: var(--border-w) solid var(--color-border); border-left: var(--sp-1) solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: inherit; cursor: pointer; }
+.district-seg:hover { border-color: var(--color-accent); }
+.district-seg:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.district-seg[aria-pressed="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.district-seg[data-tone="warn"]:not([data-empty="true"]) { border-left-color: var(--color-warn); }
+.district-seg[data-tone="bad"]:not([data-empty="true"]) { border-left-color: var(--color-danger); }
+.district-seg[data-empty="true"] { color: var(--color-text-muted); }
+.district-seg__count { font-size: var(--text-lg); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; line-height: var(--leading-tight); }
+.district-seg__title { min-width: 0; overflow-wrap: anywhere; }
+.district-meter { width: 100%; height: var(--sp-2); }
+.district-weeks .district-meter { width: var(--sp-12); }
+.district-weeks td, .district-weeks th { font-variant-numeric: tabular-nums; }
