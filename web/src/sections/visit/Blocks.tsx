@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
-import { PLAN_KINDS, type RiskGroup, type Rx, type Score, type RxCatalog, type Advice, type Attention, type Dynamics, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion } from '../../lib/visits';
+import { PLAN_KINDS, type RiskGroup, type Rx, type RxCheck, type Score, type RxCatalog, type Advice, type Attention, type Dynamics, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { RefLinks, Why } from './Why';
@@ -373,6 +373,11 @@ export function AdviceList({ id, version }: { id: string; version: number }) {
   );
 }
 
+/** Dori tekshiruvi qatori: xavfli — qizil, ehtiyot — sariq, maʼlumot yoʻq — koʻk. */
+function CheckLine({ c }: { c: RxCheck }) {
+  return <p className={`rx-check rx-check--${c.level}`} data-rx-check={c.kind} data-level={c.level}><Icon name={c.level === 'info' ? 'info' : 'alert'} sm /><span>{locAny(c.text)}</span></p>;
+}
+
 /** Xavf shkalasi: natija (yoki oraliq), toifa, 175-son buyruq boʻyicha harakat va hisob tarkibi — shifokor nimaga tayanganini koʻradi. */
 function ScoreCard({ s }: { s: Score }) {
   const cat = s.category_title ? loc(s.category_title) : s.category && typeof s.category !== 'string' ? loc(s.category) : '';
@@ -576,7 +581,7 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
                   </span>
                   <Btn level="secondary" icon="plus" busy={save.isPending} why={stop.map(c => locAny(c.text))} whyLead={t('common.because')} onClick={() => take(x)}>{t('rx.add')}</Btn>
                 </div>
-                {(x.checks ?? []).map((c, i) => <span key={i} className="row"><Tag kind={c.level === 'danger' ? 'danger' : 'warn'} icon="alert">{locAny(c.text)}</Tag></span>)}
+                {(x.checks ?? []).map((c, i) => <CheckLine key={i} c={c} />)}
                 <span className="stack stack--tight">{x.reasons.map((r, i) => <Why key={i} r={r} />)}</span>
               </article>
             );
@@ -613,6 +618,7 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
             {seg(r.code, 'freq', t('rx.freqLabel'), String(r.freq), opts(catalog.data.freq_options, r.freq, freqText), v => change(r.code, { freq: Number(v) }))}
             {seg(r.code, 'days', t('rx.daysLabel'), String(r.days), opts(catalog.data.days_options, r.days, daysText), v => change(r.code, { days: Number(v) }))}
             <p data-rx-line><span lang="la" className="mono rx__line">{r.line}</span> <span>{loc(r.signa)}</span>{r.allergy && <> <Tag kind="danger" icon="alert">{t('ph.allergy', { a: r.allergy })}</Tag></>}</p>
+            {(r.checks ?? []).map((c, i) => <CheckLine key={i} c={c} />)}
             {r.reason?.text && <p className="small muted" data-rx-why>{t('rx.why', { text: typeof r.reason.text === 'string' ? r.reason.text : locAny(r.reason.text) })}</p>}
             {r.reason?.refs && r.reason.refs.length > 0 && <RefLinks refs={r.reason.refs} />}
           </section>

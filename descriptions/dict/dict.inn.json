@@ -1,13 +1,13 @@
 {
   "code": "dict.inn",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "МНН для рецепта",
     "uz": "Retsept uchun XPN"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Содержание — из Прототипа (99-zcare.js: INNT, FORM, FREQ, DAYS). Основание в dmed/norms не выписано. Названия — латинское (именительный падеж) и русское; узбекских в Прототипе нет. freq_per_day = 0 — «по потребности», days = 0 — «длительно» (как в Прототипе). Форма по умолчанию — Tab. ATC — из реестра препаратов Прототипа (index.html, REG: самый частый код для МНН). groups — группы по ATC для правил («сколько антигипертензивных уже принимает»). pregnancy (contra — противопоказан, caution — с осторожностью) и egfr_min (ниже — не назначать) — общая фармакология, ждёт проверки клинициста."
+    "note": "Содержание — из Прототипа (99-zcare.js: INNT, FORM, FREQ, DAYS). Основание в dmed/norms не выписано. Названия — латинское (именительный падеж) и русское; узбекских в Прототипе нет. freq_per_day = 0 — «по потребности», days = 0 — «длительно» (как в Прототипе). Форма по умолчанию — Tab. ATC — из реестра препаратов Прототипа (index.html, REG: самый частый код для МНН). groups — группы по ATC для правил («сколько антигипертензивных уже принимает»). pregnancy (contra — противопоказан, caution — с осторожностью) — общая фармакология, ждёт проверки клинициста. renal — полосы СКФ (мл/мин/1,73 м², CKD-EPI): avoid — не назначать; adjust — максимум в сутки (max_daily_mg), допустимые дозировки (doses), кратность (max_freq); caution — назначать с контролем. Значения — по инструкциям (SmPC) и BNF, клиренс креатинина приравнен к СКФ; ждут проверки клинициста. Для осельтамивира добавлена дозировка 30 мг, для периндоприла — 2 мг: без них коррекция невозможна."
   },
   "forms": [
     {
@@ -61,7 +61,17 @@
       "freq_per_day": 2,
       "days": 0,
       "atc": "C09AA02",
-      "pregnancy": "contra"
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Начать с минимальной дозы; калий и креатинин через 1–2 недели",
+            "uz": "Eng kichik dozadan boshlash; kaliy va kreatinin 1–2 haftadan soʻng"
+          }
+        }
+      ]
     },
     {
       "code": "lisin",
@@ -78,7 +88,17 @@
       "freq_per_day": 1,
       "days": 0,
       "atc": "C09AA03",
-      "pregnancy": "contra"
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Начать с минимальной дозы; калий и креатинин через 1–2 недели",
+            "uz": "Eng kichik dozadan boshlash; kaliy va kreatinin 1–2 haftadan soʻng"
+          }
+        }
+      ]
     },
     {
       "code": "amlo",
@@ -109,7 +129,17 @@
       "freq_per_day": 1,
       "days": 0,
       "atc": "C09CA01",
-      "pregnancy": "contra"
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Калий и креатинин через 1–2 недели после начала",
+            "uz": "Boshlagandan 1–2 hafta soʻng kaliy va kreatinin"
+          }
+        }
+      ]
     },
     {
       "code": "bisop",
@@ -140,7 +170,17 @@
       ],
       "freq_per_day": 1,
       "days": 0,
-      "atc": "C03BA11"
+      "atc": "C03BA11",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Индапамид неэффективен и противопоказан при СКФ < 30 — петлевой диуретик",
+            "uz": "KFT < 30 da indapamid samarasiz va mumkin emas — halqa diuretigi"
+          }
+        }
+      ]
     },
     {
       "code": "indapx",
@@ -155,7 +195,17 @@
       ],
       "freq_per_day": 1,
       "days": 0,
-      "atc": "C03BA11"
+      "atc": "C03BA11",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Индапамид неэффективен и противопоказан при СКФ < 30 — петлевой диуретик",
+            "uz": "KFT < 30 da indapamid samarasiz va mumkin emas — halqa diuretigi"
+          }
+        }
+      ]
     },
     {
       "code": "ator",
@@ -191,7 +241,35 @@
       "days": 0,
       "atc": "A10BA02",
       "pregnancy": "caution",
-      "egfr_min": 30
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Метформин противопоказан: риск лактатацидоза",
+            "uz": "Metformin mumkin emas: laktatatsidoz xavfi"
+          }
+        },
+        {
+          "lt": 45,
+          "gte": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Не начинать; если уже принимает — не более 1000 мг/сут",
+            "uz": "Boshlanmaydi; qabul qilayotgan boʻlsa — kuniga 1000 mg dan oshmasin"
+          },
+          "max_daily_mg": 1000
+        },
+        {
+          "lt": 60,
+          "gte": 45,
+          "action": "caution",
+          "text": {
+            "ru": "Контроль СКФ каждые 3–6 месяцев",
+            "uz": "KFTni har 3–6 oyda nazorat qilish"
+          }
+        }
+      ]
     },
     {
       "code": "glic",
@@ -208,7 +286,25 @@
       "days": 0,
       "atc": "A10BB09",
       "pregnancy": "contra",
-      "egfr_min": 30
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Гликлазид: высокий риск гипогликемии",
+            "uz": "Gliklazid: gipoglikemiya xavfi yuqori"
+          }
+        },
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Начинать с минимальной дозы, контроль гипогликемий",
+            "uz": "Eng kichik dozadan boshlash, gipoglikemiya nazorati"
+          }
+        }
+      ]
     },
     {
       "code": "empa",
@@ -225,7 +321,25 @@
       "days": 0,
       "atc": "A10BK03",
       "pregnancy": "contra",
-      "egfr_min": 30
+      "renal": [
+        {
+          "lt": 20,
+          "action": "avoid",
+          "text": {
+            "ru": "Эмпаглифлозин не начинать при СКФ < 20",
+            "uz": "KFT < 20 da empagliflozin boshlanmaydi"
+          }
+        },
+        {
+          "lt": 45,
+          "gte": 20,
+          "action": "caution",
+          "text": {
+            "ru": "Сахароснижающий эффект слабый; защита почек и сердца сохраняется — решение с эндокринологом/нефрологом",
+            "uz": "Qandni tushirish taʼsiri kuchsiz; buyrak va yurak himoyasi saqlanadi — endokrinolog/nefrolog bilan qaror"
+          }
+        }
+      ]
     },
     {
       "code": "osel",
@@ -235,11 +349,42 @@
       "latin": "Oseltamivirum",
       "form": "Caps.",
       "doses": [
-        "75 mg"
+        "75 mg",
+        "30 mg"
       ],
       "freq_per_day": 2,
       "days": 5,
-      "atc": "J05AH02"
+      "atc": "J05AH02",
+      "renal": [
+        {
+          "lt": 30,
+          "gte": 10,
+          "action": "adjust",
+          "text": {
+            "ru": "Лечение: 30 мг 1 раз в сутки",
+            "uz": "Davolash: kuniga 1 marta 30 mg"
+          },
+          "max_daily_mg": 30
+        },
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Лечение: 30 мг 2 раза в сутки",
+            "uz": "Davolash: kuniga 2 marta 30 mg"
+          },
+          "max_daily_mg": 60
+        },
+        {
+          "lt": 10,
+          "action": "avoid",
+          "text": {
+            "ru": "Осельтамивир при СКФ < 10 — по решению нефролога",
+            "uz": "KFT < 10 da oseltamivir — nefrolog qarori bilan"
+          }
+        }
+      ]
     },
     {
       "code": "para",
@@ -278,7 +423,25 @@
       ],
       "atc": "M01AE01",
       "pregnancy": "caution",
-      "egfr_min": 30
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "НПВС противопоказаны: риск острого повреждения почек",
+            "uz": "NYaQV mumkin emas: buyrakning oʻtkir shikastlanishi xavfi"
+          }
+        },
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Кратчайшим курсом; контроль креатинина; не сочетать с иАПФ/БРА и диуретиком («тройной удар»)",
+            "uz": "Eng qisqa kurs; kreatinin nazorati; AAF ingibitori/ARB va diuretik bilan birga bermang («uchlik zarba»)"
+          }
+        }
+      ]
     },
     {
       "code": "amox",
@@ -300,7 +463,19 @@
         "betalaktam",
         "бета-лактам"
       ],
-      "atc": "J01CA04"
+      "atc": "J01CA04",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 500 мг 2 раза в сутки",
+            "uz": "Kuniga 2 marta 500 mg dan oshmasin"
+          },
+          "max_daily_mg": 1000,
+          "max_freq": 2
+        }
+      ]
     },
     {
       "code": "amoxc",
@@ -322,7 +497,21 @@
         "betalaktam",
         "бета-лактам"
       ],
-      "atc": "J01CR02"
+      "atc": "J01CR02",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Таблетки 875/125 мг не применять; 500/125 мг 2 раза в сутки",
+            "uz": "875/125 mg tabletka qoʻllanmaydi; 500/125 mg kuniga 2 marta"
+          },
+          "doses": [
+            "500/125 mg"
+          ],
+          "max_freq": 2
+        }
+      ]
     },
     {
       "code": "azit",
@@ -417,7 +606,18 @@
         "makrolid",
         "макролид"
       ],
-      "atc": "J01FA09"
+      "atc": "J01FA09",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Половина дозы: не более 500 мг/сут",
+            "uz": "Yarim doza: kuniga 500 mg dan oshmasin"
+          },
+          "max_daily_mg": 500
+        }
+      ]
     },
     {
       "code": "inn_cefur",
@@ -441,7 +641,18 @@
         "sefalosp",
         "цефалосп"
       ],
-      "atc": "J01DC02"
+      "atc": "J01DC02",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Обычная доза один раз в сутки",
+            "uz": "Odatiy doza kuniga 1 marta"
+          },
+          "max_freq": 1
+        }
+      ]
     },
     {
       "code": "inn_cipro",
@@ -463,7 +674,18 @@
         "фторхинолон"
       ],
       "atc": "J01MA02",
-      "pregnancy": "contra"
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Один раз в сутки (интервал 24 ч)",
+            "uz": "Kuniga 1 marta (24 soat oraliq)"
+          },
+          "max_freq": 1
+        }
+      ]
     },
     {
       "code": "inn_nitro",
@@ -479,7 +701,16 @@
       "freq_per_day": 2,
       "days": 5,
       "atc": "J01XE01",
-      "egfr_min": 45
+      "renal": [
+        {
+          "lt": 45,
+          "action": "avoid",
+          "text": {
+            "ru": "Нитрофурантоин неэффективен и токсичен при СКФ < 45 (короткий курс при 30–44 — только при отсутствии альтернатив)",
+            "uz": "KFT < 45 da nitrofurantoin samarasiz va zaharli (30–44 da qisqa kurs — faqat muqobil boʻlmasa)"
+          }
+        }
+      ]
     },
     {
       "code": "inn_metro",
@@ -511,7 +742,17 @@
       "freq_per_day": 1,
       "days": 1,
       "atc": "J02AC01",
-      "pregnancy": "caution"
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 50,
+          "action": "caution",
+          "text": {
+            "ru": "Однократно 150 мг — без коррекции; при повторных дозах — половина дозы",
+            "uz": "Bir martalik 150 mg — tuzatishsiz; takroriy dozalarda — yarim doza"
+          }
+        }
+      ]
     },
     {
       "code": "inn_ambro",
@@ -583,7 +824,18 @@
       ],
       "freq_per_day": 3,
       "days": 3,
-      "atc": "A03FA01"
+      "atc": "A03FA01",
+      "renal": [
+        {
+          "lt": 60,
+          "action": "adjust",
+          "text": {
+            "ru": "Доза снижается вдвое: не более 15 мг/сут",
+            "uz": "Doza ikki baravar kamaytiriladi: kuniga 15 mg dan oshmasin"
+          },
+          "max_daily_mg": 15
+        }
+      ]
     },
     {
       "code": "inn_ondan",
@@ -628,7 +880,18 @@
       ],
       "freq_per_day": 2,
       "days": 14,
-      "atc": "A02BA03"
+      "atc": "A02BA03",
+      "renal": [
+        {
+          "lt": 50,
+          "action": "adjust",
+          "text": {
+            "ru": "Половина дозы: не более 20 мг/сут",
+            "uz": "Yarim doza: kuniga 20 mg dan oshmasin"
+          },
+          "max_daily_mg": 20
+        }
+      ]
     },
     {
       "code": "inn_lopera",
@@ -666,7 +929,25 @@
       ],
       "atc": "M01AB05",
       "pregnancy": "caution",
-      "egfr_min": 30
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "НПВС противопоказаны: риск острого повреждения почек",
+            "uz": "NYaQV mumkin emas: buyrakning oʻtkir shikastlanishi xavfi"
+          }
+        },
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Кратчайшим курсом; контроль креатинина; не сочетать с иАПФ/БРА и диуретиком («тройной удар»)",
+            "uz": "Eng qisqa kurs; kreatinin nazorati; AAF ingibitori/ARB va diuretik bilan birga bermang («uchlik zarba»)"
+          }
+        }
+      ]
     },
     {
       "code": "inn_napro",
@@ -690,7 +971,25 @@
       ],
       "atc": "M01AE02",
       "pregnancy": "caution",
-      "egfr_min": 30
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "НПВС противопоказаны: риск острого повреждения почек",
+            "uz": "NYaQV mumkin emas: buyrakning oʻtkir shikastlanishi xavfi"
+          }
+        },
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Кратчайшим курсом; контроль креатинина; не сочетать с иАПФ/БРА и диуретиком («тройной удар»)",
+            "uz": "Eng qisqa kurs; kreatinin nazorati; AAF ingibitori/ARB va diuretik bilan birga bermang («uchlik zarba»)"
+          }
+        }
+      ]
     },
     {
       "code": "inn_predn",
@@ -735,7 +1034,26 @@
       "days": 0,
       "atc": "C03DA01",
       "pregnancy": "caution",
-      "egfr_min": 30
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Спиронолактон: риск гиперкалиемии",
+            "uz": "Spironolakton: giperkaliemiya xavfi"
+          }
+        },
+        {
+          "lt": 45,
+          "gte": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 25 мг/сут, калий через 1 неделю",
+            "uz": "Kuniga 25 mg dan oshmasin, kaliy 1 haftadan soʻng"
+          },
+          "max_daily_mg": 25
+        }
+      ]
     },
     {
       "code": "inn_asa",
@@ -788,7 +1106,18 @@
       "freq_per_day": 1,
       "days": 0,
       "atc": "C10AA07",
-      "pregnancy": "contra"
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 10 мг/сут",
+            "uz": "Kuniga 10 mg dan oshmasin"
+          },
+          "max_daily_mg": 10
+        }
+      ]
     },
     {
       "code": "inn_valsa",
@@ -804,7 +1133,17 @@
       "freq_per_day": 1,
       "days": 0,
       "atc": "C09CA03",
-      "pregnancy": "contra"
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Калий и креатинин через 1–2 недели после начала",
+            "uz": "Boshlagandan 1–2 hafta soʻng kaliy va kreatinin"
+          }
+        }
+      ]
     },
     {
       "code": "inn_perin",
@@ -815,12 +1154,35 @@
       "form": "Tab.",
       "doses": [
         "4 mg",
-        "8 mg"
+        "8 mg",
+        "2 mg"
       ],
       "freq_per_day": 1,
       "days": 0,
       "atc": "C09AA04",
-      "pregnancy": "contra"
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 2 мг/сут",
+            "uz": "Kuniga 2 mg dan oshmasin"
+          },
+          "max_daily_mg": 2
+        },
+        {
+          "lt": 30,
+          "gte": 15,
+          "action": "adjust",
+          "text": {
+            "ru": "2 мг через день — назначение по решению нефролога",
+            "uz": "Kunora 2 mg — nefrolog qarori bilan"
+          },
+          "max_daily_mg": 2
+        }
+      ]
     },
     {
       "code": "inn_nifed",
@@ -937,7 +1299,38 @@
       ],
       "freq_per_day": 3,
       "days": 30,
-      "atc": "N03AX12"
+      "atc": "N03AX12",
+      "renal": [
+        {
+          "lt": 15,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 300 мг/сут",
+            "uz": "Kuniga 300 mg dan oshmasin"
+          },
+          "max_daily_mg": 300
+        },
+        {
+          "lt": 30,
+          "gte": 15,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 700 мг/сут",
+            "uz": "Kuniga 700 mg dan oshmasin"
+          },
+          "max_daily_mg": 700
+        },
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 1400 мг/сут",
+            "uz": "Kuniga 1400 mg dan oshmasin"
+          },
+          "max_daily_mg": 1400
+        }
+      ]
     }
   ],
   "groups": [

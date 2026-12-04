@@ -115,3 +115,27 @@ def test_the_referral_carries_its_context(clinic):
     _, v2, _ = signed_visit(clinic, p, orders=[("lab", "oak")])
     again = next(x for x in clinic["lab"].get("/api/lab/worklist") if x["visit_id"] == v2)
     assert [x["id"] for x in again["prior_orders"]] == [first["id"]] and again["prior_orders"][0]["abnormal"] == 1
+
+
+def test_a_low_egfr_adjusts_the_dose_and_checks_a_manual_prescription(clinic, signed):
+    """СКФ из лаборатории → проверка ручного рецепта: превышение суточной дозы метформина, запрет НПВС, допустимая схема."""
+    p, vid = signed
+    o = _lab_orders(clinic, vid)["creat"]
+    clinic["lab"].put(f"/api/lab/orders/{o['id']}/results", values={"egfr": {"cr": 160}})       # женщина 58 лет: СКФ ≈ 32
+    p2, vid2 = to_doctor(clinic, p)
+    rx = {r["code"]: r for r in clinic["doctor"].put(f"/api/visits/{vid2}/rx", items=[
+        {"code": "metf", "dose": "1000 mg", "freq": 2, "days": 0}, {"code": "ibu", "dose": "400 mg", "freq": 3, "days": 5}, {"code": "amlo", "dose": "5 mg", "freq": 1, "days": 0}])}
+    met = rx["metf"]["checks"]
+    assert [c["level"] for c in met] == ["danger"] and "1000 мг/сут" in ru(met[0]["text"]) and "Допустимо: 500 mg × 2" in ru(met[0]["text"])
+    assert rx["ibu"]["checks"][0]["level"] == "warn" and "контроль креатинина" in ru(rx["ibu"]["checks"][0]["text"])   # 30–59: с осторожностью
+    assert rx["amlo"]["checks"] == []                                                              # без полос — без замечаний
+    ok = {r["code"]: r for r in clinic["doctor"].put(f"/api/visits/{vid2}/rx", items=[{"code": "metf", "dose": "500 mg", "freq": 2, "days": 0}])}
+    assert ok["metf"]["checks"][0]["level"] == "warn" and "в пределах" in ru(ok["metf"]["checks"][0]["text"])
+
+
+def test_without_egfr_the_doctor_sees_that_the_kidneys_could_not_be_checked(clinic):
+    p, vid = to_doctor(clinic, sex="m", age=70)
+    rx = clinic["doctor"].put(f"/api/visits/{vid}/rx", items=[{"code": "metf", "dose": "500 mg", "freq": 2, "days": 0}])
+    assert [(c["kind"], c["level"]) for c in rx[0]["checks"]] == [("egfr", "info")]                # 70 лет: без СКФ проверить нельзя
+    p, vid = to_doctor(clinic, sex="m", age=40)
+    assert clinic["doctor"].put(f"/api/visits/{vid}/rx", items=[{"code": "metf", "dose": "500 mg", "freq": 2, "days": 0}])[0]["checks"] == []

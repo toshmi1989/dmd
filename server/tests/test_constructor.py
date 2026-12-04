@@ -398,7 +398,9 @@ def test_rules_that_suggest_and_avoid_the_same_item_conflict_unless_conditions_c
     d["allow_conflict_with"] = ["rule.suggest.byc.hba1c", "rule.progn.dm2", "rule.tv.dm.hba1c", "rule.tv.hyperglycemia"]
     _put(clinic, pid, d)
     assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
-    assert clinic["admin"].get("/api/constructor/rules/conflicts") == []                           # опубликованных конфликтов нет
+    published = clinic["admin"].get("/api/constructor/rules/conflicts")
+    assert all(c["acknowledged"] for c in published)                                             # опубликованные — только подтверждённые
+    assert {(c["suggests"], c["avoids"]) for c in published} <= {("rule.tv.orvi.abx", "rule.tv.centor_noabx")}   # Centor ≤ 1 убирает антибиотик
 
 
 def test_a_published_avoid_rule_removes_the_suggestion_but_the_doctor_can_still_order(clinic):

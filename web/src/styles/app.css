@@ -388,3 +388,10 @@ button.dash-legend__item[aria-pressed="true"] { background: var(--color-accent-s
 .dash-axis { stroke: var(--color-border-strong); stroke-width: 1; }
 .dash-weeks__sum { fill: var(--color-text); font-size: 0.8rem; font-weight: var(--weight-strong); }
 .dash-weeks__label { fill: var(--color-text-muted); font-size: 0.75rem; }
+
+/* Dori tekshiruvi (allergiya, homiladorlik, KFT): uzun matn — tegdagidek bir qatorga emas, oʻraladi. */
+.rx-check { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-sm); font-size: var(--text-sm); line-height: var(--leading-normal); }
+.rx-check .icon { flex: none; margin-top: 2px; }
+.rx-check--danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.rx-check--warn { background: var(--color-warn-soft); color: var(--color-warn); }
+.rx-check--info { background: var(--color-info-soft); color: var(--color-info); }

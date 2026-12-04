@@ -20,7 +20,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from . import bookings, specialists
+from . import bookings, renal, specialists
 from .models import Booking, Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
@@ -294,8 +294,8 @@ def visit_protocols(db: Session, v: Visit) -> dict:
     return {d.code: protocols_for(db, d.code, adult) for d in dx_list(db, v.id)}
 
 
-def _rx_check(drug: dict, pat: dict, vals: dict) -> list[dict]:
-    """Почему препарат может не подойти этому пациенту: аллергия, беременность, функция почек (СКФ)."""
+def _rx_check(drug: dict, pat: dict, vals: dict, dose: str | None = None, freq: int | None = None, adjusted_from: tuple[str, int] | None = None) -> list[dict]:
+    """Почему препарат может не подойти этому пациенту: аллергия, беременность, функция почек (СКФ — полосы renal, см. renal.py)."""
     out = []
     hit = patients.allergy_hit(pat["allergies"], drug)
     if hit:
@@ -304,9 +304,9 @@ def _rx_check(drug: dict, pat: dict, vals: dict) -> list[dict]:
         bad = drug["pregnancy"] == "contra"
         out.append({"kind": "pregnancy", "level": "danger" if bad else "warn",
                     "text": {"ru": "Беременность: противопоказан" if bad else "Беременность: с осторожностью", "uz": "Homiladorlik: mumkin emas" if bad else "Homiladorlik: ehtiyotkorlik bilan"}})
-    gfr = vals.get("lab.egfr.gfr")
-    if drug.get("egfr_min") and isinstance(gfr, (int, float)) and gfr < drug["egfr_min"]:
-        out.append({"kind": "egfr", "level": "danger", "text": {"ru": f"СКФ {gfr:g} < {drug['egfr_min']} мл/мин — не назначать", "uz": f"KFT {gfr:g} < {drug['egfr_min']} ml/min — tayinlanmaydi"}})
+    dose = dose or drug["doses"][0]
+    freq = drug.get("freq_per_day", 1) if freq is None else freq
+    out += renal.checks(drug, vals, pat, dose, freq, adjusted_from)
     return out
 
 
@@ -720,9 +720,11 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
             dose = code.get("dose") if code.get("dose") in drug["doses"] else drug["doses"][0]
             freq = code.get("freq", drug.get("freq_per_day", 1))
             days = code.get("days", drug.get("days", 0))
+            planned = (dose, freq)
+            dose, freq = renal.adjust(drug, vals, pat, dose, freq)          # при сниженной СКФ — сразу допустимая схема
             line, signa = rx_line(drug, dose, freq, days)
             s = found.setdefault(("rx", drug["code"]), {"kind": "rx", "code": drug["code"], "title": drug["title"], "latin": drug["latin"], "dose": dose, "freq": freq, "days": days,
-                                                         "line": line, "signa": signa, "mode": code.get("mode", "start"), "checks": _rx_check(drug, pat, vals), "reasons": []})
+                                                         "line": line, "signa": signa, "mode": code.get("mode", "start"), "checks": _rx_check(drug, pat, vals, dose, freq, planned), "reasons": []})
             s["reasons"].append(reason)
             return
         kind = raw_kind if raw_kind in ("referral", "dx", "education") else kinds.get(code, raw_kind)
@@ -970,10 +972,16 @@ def rx_list(db: Session, visit_id: str) -> list[VisitRx]:
 
 
 def rx_out(db: Session, visit_id: str) -> list[dict]:
+    """Выписанное с проверками этого пациента: аллергия, беременность, доза по СКФ — и для ручных назначений, не только для предложенных."""
     rows = rx_list(db, visit_id)
-    inn = {i["code"]: i for i in registry.published(db, "dict.inn")["items"]} if rows else {}
-    allergies = patients.info(db, rows[0].patient_id)["allergies"] if rows else []
-    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa, "reason": r.reason, "allergy": patients.allergy_hit(allergies, inn.get(r.code, {}))} for r in rows]
+    if not rows:
+        return []
+    inn = {i["code"]: i for i in registry.published(db, "dict.inn")["items"]}
+    pat = patients.info(db, rows[0].patient_id)
+    vals = lab_orders.lab_facts(db, rows[0].patient_id)
+    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa, "reason": r.reason,
+             "allergy": patients.allergy_hit(pat["allergies"], inn.get(r.code, {})),
+             "checks": [c for c in _rx_check(inn[r.code], pat, vals, r.dose, r.freq) if c["kind"] != "allergy"] if r.code in inn else []} for r in rows]
 
 
 def rx_catalog(db: Session) -> dict:
