@@ -53,3 +53,11 @@ def test_physical_exam_reads_like_auscultation_and_other_forms_use_the_generic_r
     assert lines("form.doctor.physical", {"resp_ra": ["no"], "resp_side": ["r"]}) == ["Лёгкие: хрипов нет."]       # «где» без хрипов не пишется
     assert lines("form.doctor.morbi", {"ep": "repeat", "cause": ["stress", "exertion"]})[0].startswith("Эпизод — ")
     assert lines("form.doctor.outcome", {"next": "2026-12-10"}) == ["Дата следующего осмотра — 10.12.2026."]
+
+
+def test_questionnaires_do_not_list_every_no():
+    f = form("scr.breast")
+    no = {x["code"]: "no" for x in f["fields"] if x["type"] == "yesno"}
+    assert form_lines("scr.breast", f, no, {}, "ru") == ["На все вопросы — нет."]
+    one = {**no, "b2": "yes"}
+    assert form_lines("scr.breast", f, one, {}, "uz") == ["Sut bezida operatsiya boʻlganmi? — ha; qolgan savollarga — yoʻq."]

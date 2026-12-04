@@ -29,6 +29,7 @@
 /* Kod, kalit, login — bir xil kenglikdagi shrift; uzun qiymat qatorga sigʻmasa boʻlinadi */
 .mono { font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas, monospace; font-size: var(--text-sm); }
 .wrap { overflow-wrap: anywhere; word-break: break-all; }
+.pre-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .nowrap { white-space: nowrap; }
 .code { margin: 0; overflow: auto; max-height: calc(var(--h-phone) - var(--sp-12)); font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas, monospace; font-size: var(--text-sm); line-height: var(--leading-normal); white-space: pre; }
 
@@ -391,7 +392,7 @@ button.dash-legend__item[aria-pressed="true"] { background: var(--color-accent-s
 
 /* Dori tekshiruvi (allergiya, homiladorlik, KFT): uzun matn — tegdagidek bir qatorga emas, oʻraladi. */
 .rx-check { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-sm); font-size: var(--text-sm); line-height: var(--leading-normal); }
-.rx-check .icon { flex: none; margin-top: 2px; }
+.rx-check .icon { flex: none; margin-top: calc(var(--sp-1) / 2); }
 .rx-check--danger { background: var(--color-danger-soft); color: var(--color-danger); }
 .rx-check--warn { background: var(--color-warn-soft); color: var(--color-warn); }
 .rx-check--info { background: var(--color-info-soft); color: var(--color-info); }

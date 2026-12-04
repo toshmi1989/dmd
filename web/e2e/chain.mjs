@@ -669,6 +669,8 @@ async function main() {
     await page.locator('#signed').getByText('Sinov imzosi — yuridik kuchga ega emas').waitFor();
     await page.locator('#transfer-text').waitFor();
     assert((await text('#transfer-text')).length > 50, 'koʻchirish uchun tayyor matn bor');
+    assert(!(await text('#transfer-text')).includes('SAB: '), 'yozuv shifokor uslubida: «AB 140/90», «SAB: 140» emas');
+    if (process.env.E2E_SHOTS) await page.locator('#transfer').screenshot({ path: join(process.env.E2E_SHOTS, '21b-transfer-text.png') });
     await page.locator('#transfer-copy').click();
     await page.locator('#transfer-done').click();
     await page.locator('#transfer').getByText(/Koʻchirish vaqti qayd etildi/).waitFor();

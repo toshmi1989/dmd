@@ -11,10 +11,10 @@ YESNO = {"yes": {"ru": "да", "uz": "ha"}, "no": {"ru": "нет", "uz": "yoʻq"
 W = {
     "ru": {"none": "Жалоб нет.", "epid_ok": "Эпидемиологический анамнез не отягощён.", "denies": "остальное отрицает",
            "flags_ok": "Тревожных признаков нет.", "flags": "Тревожные признаки", "not_rated": "не оценено", "bp": "АД",
-           "until": "до {}", "above": "выше"},
+           "until": "до {}", "above": "выше", "rest_no": "на остальные вопросы — нет", "all_no": "на все вопросы — нет"},
     "uz": {"none": "Shikoyat yoʻq.", "epid_ok": "Epidemiologik anamnez ogʻirlashmagan.", "denies": "qolganini inkor etadi",
            "flags_ok": "Xavfli belgilar yoʻq.", "flags": "Xavfli belgilar", "not_rated": "baholanmagan", "bp": "AB",
-           "until": "{} gacha", "above": "yuqori"},
+           "until": "{} gacha", "above": "yuqori", "rest_no": "qolgan savollarga — yoʻq", "all_no": "barcha savollarga — yoʻq"},
 }
 
 # Описатели жалобы: одинаковые коды у всех жалоб, поэтому формулировки — здесь, а не в подписях вариантов.
@@ -78,8 +78,10 @@ TAIL = ("_side", "_zone", "_pt")            # «где», «отделы», «т
 
 
 def generic(form: dict, answers: dict, calc: dict, lang: str) -> list[str]:
-    """Строка на раздел формы: «Раздел: признак — значение; …». Пустые разделы не пишутся."""
+    """Строка на раздел формы: «Раздел: признак — значение; …». Пустые разделы не пишутся.
+    Опросники: при трёх и более ответах «нет» они не перечисляются — «на остальные вопросы — нет»."""
     groups: list[tuple[str, list]] = [("", [])]
+    NO = "\x00"
     last_code = None
     for fd in form["fields"]:
         if fd["type"] == "section":
@@ -96,9 +98,14 @@ def generic(form: dict, answers: dict, calc: dict, lang: str) -> list[str]:
         if fd["code"].endswith(TAIL):
             continue
         last_code = fd["code"]
-        items.append(f"{lc(_label(fd, lang))} — {value(fd, v, lang)}")
+        items.append((NO if v in ("no", ["no"]) else "") + f"{lc(_label(fd, lang))} — {value(fd, v, lang)}")
     out = []
     for title, items in groups:
+        nos = [x for x in items if x.startswith(NO)]
+        if len(nos) >= 3:
+            items = [x for x in items if not x.startswith(NO)]
+            items.append(W[lang]["rest_no"] if items else W[lang]["all_no"])
+        items = [x.lstrip(NO) for x in items]
         if items:
             body = "; ".join(items)
             out.append(f"{title}: {body}." if title else cap(body) + ".")

@@ -18,7 +18,7 @@ export function TransferBox({ signed }: { signed: Signed }) {
   return (
     <section className="card stack stack--tight" id="transfer" aria-label={t('transfer.title')}>
       <p className="strong">{t('transfer.title')}</p>
-      <pre className="mono small wrap" id="transfer-text">{text}</pre>
+      <pre className="mono small pre-wrap" id="transfer-text">{text}</pre>
       <div className="row">
         <Btn level="secondary" id="transfer-copy" icon="doc" onClick={() => { void navigator.clipboard?.writeText(text).catch(() => undefined); started.current = Date.now(); setCopied(true); }}>{t('transfer.copy')}</Btn>
         <Btn level="secondary" id="transfer-done" icon="check" busy={save.isPending} why={copied ? [] : [t('transfer.copy')]} whyLead={t('common.because')}
