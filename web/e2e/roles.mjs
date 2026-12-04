@@ -141,14 +141,19 @@ async function main() {
       assert(n >= 20, `uchastkada kamida 20 kishi: ${lead}`);
       assert(await page.locator('[data-kpi=vaccination][data-state=draft]').count() === 1, 'emlash qamrovi hisoblanmaydi: taqvim — qoralama');
       assert(await page.locator('[data-kpi=pregnancy12][data-state=bad]').count() === 1, 'homiladorlar 12 haftagacha: kechikkan bor — jarima chegarasida');
-      for (const seg of ['inf', 'vac_over', 'pg_late', 'd_over', 'd_gap', 'inf_nov', 'vac_refused', 'ev_week']) {
-        const c = Number(await page.locator(`[data-seg=${seg}] .district-seg__count`).innerText());
-        assert(c >= 1, `segment ${seg} boʻsh emas`);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${shotName}.png`), fullPage: true });
+      const tabs = { overview: ['inf'], vac: ['vac_over', 'vac_refused'], disp: ['d_over', 'd_gap'], plan: ['inf_nov', 'ev_week'], preg: ['pg_late'] };
+      for (const [tab, segs] of Object.entries(tabs)) {
+        await page.locator(`#dtab-${tab}`).click();
+        for (const seg of segs) {
+          const c = Number(await page.locator(`[data-seg=${seg}]`).first().getAttribute('data-count'));
+          assert(c >= 1, `segment ${seg} boʻsh emas (${tab})`);
+        }
       }
       await page.locator('[data-seg=pg_late]').click();
       await page.locator('#district-members [data-member]').first().waitFor();
       assert(/haftada hisobga olingan/.test(await text('#district-members')), 'nega roʻyxatda: qaysi haftada hisobga olingani');
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${shotName}.png`), fullPage: true });
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${shotName}-preg.png`), fullPage: true });
       await page.locator('#district-members [data-member]').first().getByRole('button', { name: 'Karta' }).click();
       await page.locator('[data-care-card]').waitFor();
       assert(/Homiladorlik|homilador/i.test(await text('[data-care-card]')), 'bemor kuzatuv kartasi ochildi: homiladorlik bor');

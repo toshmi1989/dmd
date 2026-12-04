@@ -54,6 +54,11 @@
   --color-on-danger: #FFFFFF;
   --color-info: #0A6585;
   --color-info-soft: #DDF1F7;
+  /* Grafiklar: kategoriyalar (patronaj, dispanser, emlash) — tartib qatʼiy; palitra validator bilan tekshirilgan */
+  --chart-1: #257DE0;
+  --chart-2: #F47230;
+  --chart-3: #00B894;
+  --chart-track: #EDF1F6;
   --color-highlight: #FFF3B0;
 
   /* ── Shrift: bitta oila, ekranda ko‘pi bilan to‘rt o‘lcham (8.2b) ── */
@@ -147,6 +152,10 @@
     --color-bg: #0E151A;
     --color-surface: #161F26;
     --color-surface-2: #1E2931;
+    --chart-1: #338CED;
+    --chart-2: #E76624;
+    --chart-3: #00A888;
+    --chart-track: #1E2931;
     --color-border: #2B3842;
     --color-border-strong: #4A5A66;
     --color-text: #E8EEF2;
@@ -176,6 +185,10 @@
   --color-bg: #0E151A;
   --color-surface: #161F26;
   --color-surface-2: #1E2931;
+  --chart-1: #338CED;
+  --chart-2: #E76624;
+  --chart-3: #00A888;
+  --chart-track: #1E2931;
   --color-border: #2B3842;
   --color-border-strong: #4A5A66;
   --color-text: #E8EEF2;
