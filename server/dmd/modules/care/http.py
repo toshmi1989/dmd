@@ -13,7 +13,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 
 from . import service
-from .models import CareEvent, Dispensary, Outreach, Pregnancy
+from .models import CareEvent, Dispensary, Outreach, Pregnancy, Vaccination
 
 router = APIRouter(prefix="/api/care", tags=["care"])
 WORK, DISP, VAC, OUT = "care.work", "care.dispensary", "care.vaccinate", "care.outreach"
@@ -63,8 +63,13 @@ def patient_card(patient_id: str, p: Principal = Depends(auth), db: Session = De
     require(db, p, WORK, _pnode(db, patient_id))
     evs = db.scalars(select(CareEvent).where(CareEvent.patient_id == patient_id).order_by(CareEvent.due_date))
     preg = db.scalars(select(Pregnancy).where(Pregnancy.patient_id == patient_id).order_by(Pregnancy.registered_on.desc()))
-    return {"patient": patients.info(db, patient_id), "events": [service.out(db, e, False) for e in evs], "pregnancies": [service.pregnancy_out(db, g) for g in preg],
-            "dispensary": service.dispensary_of(db, patient_id), "vaccinations": service.vaccinations_of(db, patient_id)}
+    pat = patients.info(db, patient_id)
+    cal = service.vaccine_calendar(db)
+    recs = list(db.scalars(select(Vaccination).where(Vaccination.patient_id == patient_id)))
+    return {"patient": pat, "events": [service.out(db, e, False) for e in evs], "pregnancies": [service.pregnancy_out(db, g) for g in preg],
+            "dispensary": service.dispensary_of(db, patient_id), "vaccinations": service.vaccinations_of(db, patient_id),
+            "vac_plan": service.vaccine_plan(pat, recs, cal, service.today()) if pat["age"] < 18 else [],
+            "vac_calendar": {"draft": cal["draft"], "basis": cal["basis"], "source_url": cal["source_url"]}}
 
 
 @router.post("/patient/{patient_id}/child-plan", status_code=201)

@@ -139,9 +139,9 @@ async function main() {
       const lead = await text('#district-lead');
       const n = Number(lead.match(/(\d+) kishi/)?.[1] ?? 0);
       assert(n >= 20, `uchastkada kamida 20 kishi: ${lead}`);
-      assert(await page.locator('[data-kpi=vaccination][data-state=no_calendar]').count() === 1, 'emlash qamrovi hisoblanmaydi: taqvim olinmagan');
+      assert(await page.locator('[data-kpi=vaccination][data-state=draft]').count() === 1, 'emlash qamrovi hisoblanmaydi: taqvim — qoralama');
       assert(await page.locator('[data-kpi=pregnancy12][data-state=bad]').count() === 1, 'homiladorlar 12 haftagacha: kechikkan bor — jarima chegarasida');
-      for (const seg of ['inf', 'pg_late', 'd_over', 'd_gap', 'inf_nov', 'vac_refused', 'ev_week']) {
+      for (const seg of ['inf', 'vac_over', 'pg_late', 'd_over', 'd_gap', 'inf_nov', 'vac_refused', 'ev_week']) {
         const c = Number(await page.locator(`[data-seg=${seg}] .district-seg__count`).innerText());
         assert(c >= 1, `segment ${seg} boʻsh emas`);
       }

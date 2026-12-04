@@ -14,7 +14,7 @@ import { Btn, Empty, ErrorNote, Skeleton, Status } from '../../ui/kit';
 
 type Member = { id: string; full_name: string; sex: string; age: number; age_months: number; why: string; last: string | null };
 type Segment = { id: string; section: string; title: Text; of: string | null; tone: '' | 'warn' | 'bad'; count: number; members: Member[] };
-type Kpi = { code: string; title: Text; target: number; penalty: number | null; low: 'penalty' | 'zero' | null; done: number; of: number; pct: number | null; state: 'ok' | 'warn' | 'bad' | 'none' | 'no_calendar'; ref: string };
+type Kpi = { code: string; title: Text; target: number; penalty: number | null; low: 'penalty' | 'zero' | null; done: number; of: number; pct: number | null; state: 'ok' | 'warn' | 'bad' | 'none' | 'no_calendar' | 'draft'; ref: string };
 type Week = { week: number; patronage: number; dispensary: number; vaccination: number };
 type Board = { date: string; who: 'doctor' | 'nurse'; total: number; kpis: Kpi[]; weeks: Week[]; segments: Segment[] };
 
@@ -24,8 +24,8 @@ const ORDER: Record<'doctor' | 'nurse', Sec[]> = {
   doctor: ['plan', 'preg', 'disp', 'scr', 'work', 'vac'],
   nurse: ['plan', 'work', 'preg', 'vac', 'scr', 'disp'],
 };
-const KPI_KIND = { ok: 'ok', warn: 'warn', bad: 'danger', none: 'info', no_calendar: 'info' } as const;
-const KPI_STATE = { ok: 'district.kpi.ok', warn: 'district.kpi.warn', bad: 'district.kpi.bad', none: 'district.kpi.none', no_calendar: 'district.kpi.noCalendar' } as const;
+const KPI_KIND = { ok: 'ok', warn: 'warn', bad: 'danger', none: 'info', no_calendar: 'info', draft: 'info' } as const;
+const KPI_STATE = { ok: 'district.kpi.ok', warn: 'district.kpi.warn', bad: 'district.kpi.bad', none: 'district.kpi.none', no_calendar: 'district.kpi.noCalendar', draft: 'district.kpi.draft' } as const;
 const stateKey = (k: Kpi) => (k.state === 'bad' && k.low === 'zero' ? 'district.kpi.badZero' : KPI_STATE[k.state]);
 const KINDS = ['patronage', 'dispensary', 'vaccination'] as const;
 const KIND_K = { patronage: 'care.kind.patronage', dispensary: 'care.kind.dispensary', vaccination: 'care.kind.vaccination' } as const;
@@ -39,7 +39,7 @@ function KpiCard({ k }: { k: Kpi }) {
     <li className="card stack stack--tight district-kpi" data-kpi={k.code} data-state={k.state}>
       <span className="strong">{loc(k.title)}</span>
       <span className="district-kpi__value">{k.pct === null ? '—' : `${k.pct} %`}</span>
-      <span className="small muted">{k.state === 'no_calendar' ? t('district.kpi.noCalendarText') : t('district.kpi.of', { done: k.done, of: k.of })}</span>
+      <span className="small muted">{k.state === 'no_calendar' ? t('district.kpi.noCalendarText') : k.state === 'draft' ? t('district.kpi.draftText') : t('district.kpi.of', { done: k.done, of: k.of })}</span>
       <span className="row"><Status kind={KPI_KIND[k.state]}>{t(stateKey(k))}</Status>
         <span className="small muted">{t('district.kpi.target', { n: k.target })}{k.penalty !== null ? ` · ${t(k.low === 'zero' ? 'district.kpi.zero' : 'district.kpi.penalty', { n: k.penalty })}` : ''}</span></span>
       <span className="small muted">{k.ref}</span>

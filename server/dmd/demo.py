@@ -343,12 +343,12 @@ PANEL_PINFL = "6"
 PANEL = [
     ("f", ("d", 10), [], None, [7], "Z00.0", {"infant": True}),
     ("m", ("m", 2), [], None, [32], "Z00.0", {"infant": True}),
-    ("f", ("m", 7), [], None, [120], "Z00.0", {"infant": True, "miss_last": True}),
+    ("f", ("m", 7), [], None, [120], "Z00.0", {"infant": True, "miss_last": True, "vac_gap": ("Penta-3", "OPV-3", "IPV-1", "Rota-3")}),
     ("m", 2, [], None, [400, 60], "Z00.0", {"refused": "mmr"}),
     ("f", 4, [], None, [240], "J06.9", {"exempt": "flu"}),
     ("m", 7, ["J45.9"], None, [300, 90], "J45.9", {"disp": ["fd28"]}),
     ("f", 12, [], None, [150], "Z00.0", {}),
-    ("m", 16, [], None, [430], "J06.9", {}),
+    ("m", 16, [], None, [430], "J06.9", {"vac_gap": ("ADS-M-6",)}),
     ("f", 26, [], None, [5], "Z00.0", {"preg": {"weeks": 9, "ago": 4, "risk": "low", "factors": []}}),
     ("f", 31, [], None, [40, 10], "D50.9", {"preg": {"weeks": 16, "ago": 42, "risk": "medium", "factors": ["anemia"]}}),
     ("f", 38, ["I10"], 3, [170, 60, 14], "I10", {"preg": {"weeks": 10, "ago": 189, "risk": "high", "factors": ["age_35", "hypertension"]}, "disp": ["fd1"]}),
@@ -416,14 +416,14 @@ def _close(e, by: str, when: date, state: str = "done", risk: str | None = "none
 def districts(db: Session) -> dict:
     """Участки 1-й поликлиники заполняются жителями (один раз); прежние намуна-пациенты прикрепляются к врачам и получают историю визитов."""
     from dmd.modules.care import service as care
-    from dmd.modules.care.models import CareEvent
+    from dmd.modules.care.models import CareEvent, Vaccination
     from dmd.modules.visits.models import Visit
     region = db.scalar(select(Node).where(Node.name == REGION, Node.parent_id.is_(None)))
     if not region:
         return {}
     today = clock.now().date()
     nodes = [n for n in db.scalars(select(Node).where(Node.type.in_(("clinic1", "clinic2", "branch")))) if region.id in org.ancestors(db, n.id)]
-    out = {"panel_patients": 0, "visits_signed": 0, "attached": 0}
+    out = {"panel_patients": 0, "visits_signed": 0, "attached": 0, "vaccinations": 0}
     signed = lambda pid: db.scalar(select(Visit.id).where(Visit.patient_id == pid, Visit.document_id.is_not(None)).limit(1)) is not None
 
     # 1. Прежние намуна-пациенты (ПИНФЛ «9…»): к первой бригаде своего учреждения; у кого нет подписанных визитов — один-два визита в прошлом.
@@ -437,6 +437,8 @@ def districts(db: Session) -> dict:
         a = (today - p.birth_date).days // 365
         if p.risk_group is None and a >= 18:
             p.risk_group = 3 if p.chronic else (2 if a >= 40 else 1)
+        if a < 18 and not db.scalar(select(Vaccination.id).where(Vaccination.patient_id == p.id).limit(1)):
+            out["vaccinations"] += _vaccine_history(db, p, team[0]["pnurse"] or team[0]["doctor"], today)
         if not signed(p.id):
             dx = (p.chronic or ["Z00.0"])[0]
             out["visits_signed"] += _history(db, team[0]["actors"], p, [200, 45] if p.chronic else [150], dx, today)
@@ -501,9 +503,31 @@ def districts(db: Session) -> dict:
                     with clock.override(_at(today - timedelta(days=20))):
                         care.vaccinate(db, doc, p.id, vaccine=sc["exempt"], state="exempt", dose_no=1, given_on=None, series="", expiry=None, site="", route="",
                                        reaction="", reason="Oʻtkir respirator kasallik", review_on=today + timedelta(days=6), consent=False)
+                if (today - born).days < 18 * 365:
+                    out["vaccinations"] += _vaccine_history(db, p, by, today, sc.get("vac_gap", ()))
                 out["visits_signed"] += _history(db, team["actors"], p, days_ago, dx, today)
     db.flush()
     return out
+
+
+def _vaccine_history(db: Session, p, by: str | None, today: date, gaps: tuple = ()) -> int:
+    """Прививки, сделанные в срок по календарю (черновик dict.vaccines), — кроме намеренно пропущенных доз gaps (для сегмента «срок прошёл»)."""
+    from dmd.core.db import new_id
+    from dmd.modules.care import service as care
+    from dmd.modules.care.models import Vaccination
+    cal = care.vaccine_calendar(db)
+    have = list(db.scalars(select(Vaccination).where(Vaccination.patient_id == p.id)))
+    n = 0
+    for x in care.vaccine_plan({"birth_date": p.birth_date, "sex": p.sex}, have, cal, today):
+        if x["state"] != "overdue" or x["label"] in gaps:
+            continue
+        given = min(date.fromisoformat(x["due"]) + timedelta(days=3), today)
+        db.add(Vaccination(id=new_id(), patient_id=p.id, node_id=p.node_id, vaccine=x["vaccine"], dose_no=x["dose_no"], state="done", given_on=given,
+                           series=f"D{x['vaccine'].upper()}{given:%y%m}", expiry=given + timedelta(days=300), site="", route="", reaction="", reason="", review_on=None,
+                           consent=True, performer=by, created_at=_at(given)))
+        n += 1
+    db.flush()
+    return n
 
 
 def _close_past(db: Session, pid: str, by: str, today: date, care, CareEvent, keep_last: bool = False) -> None:
@@ -558,6 +582,8 @@ def seed_queue(db: Session) -> dict:
             if team and not p.doctor_id:          # и новые, и заведённые прежней версией (без истории и участка)
                 p.doctor_id, p.nurse_id = team[0]["doctor"], team[0]["pnurse"]
                 p.risk_group = (3 if chronic else 2 if age >= 40 else 1) if age >= 18 else None
+                if age < 18:
+                    _vaccine_history(db, p, team[0]["pnurse"] or team[0]["doctor"], today)
                 if not db.scalar(select(Visit.id).where(Visit.patient_id == p.id, Visit.document_id.is_not(None)).limit(1)):
                     _history(db, team[0]["actors"], p, [210, 75] if chronic else [120], chronic[0] if chronic else "Z00.0" if age < 18 or preg else "J06.9", today)
             if db.scalar(select(Booking.id).where(Booking.patient_id == p.id, Booking.day == today, Booking.state == "waiting")):

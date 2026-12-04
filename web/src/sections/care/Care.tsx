@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { loc, t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
-import type { CareCard, CareEvent, Nosology, Outreach, Vacc } from '../../lib/care';
+import type { CareCard, CareEvent, Nosology, Outreach, Vacc, VacPlan } from '../../lib/care';
 import { fmtDate } from '../../lib/format';
 import type { Patient } from '../../lib/visits';
 import type { Workplace } from '../../lib/types';
@@ -17,6 +17,8 @@ const RS = { unreachable: 'care.reason.unreachable', refused: 'care.reason.refus
 const STATE_K = { planned: 'care.state.planned', done: 'care.state.done', missed: 'care.state.missed', cancelled: 'care.state.cancelled' } as const;
 const RISK_K = { none: 'care.risk.none', low: 'care.risk.low', medium: 'care.risk.medium', high: 'care.risk.high' } as const;
 const VST_K = { done: 'care.vstate.done', refused: 'care.vstate.refused', exempt: 'care.vstate.exempt' } as const;
+const VP_K = { done: 'care.vstate.done', refused: 'care.vstate.refused', exempt: 'care.vstate.exempt', overdue: 'care.vplan.overdue', soon: 'care.vplan.soon', planned: 'care.vplan.planned' } as const;
+const VP_KIND = { done: 'ok', refused: 'warn', exempt: 'warn', overdue: 'danger', soon: 'info', planned: 'info' } as const;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 function EventRow({ e, patientLine }: { e: CareEvent; patientLine: boolean }) {
@@ -141,8 +143,24 @@ function Vaccines({ card }: { card: CareCard }) {
   const list = useQuery({ queryKey: ['care', 'vaccines'], queryFn: () => get<{ code: string; title: { ru?: string; uz?: string } }[]>('/api/care/vaccines'), staleTime: 600_000 });
   const [f, setF] = useState({ vaccine: '', state: 'done', dose: '1', given: iso(new Date()), series: '', expiry: '', reason: '', review: '', consent: false });
   const rec = useMutation({ mutationFn: () => post<Vacc[]>(`/api/care/patient/${card.patient.id}/vaccination`, { vaccine: f.vaccine, state: f.state, dose_no: Number(f.dose) || 1, ...(f.state === 'done' ? { given_on: f.given, series: f.series, expiry: f.expiry || null, consent: f.consent } : { reason: f.reason, review_on: f.review || null }) }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['care'] }) });
+  const pick = (x: VacPlan) => setF({ ...f, vaccine: x.vaccine, dose: String(x.dose_no), state: 'done' });
   return (
     <section className="card stack stack--tight" data-block="vaccination" aria-label={t('care.vaccination')}><h3>{t('care.vaccination')}</h3>
+      {card.vac_plan.length > 0 && (
+        <div className="stack stack--tight" id="vac-plan">
+          <h4>{t('care.vplan')}</h4>
+          {card.vac_calendar.draft && <Note kind="warn" title={t('care.vplan.draft')}>{card.vac_calendar.basis?.ref ?? ''}</Note>}
+          <div className="scroll-x"><table className="table">
+            <thead><tr><th scope="col">{t('care.vplan.due')}</th><th scope="col">{t('care.vaccine')}</th><th scope="col">{t('care.vstate')}</th><th scope="col"><span className="visually-hidden">{t('care.record')}</span></th></tr></thead>
+            <tbody>{card.vac_plan.map(x => (
+              <tr key={`${x.vaccine}-${x.dose_no}`} data-dose={x.label} data-state={x.state}>
+                <td>{fmtDate(x.due)}</td>
+                <td><span className="strong">{x.label}</span> <span className="small muted">{loc(x.title)}</span></td>
+                <td><Status kind={VP_KIND[x.state]}>{t(VP_K[x.state])}</Status>{x.given_on ? <span className="small muted"> {fmtDate(x.given_on)}</span> : null}</td>
+                <td>{(x.state === 'overdue' || x.state === 'soon') && <Btn level="text" onClick={() => pick(x)}>{t('care.vplan.fill')}</Btn>}</td>
+              </tr>))}</tbody>
+          </table></div>
+        </div>)}
       <ul className="plain-list stack stack--tight">{card.vaccinations.map(v => <li key={v.id} className="small" data-vacc={v.vaccine}><span className="strong">{v.vaccine}</span> · {t(VST_K[v.state])} · {v.given_on ? fmtDate(v.given_on) : v.review_on ? `${t('care.reviewOn')} ${fmtDate(v.review_on)}` : ''}{v.series ? ` · ${v.series}` : ''}</li>)}</ul>
       <div className="row">
         <Select id="vc-v" label={t('care.vaccine')} value={f.vaccine} onChange={v => setF({ ...f, vaccine: v })} options={[{ v: '', l: '—' }, ...(list.data ?? []).map(x => ({ v: x.code, l: loc(x.title) }))]} />

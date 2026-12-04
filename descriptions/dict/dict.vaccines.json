@@ -1,14 +1,15 @@
 {
   "code": "dict.vaccines",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Вакцины",
     "uz": "Vaksinalar"
   },
   "basis": {
-    "state": "waiting_text",
+    "state": "undetermined",
     "act": "Национальный календарь профилактических прививок",
-    "note": "Календарь (возрасты, интервалы, схемы, противопоказания) не получен: дозы и сроки не заданы и платформой не придумываются. Перечень — только названия для учёта; схемы вносит методист в конструкторе (поле doses)."
+    "ref": "вторичный источник: toshshahar.sanepid.uz, «Emlash — turlari, o‘tqazilish tartibi, emlash kalendari va qarshi ko‘rsatmalar» (2023)",
+    "note": "ЧЕРНОВИК. Таблица перенесена со страницы городского санэпидуправления Ташкента; номер и дата приказа там не указаны, сверка с приказом МЗ не проведена. В источнике у пневмококковой вакцины в 2 и в 3 мес. стоит «PNEVMO-2» — первая доза принята за PNEVMO-1 (помечено note). Интервалов и правил догоняющей вакцинации в источнике нет: план строится только по возрасту. Охват (прил. 12 приказа № 175) по черновику не считается."
   },
   "items": [
     {
@@ -17,7 +18,13 @@
         "ru": "БЦЖ",
         "uz": "BCG"
       },
-      "doses": []
+      "doses": [
+        {
+          "no": 1,
+          "label": "BSJ-1",
+          "days": 2
+        }
+      ]
     },
     {
       "code": "hepb",
@@ -25,7 +32,14 @@
         "ru": "Гепатит B",
         "uz": "Gepatit B"
       },
-      "doses": []
+      "doses": [
+        {
+          "no": 1,
+          "label": "VGV-1",
+          "days": 1
+        }
+      ],
+      "note": "Дозы 2–4 гепатита B входят в Penta-1…3 (см. dtp)."
     },
     {
       "code": "dtp",
@@ -33,7 +47,29 @@
         "ru": "АКДС / пентавалентная",
         "uz": "AKDS / pentavalent"
       },
-      "doses": []
+      "doses": [
+        {
+          "no": 1,
+          "label": "Penta-1",
+          "months": 2
+        },
+        {
+          "no": 2,
+          "label": "Penta-2",
+          "months": 3
+        },
+        {
+          "no": 3,
+          "label": "Penta-3",
+          "months": 4
+        },
+        {
+          "no": 4,
+          "label": "AKDS-4",
+          "months": 16
+        }
+      ],
+      "note": "Penta = AKDS + VGB + XIB."
     },
     {
       "code": "opv",
@@ -41,7 +77,33 @@
         "ru": "Полиомиелит",
         "uz": "Poliomielit"
       },
-      "doses": []
+      "doses": [
+        {
+          "no": 1,
+          "label": "OPV-1",
+          "months": 2
+        },
+        {
+          "no": 2,
+          "label": "OPV-2",
+          "months": 3
+        },
+        {
+          "no": 3,
+          "label": "OPV-3",
+          "months": 4
+        },
+        {
+          "no": 4,
+          "label": "OPV-4",
+          "months": 16
+        },
+        {
+          "no": 5,
+          "label": "OPV-5",
+          "years": 7
+        }
+      ]
     },
     {
       "code": "mmr",
@@ -49,7 +111,18 @@
         "ru": "Корь–краснуха–паротит",
         "uz": "Qizamiq–qizilcha–parotit"
       },
-      "doses": []
+      "doses": [
+        {
+          "no": 1,
+          "label": "KPK-1",
+          "months": 12
+        },
+        {
+          "no": 2,
+          "label": "KPK-2",
+          "years": 6
+        }
+      ]
     },
     {
       "code": "flu",
@@ -65,7 +138,14 @@
         "ru": "ВПЧ",
         "uz": "OIV"
       },
-      "doses": []
+      "doses": [
+        {
+          "no": 1,
+          "label": "VPCH",
+          "years": 9,
+          "sex": "f"
+        }
+      ]
     },
     {
       "code": "td",
@@ -73,7 +153,19 @@
         "ru": "АДС-М (столбняк–дифтерия)",
         "uz": "ADS-M (qoqshol–difteriya)"
       },
-      "doses": []
+      "doses": [
+        {
+          "no": 5,
+          "label": "ADS-M-5",
+          "years": 7
+        },
+        {
+          "no": 6,
+          "label": "ADS-M-6",
+          "years": 16
+        }
+      ],
+      "note": "Номера доз продолжают счёт AKDS, как в источнике."
     },
     {
       "code": "covid",
@@ -82,6 +174,76 @@
         "uz": "COVID-19"
       },
       "doses": []
+    },
+    {
+      "code": "ipv",
+      "title": {
+        "ru": "Инактивированная полиомиелитная (ИПВ)",
+        "uz": "Inaktiv poliomiyelit (IPV)"
+      },
+      "doses": [
+        {
+          "no": 1,
+          "label": "IPV-1",
+          "months": 4
+        },
+        {
+          "no": 2,
+          "label": "IPV-2",
+          "months": 9
+        }
+      ]
+    },
+    {
+      "code": "rota",
+      "title": {
+        "ru": "Ротавирусная (оральная)",
+        "uz": "Rotavirusga qarshi (oral)"
+      },
+      "doses": [
+        {
+          "no": 1,
+          "label": "Rota-1",
+          "months": 2
+        },
+        {
+          "no": 2,
+          "label": "Rota-2",
+          "months": 3
+        },
+        {
+          "no": 3,
+          "label": "Rota-3",
+          "months": 4
+        }
+      ]
+    },
+    {
+      "code": "pcv",
+      "title": {
+        "ru": "Пневмококковая",
+        "uz": "Pnevmokokka qarshi"
+      },
+      "doses": [
+        {
+          "no": 1,
+          "label": "PNEVMO-1",
+          "months": 2,
+          "note": "В источнике «PNEVMO-2» — очевидная опечатка, принято за первую дозу"
+        },
+        {
+          "no": 2,
+          "label": "PNEVMO-2",
+          "months": 3
+        },
+        {
+          "no": 3,
+          "label": "PNEVMO-3",
+          "months": 12
+        }
+      ]
     }
-  ]
+  ],
+  "draft": true,
+  "source_url": "https://toshshahar.sanepid.uz/ochiq-malumotlar/2-emlash-%E2%80%94-turlari-o%E2%80%98tqazilish-tartibi-emlash-kalendari-va-qarshi-ko%E2%80%98rsatmalar.html"
 }

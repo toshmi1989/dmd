@@ -26,7 +26,9 @@ def test_district_shows_my_panel_with_kpis_and_lists_and_the_head_attaches_patie
     assert "haftada hisobga olingan" in seg["pg_late"]["members"][0]["why"]
     kpi = {k["code"]: k for k in big["kpis"]}
     assert kpi["pregnancy12"]["of"] >= 3 and kpi["pregnancy12"]["state"] == "bad"              # одна из трёх поставлена после 12 недель — ниже 89 %
-    assert kpi["vaccination"]["state"] == "no_calendar" and kpi["vaccination"]["pct"] is None   # календарь прививок не получен — охват не придумывается
+    assert kpi["vaccination"]["state"] == "draft" and kpi["vaccination"]["pct"] is None          # календарь — черновик из вторичного источника: план есть, охвата нет
+    assert seg["vac_over"]["count"] >= 1 and any("Penta-3" in m["why"] for m in seg["vac_over"]["members"])   # пропущенные дозы у 7-месячной видны
+
     assert kpi["screening"]["low"] == "zero" and kpi["pregnancy12"]["low"] == "penalty"
     assert len(big["weeks"]) == 4
 
@@ -50,3 +52,20 @@ def test_district_shows_my_panel_with_kpis_and_lists_and_the_head_attaches_patie
     head.put(f"/api/patients/{pid}/panel", doctor_id=new, nurse_id=opts["nurse_id"][1]["account_id"])
     after = sorted(d.get("/api/care/district?who=doctor")["total"] for d in doctors)
     assert after == [21, 34]
+
+
+def test_vaccine_plan_by_age_marks_done_refused_overdue_and_upcoming():
+    """План прививок строится по возрасту из календаря; запись о проведённой дозе закрывает её, отказ виден отказом, без записи — «срок прошёл»."""
+    from datetime import date
+    from types import SimpleNamespace as R
+
+    from dmd.modules.care.service import vaccine_plan
+    cal = {"items": [{"code": "dtp", "title": {}, "doses": [{"no": 1, "label": "Penta-1", "months": 2}, {"no": 2, "label": "Penta-2", "months": 3}, {"no": 4, "label": "AKDS-4", "months": 16}]},
+                     {"code": "mmr", "title": {}, "doses": [{"no": 1, "label": "KPK-1", "months": 12}]},
+                     {"code": "hpv", "title": {}, "doses": [{"no": 1, "label": "VPCH", "years": 9, "sex": "f"}]}]}
+    recs = [R(vaccine="dtp", dose_no=1, state="done", given_on=date(2026, 1, 5), review_on=None), R(vaccine="mmr", dose_no=1, state="refused", given_on=None, review_on=None)]
+    plan = {x["label"]: x for x in vaccine_plan({"birth_date": "2025-11-01", "sex": "m"}, recs, cal, date(2026, 11, 20))}
+    assert plan["Penta-1"]["state"] == "done" and plan["Penta-2"]["state"] == "overdue" and plan["KPK-1"]["state"] == "refused"
+    assert plan["AKDS-4"]["state"] == "planned" and plan["AKDS-4"]["due"] == "2027-03-01" and "VPCH" not in plan       # ВПЧ — только девочкам
+    soon = vaccine_plan({"birth_date": "2025-11-01", "sex": "m"}, recs, cal, date(2026, 10, 15))
+    assert next(x for x in soon if x["label"] == "KPK-1")["state"] == "refused"

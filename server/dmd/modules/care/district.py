@@ -4,7 +4,7 @@
 (приказ № 175, прил. 1 и 6), группы риска 1–4 и диспансерный учёт (прил. 6 и 8), беременных до 12 недель (прил. 1); медсестра — свой участок,
 план патронажа на месяц, неделю и день (прил. 1, 2). Показатели и пороги — прил. 12 (критерии оценки).
 Каждая цифра — это список людей: сегмент {id, section, title, count, of, members}.
-Чего нет в данных, не выдумывается: календарь прививок не получен — охват вакцинацией не считается (dict.vaccines.doses пуст).
+Чего нет в данных, не выдумывается: календарь прививок — черновик из вторичного источника; по нему строится план, охват (прил. 12) не считается.
 """
 from datetime import date, timedelta
 
@@ -15,7 +15,7 @@ from dmd.modules.registry import contract as registry
 from dmd.modules.visits import contract as visits
 
 from .models import CareEvent, Dispensary, Pregnancy, Vaccination
-from .service import today
+from .service import today, vaccine_calendar, vaccine_plan
 
 T = lambda uz, ru: {"uz": uz, "ru": ru}
 
@@ -68,7 +68,7 @@ def build(db: Session, pats: list[dict], who: str) -> dict:
     nos = registry.published(db, "dict.dispensary.registry")["items"] if registry.exists(db, "dict.dispensary.registry") else []
     nos_by_code = {i["code"]: i["icd"] for i in nos}
     nos_specs = [sp for i in nos for sp in i["icd"]]
-    vac_calendar = registry.exists(db, "dict.vaccines") and any(i.get("doses") for i in registry.published(db, "dict.vaccines")["items"])
+    cal = vaccine_calendar(db)          # черновик календаря даёт план; охват (прил. 12) — только по утверждённому
 
     segs: dict[str, dict] = {}
 
@@ -114,10 +114,13 @@ def build(db: Session, pats: list[dict], who: str) -> dict:
     seg("ev_month", "plan", T("30 kun ichida", "В ближайшие 30 дней"))
     seg("inf_nov", "work", T("1 yoshgacha: 30 kundan ortiq koʻrilmagan", "До 1 года: не видели больше 30 дней"), "inf", "bad")
     seg("novisit", "work", T("Kattalar: 12 oydan ortiq tashrif yoʻq", "Взрослые: нет визита больше 12 месяцев"), "adults", "warn")
+    seg("vac_soon", "vac", T("30 kun ichida emlash muddati", "Прививка в ближайшие 30 дней"))
+    seg("vac_over", "vac", T("Muddati oʻtgan, emlash qayd etilmagan", "Срок прошёл, прививка не записана"), None, "bad")
     seg("vac_review", "vac", T("Tibbiy chetlatishni qayta koʻrish", "Пересмотр медотвода"), None, "warn")
     seg("vac_refused", "vac", T("Emlashdan bosh tortgan", "Отказ от прививки"), None, "warn")
 
     kpi = {k: [0, 0] for k in KPI}      # [выполнено, подлежит]
+    kpi_vac = [0, 0]
     per_week = [{"week": w + 1, "patronage": 0, "dispensary": 0, "vaccination": 0} for w in range(4)]
     for p in pats:
         a, m, f = p["age"], p["age_months"], facts[p["id"]]
@@ -228,6 +231,23 @@ def build(db: Session, pats: list[dict], who: str) -> dict:
                     continue            # срок ещё в пределах допуска — не считается ни выполнением, ни пропуском
                 kpi["patronage"][1] += 1
                 kpi["patronage"][0] += e.state == "done"
+        # план прививок ребёнка по календарю: что подходит, что просрочено (записи нет); нагрузка по неделям
+        if a < 18 and cal["items"]:
+            plan = vaccine_plan(p, vacc.get(p["id"], []), cal, d)
+            soon = [x for x in plan if x["state"] == "soon"]
+            over = [x for x in plan if x["state"] == "overdue"]
+            if soon:
+                add("vac_soon", p, ", ".join(f"{x['label']} · {x['due']}" for x in soon))
+            if over:
+                add("vac_over", p, ", ".join(x["label"] for x in over[:6]) + (f" (+{len(over) - 6})" if len(over) > 6 else ""))
+            for x in plan:
+                delta = (date.fromisoformat(x["due"]) - d).days
+                if x["state"] in ("soon", "planned") and 0 <= delta < 28:
+                    per_week[delta // 7]["vaccination"] += 1
+            if not cal["draft"]:
+                due = [x for x in plan if x["state"] != "planned" and x["state"] != "soon"]
+                kpi_vac[0] += sum(1 for x in due if x["state"] == "done")
+                kpi_vac[1] += len(due)
         if any(v.state == "refused" for v in vacc.get(p["id"], [])):
             add("vac_refused", p, ", ".join(v.vaccine for v in vacc[p["id"]] if v.state == "refused"))
 
@@ -238,8 +258,12 @@ def build(db: Session, pats: list[dict], who: str) -> dict:
         pct = round(done * 100 / of) if of else None
         state = "none" if pct is None else "ok" if pct >= KPI[k]["target"] else "bad" if KPI[k]["penalty"] is not None and pct <= KPI[k]["penalty"] else "warn"
         kpis.append({"code": k, **KPI[k], "done": done, "of": of, "pct": pct, "state": state})
-    kpis.append({"code": "vaccination", "title": T("Emlash (milliy kalendar)", "Прививки по нацкалендарю"), "target": 95, "penalty": 89, "low": "penalty", "done": 0, "of": 0, "pct": None,
-                 "state": "none" if vac_calendar else "no_calendar", "ref": "Приказ № 175, прил. 12: 95–100 % — 40 баллов; календарь прививок не получен — показатель не считается"})
+    vdone, vof = kpi_vac
+    vpct = round(vdone * 100 / vof) if vof and not cal["draft"] else None
+    vstate = ("no_calendar" if not cal["items"] else "draft" if cal["draft"] else "none" if vpct is None else "ok" if vpct >= 95 else "bad" if vpct <= 89 else "warn")
+    kpis.append({"code": "vaccination", "title": T("Emlash (milliy kalendar)", "Прививки по нацкалендарю"), "target": 95, "penalty": 89, "low": "penalty", "done": vdone, "of": vof, "pct": vpct,
+                 "state": vstate, "ref": "Приказ № 175, прил. 12: 95–100 % — 40 баллов, ≤89 % — минус 20 (врач). Календарь — черновик из вторичного источника: план строится, охват не считается"
+                 if cal["draft"] else "Приказ № 175, прил. 12: 95–100 % — 40 баллов, 90–94 % — 20, ≤89 % — минус 20 (врач)"})
     for s in segs.values():
         s["count"] = len(s["members"])
     return {"date": d.isoformat(), "who": who, "total": len(pats), "kpis": kpis, "weeks": per_week, "segments": list(segs.values())}

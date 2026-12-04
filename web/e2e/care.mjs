@@ -70,6 +70,16 @@ async function main() {
     await page.locator('#vc-save').click();
     await page.locator('[data-vacc=flu]').waitFor();
     ok('homiladorlik hisobga olindi, emlash yozildi');
+
+    console.log('3. Bola kartasida emlash rejasi: qoralama taqvim, muddati oʻtgan doza — yozish');
+    await page.getByRole('button', { name: 'Boshqa bemor' }).click();
+    await page.locator('#cp-q').fill('Tosheva Malika');
+    await page.locator('#cp-found').getByRole('button', { name: 'Ochish' }).first().click();
+    await page.locator('#vac-plan tr[data-dose]').first().waitFor();
+    assert(await page.locator('#vac-plan [data-dose="KPK-2"]').count() === 1, 'reja: 6 yoshda KPK-2');
+    assert(/qoralama/.test(await page.locator('#vac-plan').innerText()), 'taqvim qoralama ekani yozilgan');
+    assert(await page.locator('#vac-plan tr[data-state=done]').count() >= 5, 'oʻtgan dozalar qayd etilgan');
+    ok('emlash rejasi koʻrinadi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

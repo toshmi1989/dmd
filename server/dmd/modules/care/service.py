@@ -268,6 +268,52 @@ def vaccinate(db: Session, actor: events.Actor, patient_id: str, *, vaccine: str
     return v
 
 
+def vaccine_calendar(db: Session) -> dict:
+    """Календарь из dict.vaccines: дозы по возрасту и состояние основания (черновик — пока не сверен с приказом)."""
+    if not registry.exists(db, "dict.vaccines"):
+        return {"items": [], "draft": True, "basis": None}
+    c = registry.published(db, "dict.vaccines")
+    return {"items": [i for i in c["items"] if i.get("doses")], "draft": bool(c.get("draft")) or (c.get("basis") or {}).get("state") != "by_act",
+            "basis": c.get("basis"), "source_url": c.get("source_url")}
+
+
+def dose_due(birth: date, dose: dict) -> date:
+    if "days" in dose:
+        return birth + timedelta(days=dose["days"])
+    return add_months(birth, dose.get("months", 0) + 12 * dose.get("years", 0))
+
+
+SOON_DAYS = 30
+
+
+def vaccine_plan(patient: dict, records: list, calendar: dict, on: date) -> list[dict]:
+    """План прививок ребёнка по календарю (только по возрасту: интервалов и догоняющих схем в календаре нет).
+    Состояние дозы: done — запись о проведённой есть; refused / exempt — отказ или медотвод; overdue — срок прошёл, записи нет;
+    soon — срок в ближайшие 30 дней; planned — позже. records — записи Vaccination этого пациента."""
+    birth = date.fromisoformat(patient["birth_date"]) if isinstance(patient["birth_date"], str) else patient["birth_date"]
+    out = []
+    for item in calendar["items"]:
+        mine = [r for r in records if r.vaccine == item["code"]]
+        for dose in item["doses"]:
+            if dose.get("sex") and dose["sex"] != patient["sex"]:
+                continue
+            due = dose_due(birth, dose)
+            if due > add_months(birth, 12 * 18):
+                continue
+            rec = next((r for r in mine if r.state == "done" and r.dose_no == dose["no"]), None) or next((r for r in mine if r.state in ("refused", "exempt") and r.dose_no == dose["no"]), None)
+            if rec:
+                state = rec.state
+            elif due < on:
+                state = "overdue"
+            elif due <= on + timedelta(days=SOON_DAYS):
+                state = "soon"
+            else:
+                state = "planned"
+            out.append({"vaccine": item["code"], "title": item["title"], "dose_no": dose["no"], "label": dose["label"], "due": due.isoformat(), "state": state,
+                        "given_on": rec.given_on.isoformat() if rec and rec.given_on else None, "review_on": rec.review_on.isoformat() if rec and rec.review_on else None})
+    return sorted(out, key=lambda x: (x["due"], x["label"]))
+
+
 def vaccinations_of(db: Session, patient_id: str) -> list[dict]:
     return [{"id": v.id, "vaccine": v.vaccine, "dose_no": v.dose_no, "state": v.state, "given_on": v.given_on.isoformat() if v.given_on else None, "series": v.series, "expiry": v.expiry.isoformat() if v.expiry else None,
              "reaction": v.reaction, "reason": v.reason, "review_on": v.review_on.isoformat() if v.review_on else None}
