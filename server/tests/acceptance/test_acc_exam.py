@@ -116,9 +116,7 @@ def test_exam_13_epidemiological_anamnesis_is_in_the_section_of_the_anamnesis(cl
     titles = list(text)
     i = titles.index("Эпидемиологический анамнез")
     assert titles[i - 1] == "Анамнез жизни" and titles[i + 1] == "Объективный статус"
-    assert "Куда и когда: Бухара, 12.11" in text["Эпидемиологический анамнез"]
-    assert "Выезд за 21 день (за пределы города / области, за рубеж): Да" in text["Эпидемиологический анамнез"]
-    assert "Контакт с больным туберкулёзом: Нет" in text["Эпидемиологический анамнез"]
+    assert text["Эпидемиологический анамнез"] == ["Выезд за 21 день — да; куда и когда — Бухара, 12.11; остальное отрицает."]   # отрицательное — одной фразой
 
 
 def test_exam_14_signed_card_keeps_the_texts_of_the_own_complaints(clinic):

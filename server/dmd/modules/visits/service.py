@@ -20,7 +20,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from . import bookings, renal, specialists
+from . import bookings, record, renal, specialists
 from .models import Booking, Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
@@ -1024,21 +1024,8 @@ def set_rx(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> lis
 
 # ── Связный текст записи визита (ТЗ, Б.2, строка 36) ──
 
-def _answer_text(field: dict, val, lang: str) -> str:
-    pick = lambda t: t.get(lang) or t.get("ru") or t.get("uz") or ""
-    opts = {o["code"]: o["label"] for o in field.get("options", [])}
-    if field["type"] == "yesno":
-        return pick(YESNO.get(val, {"ru": str(val)}))
-    if isinstance(val, list):
-        return ", ".join(pick(opts[x]) if x in opts else str(x) for x in val)
-    if val in opts:
-        return pick(opts[val])
-    text = str(val).replace(".", ",") if isinstance(val, float) else str(val)
-    return f"{text} {field['unit']}" if field.get("unit") else text
-
-
 def record_text(content: dict, lang: str) -> list[dict]:
-    """Запись визита связным текстом: раздел на форму, строка на ответ; каждый диагноз — отдельной строкой.
+    """Запись визита так, как пишет врач (фразы — в record.py): раздел на форму; каждый диагноз — отдельной строкой.
 
     Собирается из снимка, поэтому текст старой карты не меняется при правке форм.
     """
@@ -1053,8 +1040,7 @@ def record_text(content: dict, lang: str) -> list[dict]:
         if f["state"] == "refused":
             out.append({"title": pick(form["title"]), "lines": [L["refused"]]})
             continue
-        lines = [f"{pick(fd['label'])}: {_answer_text(fd, f['answers'][fd['code']], lang)}" for fd in form["fields"] if fd["code"] in f["answers"]]
-        lines += [f"{pick(fd['label'])}: {str(val).replace('.', ',')}" for fd in form["fields"] if fd["type"] == "calc" for val in [f.get("calc", {}).get(fd["code"])] if val is not None]
+        lines = record.form_lines(f["code"], form, f["answers"], f.get("calc") or {}, lang)
         if lines:
             out.append({"title": pick(form["title"]), "lines": lines})
     if content.get("dx"):

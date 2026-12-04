@@ -533,14 +533,12 @@ def test_care_47_abnormal_value_marks_the_system_as_changed(clinic):
     assert obj["resp"] == "path" and "wet_rales" in obj["resp_f"] and obj["cv"] == "path" and "systolic_murmur" in obj["cv_f"]
 
 
-@missing(F_TEXT, "PROGRESS.md: «Текст — „раздел: ответы“, а не фразы Прототипа»; сами ответы в записи есть")
 def test_care_48_record_says_the_auscultation_as_a_sentence(clinic):
     """care.48 · строка 36 · PASS «the record: Дыхательная … дыхание везикулярное, хрипы влажные мелкопузырчатые справа в нижних отделах … шум систолический на верхушке (митральный)»."""
     p, vid, _ = signed_visit(clinic, dgiven={"form.doctor.physical": PHYS})
     rec = record(clinic, p)
     assert record_forms(rec)["form.doctor.physical"]["answers"] == PHYS                  # данные до записи дошли
     lines = text_of(rec)["Физикальное обследование"]
-    assert {"Дыхание: везикулярное", "Хрипы: влажные мелкопузырчатые", "Где: справа", "Отделы: нижние", "Шумы: систолический"} <= set(lines)
     status = " ".join(lines)
     assert "дыхание везикулярное, хрипы влажные мелкопузырчатые справа в нижних отделах" in status
     assert "шум систолический на верхушке (митральный)" in status
@@ -659,7 +657,7 @@ def test_care_62_record_has_the_percussion_and_the_auscultation(clinic):
     assert f["answers"] == phys
     assert ru(fs["resp_pc"]["label"]) == "Перкуторный звук" and [ru(o["label"]) for o in fs["resp_pc"]["options"] if o["code"] == "dull"] == ["притупление"]
     assert ru(fs["resp_pc"]["hint"]) == "Перкуссия" and ru(fs["cv_mu"]["hint"]) == "Аускультация"
-    assert "Перкуторный звук: притупление" in text_of(rec)["Физикальное обследование"]
+    assert "перкуторный звук притупление" in " ".join(text_of(rec)["Физикальное обследование"])
 
 
 def test_care_63_findings_go_to_the_plan(clinic):
@@ -677,7 +675,7 @@ def test_care_66_presumed_cause_several_all_in_the_record(clinic):
     rec = record(clinic, p)
     f = record_forms(rec)["form.doctor.morbi"]
     assert f["answers"]["cause"] == ["stress", "exertion"] and f["answers"]["ep"] == "repeat"
-    assert "Предполагаемая причина: Стресс, Физ. нагрузка" in text_of(rec)["Анамнез заболевания"]
+    assert "предполагаемая причина — стресс, физ. нагрузка" in " ".join(text_of(rec)["Анамнез заболевания"])
     cause = fields_of(f)["cause"]
     assert cause["type"] == "multi" and ru(cause["label"]) == "Предполагаемая причина"
     assert [ru(o["label"]) for o in cause["options"] if o["code"] in f["answers"]["cause"]] == ["Стресс", "Физ. нагрузка"]
@@ -804,8 +802,9 @@ def test_care_79_what_the_nurse_asked_reaches_the_record(clinic):
     assert r["answers"]["veg"] == "no" and "Фрукты/овощи ≥5 порций" in ru(fields_of(r)["veg"]["label"])
     assert f["form.nurse.vitals"]["answers"] == {"sys": 130, "dia": 85, "hr": 72} and r["role"] == NURSE
     text = text_of(rec)
-    assert "Передвижение: С помощью" in text["Первичная оценка и тревожные признаки"]
-    assert {"Вид табака: Насвай", "Приверженность лечению: Нерегулярно", "Причина несоблюдения: Цена"} <= set(text["Факторы риска и профилактика"])
+    assert "передвижение — с помощью" in " ".join(text["Первичная оценка и тревожные признаки"])
+    risk = " ".join(text["Факторы риска и профилактика"])
+    assert all(x in risk for x in ("вид табака — насвай", "приверженность лечению — нерегулярно", "причина несоблюдения — цена"))
 
 
 def test_care_80_contact_asked_by_the_nurse_comes_into_the_epidemiological_anamnesis(clinic):
