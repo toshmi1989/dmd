@@ -65,6 +65,7 @@ async function main() {
     await page.locator('[data-state=accepted]').waitFor();
     await page.locator('#net-card').click();
     await page.locator('#net-card-view').waitFor();
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, '73-net-consult.png') });
     assert(Number(await page.locator('#net-card-view').getAttribute('data-docs')) >= 1, 'karta soʻrovi: imzolangan yozuvlar qaytdi');
     await page.locator('#nf-conclusion\\.text').fill('Gipertoniya, terapiya tuzatildi');
     await page.locator('#net-to-concluded').click();
@@ -77,6 +78,7 @@ async function main() {
     await page.locator('.side__nav').getByRole('link', { name: 'Yoʻllanmalar', exact: true }).click();
     await page.locator(`[data-ref="${ref.id}"]`).getByRole('button', { name: 'Ochish' }).click();
     await page.getByText('Gipertoniya, terapiya tuzatildi').waitFor();
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, '72-net-doctor.png') });
     await page.locator('#net-print').click();
     await page.locator('[data-sheet="doc.net_conclusion"] .print-sheet').getByText(/Gipertoniya, terapiya tuzatildi/).waitFor();
     await page.locator('#net-to-closed').click();

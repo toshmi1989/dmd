@@ -80,6 +80,7 @@ async function main() {
     assert(/qoralama/.test(await page.locator('#vac-plan').innerText()), 'taqvim qoralama ekani yozilgan');
     assert(await page.locator('#vac-plan tr[data-state=done]').count() >= 5, 'oʻtgan dozalar qayd etilgan');
     ok('emlash rejasi koʻrinadi');
+    await page.locator('#vac-plan').scrollIntoViewIfNeeded(); if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, '71-vac-plan.png') });
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
     await browser.close();

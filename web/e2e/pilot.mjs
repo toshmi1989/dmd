@@ -61,6 +61,7 @@ async function main() {
     await page.locator('nav.side__nav a', { hasText: 'Pilot va izohlar' }).click();
     await page.locator('#pilot-criteria').waitFor();
     assert(await page.locator('#pilot-criteria tr[data-criterion]').count() === 6, 'oltita mezon');
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, '74-pilot.png') });
     await page.locator('#pilot-print').click();
     await page.locator('[data-sheet="pilot.report"] .print-sheet').getByText('Pilot hisoboti').waitFor();
     await page.locator('label[for=pilot-tab-1]').click();
@@ -79,6 +80,7 @@ async function main() {
     assert(await page.locator('#rep-table tbody tr').count() >= 1, 'hisobotda qatorlar bor (namuna tashriflari)');
     await page.locator('#rep-table [data-drill]').first().click();
     await page.locator('[data-drill-list] li').first().waitFor();
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, '75-report.png') });
     ok('hisobot hisoblandi, katak yozuvlargacha ochildi');
     assert(errors.length === 0, `brauzer xatolari yoʻq: ${errors.join(' | ')}`);
   } finally {
