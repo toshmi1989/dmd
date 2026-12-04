@@ -67,7 +67,7 @@ async function main() {
 
     console.log('3. Yangi onlayn yozuv: bemor arizasi');
     await page.locator('#patient-search').fill('Hamidova');
-    await page.locator('#patients [data-patient^="Hamidova"]').getByRole('button', { name: 'Qabulga yozish' }).click();
+    await page.locator('#patients [data-patient^="Hamidova Zilola"]').getByRole('button', { name: 'Qabulga yozish' }).click();
     await page.getByText('Vaqtga yozish', { exact: true }).click();
     await page.locator('[data-booking-time]').waitFor();
     await page.locator('[data-booking-time] label', { hasText: /^13:00$/ }).click();
@@ -87,7 +87,7 @@ async function main() {
     await page.locator('#role-list').waitFor();
     await enter(/Shifokorgacha koʻrik hamshirasi/);
     await page.locator('#waiting').waitFor();
-    const row = page.locator('#waiting [data-patient^="Mirzayev"]');
+    const row = page.locator('#waiting [data-patient^="Mirzayev Otabek"]');
     await row.waitFor();
     assert((await row.innerText()).includes('Onlayn yozilgan'), 'navbatda «Onlayn yozilgan»');
     await row.getByRole('button', { name: 'Qabulni boshlash' }).click();

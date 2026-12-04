@@ -47,9 +47,9 @@ async function main() {
     console.log('2. Laborant: navbat, namuna, natijalar');
     await enter(/Laborant/);
     await page.locator('#lab-worklist').waitFor();
-    const rows = page.locator('#lab-worklist [data-patient^="Abdullayeva"]');
+    const rows = page.locator('#lab-worklist [data-patient^="Abdullayeva Sevara"]');
     assert(await rows.count() === 3, 'Abdullayevaning uchta tahlili laboratoriya navbatida');
-    await page.locator('#lab-worklist [data-patient^="Abdullayeva"][data-order=oak]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('#lab-worklist [data-patient^="Abdullayeva Sevara"][data-order=oak]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('[data-lab-order]').waitFor();
     assert((await text('[data-lab-order]')).includes('Bemorni tayyorlash') || (await page.locator('[data-prep]').count()) >= 1, 'tayyorgarlik koʻrsatilgan');
     assert((await text('[data-ref-context]')).includes('I10'), 'yoʻllanma konteksti: tashxis I10 koʻrinadi');
@@ -69,7 +69,7 @@ async function main() {
     await page.locator('#role-list').waitFor();
     await enter(/Oilaviy shifokor/);
     await page.locator('nav.side__nav a', { hasText: 'Natijalar' }).click();
-    const card = page.locator('#results [data-result=oak][data-patient^="Abdullayeva"]');
+    const card = page.locator('#results [data-result=oak][data-patient^="Abdullayeva Sevara"]');
     await card.waitFor();
     assert((await card.innerText()).includes('Koʻrib chiqishni kutmoqda') && (await card.innerText()).includes('Gemoglobin'), 'natija jadvali va «koʻrib chiqishni kutmoqda»');
     await card.getByRole('button', { name: 'Koʻrib chiqdim' }).click();
@@ -80,7 +80,7 @@ async function main() {
     await page.goto(BASE + '/#/roles');
     await page.locator('#role-list').waitFor();
     await enter(/Funksional diagnostika shifokori/);
-    await page.locator('#fd-worklist [data-order=ecg][data-patient^="Abdullayeva"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('#fd-worklist [data-order=ecg][data-patient^="Abdullayeva Sevara"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('[data-fd-order]').waitFor();
     assert((await text('[data-ref-context]')).includes('I10'), 'EKG yoʻllanmasi ham kontekstni olib keladi');
     // EKG — buyurtmachining tuzilmali bayonnoma vositasi (web/fd-tool) Platforma ichida.
@@ -101,7 +101,7 @@ async function main() {
     // Qoralama serverga yozildi: sahifani qayta ochganda qiymatlar joyida.
     await page.waitForTimeout(1500);
     await page.reload();
-    await page.locator('#fd-worklist [data-order=ecg][data-patient^="Abdullayeva"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('#fd-worklist [data-order=ecg][data-patient^="Abdullayeva Sevara"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('[data-fd-tool="ecg:ecg"] iframe.fd-tool[data-ready=yes]').waitFor();
     await page.frameLocator('iframe.fd-tool').locator('#btnSign:not([disabled])').waitFor();
     await shot('53-fd-protocol');
@@ -111,7 +111,7 @@ async function main() {
     await page.locator('#role-list').waitFor();
     await enter(/Oilaviy shifokor/);
     await page.locator('nav.side__nav a', { hasText: 'Natijalar' }).click();
-    const ecg = page.locator('#results [data-result=ecg][data-patient^="Abdullayeva"]');
+    const ecg = page.locator('#results [data-result=ecg][data-patient^="Abdullayeva Sevara"]');
     await ecg.waitFor();
     assert(/[Ss]inus/.test(await ecg.innerText()), `shifokor EKG xulosasini koʻradi: ${await ecg.innerText()}`);
     await ecg.getByRole('button', { name: 'Koʻrib chiqdim' }).click();
@@ -121,7 +121,7 @@ async function main() {
     await page.goto(BASE + '/#/roles');
     await page.locator('#role-list').waitFor();
     await enter(/Tor mutaxassis/);
-    await page.locator('#fd-worklist [data-order=endo][data-patient^="Abdullayeva"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('#fd-worklist [data-order=endo][data-patient^="Abdullayeva Sevara"]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('[data-fd-order]').waitFor();
     await page.locator('#f-form-specialist-visit-findings').fill('Qand diabeti belgilari yoʻq');
     await page.locator('#f-form-specialist-visit-dx_text').fill('Endokrin kasallik aniqlanmadi');
@@ -134,7 +134,7 @@ async function main() {
     await page.locator('#role-list').waitFor();
     await enter(/Oilaviy shifokor/);
     await page.locator('nav.side__nav a', { hasText: 'Natijalar' }).click();
-    const sp = page.locator('#results [data-result=endo][data-patient^="Abdullayeva"]');
+    const sp = page.locator('#results [data-result=endo][data-patient^="Abdullayeva Sevara"]');
     await sp.waitFor();
     assert((await sp.innerText()).includes('Kuzatuv davom etadi'), 'shifokor mutaxassis xulosasini koʻradi');
     await sp.getByRole('button', { name: 'Koʻrib chiqdim' }).click();

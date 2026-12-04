@@ -50,7 +50,7 @@ async function main() {
 
     console.log('2. Namuna olish punkti: shtrix-kod');
     await enter(/Laborant/);
-    await page.locator('#lab-worklist [data-patient^="Rahimov"][data-order=lc_psa]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('#lab-worklist [data-patient^="Rahimov Sardor"][data-order=lc_psa]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('[data-lab-order]').waitFor();
     await page.getByRole('button', { name: 'Namuna olindi' }).click();
     await page.locator('[data-trace] [data-step=collected]').waitFor();
@@ -77,7 +77,7 @@ async function main() {
     await page.locator('#incoming input[id^=recv-temp]').first().fill('6');
     await page.getByRole('button', { name: 'Qabul qilish' }).click();
     await page.locator('nav.side__nav a', { hasText: 'Tahlillar' }).click();
-    await page.locator('#lab-worklist [data-patient^="Rahimov"][data-order=lc_psa"]'.replace('lc_psa"]','lc_psa]')).getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('#lab-worklist [data-patient^="Rahimov Sardor"][data-order=lc_psa"]'.replace('lc_psa"]','lc_psa]')).getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('[data-param="psa.psa"] input').fill('2,1');
     await page.locator('[data-param="psa.psa"] [data-flag="N"]').waitFor();
     await page.locator('nav.side__nav a', { hasText: 'Sifat nazorati' }).click();
@@ -87,7 +87,7 @@ async function main() {
     await back();
     await page.locator(hospital).getByRole('button', { name: /Laboratoriya mudiri/ }).first().click();
     await page.locator('nav.side__nav a', { hasText: 'Tahlillar' }).click();
-    await page.locator('#lab-worklist [data-patient^="Rahimov"][data-order=lc_psa]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
+    await page.locator('#lab-worklist [data-patient^="Rahimov Sardor"][data-order=lc_psa]').getByRole('button', { name: 'Koʻrikni ochish' }).click();
     await page.locator('#primary').click();
     await page.locator('[data-lab-order]').getByText('Tasdiqlangan', { exact: true }).waitFor();
     assert((await text('[data-trace]')).includes('Tasdiqlandi') && (await text('[data-trace]')).includes('Kuryerga topshirildi'), 'namuna yoʻli toʻliq: olindi, topshirildi, qabul, natija, tasdiq');

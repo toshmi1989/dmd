@@ -49,7 +49,7 @@ async function main() {
 
     console.log('2. Provizor: retsept boʻyicha berish, ombor');
     await enter(/Provizor/);
-    const rx = page.locator('#ph-rx [data-rx=enal][data-patient^="Abdullayeva"]');
+    const rx = page.locator('#ph-rx [data-rx=enal][data-patient^="Abdullayeva Sevara"]');
     await rx.waitFor();
     assert((await rx.innerText()).includes('Bepul') && (await rx.innerText()).includes('Rp.'), 'retsept lotincha, bepul (reimbursatsiya) belgisi bor');
     await rx.getByRole('button', { name: 'Dorini berish' }).click();
