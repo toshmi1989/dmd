@@ -42,8 +42,8 @@ export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null };
 export type Signature = { provider: string; trial: boolean; signer_name?: string; note?: Text };
 export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string; visit_id?: string; text?: { uz?: RecordSection[]; ru?: RecordSection[] } };
 export type HistoryItem = {
-  id: string; signed_at: string; group: string; full: boolean; intact: boolean; signature: Signature;
-  content: { visit?: { purpose?: string }; dx?: Dx[]; orders?: Order[]; attention?: Attention[]; rx?: Rx[]; text?: { uz?: RecordSection[]; ru?: RecordSection[] }; forms?: { code: string; form?: FormDesc }[] };
+  id: string; signed_at: string; group: string; full: boolean; intact: boolean; signature: Signature; org?: string | null;
+  content: { visit?: { purpose?: string; kind?: string | null }; dx?: Dx[]; orders?: Order[]; attention?: Attention[]; rx?: Rx[]; text?: { uz?: RecordSection[]; ru?: RecordSection[] }; forms?: { code: string; form?: FormDesc }[] };
 };
 export type History = { items: HistoryItem[]; full: number; required: boolean; seen: boolean; can_open: boolean };
 export type SaveOut = { state: FormState; run: Run };

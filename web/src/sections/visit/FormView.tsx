@@ -5,6 +5,10 @@ import type { Field, FormDesc, Run } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { Status, Tag } from '../../ui/kit';
 
+/* Birlik-soʻzlar shakl tavsifida lotin harfida (years, min/week); ekranda — tilda. Belgilar (mm Hg, cm, %) tarjima qilinmaydi. */
+const UNIT_WORDS: Record<string, 'unit.years' | 'unit.minWeek' | 'unit.bpm'> = { years: 'unit.years', 'min/week': 'unit.minWeek', 'ud/min': 'unit.bpm' };
+const unitText = (u: string): string => (UNIT_WORDS[u] ? t(UNIT_WORDS[u]) : u);
+
 /* Yagona shakl chizuvchisi: ekran shakl tavsifidan (form.fields) quriladi — shaklga xos kod yoʻq.
    Tezlik (384 maydonli shikoyatlar shakli): faqat koʻrinadigan maydonlar chiziladi; har bir maydon — memo,
    shuning uchun bitta javob oʻzgarsa, faqat oʻsha qator qayta chiziladi; katta shakl boʻlimlarga yigʻiladi. */
@@ -35,7 +39,7 @@ function NumberInput({ id, field, value, low, onChange }: { id: string; field: F
           setText(v);
           onChange(n);
         }} />
-      {field.unit && <span className="num__unit">{field.unit}</span>}
+      {field.unit && <span className="num__unit">{unitText(field.unit)}</span>}
       <span className="field__flag" id={`${id}-flag`} aria-live="polite">{low && field.min !== undefined ? t('form.range', { min: numText(field.min), max: numText(field.max ?? null) || '…' }) : ''}</span>
     </span>
   );
@@ -106,7 +110,7 @@ const Row = memo(function Row({ form, field, value, missing, invalid, set, flag 
     return (
       <div className="field" data-field={field.code}>
         <span className="field__label">{label}</span>
-        <span className="num"><input className="input input--auto" id={id} readOnly tabIndex={-1} aria-label={label} value={numText(value)} />{field.unit && <span className="num__unit">{field.unit}</span>}</span>
+        <span className="num"><input className="input input--auto" id={id} readOnly tabIndex={-1} aria-label={label} value={numText(value)} />{field.unit && <span className="num__unit">{unitText(field.unit)}</span>}</span>
         <FlagLine flag={flag} />
         {hint}
       </div>
@@ -200,7 +204,7 @@ export function answerText(field: Field, value: Json | undefined): string {
   const option = (code: unknown) => { const o = (field.options ?? []).find(x => x.code === code); return o ? loc(o.label) : String(code); };
   if (field.type === 'choice') return option(value);
   if (field.type === 'multi') return Array.isArray(value) ? value.map(option).join(', ') : String(value);
-  if (field.type === 'number') return `${numText(value)}${field.unit ? ` ${field.unit}` : ''}`;
+  if (field.type === 'number') return `${numText(value)}${field.unit ? ` ${unitText(field.unit)}` : ''}`;
   return String(value);
 }
 export function answerLevel(field: Field, value: Json | undefined): 'warn' | 'danger' | null {

@@ -53,6 +53,15 @@ def _num(v) -> str:
     return (f"{v:g}" if isinstance(v, float) else str(v)).replace(".", ",")
 
 
+# Единицы-слова в описаниях форм записаны латиницей; в тексте карты — на языке записи. Символы (mm Hg, cm, %) не переводятся.
+UNIT_WORDS = {"years": {"ru": "лет", "uz": "yil"}, "min/week": {"ru": "мин/нед.", "uz": "daq/hafta"}, "ud/min": {"ru": "уд/мин", "uz": "zarba/daq"}}
+
+
+def unit(fd: dict, lang: str) -> str:
+    u = fd.get("unit") or ""
+    return _pick(UNIT_WORDS[u], lang) if u in UNIT_WORDS else u
+
+
 def value(fd: dict, val, lang: str) -> str:
     opts = {o["code"]: o["label"] for o in fd.get("options", [])}
     if fd["type"] == "yesno":
@@ -64,7 +73,7 @@ def value(fd: dict, val, lang: str) -> str:
     if fd["type"] == "date" and isinstance(val, str) and re.match(r"\d{4}-\d{2}-\d{2}$", val):
         return ".".join(reversed(val.split("-")))
     if isinstance(val, (int, float)) and not isinstance(val, bool):
-        return f"{_num(val)} {fd['unit']}" if fd.get("unit") else _num(val)
+        return f"{_num(val)} {unit(fd, lang)}" if fd.get("unit") else _num(val)
     return str(val)
 
 
@@ -153,7 +162,7 @@ def measures(form: dict, answers: dict, calc: dict, lang: str) -> list[str]:
             continue
         if c == "sys":
             dia = answers.get("dia")
-            parts.append(f"{W[lang]['bp']} {_num(v)}/{_num(dia)} {fd.get('unit', '')}".rstrip() if dia is not None else f"{_label(fd, lang)} {value(fd, v, lang)}")
+            parts.append(f"{W[lang]['bp']} {_num(v)}/{_num(dia)} {unit(fd, lang)}".rstrip() if dia is not None else f"{_label(fd, lang)} {value(fd, v, lang)}")
             continue
         t = f"{lc(_label(fd, lang))} {value(fd, v, lang)}"
         if c == "temp" and answers.get("tmeth") and "tmeth" in by:

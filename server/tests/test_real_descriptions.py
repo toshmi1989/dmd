@@ -253,7 +253,9 @@ def test_prescription_in_pharmaceutical_latin_and_visit_record_text(clinic):  # 
             if item["state"] not in ("carried", "done"):
                 fill(nurse, v2["id"], item)
     nurse.post(f"/api/visits/{v2['id']}/move", to="doctor")
-    content = doctor.get(f"/api/visits/{v2['id']}/history")["items"][0]["content"]
+    first = doctor.get(f"/api/visits/{v2['id']}/history")["items"][0]
+    assert first["org"]                                                    # учреждение — для шапки листа карты в истории
+    content = first["content"]
     text = content["text"]["uz"]
     titles = [s["title"] for s in text]
     assert titles[0] == "Tashrif maqsadi" and titles.index("Tashxis") < titles.index("Retseptlar")

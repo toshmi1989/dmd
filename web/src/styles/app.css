@@ -171,6 +171,31 @@ a.list-row { cursor: pointer; }
 #history .kv dd { overflow-wrap: anywhere; }
 @container (max-width: 32em) { #history .kv { grid-template-columns: minmax(0, 1fr); } #history .kv dd + dt { margin-top: var(--sp-2); } }
 
+/* Ambulator kartalar tarixi — Prototipdagidek: chapda karta boʻyicha qisqacha (varaqlanganda ekranda qoladi), oʻngda karta varagʻi. */
+.hrow { display: grid; grid-template-columns: minmax(0, 17em) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.hsum { position: sticky; top: var(--sp-4); padding: var(--sp-3) var(--sp-4); background: var(--color-surface); border: var(--border-w) solid var(--color-border); border-left: var(--border-w-state) solid var(--color-accent); border-radius: var(--radius-md); font-size: var(--text-sm); }
+.hsum__n { padding: 0 var(--sp-2); border-radius: var(--radius-full); background: var(--color-surface-2); color: var(--color-text-muted); }
+.hsum__kv { display: grid; gap: var(--sp-1); margin: 0; }
+.hsum__kv dt { margin-top: var(--sp-1); color: var(--color-text-muted); text-transform: uppercase; font-size: var(--text-sm); letter-spacing: 0.03em; }
+.hsum__kv dd { margin: 0; overflow-wrap: anywhere; }
+.hsheet { position: relative; padding: var(--sp-6) var(--sp-8); background: var(--color-surface); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-pop); }
+.hsheet__head { text-align: center; padding-bottom: var(--sp-3); margin-bottom: var(--sp-3); border-bottom: var(--border-w-strong) solid var(--color-text); }
+.hsheet__org { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.hsheet__title { margin: var(--sp-1) 0; font-size: var(--text-md); letter-spacing: 0.04em; }
+.hsheet__sub { margin: 0; font-size: var(--text-sm); }
+.hsheet__sec { margin-top: var(--sp-3); }
+.hsheet__sec h4 { margin: 0 0 var(--sp-1); font-size: var(--text-md); border-bottom: var(--border-w) solid var(--color-border); }
+.hsheet__sec p { margin: 0 0 var(--sp-1); line-height: 1.5; overflow-wrap: anywhere; }
+.hsheet__sign { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-6); margin-top: var(--sp-6); padding-top: var(--sp-3); border-top: var(--border-w) solid var(--color-border); }
+.hsheet__line { display: inline-block; width: var(--sp-10); border-bottom: var(--border-w) solid var(--color-text); }
+.hsheet__note { margin: var(--sp-2) 0 0; text-align: center; }
+#hist-full, #hist-old .stack { gap: var(--sp-6); }
+@container (max-width: 48em) {
+  .hrow { grid-template-columns: minmax(0, 1fr); }
+  .hsum { position: static; }
+  .hsheet { padding: var(--sp-4); }
+}
+
 /* ───────── Tavsiya: sabab va protokol sahifasiga havola ───────── */
 .why { gap: var(--sp-1); }
 .refs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }

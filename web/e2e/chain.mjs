@@ -711,11 +711,12 @@ async function main() {
     await page.locator('#hist-full .hist__end').last().scrollIntoViewIfNeeded();
     await page.locator('#dock #primary:not([aria-disabled])').waitFor();
     await page.setViewportSize({ width: 1280, height: 900 });
-    // Toʻliq yozuv: sukut boʻyicha yigʻilgan; ochilganda — boʻlimlar, tashxis alohida qatorda, retsept lotincha.
-    assert(await page.locator('#hist-full [data-hist=text]').count() === 0, 'toʻliq yozuv sukut boʻyicha yigʻilgan');
-    await page.locator('#hist-full').getByRole('button', { name: 'Toʻliq yozuvni koʻrsatish' }).click();
+    // Karta varaq koʻrinishida (Prototipdagidek): sarlavha, raqamlangan boʻlimlar, tashxis alohida qatorda, retsept lotincha, imzo qatori.
     const record = page.locator('#hist-full [data-hist=text]');
-    assert((await record.locator('[data-record=Tashxis] p').nth(1).innerText()).startsWith('Asosiy tashxis: I10'), 'toʻliq yozuv: tashxis alohida qatorda, asosiy yoki hamroh');
+    assert((await record.locator('.hsheet__title').innerText()) === 'AMBULATOR BEMORNING TIBBIY KARTASI', 'tarix kartasi — varaq sarlavhasi bilan');
+    assert(/^\d+\. Tashxis$/.test(await record.locator('[data-record=Tashxis] h4').innerText()), 'varaq boʻlimlari raqamlangan');
+    assert((await record.locator('[data-record=Tashxis] p').first().innerText()).startsWith('Asosiy tashxis: I10'), 'toʻliq yozuv: tashxis alohida qatorda, asosiy yoki hamroh');
+    assert((await text('#hist-full .hsum')).toLowerCase().includes('kim koʻrgan'), 'chapda karta boʻyicha qisqacha: kim koʻrgan');
     await record.locator('[data-record=Retseptlar] [lang=la]').filter({ hasText: 'Rp.: Tab. Enalaprili 0,01 N. 60 D.S.' }).waitFor();
     await shot('22b-history-full');
     await onePrimary();

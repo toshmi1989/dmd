@@ -16,6 +16,7 @@ from dmd.core.errors import Conflict, DomainError, Forbidden, NotFound
 from dmd.modules.documents import contract as documents
 from dmd.modules.forms import contract as forms
 from dmd.modules.orders import contract as lab_orders
+from dmd.modules.org import contract as org
 from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
@@ -582,7 +583,18 @@ def history(db: Session, v: Visit) -> dict:
     cfg = (card_of(db, v) or {}).get("history", {})      # карточка без раздела history (экстренный путь) просмотра не требует
     docs = documents.of_patient(db, v.patient_id)                         # от старой к новой
     full = cfg.get("full", 3)
+    names: dict[str, str] = {}
+
+    def org_name(node_id: str | None) -> str | None:          # учреждение — для шапки листа карты (в снимке записи только id узла)
+        if node_id and node_id not in names:
+            try:
+                names[node_id] = org.node_info(db, node_id)["name"]
+            except NotFound:
+                names[node_id] = ""
+        return names.get(node_id) or None if node_id else None
+
     items = [{"id": d["id"], "signed_at": d["signed_at"], "group": d["signed_at"][:7], "full": i >= len(docs) - full,
+              "org": org_name((d["content"].get("visit") or {}).get("node_id")),
               "content": d["content"], "signature": d["signature"], "intact": d["intact"]} for i, d in enumerate(docs)]
     required = bool(cfg.get("require_seen")) and bool(docs)
     return {"items": items, "full": full, "required": required, "seen": v.history_seen_at is not None, "can_open": not required or v.history_seen_at is not None}

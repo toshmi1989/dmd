@@ -1205,7 +1205,11 @@ export const UZ = {
   'rx.dose': 'Doza', 'rx.freqLabel': 'Kuniga', 'rx.daysLabel': 'Muddat',
   'rx.freq': '{n} marta', 'rx.freq.asNeeded': "talab bo'yicha", 'rx.days': '{n} kun', 'rx.days.long': 'uzoq muddat',
   'rx.save': 'Retseptlarni saqlash: {n} ta', 'rx.skip': 'Retseptsiz davom etish',
-  'hist.fullShow': "To'liq yozuvni ko'rsatish", 'hist.fullHide': "To'liq yozuvni yashirish",
+  'unit.years': 'yil', 'unit.minWeek': 'daq/hafta', 'unit.bpm': 'zarba/daq',
+  'hist.summary': 'Karta boʻyicha qisqacha', 'hist.who': 'Kim koʻrgan', 'hist.org': 'Muassasa', 'hist.complaints': 'Shikoyatlar',
+  'hist.sheet.title': 'AMBULATOR BEMORNING TIBBIY KARTASI', 'hist.sheet.record': 'Qabul yozuvi', 'hist.sheet.doctor': 'Shifokor',
+  'hist.sheet.signature': 'imzo', 'hist.sheet.date': 'Sana', 'hist.sheet.trial': 'Sinov imzosi — yuridik kuchga ega emas.',
+  'hist.sheet.signed': 'Elektron imzo bilan imzolangan; yozuv imzodan keyin oʻzgarmaydi.',
   'err.visits.bad_risk_group': "Xavf guruhi 1 dan 4 gacha bo'ladi.",
   /* Xavf guruhi */
   'risk.preview': 'Dastlabki xavf guruhi: {n}-guruh — {title}', 'risk.preliminary': 'dastlabki', 'risk.doctorDecides': "Guruhni shifokor tasdiqlaydi yoki o'zgartiradi.",

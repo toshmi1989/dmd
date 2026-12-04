@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useNavigate, useParams } from 'react-router-dom';
 import { locAny, t, type Key } from '../../i18n';
 import { ApiError, errorCode, errorText, get, post } from '../../lib/api';
-import { fmtDateTime } from '../../lib/format';
+import { fmtDate, fmtDateTime } from '../../lib/format';
 import { useFlip } from '../../lib/motion';
 import type { Workplace } from '../../lib/types';
 import { QUEUE_POLL_SECONDS, type Card, type History, type HistoryItem, type QueueItem, type VisitSummary } from '../../lib/visits';
@@ -141,46 +141,60 @@ function leaveMs(): number {
 }
 const MONTHS: Key[] = ['month.1', 'month.2', 'month.3', 'month.4', 'month.5', 'month.6', 'month.7', 'month.8', 'month.9', 'month.10', 'month.11', 'month.12'];
 
-function HistoryCard({ item, last }: { item: HistoryItem; last?: boolean }) {
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/* Bitta ambulator karta — Prototipdagidek: chapda ekran bilan birga suriladigan qisqa maʼlumot (kim koʻrgan, shikoyat, tashxis,
+   tayinlov), oʻngda kartaning oʻzi varaq koʻrinishida (muassasa, sarlavha, raqamlangan boʻlimlar, imzo). */
+function HistoryCard({ item, last, n, total }: { item: HistoryItem; last?: boolean; n: number; total: number }) {
   const c = item.content;
-  const [full, setFull] = useState(false);
   const text = c.text?.uz ?? c.text?.ru ?? [];
+  const complaintsTitle = locAny(c.forms?.find(f => f.code === 'form.doctor.complaints')?.form?.title ?? null);
+  const complaints = complaintsTitle ? (text.find(sec => sec.title === complaintsTitle)?.lines ?? []).join(' ') : '';
+  const kind = c.visit?.kind === 'first' ? t('kind.first') : c.visit?.kind === 'repeated' ? t('kind.second') : '';
+  const plan = (c.orders ?? []).filter(o => o.kind !== 'education').map(o => (o.title ? locAny(o.title) : o.code)).join(', ');
+  const edu = (c.orders ?? []).filter(o => o.kind === 'education').map(o => (o.title ? locAny(o.title) : o.code)).join(', ');
   return (
-    <article className="card stack stack--tight hist" data-history={item.id}>
-      <div className="row row--between">
-        <h3>{fmtDateTime(item.signed_at)}</h3>
-        <span className="row">
+    <article className="hrow" data-history={item.id}>
+      <aside className="hsum stack stack--tight" aria-label={t('hist.summary')}>
+        <div className="row row--between"><strong>{fmtDate(item.signed_at)}</strong><span className="hsum__n">{n} / {total}</span></div>
+        <div className="row">
+          {kind && <Tag>{kind}</Tag>}
           {item.signature.trial && <Tag kind="warn" icon="alert">{t('hist.trial')}</Tag>}
           {!item.intact && <Status kind="danger">{t('hist.broken')}</Status>}
-          <span className="muted small">{item.signature.signer_name}</span>
-        </span>
-      </div>
-      <dl className="kv">
-        <dt>{t('queue.purpose')}</dt><dd>{c.visit?.purpose || t('queue.noPurpose')}</dd>
-        <dt>{t('dx.s1')}</dt><dd>{(c.dx ?? []).map(d => `${d.code} ${locAny(d.title)}`).join('; ') || '—'}</dd>
-        <dt>{t('hist.orders')}</dt><dd data-hist="orders">{(c.orders ?? []).filter(o => o.kind !== 'education').map(o => (o.title ? locAny(o.title) : o.code)).join(', ') || t('order.none')}</dd>
-        {(c.orders ?? []).some(o => o.kind === 'education') && <><dt>{t('hist.education')}</dt><dd data-hist="education">{(c.orders ?? []).filter(o => o.kind === 'education').map(o => (o.title ? locAny(o.title) : o.code)).join(', ')}</dd></>}
-      </dl>
-      {(c.attention ?? []).length > 0
-        ? <ul className="plain-list row">{(c.attention ?? []).map((a, i) => <li key={i}><Status kind={a.level === 'danger' ? 'danger' : 'warn'}>{attentionText(a, lookupIn(c.forms ?? []))}</Status></li>)}</ul>
-        : <p className="small muted">{t('visit.attention.none')}</p>}
-      {text.length > 0 && (
-        <div className="stack stack--tight">
-          <div className="row"><Btn level="text" icon={full ? 'down' : 'right'} onClick={() => setFull(f => !f)}>{full ? t('hist.fullHide') : t('hist.fullShow')}</Btn></div>
-          {full && (
-            <div className="stack stack--tight enter" data-hist="text">
-              {text.map((sec, i) => (
-                <section key={i} className="stack stack--tight" data-record={sec.title}>
-                  <p className="label-caps">{sec.title}</p>
-                  {sec.lines.map((ln, j) => <p key={j} lang={/^Rp\.:/.test(ln) ? 'la' : undefined}>{ln}</p>)}
-                </section>
-              ))}
-            </div>
-          )}
         </div>
-      )}
-      {/* Karta «koʻrilgan» — uning oxiri ekranda yoki ekrandan yuqorida (varaqlab oʻtilgan). */}
-      <span className="hist__end" data-seen={item.id} data-last={last ? '' : undefined} />
+        <dl className="hsum__kv">
+          <dt>{t('hist.who')}</dt><dd>{item.signature.signer_name || '—'}</dd>
+          {item.org && <><dt>{t('hist.org')}</dt><dd>{item.org}</dd></>}
+          <dt>{t('queue.purpose')}</dt><dd>{c.visit?.purpose || t('queue.noPurpose')}</dd>
+          {complaints && <><dt>{t('hist.complaints')}</dt><dd>{clip(complaints, 180)}</dd></>}
+          <dt>{t('dx.s1')}</dt><dd>{(c.dx ?? []).map(d => `${d.code} ${locAny(d.title)}`).join('; ') || '—'}</dd>
+          <dt>{t('hist.orders')}</dt><dd data-hist="orders">{plan || t('order.none')}</dd>
+          {edu && <><dt>{t('hist.education')}</dt><dd data-hist="education">{edu}</dd></>}
+        </dl>
+        {(c.attention ?? []).length > 0
+          ? <ul className="plain-list stack stack--tight">{(c.attention ?? []).map((a, i) => <li key={i}><Status kind={a.level === 'danger' ? 'danger' : 'warn'}>{attentionText(a, lookupIn(c.forms ?? []))}</Status></li>)}</ul>
+          : <p className="small muted">{t('visit.attention.none')}</p>}
+      </aside>
+      <div className="hsheet" data-hist="text">
+        <header className="hsheet__head">
+          {item.org && <p className="hsheet__org">{item.org}</p>}
+          <h3 className="hsheet__title">{t('hist.sheet.title')}</h3>
+          <p className="hsheet__sub">{[t('hist.sheet.record'), fmtDateTime(item.signed_at), kind].filter(Boolean).join(' · ')}</p>
+        </header>
+        {text.map((sec, i) => (
+          <section key={i} className="hsheet__sec" data-record={sec.title}>
+            <h4>{i + 1}. {sec.title}</h4>
+            {sec.lines.map((ln, j) => <p key={j} lang={/^Rp\.:/.test(ln) ? 'la' : undefined}>{ln}</p>)}
+          </section>
+        ))}
+        <footer className="hsheet__sign">
+          <span>{t('hist.sheet.doctor')}: <strong>{item.signature.signer_name}</strong> <span className="hsheet__line" aria-hidden="true" /> <span className="small muted">({t('hist.sheet.signature')})</span></span>
+          <span>{t('hist.sheet.date')}: {fmtDate(item.signed_at)}</span>
+        </footer>
+        <p className="hsheet__note small muted">{item.signature.trial ? t('hist.sheet.trial') : t('hist.sheet.signed')}</p>
+        {/* Karta «koʻrilgan» — uning oxiri ekranda yoki ekrandan yuqorida (varaqlab oʻtilgan). */}
+        <span className="hist__end" data-seen={item.id} data-last={last ? '' : undefined} />
+      </div>
     </article>
   );
 }
@@ -283,12 +297,12 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
                   <span className="grow strong">{t('hist.group', { year: g.slice(0, 4), month: t(MONTHS[Number(g.slice(5, 7)) - 1] ?? 'month.1') })}</span>
                   <span className="muted small">{t('hist.count', { n: list.length })}</span>
                 </button>
-                {isOpen && list.map(x => <HistoryCard key={x.id} item={x} />)}
+                {isOpen && list.map(x => <HistoryCard key={x.id} item={x} n={items.indexOf(x) + 1} total={items.length} />)}
               </div>
             );
           })}
         </div>
-        <div className="stack" id="hist-full">{full.map((x, i) => <HistoryCard key={x.id} item={x} last={i === full.length - 1} />)}</div>
+        <div className="stack" id="hist-full">{full.map((x, i) => <HistoryCard key={x.id} item={x} last={i === full.length - 1} n={items.indexOf(x) + 1} total={items.length} />)}</div>
         {error ? <ErrorNote error={error} /> : null}
         <div className="dock" id="dock">
           {win === 'min'

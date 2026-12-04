@@ -61,3 +61,10 @@ def test_questionnaires_do_not_list_every_no():
     assert form_lines("scr.breast", f, no, {}, "ru") == ["На все вопросы — нет."]
     one = {**no, "b2": "yes"}
     assert form_lines("scr.breast", f, one, {}, "uz") == ["Sut bezida operatsiya boʻlganmi? — ha; qolgan savollarga — yoʻq."]
+
+
+def test_unit_words_are_written_in_the_language_of_the_record():
+    f = form("form.nurse.risk")
+    code = next(x["code"] for x in f["fields"] if x.get("unit") == "years")
+    assert any("лет" in ln for ln in form_lines("form.nurse.risk", f, {code: 12}, {}, "ru"))
+    assert any("12 yil" in ln for ln in form_lines("form.nurse.risk", f, {code: 12}, {}, "uz"))
