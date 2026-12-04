@@ -44,7 +44,7 @@ async function main() {
     await page.locator('#logout').click();
     await roleLogin('1-son oilaviy poliklinika', /Oilaviy shifokor/);
     await page.locator('.side__nav').getByRole('link', { name: 'Bemorni kuzatish kartasi' }).click();
-    await page.locator('#cp-q').fill('Karimova');
+    await page.locator('#cp-q').fill('Abdullayeva Sevara');
     await page.locator('#cp-found').getByRole('button', { name: 'Ochish' }).first().click();
     await page.locator('[data-care-card]').waitFor();
     await page.locator('#ds-nos').selectOption('fd1');
@@ -57,7 +57,7 @@ async function main() {
     await page.locator('#logout').click();
     await roleLogin('1-son oilaviy poliklinika', /Shifokorgacha koʻrik hamshirasi/);
     await page.locator('.side__nav').getByRole('link', { name: 'Bemorni kuzatish kartasi' }).click();
-    await page.locator('#cp-q').fill('Hamidova');
+    await page.locator('#cp-q').fill('Hamidova Zilola');
     await page.locator('#cp-found').getByRole('button', { name: 'Ochish' }).first().click();
     await page.locator('#pg-weeks').fill('9');
     await page.locator('#pg-save').click();
