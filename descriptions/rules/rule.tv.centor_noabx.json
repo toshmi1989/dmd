@@ -1,0 +1,65 @@
+{
+  "code": "rule.tv.centor_noabx",
+  "version": 1,
+  "title": {
+    "ru": "Боль в горле: Centor ≤ 1 — антибиотик не нужен",
+    "uz": "Tomoq ogʻrigʻi: Centor ≤ 1 — antibiotik kerak emas"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Шкала Centor с поправкой McIsaac на возраст (Centor R.M. et al. 1981; McIsaac W.J. et al. CMAJ 1998;158:75, JAMA 2004;291:1587). Данные: температура (медсестра или жалоба), кашель (жалобы), шейные лимфоузлы и миндалины (осмотр врача). Национальный протокол по тонзиллофарингиту с этими порогами не сверен; экспресс-теста на стрептококк в справочнике анализов нет — предлагается посев мазка из зева. Срабатывает, только когда даже верхняя граница балла ≤ 1 (все пункты известны или неизвестные не меняют вывода); тогда антибиотик из предложений убирается."
+  },
+  "when": {
+    "field": "score.centor.max",
+    "lte": 1
+  },
+  "then": [
+    {
+      "avoid": [
+        {
+          "rx": "amoxc"
+        },
+        {
+          "rx": "amox"
+        }
+      ]
+    },
+    {
+      "note": {
+        "ru": "Centor/McIsaac ≤ 1: стрептококк маловероятен — антибиотик не показан",
+        "uz": "Centor/McIsaac ≤ 1: streptokokk ehtimoli past — antibiotik koʻrsatilmagan"
+      }
+    }
+  ],
+  "explain": {
+    "ru": "Centor/McIsaac {score.centor.text}: вероятность стрептококка ≈ 1–10 %",
+    "uz": "Centor/McIsaac {score.centor.text}: streptokokk ehtimoli ≈ 1–10 %"
+  },
+  "allow_conflict_with": [
+    "rule.tv.orvi.abx"
+  ],
+  "tests": [
+    {
+      "given": {
+        "score.centor.min": 0,
+        "score.centor.max": 1
+      },
+      "patient": {
+        "sex": "f",
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "score.centor.min": 0,
+        "score.centor.max": 2
+      },
+      "patient": {
+        "sex": "f",
+        "age": 50
+      },
+      "expect": false
+    }
+  ]
+}

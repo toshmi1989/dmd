@@ -12,6 +12,11 @@
   Категории риска по возрасту — Рекомендации ESC по профилактике ССЗ 2021 (Eur Heart J 2021;42:3227–3337), табл. 4–5.
   Регион риска — из справочника dict.risk.scores (Узбекистан в перечне ESC 2021 — регион очень высокого риска).
 - Полосы «5, 10, 20, 30, 40 % и выше» — приказ № 175, п. 30 «б»: так же выдаётся процент SCORE2.
+- CRB-65: Lim W.S. et al. Thorax 2003;58:377–382; British Thoracic Society, CAP guideline 2009; NICE CG191 / NG138 —
+  0 — низкий риск, лечение дома; 1–2 — промежуточный, оценка в стационаре; 3–4 — высокий, срочная госпитализация.
+- Centor / McIsaac: Centor R.M. et al. Med Decis Making 1981;1:239; McIsaac W.J. et al. CMAJ 1998;158:75 и JAMA 2004;291:1587 —
+  поправка на возраст (3–14: +1, ≥ 45: −1); ≤ 1 — без теста и антибиотика, 2–3 — тест на стрептококк, антибиотик только при
+  положительном, ≥ 4 — тест, при недоступности — эмпирический антибиотик.
 """
 import math
 from typing import Any
@@ -257,11 +262,138 @@ def score2(vals: dict, pat: dict, region: str = "very_high") -> dict:
             "category": cat, "category_title": CATS[cat], "action": CAT_ACTION[cat], "band175": band175(r)}
 
 
+# ───────────────────────── CRB-65 ─────────────────────────
+
+PNEUMONIA = ("J12", "J13", "J14", "J15", "J16", "J17", "J18")
+
+
+def _pneumonia(vals: dict) -> bool:
+    """Пневмония в этом визите: диагноз J12–J18 или находки, по которым система её предлагает (кашель + влажные хрипы/крепитация/притупление)."""
+    if any(str(c).startswith(PNEUMONIA) for c in vals.get("ctx.dx_visit") or []):
+        return True
+    found = vals.get("form.doctor.objective.resp_f") or []
+    return vals.get("form.doctor.complaints.cough") == "yes" and any(f in found for f in ("wet_rales", "crepitation", "dullness"))
+
+
+def _ranged(out: dict, items: list[dict], bands: list[tuple]) -> dict:
+    """Итог по пунктам: точное число или вилка; категория и действие — если вся вилка в одной полосе, иначе «не ниже»."""
+    lo, hi = sum(i["min"] for i in items), sum(i["max"] for i in items)
+    band = lambda p: next(b for b in bands if b[0] <= p <= b[1])
+    same, b = band(lo) == band(hi), band(lo)
+    return {**out, "applicable": True, "min": lo, "max": hi, "value": lo if lo == hi else None,
+            "category": b[2] if same else None, "category_min": None if same else b[2],
+            "action": b[3] if same else None, "action_min": None if same else b[3], "level": b[4] if same else band(hi)[4] if band(hi)[4] == "danger" else b[4],
+            "items": items, "missing": [i["label"] for i in items if i["value"] is None]}
+
+
+CRB65_BANDS = [
+    (0, 0, _t("низкий (смертность < 1 %)", "past (oʻlim < 1 %)"), _t("Лечение на дому возможно; повторный осмотр через 48 часов или раньше при ухудшении.", "Uyda davolash mumkin; 48 soatda yoki yomonlashsa oldinroq qayta koʻrik."), "ok"),
+    (1, 2, _t("промежуточный (смертность 1–10 %)", "oraliq (oʻlim 1–10 %)"), _t("Рассмотреть госпитализацию или оценку в стационаре, особенно при 2 баллах.", "Kasalxonaga yotqizish yoki statsionarda baholashni koʻrib chiqing, ayniqsa 2 ballda."), "warn"),
+    (3, 4, _t("высокий (смертность > 10 %)", "yuqori (oʻlim > 10 %)"), _t("Срочная госпитализация.", "Shoshilinch kasalxonaga yotqizish."), "danger"),
+]
+
+
+def crb65(vals: dict, pat: dict) -> dict:
+    out = {"code": "crb65", "title": _t("CRB-65 — тяжесть внебольничной пневмонии", "CRB-65 — shifoxonadan tashqari pnevmoniya ogʻirligi")}
+    if pat.get("age") is None or pat["age"] < 18:
+        return {**out, "applicable": False, "reason": _t("Шкала для взрослых", "Shkala kattalar uchun")}
+    if not _pneumonia(vals):
+        return {**out, "applicable": False, "reason": _t("Пневмония не установлена и не предполагается", "Pnevmoniya aniqlanmagan va taxmin qilinmaydi")}
+    items: list[dict] = []
+
+    def item(label: dict, pts: int | None, value, note: dict | None = None) -> None:
+        items.append({"label": label, "min": 0 if pts is None else pts, "max": 1 if pts is None else pts, "value": value, "note": note})
+
+    cons = [vals.get("form.doctor.objective.cons"), vals.get("form.nurse.triage.cons")]
+    if any(c in ("confused", "depressed", "unconscious") for c in cons):
+        item(_t("C — спутанность сознания", "C — ong chalkashligi"), 1, YES)
+    elif "clear" in cons:
+        item(_t("C — спутанность сознания", "C — ong chalkashligi"), 0, NO)
+    else:
+        item(_t("C — спутанность сознания", "C — ong chalkashligi"), None, None)
+    rr = _num(vals.get("form.nurse.vitals.rr"))
+    item(_t("R — ЧДД ≥ 30 в минуту", "R — nafas soni ≥ 30 / daq"), None if rr is None else int(rr >= 30), None if rr is None else _t(f"{rr:g} в мин", f"{rr:g} / daq"))
+    sbp, dbp = _num(vals.get("form.nurse.vitals.sys")), _num(vals.get("form.nurse.vitals.dia"))
+    if sbp is None and dbp is None:
+        item(_t("B — САД < 90 или ДАД ≤ 60", "B — SAB < 90 yoki DAB ≤ 60"), None, None)
+    else:
+        low = (sbp is not None and sbp < 90) or (dbp is not None and dbp <= 60)
+        whole = sbp is not None and dbp is not None
+        bp = "/".join(f"{x:g}" if x is not None else "?" for x in (sbp, dbp))
+        item(_t("B — САД < 90 или ДАД ≤ 60", "B — SAB < 90 yoki DAB ≤ 60"), int(low) if (low or whole) else None, _t(f"{bp} мм рт. ст.", f"{bp} mm sim. ust."))
+    item(_t("65 — возраст ≥ 65 лет", "65 — yosh ≥ 65"), int(pat["age"] >= 65), _t(f"{pat['age']} лет", f"{pat['age']} yosh"))
+    r = _ranged(out, items, CRB65_BANDS)
+    spo2 = _num(vals.get("form.nurse.vitals.spo2"))
+    if spo2 is not None and spo2 < 92:
+        r["extra"] = _t(f"SpO₂ {spo2:g} % (< 92 %): показание к госпитализации независимо от балла (NICE)", f"SpO₂ {spo2:g} % (< 92 %): balldan qatʼi nazar kasalxonaga yotqizish koʻrsatmasi (NICE)")
+        r["level"] = "danger"
+    return r
+
+
+# ───────────────────────── Centor / McIsaac ─────────────────────────
+
+CENTOR_BANDS = [
+    (-1, 1, _t("стрептококк маловероятен (≈ 1–10 %)", "streptokokk ehtimoli past (≈ 1–10 %)"), _t("Тест и антибиотик не нужны; симптоматическое лечение.", "Test va antibiotik kerak emas; simptomatik davolash."), "ok"),
+    (2, 3, _t("промежуточная вероятность (≈ 11–35 %)", "oraliq ehtimol (≈ 11–35 %)"), _t("Мазок из зева на стрептококк; антибиотик только при положительном результате.", "Tomoqdan streptokokkka surtma; antibiotik faqat natija musbat boʻlsa."), "warn"),
+    (4, 5, _t("высокая вероятность (≈ 50 %)", "yuqori ehtimol (≈ 50 %)"), _t("Мазок на стрептококк; если тест недоступен — рассмотреть антибиотик (амоксициллин).", "Streptokokkka surtma; test boʻlmasa — antibiotikni koʻrib chiqing (amoksitsillin)."), "warn"),
+]
+
+
+def centor(vals: dict, pat: dict) -> dict:
+    out = {"code": "centor", "title": _t("Шкала Centor / McIsaac — стрептококковый фарингит", "Centor / McIsaac shkalasi — streptokokkli faringit")}
+    age = pat.get("age")
+    if age is None or age < 3:
+        return {**out, "applicable": False, "reason": _t("Шкала с 3 лет", "Shkala 3 yoshdan")}
+    sore = vals.get("form.doctor.complaints.throat") == "yes" or any(str(c).startswith(("J02", "J03")) for c in vals.get("ctx.dx_visit") or [])
+    if not sore:
+        return {**out, "applicable": False, "reason": _t("Нет боли в горле и диагноза фарингита/тонзиллита", "Tomoq ogʻrigʻi va faringit/tonzillit tashxisi yoʻq")}
+    items: list[dict] = []
+
+    def item(label: dict, pts: int | None, value, note: dict | None = None, hi: int = 1) -> None:
+        items.append({"label": label, "min": 0 if pts is None else pts, "max": hi if pts is None else pts, "value": value, "note": note})
+
+    t = _num(vals.get("form.nurse.vitals.temp"))
+    ft, fever = vals.get("form.doctor.complaints.fever_temp"), vals.get("form.doctor.complaints.fever")
+    label = _t("Температура > 38 °C", "Harorat > 38 °C")
+    if (t is not None and t > 38) or ft in ("t38_39", "t39plus"):
+        item(label, 1, _t(f"{t:g} °C" if t is not None and t > 38 else "по жалобам > 38 °C", f"{t:g} °C" if t is not None and t > 38 else "shikoyatga koʻra > 38 °C"))
+    elif t is not None or fever == "no" or ft == "t37_38":
+        item(label, 0, _t(f"{t:g} °C" if t is not None else "≤ 38 °C", f"{t:g} °C" if t is not None else "≤ 38 °C"))
+    else:
+        item(label, None, None)
+    cough = vals.get("form.doctor.complaints.cough")
+    item(_t("Нет кашля", "Yoʻtal yoʻq"), None if cough not in ("yes", "no") else int(cough == "no"), None if cough not in ("yes", "no") else (NO if cough == "yes" else YES))
+    lymph, lf = vals.get("form.doctor.objective.lymph"), vals.get("form.doctor.objective.lymph_f") or []
+    label = _t("Увеличены передние шейные лимфоузлы", "Oldingi boʻyin limfa tugunlari kattalashgan")
+    if lymph == "path" and any(x in lf for x in ("cervical", "submandibular")):
+        item(label, 1, YES, None if "tender" in lf else _t("болезненность не отмечена — критерий Centor требует болезненных узлов", "ogʻriq belgilanmagan — Centor mezoni ogʻriqli tugunlarni talab qiladi"))
+    elif lymph in ("norm", "path"):
+        item(label, 0, NO)
+    else:
+        item(label, None, None)
+    ent, ef = vals.get("form.doctor.objective.ent"), vals.get("form.doctor.objective.ent_f") or []
+    label = _t("Отёк или налёт на миндалинах", "Bodomsimon bezlar shishi yoki karashi")
+    if ent == "path" and any(x in ef for x in ("tonsils_enlarged", "tonsil_plaque")):
+        item(label, 1, YES)
+    elif ent in ("norm", "path"):
+        item(label, 0, NO)
+    else:
+        item(label, None, None)
+    item(_t("Возраст (поправка McIsaac)", "Yosh (McIsaac tuzatmasi)"), 1 if age <= 14 else 0 if age <= 44 else -1, _t(f"{age} лет", f"{age} yosh"))
+    return _ranged(out, items, CENTOR_BANDS)
+
+
+def _span(sc: dict) -> str:
+    """Балл для текста правила: «2» или вилка «1–3» (минус — типографский)."""
+    f = lambda n: str(n).replace("-", "−")
+    return f(sc["min"]) if sc["min"] == sc["max"] else f"{f(sc['min'])}–{f(sc['max'])}"
+
+
 def facts(vals: dict, pat: dict, region: str = "very_high") -> dict:
-    """Результаты шкал как факты для правил: score.findrisc.min/max (и .findrisc, если без вилки), score.score2, score.score2.cat, score.score2.need_lipid."""
+    """Результаты шкал как факты для правил: score.findrisc|crb65|centor.min/max (и само значение, если без вилки), score.score2, score.score2.cat, score.score2.need_lipid; score.<шкала>.text — «2» или «1–3» для текста правил."""
     f, s, out = findrisc(vals, pat), score2(vals, pat, region), {}
     if f.get("applicable"):
-        out.update({"score.findrisc.min": f["min"], "score.findrisc.max": f["max"]})
+        out.update({"score.findrisc.min": f["min"], "score.findrisc.max": f["max"], "score.findrisc.text": _span(f)})
         if f["value"] is not None:
             out["score.findrisc"] = f["value"]
     if s.get("value") is not None:
@@ -270,4 +402,9 @@ def facts(vals: dict, pat: dict, region: str = "very_high") -> dict:
         out["score.score2.cat"] = s["category"]
     if "lipid" in (s.get("suggest") or []):
         out["score.score2.need_lipid"] = "yes"
+    for sc in (crb65(vals, pat), centor(vals, pat)):
+        if sc.get("applicable"):
+            out[f"score.{sc['code']}.min"], out[f"score.{sc['code']}.max"], out[f"score.{sc['code']}.text"] = sc["min"], sc["max"], _span(sc)
+            if sc["value"] is not None:
+                out[f"score.{sc['code']}"] = sc["value"]
     return out

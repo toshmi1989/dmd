@@ -845,6 +845,7 @@ def advice(db: Session, v: Visit) -> dict:
                 notes.append({"text": act["note"], "source": rule["code"], "explain": explain, "grounds": grounds})
     region = risk_region(db)
     scores = [s for s in (forms.findrisc(vals, pat), forms.score2(vals, pat, region)) if s.get("applicable") or s.get("category")]
+    scores += [s for s in (forms.crb65(vals, pat), forms.centor(vals, pat)) if s.get("applicable")]      # только когда есть пневмония / боль в горле
     return {"warnings": warnings, "notes": notes, "scores": scores}
 
 

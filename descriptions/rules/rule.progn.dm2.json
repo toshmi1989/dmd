@@ -43,8 +43,8 @@
     }
   ],
   "explain": {
-    "ru": "FINDRISC {score.findrisc.min}–{score.findrisc.max} из 26 баллов: ≥ 12 — риск умеренный и выше; приказ № 175, п. 31: 12–14 — беседа и патронаж, > 14 — индивидуальный план",
-    "uz": "FINDRISC 26 balldan {score.findrisc.min}–{score.findrisc.max}: ≥ 12 — xavf oʻrtacha va undan yuqori; 175-son buyruq, 31-band: 12–14 — suhbat va patronaj, > 14 — individual reja"
+    "ru": "FINDRISC {score.findrisc.text} из 26 баллов: ≥ 12 — риск умеренный и выше; приказ № 175, п. 31: 12–14 — беседа и патронаж, > 14 — индивидуальный план",
+    "uz": "FINDRISC 26 balldan {score.findrisc.text}: ≥ 12 — xavf oʻrtacha va undan yuqori; 175-son buyruq, 31-band: 12–14 — suhbat va patronaj, > 14 — individual reja"
   },
   "tests": [
     {

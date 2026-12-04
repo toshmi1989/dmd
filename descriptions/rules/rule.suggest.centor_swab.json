@@ -1,0 +1,53 @@
+{
+  "code": "rule.suggest.centor_swab",
+  "version": 1,
+  "title": {
+    "ru": "Боль в горле: Centor ≥ 2 — мазок на стрептококк",
+    "uz": "Tomoq ogʻrigʻi: Centor ≥ 2 — streptokokkka surtma"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Шкала Centor с поправкой McIsaac на возраст (Centor R.M. et al. 1981; McIsaac W.J. et al. CMAJ 1998;158:75, JAMA 2004;291:1587). Данные: температура (медсестра или жалоба), кашель (жалобы), шейные лимфоузлы и миндалины (осмотр врача). Национальный протокол по тонзиллофарингиту с этими порогами не сверен; экспресс-теста на стрептококк в справочнике анализов нет — предлагается посев мазка из зева."
+  },
+  "when": {
+    "field": "score.centor.min",
+    "gte": 2
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "swab"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Centor/McIsaac {score.centor.text}: антибиотик — только при подтверждённом стрептококке",
+    "uz": "Centor/McIsaac {score.centor.text}: antibiotik — faqat streptokokk tasdiqlansa"
+  },
+  "tests": [
+    {
+      "given": {
+        "score.centor.min": 2,
+        "score.centor.max": 3
+      },
+      "patient": {
+        "sex": "f",
+        "age": 20
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "score.centor.min": 1,
+        "score.centor.max": 3
+      },
+      "patient": {
+        "sex": "f",
+        "age": 20
+      },
+      "expect": false
+    }
+  ]
+}

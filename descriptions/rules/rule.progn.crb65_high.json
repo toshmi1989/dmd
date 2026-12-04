@@ -1,0 +1,52 @@
+{
+  "code": "rule.progn.crb65_high",
+  "version": 1,
+  "title": {
+    "ru": "Пневмония: CRB-65 ≥ 3 — срочная госпитализация",
+    "uz": "Pnevmoniya: CRB-65 ≥ 3 — shoshilinch kasalxonaga yotqizish"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "CRB-65 — валидированная шкала тяжести внебольничной пневмонии (Lim W.S. et al., Thorax 2003;58:377; British Thoracic Society 2009; NICE CG191/NG138): 0 — лечение дома, 1–2 — оценка в стационаре, 3–4 — срочная госпитализация. Данные: сознание (осмотр врача или триаж медсестры), ЧДД и АД (медсестра), возраст. Недостающий пункт даёт вилку; правило срабатывает по нижней границе. Национальный протокол по пневмонии с этим порогом не сверен."
+  },
+  "when": {
+    "field": "score.crb65.min",
+    "gte": 3
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Пневмония высокого риска (CRB-65 {score.crb65.text}): срочная госпитализация",
+        "uz": "Yuqori xavfli pnevmoniya (CRB-65 {score.crb65.text}): shoshilinch kasalxonaga yotqizish"
+      }
+    }
+  ],
+  "explain": {
+    "ru": "CRB-65 3–4: смертность > 10 % (BTS 2009, NICE)",
+    "uz": "CRB-65 3–4: oʻlim > 10 % (BTS 2009, NICE)"
+  },
+  "tests": [
+    {
+      "given": {
+        "score.crb65.min": 3,
+        "score.crb65.max": 4
+      },
+      "patient": {
+        "sex": "m",
+        "age": 70
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "score.crb65.min": 2,
+        "score.crb65.max": 4
+      },
+      "patient": {
+        "sex": "m",
+        "age": 70
+      },
+      "expect": false
+    }
+  ]
+}

@@ -74,3 +74,58 @@ def test_findrisc_unknown_answers_give_a_range_and_no_category_across_bands():
     assert findrisc({}, {"age": 45, "sex": "f", }) ["min"] == 2
     assert findrisc({"scr.cvd.c2": "dm"}, {"age": 45, "sex": "f"})["applicable"] is False      # диабет уже есть
     assert findrisc({}, {"age": 16, "sex": "f"})["applicable"] is False
+
+
+# ───────────── CRB-65 ─────────────
+from dmd.modules.forms.scores import centor, crb65  # noqa: E402
+
+PNEU = {"ctx.dx_visit": ["J18.9"]}
+
+
+def test_crb65_counts_confusion_breathing_pressure_and_age():
+    v = {**PNEU, "form.doctor.objective.cons": "confused", "form.nurse.vitals.rr": 30, "form.nurse.vitals.sys": 120, "form.nurse.vitals.dia": 60}
+    r = crb65(v, {"age": 66, "sex": "m"})
+    assert r["value"] == 4 and r["level"] == "danger" and "Срочная госпитализация" in r["action"]["ru"]
+    ok = crb65({**PNEU, "form.nurse.triage.cons": "clear", "form.nurse.vitals.rr": 18, "form.nurse.vitals.sys": 125, "form.nurse.vitals.dia": 80}, {"age": 40, "sex": "f"})
+    assert ok["value"] == 0 and ok["level"] == "ok" and "на дому" in ok["action"]["ru"]
+    mid = crb65({**PNEU, "form.nurse.triage.cons": "clear", "form.nurse.vitals.rr": 18, "form.nurse.vitals.sys": 125, "form.nurse.vitals.dia": 80}, {"age": 70, "sex": "f"})
+    assert mid["value"] == 1 and mid["level"] == "warn"
+
+
+def test_crb65_applies_only_to_adults_with_pneumonia_and_gives_a_range_when_data_are_missing():
+    assert crb65({}, {"age": 50, "sex": "m"})["applicable"] is False
+    assert crb65(PNEU, {"age": 10, "sex": "m"})["applicable"] is False
+    by_findings = crb65({"form.doctor.complaints.cough": "yes", "form.doctor.objective.resp_f": ["crepitation"]}, {"age": 50, "sex": "m"})
+    assert by_findings["applicable"] and (by_findings["min"], by_findings["max"]) == (0, 3) and by_findings["value"] is None and len(by_findings["missing"]) == 3
+    low_spo2 = crb65({**PNEU, "form.nurse.vitals.spo2": 90}, {"age": 30, "sex": "m"})
+    assert low_spo2["level"] == "danger" and "92" in low_spo2["extra"]["ru"]
+    assert facts({**PNEU, "form.nurse.vitals.rr": 32}, {"age": 70, "sex": "m"})["score.crb65.min"] == 2
+
+
+# ───────────── Centor / McIsaac ─────────────
+THROAT = {"form.doctor.complaints.throat": "yes"}
+
+
+def test_centor_mcisaac_with_age_correction():
+    full = {**THROAT, "form.doctor.complaints.cough": "no", "form.nurse.vitals.temp": 38.5, "form.doctor.objective.lymph": "path",
+            "form.doctor.objective.lymph_f": ["cervical", "tender"], "form.doctor.objective.ent": "path", "form.doctor.objective.ent_f": ["tonsil_plaque"]}
+    assert centor(full, {"age": 10, "sex": "f"})["value"] == 5
+    assert centor(full, {"age": 30, "sex": "f"})["value"] == 4
+    r = centor(full, {"age": 50, "sex": "f"})
+    assert r["value"] == 3 and "только при положительном" in r["action"]["ru"]
+    viral = {**THROAT, "form.doctor.complaints.cough": "yes", "form.doctor.complaints.fever": "no", "form.doctor.objective.lymph": "norm", "form.doctor.objective.ent": "norm"}
+    v = centor(viral, {"age": 50, "sex": "m"})
+    assert v["value"] == -1 and v["level"] == "ok" and "не нужны" in v["action"]["ru"]
+
+
+def test_centor_applies_to_sore_throat_from_3_years_and_ranges_over_unknown_findings():
+    assert centor({}, {"age": 30, "sex": "m"})["applicable"] is False
+    assert centor(THROAT, {"age": 2, "sex": "m"})["applicable"] is False
+    assert centor({"ctx.dx_visit": ["J03.9"]}, {"age": 30, "sex": "m"})["applicable"] is True
+    r = centor(THROAT, {"age": 30, "sex": "m"})
+    assert (r["min"], r["max"]) == (0, 4) and r["value"] is None and r["category"] is None
+    untender = centor({**THROAT, "form.doctor.objective.lymph": "path", "form.doctor.objective.lymph_f": ["cervical"]}, {"age": 30, "sex": "m"})
+    assert any(i["note"] for i in untender["items"])                                     # болезненность не отмечена — предупреждение
+    f = facts({**THROAT, "form.doctor.complaints.cough": "yes", "form.doctor.complaints.fever": "no", "form.doctor.objective.lymph": "norm",
+               "form.doctor.objective.ent": "norm"}, {"age": 50, "sex": "m"})
+    assert f["score.centor"] == -1 and f["score.centor.max"] == -1

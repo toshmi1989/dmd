@@ -376,7 +376,8 @@ export function AdviceList({ id, version }: { id: string; version: number }) {
 /** Xavf shkalasi: natija (yoki oraliq), toifa, 175-son buyruq boʻyicha harakat va hisob tarkibi — shifokor nimaga tayanganini koʻradi. */
 function ScoreCard({ s }: { s: Score }) {
   const cat = s.category_title ? loc(s.category_title) : s.category && typeof s.category !== 'string' ? loc(s.category) : '';
-  const high = s.code === 'score2' ? s.category === 'high' || s.category === 'very_high' : (s.min ?? 0) >= 12;
+  const high = s.level ? s.level !== 'ok' : s.code === 'score2' ? s.category === 'high' || s.category === 'very_high' : (s.min ?? 0) >= 12;
+  const kind = s.level === 'danger' ? 'danger' : high ? 'warn' : 'ok';
   const head = s.code === 'score2'
     ? (s.value != null ? t('score.percent', { v: String(s.value).replace('.', ',') }) : t('score.notCalc'))
     : s.value != null ? t('score.points', { n: s.value }) : s.applicable ? t('score.range', { a: s.min ?? 0, b: s.max ?? 0 }) : t('score.notCalc');
@@ -386,9 +387,10 @@ function ScoreCard({ s }: { s: Score }) {
         <p className="strong">{loc(s.title)}</p>
         {s.model && <Tag icon="info">{s.model}</Tag>}
       </div>
-      <p className="row"><span className="strong" data-score-value>{head}</span>{cat && <Tag kind={high ? 'warn' : 'ok'} icon={high ? 'alert' : 'check'}>{cat}</Tag>}{!cat && s.category_min && <Tag kind={high ? 'warn' : 'ok'} icon={high ? 'alert' : 'info'}>{t('score.atLeast', { cat: loc(s.category_min) })}</Tag>}{s.risk10 && <span className="small muted">{t('score.risk10', { r: s.risk10 })}</span>}</p>
+      <p className="row"><span className="strong" data-score-value>{head}</span>{cat && <Tag kind={kind} icon={high ? 'alert' : 'check'}>{cat}</Tag>}{!cat && s.category_min && <Tag kind={kind} icon={high ? 'alert' : 'info'}>{t('score.atLeast', { cat: loc(s.category_min) })}</Tag>}{s.risk10 && <span className="small muted">{t('score.risk10', { r: s.risk10 })}</span>}</p>
       {s.reason && <p className="small">{loc(s.reason)}</p>}
-      {s.value == null && s.applicable && s.code === 'findrisc' && <p className="small muted">{t('score.rangeHint')}</p>}
+      {s.value == null && s.applicable && s.code !== 'score2' && <p className="small muted">{t('score.rangeHint')}</p>}
+      {s.extra && <p className="small strong" data-score-extra><Icon name="alert" sm /> {loc(s.extra)}</p>}
       {s.action && <p className="small">{loc(s.action)}</p>}
       {!s.action && s.action_min && <p className="small">{t('score.atLeastAction', { text: loc(s.action_min) })}</p>}
       {s.band175 && <p className="small muted">{t('score.band175', { band: s.band175 })}</p>}

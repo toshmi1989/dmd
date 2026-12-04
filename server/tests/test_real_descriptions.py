@@ -362,3 +362,27 @@ def test_tavsiya_checks_allergy(clinic):
     assert amox["reasons"][0]["refs"][0]["src"] == "orvi_pr"
     assert [(x["kind"], x["level"]) for x in amox["checks"]] == [("allergy", "danger")]
 
+
+
+def test_crb65_and_centor_in_the_doctor_prognosis_with_their_rules(clinic):
+    """Шкалы тяжести пневмонии и стрептококкового фарингита: карточка в «Прогнозе», предупреждение и что предлагается в план."""
+    d = clinic["doctor"]
+    old = patient(clinic, name="Qodirov Botir", sex="m", birth="1955-01-10")                  # 71 год
+    vid = to_doctor(clinic, old, {"form.nurse.vitals": {"rr": 32, "sys": 118, "dia": 72}})
+    d.put(f"/api/visits/{vid}/forms/form.doctor.objective", answers={"cons": "clear", "resp": "path", "resp_f": ["crepitation"]})
+    d.post(f"/api/visits/{vid}/dx", 201, code="J18.9")
+    adv = d.get(f"/api/visits/{vid}/advice")
+    crb = next(s for s in adv["scores"] if s["code"] == "crb65")
+    assert crb["value"] == 2 and crb["level"] == "warn"                                       # ЧДД ≥ 30 и возраст ≥ 65
+    assert any(w["source"] == "rule.progn.crb65_mid" and "CRB-65 2 " in w["text"]["ru"] for w in adv["warnings"])
+    assert not any(s["code"] == "centor" for s in adv["scores"])                               # горло не болит — шкалы нет
+
+    young = patient(clinic, name="Karimova Zuhra", sex="f", birth="1975-06-01")               # 51 год
+    vid = to_doctor(clinic, young, {"form.nurse.vitals": {"temp": 36.9}})
+    d.put(f"/api/visits/{vid}/forms/form.doctor.complaints", answers={"throat": "yes", "cough": "yes", "fever": "no"})
+    d.put(f"/api/visits/{vid}/forms/form.doctor.objective", answers={"lymph": "norm", "ent": "path", "ent_f": ["tonsil_plaque"]})
+    d.post(f"/api/visits/{vid}/dx", 201, code="J03.9")
+    cen = next(s for s in d.get(f"/api/visits/{vid}/advice")["scores"] if s["code"] == "centor")
+    assert cen["value"] == 0                                                                   # налёт +1, возраст ≥ 45 −1
+    s = sugg(clinic, vid)
+    assert ("rx", "amoxc") not in s and ("lab", "swab") not in s                               # Centor ≤ 1: антибиотик убран, мазок не нужен

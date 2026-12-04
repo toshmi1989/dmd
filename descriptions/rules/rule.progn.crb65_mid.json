@@ -1,0 +1,71 @@
+{
+  "code": "rule.progn.crb65_mid",
+  "version": 1,
+  "title": {
+    "ru": "Пневмония: CRB-65 1–2 — рассмотреть госпитализацию",
+    "uz": "Pnevmoniya: CRB-65 1–2 — kasalxonaga yotqizishni koʻrib chiqing"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "CRB-65 — валидированная шкала тяжести внебольничной пневмонии (Lim W.S. et al., Thorax 2003;58:377; British Thoracic Society 2009; NICE CG191/NG138): 0 — лечение дома, 1–2 — оценка в стационаре, 3–4 — срочная госпитализация. Данные: сознание (осмотр врача или триаж медсестры), ЧДД и АД (медсестра), возраст. Недостающий пункт даёт вилку; правило срабатывает по нижней границе. Национальный протокол по пневмонии с этим порогом не сверен."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "score.crb65.min",
+        "gte": 1
+      },
+      {
+        "field": "score.crb65.min",
+        "lte": 2
+      }
+    ]
+  },
+  "then": [
+    {
+      "warn": {
+        "ru": "Пневмония: CRB-65 {score.crb65.text} — рассмотрите госпитализацию или оценку в стационаре",
+        "uz": "Pnevmoniya: CRB-65 {score.crb65.text} — kasalxonaga yotqizish yoki statsionarda baholashni koʻrib chiqing"
+      }
+    }
+  ],
+  "explain": {
+    "ru": "CRB-65 1–2: смертность 1–10 %; решение — по клинической картине, особенно при 2 баллах (NICE)",
+    "uz": "CRB-65 1–2: oʻlim 1–10 %; qaror — klinik manzaraga qarab, ayniqsa 2 ballda (NICE)"
+  },
+  "tests": [
+    {
+      "given": {
+        "score.crb65.min": 1,
+        "score.crb65.max": 1
+      },
+      "patient": {
+        "sex": "m",
+        "age": 70
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "score.crb65.min": 0,
+        "score.crb65.max": 0
+      },
+      "patient": {
+        "sex": "m",
+        "age": 40
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "score.crb65.min": 3,
+        "score.crb65.max": 3
+      },
+      "patient": {
+        "sex": "m",
+        "age": 70
+      },
+      "expect": false
+    }
+  ]
+}

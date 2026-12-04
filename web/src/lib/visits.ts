@@ -52,7 +52,7 @@ export type AdviceItem = { text: Text; source: string; explain?: Text | string |
 /** Validatsiyalangan xavf shkalasi (FINDRISC, SCORE2): ball yoki foiz, toifa, nimadan hisoblangani va nima yetishmasligi. */
 export type ScoreItem = { label: Text; value: Text | string | null; min?: number; max?: number; note?: Text | null };
 export type Score = {
-  code: 'findrisc' | 'score2'; title: Text; applicable: boolean; reason?: Text;
+  code: 'findrisc' | 'score2' | 'crb65' | 'centor'; title: Text; level?: 'ok' | 'warn' | 'danger'; extra?: Text; applicable: boolean; reason?: Text;
   value?: number | null; min?: number; max?: number; model?: string; region?: Text;
   category?: Text | string | null; category_title?: Text; category_min?: Text | null; action_min?: Text | null; risk10?: string | null; action?: Text | null; band175?: string;
   items?: ScoreItem[]; missing?: Text[]; suggest?: string[];
