@@ -1,95 +1,17 @@
 {
   "code": "rule.progn.dm2",
-  "version": 2,
+  "version": 3,
   "title": {
-    "ru": "Прогноз: риск сахарного диабета 2 типа",
-    "uz": "Prognoz: 2-tur qandli diabet xavfi"
+    "ru": "Прогноз: риск сахарного диабета 2 типа (FINDRISC)",
+    "uz": "Prognoz: 2-tur qandli diabet xavfi (FINDRISC)"
   },
   "basis": {
     "state": "institution_decision",
-    "note": "Рабочее правило Прототипа (99-zcare.js: facts, progn, стр. 118–157; комментарий кода: «NOT a validated scale»), не утверждённый протокол. Уровень «высокий» в Прототипе зависит от числа совпавших причин — формат подсчёт не выражает; правило срабатывает на уровне «внимание». То же правило в старой адресации — rule.dm2_risk."
+    "note": "FINDRISC — валидированная шкала (Lindström J., Tuomilehto J. Diabetes Care 2003;26:725–731), заменила самодельный счёт Прототипа («NOT a validated scale»). Срабатывает, когда даже нижняя граница балла ≥ 12 (недостающие пункты считаются нулём): 12–14 — беседа и патронажное наблюдение, > 14 — индивидуальный план, осмотр 2 раза в год (приказ МЗ № 175, п. 31 «б»). Пункты «активность» и «овощи» берутся из анкеты медсестры приближённо — см. разбор шкалы на экране."
   },
   "when": {
-    "all": [
-      {
-        "patient": "age",
-        "gte": 18
-      },
-      {
-        "calc": "bmi",
-        "gte": 25
-      },
-      {
-        "not": {
-          "field": "scr.cvd.c2",
-          "eq": "dm"
-        }
-      },
-      {
-        "any": [
-          {
-            "field": "scr.cvd.c2",
-            "eq": "pre"
-          },
-          {
-            "field": "form.nurse.risk.fdm",
-            "eq": "yes"
-          },
-          {
-            "any": [
-              {
-                "all": [
-                  {
-                    "field": "form.nurse.glucose.gc",
-                    "eq": "fast"
-                  },
-                  {
-                    "field": "form.nurse.glucose.glu",
-                    "gte": 6.1
-                  }
-                ]
-              },
-              {
-                "field": "form.nurse.glucose.glu",
-                "gte": 7.8
-              }
-            ]
-          },
-          {
-            "field": "form.nurse.risk.act",
-            "lt": 150
-          },
-          {
-            "any": [
-              {
-                "all": [
-                  {
-                    "patient": "sex",
-                    "eq": "f"
-                  },
-                  {
-                    "field": "form.nurse.anthropometry.waist",
-                    "gt": 80
-                  }
-                ]
-              },
-              {
-                "all": [
-                  {
-                    "patient": "sex",
-                    "eq": "m"
-                  },
-                  {
-                    "field": "form.nurse.anthropometry.waist",
-                    "gt": 94
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    ]
+    "field": "score.findrisc.min",
+    "gte": 12
   },
   "then": [
     {
@@ -121,119 +43,51 @@
     }
   ],
   "explain": {
-    "ru": "ИМТ ≥ 25 и хотя бы одно: предиабет (ответ), наследственность по диабету, глюкоза натощак ≥ 6,1 или любая ≥ 7,8, активность < 150 мин/нед, талия > 80 (ж) / > 94 (м)",
-    "uz": "TVI ≥ 25 va kamida bittasi: prediabet (javob), irsiyat: diabet, och qoringa glyukoza ≥ 6,1 yoki har qanday ≥ 7,8, faollik < 150 daq/hafta, bel aylanasi > 80 (ayol) / > 94 (erkak)"
+    "ru": "FINDRISC {score.findrisc.min}–{score.findrisc.max} из 26 баллов: ≥ 12 — риск умеренный и выше; приказ № 175, п. 31: 12–14 — беседа и патронаж, > 14 — индивидуальный план",
+    "uz": "FINDRISC 26 balldan {score.findrisc.min}–{score.findrisc.max}: ≥ 12 — xavf oʻrtacha va undan yuqori; 175-son buyruq, 31-band: 12–14 — suhbat va patronaj, > 14 — individual reja"
   },
   "tests": [
     {
       "given": {
-        "bmi": 31,
-        "form.nurse.risk.fdm": "yes"
+        "score.findrisc.min": 12,
+        "score.findrisc.max": 15
       },
       "patient": {
-        "sex": "m",
+        "sex": "f",
         "age": 45
       },
       "expect": true
     },
     {
       "given": {
-        "bmi": 22,
-        "form.nurse.risk.fdm": "yes"
+        "score.findrisc.min": 8,
+        "score.findrisc.max": 20
       },
       "patient": {
-        "sex": "m",
+        "sex": "f",
         "age": 45
       },
       "expect": false
     },
     {
       "given": {
-        "bmi": 31,
-        "scr.cvd.c2": "pre"
+        "score.findrisc.min": 18,
+        "score.findrisc.max": 18
       },
       "patient": {
-        "sex": "f",
-        "age": 50
+        "sex": "m",
+        "age": 60
       },
       "expect": true
     },
     {
       "given": {
         "bmi": 31,
-        "scr.cvd.c2": "dm",
         "form.nurse.risk.fdm": "yes"
-      },
-      "patient": {
-        "sex": "f",
-        "age": 50
-      },
-      "expect": false
-    },
-    {
-      "given": {
-        "bmi": 27,
-        "form.nurse.glucose.glu": 6.5,
-        "form.nurse.glucose.gc": "fast"
-      },
-      "patient": {
-        "sex": "m",
-        "age": 30
-      },
-      "expect": true
-    },
-    {
-      "given": {
-        "bmi": 27,
-        "form.nurse.glucose.glu": 6.5,
-        "form.nurse.glucose.gc": "random"
-      },
-      "patient": {
-        "sex": "m",
-        "age": 30
-      },
-      "expect": false
-    },
-    {
-      "given": {
-        "bmi": 27,
-        "form.nurse.anthropometry.waist": 85
-      },
-      "patient": {
-        "sex": "f",
-        "age": 30
-      },
-      "expect": true
-    },
-    {
-      "given": {
-        "bmi": 27,
-        "form.nurse.anthropometry.waist": 85
-      },
-      "patient": {
-        "sex": "m",
-        "age": 30
-      },
-      "expect": false
-    },
-    {
-      "given": {
-        "bmi": 31
       },
       "patient": {
         "sex": "m",
         "age": 45
-      },
-      "expect": false
-    },
-    {
-      "given": {
-        "bmi": 31,
-        "form.nurse.risk.fdm": "yes"
-      },
-      "patient": {
-        "sex": "m",
-        "age": 16
       },
       "expect": false
     }

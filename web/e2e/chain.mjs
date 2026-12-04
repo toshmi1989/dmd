@@ -444,6 +444,7 @@ async function main() {
           await step.locator('[data-field=height] input').fill('165');
           await step.locator('[data-field=weight] input').fill('92');
           assert(await step.locator('[data-field=bmi] input').inputValue() === '33,8', 'TVI darhol hisoblanadi: 92 / 1,65² = 33,8');
+          await step.locator('[data-field=waist] input').fill('96');      // FINDRISC: ayolda bel > 88 sm — 4 ball
         },
         risk: async step => {
           if (!first) return;
@@ -462,7 +463,12 @@ async function main() {
           await step.locator('[data-advice]').first().waitFor();
           if (first) {
             await step.locator('[data-advice]').getByText('2-tur qandli diabet xavfi oshgan').waitFor();
-            await step.locator('[data-advice]').getByText('Asos: TVI ≥ 25').first().waitFor();
+            await step.locator('[data-advice]').getByText('Asos: FINDRISC').first().waitFor();
+            // Validatsiyalangan shkalalar: FINDRISC — oraliq (baʼzi javoblar yoʻq), SCORE2 — lipid spektrisiz hisoblanmaydi va nima yetishmasligini aytadi.
+            const fr = await text('[data-score=findrisc] [data-score-value]');
+            assert(/^1[3-9]–\d+ ball$/.test(fr.trim()), `FINDRISC oraliq bilan: ${fr}`);
+            await step.locator('[data-score=score2]').getByText('Hisoblanmadi').waitFor();
+            await step.locator('[data-score=score2] [data-score-missing]').getByText('LPYuZ').waitFor();
             await step.locator('#risk-preview').getByText('Dastlabki xavf guruhi: 2-guruh — Past xavf guruhi').waitFor();
             await step.locator('#risk-preview').getByText('Ortiqcha vazn (TVI ≥ 25)').waitFor();
             await onePrimary();

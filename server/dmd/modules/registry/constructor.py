@@ -234,6 +234,8 @@ def locked_codes(db: Session, p: Package) -> list[str]:
 def fired(ov: dict[str, dict], given: dict, patient: dict | None) -> list[str]:
     """Какие правила срабатывают на фактах: условие каждого правила на значениях визита (ТЗ 6.2.4)."""
     from dmd.modules.forms import contract as forms
+    region = (ov.get("dict.risk.scores") or {}).get("region", "very_high")
+    given = {**given, **forms.score_facts(given, patient or {}, region)}       # шкалы риска считаются из тех же фактов, что и в визите
     return sorted(c for c, d in ov.items() if service.kind_of(c) == "rule" and forms.evaluate(d["when"], given, patient))
 
 

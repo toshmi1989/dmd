@@ -1,9 +1,9 @@
 {
   "code": "scn.dm2_risk",
-  "version": 1,
+  "version": 2,
   "title": {
-    "ru": "Женщина 45 лет, ИМТ 31, наследственность по диабету",
-    "uz": "45 yoshli ayol, TVI 31, diabetga irsiyat"
+    "ru": "Женщина 45 лет, ИМТ 31, талия 92 см, наследственность по диабету (FINDRISC ≥ 12)",
+    "uz": "45 yoshli ayol, TVI 31, bel 92 sm, diabetga irsiyat (FINDRISC ≥ 12)"
   },
   "basis": {
     "state": "institution_decision",
@@ -15,7 +15,8 @@
   },
   "given": {
     "bmi": 31.2,
-    "form.nurse.risk.fdm": "yes"
+    "form.nurse.risk.fdm": "yes",
+    "form.nurse.anthropometry.waist": 92
   },
   "expect": {
     "fires": [

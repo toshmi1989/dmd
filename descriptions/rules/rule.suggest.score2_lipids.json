@@ -1,0 +1,49 @@
+{
+  "code": "rule.suggest.score2_lipids",
+  "version": 1,
+  "title": {
+    "ru": "SCORE2: для расчёта нужен липидный спектр",
+    "uz": "SCORE2: hisoblash uchun lipid spektri kerak"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "SCORE2 требует общий холестерин и ЛПВП (Eur Heart J 2021;42:2439). Приказ № 175, п. 30 «б» при скрининге 40+ направляет только на холестерин и глюкозу — без ЛПВП процент риска не считается. Предлагается липидный спектр, если за год нет общего холестерина или ЛПВП."
+  },
+  "when": {
+    "field": "score.score2.need_lipid",
+    "eq": "yes"
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "lipid"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Для SCORE2 нужен общий холестерин и ЛПВП за последний год",
+    "uz": "SCORE2 uchun oxirgi bir yildagi umumiy xolesterin va LPYuZ kerak"
+  },
+  "tests": [
+    {
+      "given": {
+        "score.score2.need_lipid": "yes"
+      },
+      "patient": {
+        "sex": "m",
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {},
+      "patient": {
+        "sex": "m",
+        "age": 50
+      },
+      "expect": false
+    }
+  ]
+}

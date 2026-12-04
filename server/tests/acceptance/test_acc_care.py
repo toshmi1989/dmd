@@ -178,10 +178,13 @@ def test_care_13_education_is_not_in_the_risk_card(clinic):
 
 @pytest.fixture(scope="module")
 def obese_with_heredity(clinic):
-    """Сценарий Прототипа: рост 163, вес 82 (ИМТ 30,9), наследственность по диабету."""
+    """Сценарий Прототипа: рост 163, вес 82 (ИМТ 30,9), наследственность по диабету.
+
+    Прогноз теперь по FINDRISC (≥ 12 баллов): к сценарию добавлена талия 90 см — без неё балл 8–22 и риск не установлен.
+    """
     p = new_patient(clinic, "f", 30)
     vid = booked(clinic, p)
-    nurse_fill(clinic, vid, {"form.nurse.anthropometry": {"height": 163, "weight": 82}, "form.nurse.risk": {"smoke": "never", "alco": "none", "act": 200, "salt": "no", "fdm": "yes"}})
+    nurse_fill(clinic, vid, {"form.nurse.anthropometry": {"height": 163, "weight": 82, "waist": 90}, "form.nurse.risk": {"smoke": "never", "alco": "none", "act": 200, "salt": "no", "fdm": "yes"}})
     return p, vid
 
 
@@ -201,7 +204,8 @@ def test_care_15_topics_are_suggested_by_the_problems_with_the_reason(clinic, ob
     assert ru(s[("education", "wt")]["title"]) == "Снижение массы тела" and ru(s[("education", "glu")]["title"]) == "Контроль глюкозы"
     for code in ("wt", "glu"):
         r = s[("education", code)]["reasons"][0]
-        assert r["kind"] == "rule" and r["source"] == "rule.progn.dm2" and "наследственность по диабету" in ru(r["text"])
+        assert r["kind"] == "rule" and r["source"] == "rule.progn.dm2" and "FINDRISC 12" in ru(r["text"])
+        assert "наследственность по диабету" in [ru(g) for g in r["grounds"]]
 
 
 def test_care_16_mark_all_the_suggested(clinic, obese_with_heredity):

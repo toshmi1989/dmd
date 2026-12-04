@@ -1,0 +1,13 @@
+{
+  "code": "dict.risk.scores",
+  "version": 1,
+  "title": {
+    "ru": "Шкалы риска: регион ESC для SCORE2",
+    "uz": "Xavf shkalalari: SCORE2 uchun ESC mintaqasi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Регион риска для перекалибровки SCORE2 / SCORE2-OP. Узбекистан в перечне Рекомендаций ESC по профилактике ССЗ 2021 (Visseren et al., Eur Heart J 2021;42:3227) — регион очень высокого риска. Сверено по сводкам HeartScore и текста рекомендаций; таблицу перечня в первоисточнике открыть не удалось — подтвердить у заказчика. Допустимые значения: low, moderate, high, very_high."
+  },
+  "region": "very_high"
+}

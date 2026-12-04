@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
-import { PLAN_KINDS, type RiskGroup, type Rx, type RxCatalog, type Advice, type Attention, type Dynamics, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion } from '../../lib/visits';
+import { PLAN_KINDS, type RiskGroup, type Rx, type Score, type RxCatalog, type Advice, type Attention, type Dynamics, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { RefLinks, Why } from './Why';
@@ -361,12 +361,53 @@ export function AdviceList({ id, version }: { id: string; version: number }) {
   const advice = useQuery({ queryKey: ['visits', id, 'advice', version], queryFn: () => get<Advice>(`/api/visits/${id}/advice`), gcTime: 0, placeholderData: p => p });
   if (advice.isPending) return <Skeleton rows={2} />;
   if (advice.isError) return <ErrorNote error={advice.error} retry={() => void advice.refetch()} />;
-  const { warnings, notes } = advice.data;
-  if (!warnings.length && !notes.length) return <p className="muted" data-advice="none">{t('advice.none')}</p>;
+  const { warnings, notes, scores = [] } = advice.data;
+  if (!warnings.length && !notes.length && !scores.length) return <p className="muted" data-advice="none">{t('advice.none')}</p>;
   return (
     <div className="stack stack--tight" data-advice>
+      {scores.map(s => <ScoreCard key={s.code} s={s} />)}
+      {!warnings.length && !notes.length && <p className="muted" data-advice="none">{t('advice.none')}</p>}
       {warnings.map((w, i) => <Note key={`w${i}`} kind="warn" title={locAny(w.text)} text={[groundsText(w), explainText(w) ? t('advice.because', { text: explainText(w) }) : ''].filter(Boolean).join(' · ') || undefined} />)}
       {notes.map((n, i) => <p key={`n${i}`} className="row"><Tag kind="info" icon="info">{t('advice.note')}</Tag><span>{locAny(n.text)}</span></p>)}
+    </div>
+  );
+}
+
+/** Xavf shkalasi: natija (yoki oraliq), toifa, 175-son buyruq boʻyicha harakat va hisob tarkibi — shifokor nimaga tayanganini koʻradi. */
+function ScoreCard({ s }: { s: Score }) {
+  const cat = s.category_title ? loc(s.category_title) : s.category && typeof s.category !== 'string' ? loc(s.category) : '';
+  const high = s.code === 'score2' ? s.category === 'high' || s.category === 'very_high' : (s.min ?? 0) >= 12;
+  const head = s.code === 'score2'
+    ? (s.value != null ? t('score.percent', { v: String(s.value).replace('.', ',') }) : t('score.notCalc'))
+    : s.value != null ? t('score.points', { n: s.value }) : s.applicable ? t('score.range', { a: s.min ?? 0, b: s.max ?? 0 }) : t('score.notCalc');
+  return (
+    <div className="card stack stack--tight" data-score={s.code}>
+      <div className="row row--between">
+        <p className="strong">{loc(s.title)}</p>
+        {s.model && <Tag icon="info">{s.model}</Tag>}
+      </div>
+      <p className="row"><span className="strong" data-score-value>{head}</span>{cat && <Tag kind={high ? 'warn' : 'ok'} icon={high ? 'alert' : 'check'}>{cat}</Tag>}{!cat && s.category_min && <Tag kind={high ? 'warn' : 'ok'} icon={high ? 'alert' : 'info'}>{t('score.atLeast', { cat: loc(s.category_min) })}</Tag>}{s.risk10 && <span className="small muted">{t('score.risk10', { r: s.risk10 })}</span>}</p>
+      {s.reason && <p className="small">{loc(s.reason)}</p>}
+      {s.value == null && s.applicable && s.code === 'findrisc' && <p className="small muted">{t('score.rangeHint')}</p>}
+      {s.action && <p className="small">{loc(s.action)}</p>}
+      {!s.action && s.action_min && <p className="small">{t('score.atLeastAction', { text: loc(s.action_min) })}</p>}
+      {s.band175 && <p className="small muted">{t('score.band175', { band: s.band175 })}</p>}
+      {s.missing && s.missing.length > 0 && <p className="small" data-score-missing><Icon name="alert" sm /> {t('score.missing', { list: s.missing.map(m => loc(m)).join(', ') })}</p>}
+      {s.items && s.items.length > 0 && (
+        <details>
+          <summary className="small">{t('score.details')}{s.region ? ` · ${t('score.region', { region: loc(s.region) })}` : ''}</summary>
+          <dl className="kv">
+            {s.items.map((it, i) => (
+              <div className="kv__pair" key={i}>
+                <dt>{loc(it.label)}</dt>
+                <dd>{it.value != null ? locAny(it.value) : <span className="muted">{t('score.noData')}</span>}
+                  {it.min != null && <span className="small muted"> · {it.min === it.max ? t('score.points', { n: it.min }) : t('score.range', { a: it.min, b: it.max ?? it.min })}</span>}
+                  {it.note && <span className="small muted"> — {loc(it.note)}</span>}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
     </div>
   );
 }

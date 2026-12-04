@@ -232,7 +232,13 @@ def facts(db: Session, v: Visit) -> dict:
             out[f"ctx.rx_group.{g['code']}"] = sum(1 for c in current if atc.get(c, "").startswith(tuple(g["atc"])))
     out.update(lab_orders.lab_facts(db, v.patient_id))
     out.update(lab_orders.fd_facts(db, v.patient_id))
+    out.update(forms.score_facts(out, pat, risk_region(db)))      # score.findrisc.*, score.score2.* — правила прогноза опираются на них
     return out
+
+
+def risk_region(db: Session) -> str:
+    """Регион риска ESC для перекалибровки SCORE2 — из справочника dict.risk.scores (по умолчанию «очень высокий», как Узбекистан в ESC 2021)."""
+    return registry.published(db, "dict.risk.scores").get("region", "very_high") if registry.exists(db, "dict.risk.scores") else "very_high"
 
 
 def _refs(db: Session, rule: dict) -> list[dict]:
@@ -822,18 +828,24 @@ def referral_context(db: Session, v: Visit) -> dict:
 
 
 def advice(db: Session, v: Visit) -> dict:
-    """Прогноз и пояснения по правилам (ТЗ, Б.1, строка 13): предупреждения и заметки, каждое — с правилом-источником и основанием."""
-    pat, vals, warnings, notes = patients.info(db, v.patient_id), values(db, v), [], []
+    """Прогноз и пояснения по правилам (ТЗ, Б.1, строка 13): предупреждения и заметки, каждое — с правилом-источником и основанием.
+
+    scores — валидированные шкалы (FINDRISC, SCORE2) с разбором: из каких данных посчитано и чего не хватает.
+    """
+    pat, vals, warnings, notes = patients.info(db, v.patient_id), facts(db, v), [], []
     for rule in sorted(registry.published_by_prefix(db, "rule."), key=lambda r: r["code"]):
         if not forms.evaluate(rule["when"], vals, pat):
             continue
         for act in rule["then"]:
             grounds = _grounds(rule, vals, pat)
+            explain = {k: _fill(t, vals) for k, t in rule["explain"].items()} if isinstance(rule.get("explain"), dict) else rule.get("explain")
             if "warn" in act:
-                warnings.append({"text": act["warn"], "source": rule["code"], "explain": rule.get("explain"), "grounds": grounds})
+                warnings.append({"text": {k: _fill(t, vals) for k, t in act["warn"].items()}, "source": rule["code"], "explain": explain, "grounds": grounds})
             if "note" in act:
-                notes.append({"text": act["note"], "source": rule["code"], "explain": rule.get("explain"), "grounds": grounds})
-    return {"warnings": warnings, "notes": notes}
+                notes.append({"text": act["note"], "source": rule["code"], "explain": explain, "grounds": grounds})
+    region = risk_region(db)
+    scores = [s for s in (forms.findrisc(vals, pat), forms.score2(vals, pat, region)) if s.get("applicable") or s.get("category")]
+    return {"warnings": warnings, "notes": notes, "scores": scores}
 
 
 def orders(db: Session, visit_id: str) -> list[VisitOrder]:

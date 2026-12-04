@@ -254,21 +254,21 @@ def test_reference_scenarios_run_on_every_package_and_block_a_rule_that_breaks_t
     code = "rule.progn.dm2"
     pid = _pkg(clinic, "Порог ИМТ")
     d = copy.deepcopy(_current(clinic, code))
-    bmi = next(c for c in d["when"]["all"] if c.get("calc") == "bmi")
-    bmi["gte"] = 40                                            # правило перестало срабатывать на ИМТ 31
+    bmi = d["when"]                                            # порог FINDRISC
+    bmi["gte"] = 20                                            # правило перестало срабатывать на 12 баллах
     _put(clinic, pid, d)
     rep = clinic["admin"].post(f"/api/constructor/packages/{pid}/check")
     bad = {s["code"]: s["errors"] for s in rep["scenarios"] if s["errors"]}
     assert rep["ok"] is False and rep["scenarios_run"] >= 6 and "правило «rule.progn.dm2» должно сработать" in " ".join(bad["scn.dm2_risk"])
     assert clinic["admin"].post(f"/api/constructor/packages/{pid}/publish", 400, comment="x")["code"] == "constructor.check_failed"
-    bmi["gte"] = 27                                            # безопасная правка порога проходит все сценарии
+    bmi["gte"] = 11                                            # безопасная правка порога проходит все сценарии
     _put(clinic, pid, d)
     assert clinic["admin"].post(f"/api/constructor/packages/{pid}/check")["ok"] is True
 
 
 def test_the_rules_sandbox_shows_what_fires_on_given_facts_including_drafts(clinic):
     pid = _pkg(clinic, "Песочница правил")
-    facts = {"given": {"bmi": 31.2, "form.nurse.risk.fdm": "yes"}, "patient": {"sex": "f", "age": 45}}
+    facts = {"given": {"bmi": 31.2, "form.nurse.risk.fdm": "yes", "form.nurse.anthropometry.waist": 92}, "patient": {"sex": "f", "age": 45}}
     fired = {r["code"] for r in clinic["admin"].post(f"/api/constructor/packages/{pid}/rules/run", **facts)["fired"]}
     assert {"rule.progn.dm2", "rule.dx.obesity"} <= fired
     d = copy.deepcopy(_current(clinic, "rule.dx.obesity"))

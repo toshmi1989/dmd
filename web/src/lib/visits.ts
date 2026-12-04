@@ -49,7 +49,15 @@ export type History = { items: HistoryItem[]; full: number; required: boolean; s
 export type SaveOut = { state: FormState; run: Run };
 export type MoveOut = { stage: string; urgent: boolean; branched: boolean };
 export type AdviceItem = { text: Text; source: string; explain?: Text | string | null; grounds?: Text[] };
-export type Advice = { warnings: AdviceItem[]; notes: AdviceItem[] };
+/** Validatsiyalangan xavf shkalasi (FINDRISC, SCORE2): ball yoki foiz, toifa, nimadan hisoblangani va nima yetishmasligi. */
+export type ScoreItem = { label: Text; value: Text | string | null; min?: number; max?: number; note?: Text | null };
+export type Score = {
+  code: 'findrisc' | 'score2'; title: Text; applicable: boolean; reason?: Text;
+  value?: number | null; min?: number; max?: number; model?: string; region?: Text;
+  category?: Text | string | null; category_title?: Text; category_min?: Text | null; action_min?: Text | null; risk10?: string | null; action?: Text | null; band175?: string;
+  items?: ScoreItem[]; missing?: Text[]; suggest?: string[];
+};
+export type Advice = { warnings: AdviceItem[]; notes: AdviceItem[]; scores?: Score[] };
 export type CatalogItem = { kind: string; code: string; title: Text };
 /** Shifokor rejasiga kiradigan tayinlov turlari; oʻqitish mavzulari (education) alohida saqlanadi. */
 export const PLAN_KINDS: readonly string[] = ['lab', 'fd', 'referral'];

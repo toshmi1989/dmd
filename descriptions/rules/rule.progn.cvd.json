@@ -1,64 +1,32 @@
 {
   "code": "rule.progn.cvd",
-  "version": 1,
+  "version": 2,
   "title": {
-    "ru": "Прогноз: риск сердечно-сосудистых заболеваний при ожирении",
-    "uz": "Prognoz: semizlikda yurak-qon tomir kasalliklari xavfi"
+    "ru": "Прогноз: высокий сердечно-сосудистый риск (SCORE2, ESC 2021)",
+    "uz": "Prognoz: yuqori yurak-qon tomir xavfi (SCORE2, ESC 2021)"
   },
   "basis": {
     "state": "institution_decision",
-    "note": "Рабочее правило Прототипа (99-zcare.js: facts, progn, стр. 118–157; комментарий кода: «NOT a validated scale»), не утверждённый протокол. Уровень «высокий» в Прототипе зависит от числа совпавших причин — формат подсчёт не выражает; правило срабатывает на уровне «внимание». В Прототипе текст называет совпавшие причины — подстановку в текст формат не выражает."
+    "note": "SCORE2 / SCORE2-OP (Eur Heart J 2021;42:2439 и 2455) с перекалибровкой на регион из dict.risk.scores; категории по возрасту — Рекомендации ESC по профилактике 2021. Заменило самодельное правило Прототипа «ожирение + фактор» («NOT a validated scale»). Без расчёта категория ставится при перенесённом ССЗ (очень высокий) и СКФ < 60 (высокий / < 30 — очень высокий). Коэффициенты сверены с опубликованными примерами (тесты server/tests/test_scores.py)."
   },
   "when": {
-    "all": [
-      {
-        "patient": "age",
-        "gte": 18
-      },
-      {
-        "calc": "bmi",
-        "gte": 30
-      },
-      {
-        "any": [
-          {
-            "field": "form.nurse.risk.smoke",
-            "eq": "current"
-          },
-          {
-            "field": "scr.cvd.c3",
-            "in": [
-              "hi",
-              "st"
-            ]
-          },
-          {
-            "field": "scr.angina.a1",
-            "eq": "yes"
-          },
-          {
-            "field": "scr.angina.a2",
-            "eq": "yes"
-          },
-          {
-            "field": "scr.angina.a4",
-            "eq": "yes"
-          }
-        ]
-      }
+    "field": "score.score2.cat",
+    "in": [
+      "high",
+      "very_high"
     ]
   },
   "then": [
     {
       "warn": {
-        "ru": "Ожирение + факторы риска: высокий риск сердечно-сосудистых заболеваний",
-        "uz": "Semizlik + xavf omillari: yurak-qon tomir kasalliklari xavfi yuqori"
+        "ru": "Высокий сердечно-сосудистый риск",
+        "uz": "Yurak-qon tomir xavfi yuqori"
       }
     },
     {
       "suggest": [
         {
-          "lab": "lip"
+          "lab": "lipid"
         },
         {
           "fd": "ecg"
@@ -75,59 +43,84 @@
     }
   ],
   "explain": {
-    "ru": "ИМТ ≥ 30 и хотя бы одно: курение, повышенный холестерин, боль в груди / при нагрузке, одышка",
-    "uz": "TVI ≥ 30 va kamida bittasi: chekadi, xolesterin yuqori, koʻkrakda ogʻriq/yuklamada, hansirash"
+    "ru": "SCORE2 (ESC 2021): категория «высокий» или «очень высокий» — по расчёту или по перенесённому ССЗ / ХБП; расчёт и данные — в блоке шкал",
+    "uz": "SCORE2 (ESC 2021): «yuqori» yoki «juda yuqori» toifa — hisob boʻyicha yoki oʻtkazilgan YuQK / SBK boʻyicha; hisob va maʼlumotlar — shkalalar blokida"
   },
   "tests": [
     {
       "given": {
-        "bmi": 32,
-        "form.nurse.risk.smoke": "current"
+        "score.score2.cat": "high",
+        "score.score2": 6.2
       },
       "patient": {
-        "age": 50
+        "sex": "m",
+        "age": 55
       },
       "expect": true
     },
     {
       "given": {
-        "bmi": 32,
-        "form.nurse.risk.smoke": "former"
+        "score.score2.cat": "very_high"
       },
       "patient": {
-        "age": 50
+        "sex": "m",
+        "age": 55
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "score.score2.cat": "low",
+        "score.score2": 3.1
+      },
+      "patient": {
+        "sex": "m",
+        "age": 55
       },
       "expect": false
     },
     {
       "given": {
-        "bmi": 28,
+        "bmi": 32,
         "form.nurse.risk.smoke": "current"
       },
       "patient": {
+        "sex": "m",
         "age": 50
       },
       "expect": false
+    }
+  ],
+  "grounds": [
+    {
+      "when": {
+        "field": "score.score2",
+        "filled": true
+      },
+      "text": {
+        "ru": "SCORE2 {score.score2:.1} %",
+        "uz": "SCORE2 {score.score2:.1} %"
+      }
     },
     {
-      "given": {
-        "bmi": 32,
-        "scr.angina.a4": "yes"
+      "when": {
+        "field": "form.nurse.risk.smoke",
+        "eq": "current"
       },
-      "patient": {
-        "age": 50
-      },
-      "expect": true
+      "text": {
+        "ru": "курение",
+        "uz": "chekish"
+      }
     },
     {
-      "given": {
-        "bmi": 32,
-        "scr.cvd.c3": "st"
+      "when": {
+        "field": "form.nurse.vitals.sys",
+        "gte": 140
       },
-      "patient": {
-        "age": 50
-      },
-      "expect": true
+      "text": {
+        "ru": "САД {form.nurse.vitals.sys}",
+        "uz": "SAB {form.nurse.vitals.sys}"
+      }
     }
   ]
 }

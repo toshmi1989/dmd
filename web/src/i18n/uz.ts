@@ -1181,6 +1181,10 @@ export const UZ = {
   'confirm.yes': 'Ha, ERI bilan imzolash', 'confirm.signedAt': "Ko'rik imzolandi, {time}", 'confirm.trial': 'Sinov imzosi — yuridik kuchga ega emas',
   'confirm.signedText': "Ko'rik yozuvi shakllandi va endi o'zgarmaydi.", 'confirm.hash': 'Yozuv izi (SHA-256):',
   /* Prognoz, bemorni o'qitish, rejaga qo'shimcha */
+  'score.points': '{n} ball', 'score.range': '{a}–{b} ball', 'score.percent': '{v} %', 'score.notCalc': 'Hisoblanmadi',
+  'score.rangeHint': "Baʼzi javoblar yoʻq: natija oraliq bilan koʻrsatiladi, toifa faqat butun oraliq bir toifada boʻlsa beriladi",
+  'score.missing': 'Yetishmaydi: {list}', 'score.noData': "maʼlumot yoʻq", 'score.details': 'Nimadan hisoblandi', 'score.region': 'ESC mintaqasi: {region}',
+  'score.band175': "175-son buyruq boʻyicha xavf darajasi: {band}", 'score.risk10': '10 yillik xavf {r}', 'score.atLeast': 'kamida: {cat}', 'score.atLeastAction': 'Kamida — {text}',
   'advice.title': 'Prognoz', 'advice.none': "Prognoz bo'yicha ogohlantirish yo'q", 'advice.because': 'Asos: {text}', 'advice.note': 'Eslatma',
   'advice.seen': 'Tanishdim', 'advice.seenSum': "Ko'rib chiqildi",
   'edu.lead': "Mavzu yonida nega taklif qilingani yozilgan. Bemor bilan gaplashganlaringizni belgilang.", 'edu.all': 'Hammasini belgilash',
