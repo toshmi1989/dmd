@@ -151,20 +151,29 @@ a.list-row { cursor: pointer; }
 .tile svg { color: var(--color-accent); }
 
 /* ───────── Shifokor: yangi karta — oʻngdan chiqadigan panel, tarix chapda koʻrinib turadi (TZ 7.1 A.5–6) ───────── */
-.win { inset: 0 0 0 auto; width: var(--w-drawer); display: block; padding: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--color-bg); border-left: var(--border-w) solid var(--color-border); box-shadow: var(--shadow-pop); animation: slide-in var(--dur-base) var(--ease-enter); }
-.win[data-leaving] { animation: slide-out var(--dur-base-out) var(--ease-exit) forwards; }
+.win { inset: 0 0 0 auto; width: var(--w-drawer); display: flex; justify-content: flex-start; align-items: stretch; padding: 0; overflow: hidden; background: var(--color-bg); border-left: var(--border-w) solid var(--color-border); box-shadow: var(--shadow-pop);
+  transform: translateX(var(--drag, 0)); transition: transform var(--dur-base) var(--ease-enter); animation: slide-in var(--dur-drawer) var(--ease-enter); }
+.win[data-dragging] { transition-property: opacity; }   /* tortilayotganda panel barmoqdan qolmasin */
+.win[data-leaving] { animation: slide-out var(--dur-drawer-out) var(--ease-exit) forwards; }
+.win__body { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* Tutqich: panelning chap cheti — nuqtalar va oʻq «oʻngga torting» deydi; bosilsa ham yigʻiladi. */
+.win__grip { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); width: var(--sp-6); padding: 0;
+  border: 0; border-right: var(--border-w) solid var(--color-border); background: var(--color-surface-2); color: var(--color-text-muted); cursor: grab; touch-action: none; }
+.win__grip:hover { background: var(--color-accent-soft); color: var(--color-accent); }
+.win__grip:active { cursor: grabbing; }
+.win__grip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.win__dots { width: var(--sp-1); height: var(--sp-8); background: radial-gradient(circle, currentColor 45%, transparent 50%) 0 0 / var(--sp-1) var(--sp-2) repeat-y; }
 .win__panel { max-width: none; min-height: 100%; border-radius: 0; box-shadow: none; animation: none; }
 :root:has(#win:not([hidden])) .main { padding-right: var(--w-drawer); }
-@keyframes slide-in { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes slide-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes slide-out { from { transform: translateX(var(--drag, 0)); } to { transform: translateX(100%); } }
 @media (max-width: 1100px) {
   .win { width: 100%; border-left: 0; }
   :root:has(#win:not([hidden])) .main { padding-right: 0; }
 }
-/* Panel ochiq paytda oʻrta ekranda chap menyu yashiriladi — tarixga joy qoladi (yigʻilganda menyu qaytadi). */
-@media (max-width: 1599px) {
-  :root:has(#win:not([hidden])) .shell { grid-template-columns: minmax(0, 1fr); }
-  :root:has(#win:not([hidden])) .shell > .side { display: none; }
+/* Chap menyu qotirilgan: sahifa varaqlanganda ham, yangi karta ochiq paytda ham joyida turadi. */
+@media (min-width: 901px) {
+  .shell > .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 }
 /* Tarix tor ustunda: kalit-qiymat ustma-ust, uzun soʻzlar boʻlinadi. */
 #history { container-type: inline-size; }
@@ -199,19 +208,22 @@ a.list-row { cursor: pointer; }
 .hist--brief #hist-full, .hist--brief #hist-old .stack { gap: var(--sp-3); }
 .hist--brief .phead { display: none; }
 @media (min-width: 1101px) {
-  .win--wide { width: calc(100% - 22em); }      /* % — oyna kengligi aylantirish chizigʻisiz: tarix panel ostiga kirmaydi */
-  :root:has(#win.win--wide:not([hidden])) .main { padding-right: calc(100vw - 22em); }
-  :root:has(#win.win--wide:not([hidden])) .shell { grid-template-columns: minmax(0, 1fr); }
-  :root:has(#win.win--wide:not([hidden])) .shell > .side { display: none; }
+  .win--wide { width: calc(100% - var(--w-sidebar) - 22em); }      /* % — oyna kengligi aylantirish chizigʻisiz: tarix panel ostiga kirmaydi */
+  :root:has(#win.win--wide:not([hidden])) .main { padding-right: calc(100vw - var(--w-sidebar) - 22em); }
 }
 /* Yigʻilgan yangi karta: oʻng chetda uning qirrasi qoladi — bosilsa karta qaytadi. */
 .win-edge { position: fixed; right: 0; top: 50%; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-4) var(--sp-2);
   transform: translateY(-50%); border: var(--border-w) solid var(--color-accent); border-right: 0; border-radius: var(--radius-md) 0 0 var(--radius-md);
-  background: var(--color-accent); color: var(--color-on-accent); box-shadow: var(--shadow-pop); font: inherit; font-weight: var(--weight-strong); cursor: pointer; animation: edge-in var(--dur-base) var(--ease-enter); }
+  background: var(--color-accent); color: var(--color-on-accent); box-shadow: var(--shadow-pop); font: inherit; font-weight: var(--weight-strong); cursor: pointer; }
 .win-edge:hover { background: var(--color-accent-hover); }
 .win-edge:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .win-edge__text { writing-mode: vertical-rl; transform: rotate(180deg); }
+.win-edge__step { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: var(--weight-regular); font-size: var(--text-sm); opacity: 0.85; }
+.win-edge__arrow { transform: rotate(180deg); }
+/* Panel oʻngga ketadi, oʻrnida tilcha chiqadi va ikki marta «tepadi» — karta qayerga yigʻilgani koʻrinsin. */
+.win-edge { animation: edge-in var(--dur-drawer) var(--ease-enter) var(--dur-drawer-out) backwards, edge-nudge var(--dur-pulse) var(--ease-enter) calc(var(--dur-drawer) + var(--dur-drawer-out)) 2; }
 @keyframes edge-in { from { opacity: 0; transform: translate(100%, -50%); } to { opacity: 1; transform: translateY(-50%); } }
+@keyframes edge-nudge { 0%, 60%, 100% { transform: translateY(-50%); } 30% { transform: translate(calc(-1 * var(--sp-2)), -50%); } }
 @container (max-width: 48em) {
   .hrow { grid-template-columns: minmax(0, 1fr); }
   .hsum { position: static; }

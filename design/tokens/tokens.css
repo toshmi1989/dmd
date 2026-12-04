@@ -127,6 +127,8 @@
   --dur-base-out: 145ms;
   --dur-screen: 280ms;        /* ekran almashishi */
   --dur-screen-out: 185ms;
+  --dur-drawer: 420ms;        /* yangi karta paneli: qayerga ketgani koʻrinsin (oʻng chetdagi tilchaga) */
+  --dur-drawer-out: 360ms;
   --dur-pulse: 1400ms;        /* «bemor kutmoqda» — rol kartasi miltillaydi */
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);    /* oxiriga sekinlashadi */
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);     /* tezlashib yo‘qoladi */
@@ -218,12 +220,12 @@
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) {
     --dur-instant: 0ms; --dur-fast: 0ms; --dur-fast-out: 0ms; --dur-base: 0ms;
-    --dur-base-out: 0ms; --dur-screen: 0ms; --dur-screen-out: 0ms; --dur-pulse: 0ms;
+    --dur-base-out: 0ms; --dur-screen: 0ms; --dur-screen-out: 0ms; --dur-pulse: 0ms; --dur-drawer: 0ms; --dur-drawer-out: 0ms;
     --shift-enter: 0px; --press-scale: 1;
   }
 }
 :root[data-motion="reduce"] {
   --dur-instant: 0ms; --dur-fast: 0ms; --dur-fast-out: 0ms; --dur-base: 0ms;
-  --dur-base-out: 0ms; --dur-screen: 0ms; --dur-screen-out: 0ms; --dur-pulse: 0ms;
+  --dur-base-out: 0ms; --dur-screen: 0ms; --dur-screen-out: 0ms; --dur-pulse: 0ms; --dur-drawer: 0ms; --dur-drawer-out: 0ms;
   --shift-enter: 0px; --press-scale: 1;
 }

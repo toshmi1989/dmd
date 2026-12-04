@@ -726,6 +726,7 @@ async function main() {
     assert(await page.evaluate(() => { const w = document.querySelector('#win').getBoundingClientRect(), h = document.querySelector('#hist-full').getBoundingClientRect();
       return !document.querySelector('#history').hasAttribute('inert') && w.left > 0 && h.right <= w.left + 1; }), 'karta oʻngda, tarix chapda ochiq qoladi');
     assert(await page.locator('#hist-full .hsheet').first().isHidden() && await page.locator('#hist-full .hsum').first().isVisible(), 'karta ochiq: chapda faqat qisqacha, varaqlar yashirin');
+    await page.waitForFunction(() => document.querySelector('#win').getAnimations().length === 0);
     await shot('22c-history-drawer');
     await page.locator('#win [data-section=sec_gen] button').click();
     await page.locator('#win [data-field=weak] .seg label').filter({ hasText: 'Ha' }).click();
@@ -742,11 +743,21 @@ async function main() {
     await page.locator('#hist-full .hsum').first().click();
     await page.locator('#win-edge').waitFor();
     assert(await page.locator('#win').isHidden() && await page.locator('#hist-full .hsheet').first().isVisible(), 'qisqachaga bosildi: karta yigʻildi, tarix varagʻi ochildi');
+    await page.waitForFunction(() => document.querySelector('#win-edge').getAnimations().length === 0);
     await shot('23b-history-edge');
     await page.locator('#win-edge').click();
     await page.locator('#win [data-field=weak_onset] input:checked').waitFor();
     assert(await page.locator('#win-edge').count() === 0, 'qirra bosilgach karta qaytdi, qirra yoʻqoldi');
-    await page.locator('#win-min').click();
+    assert(await page.locator('.shell > .side').isVisible(), 'yangi karta ochiq paytda chap menyu joyida');
+    // Tutqichni oʻngga tortish: ozgina — joyiga qaytadi, choragidan koʻp — karta yigʻiladi.
+    await page.waitForFunction(() => document.querySelector('#win').getAnimations().length === 0);   // panel chiqib boʻlguncha kutamiz
+    const g = await page.locator('#win-grip').boundingBox();
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down(); await page.mouse.move(g.x + 60, g.y + g.height / 2, { steps: 4 }); await page.mouse.up();
+    assert(await page.locator('#win').isVisible() && await page.locator('#win-edge').count() === 0, 'ozgina tortildi — karta joyida qoldi');
+    await page.waitForFunction(() => document.querySelector('#win').getAnimations().length === 0);
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down(); await page.mouse.move(g.x + 500, g.y + g.height / 2, { steps: 8 }); await page.mouse.up();
+    await page.locator('#win-edge').waitFor();
+    assert(await page.locator('#win').isHidden(), 'oʻngga tortildi — karta yigʻildi');
     ok('ikkinchi tashrif: tarixda bitta karta, oxirigacha varaqlanmaguncha karta ochilmadi; oyna yigʻildi va kiritilgani bilan qaytdi');
     await logout();
     noErrors();

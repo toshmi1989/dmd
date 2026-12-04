@@ -1206,7 +1206,7 @@ export const UZ = {
   'rx.freq': '{n} marta', 'rx.freq.asNeeded': "talab bo'yicha", 'rx.days': '{n} kun', 'rx.days.long': 'uzoq muddat',
   'rx.save': 'Retseptlarni saqlash: {n} ta', 'rx.skip': 'Retseptsiz davom etish',
   'unit.years': 'yil', 'unit.minWeek': 'daq/hafta', 'unit.bpm': 'zarba/daq',
-  'hist.summary': 'Karta boʻyicha qisqacha', 'hist.pick': 'Bu kartani ochish (yangi karta yigʻiladi)', 'hist.edge': 'Yangi karta — davom ettirish', 'hist.who': 'Kim koʻrgan', 'hist.org': 'Muassasa', 'hist.complaints': 'Shikoyatlar',
+  'hist.summary': 'Karta boʻyicha qisqacha', 'hist.pick': 'Bu kartani ochish (yangi karta yigʻiladi)', 'hist.edge': 'Yangi karta — davom ettirish', 'hist.grip': 'Kartani yigʻish: bosing yoki oʻngga torting', 'hist.who': 'Kim koʻrgan', 'hist.org': 'Muassasa', 'hist.complaints': 'Shikoyatlar',
   'hist.sheet.title': 'AMBULATOR BEMORNING TIBBIY KARTASI', 'hist.sheet.record': 'Qabul yozuvi', 'hist.sheet.doctor': 'Shifokor',
   'hist.sheet.signature': 'imzo', 'hist.sheet.date': 'Sana', 'hist.sheet.trial': 'Sinov imzosi — yuridik kuchga ega emas.',
   'hist.sheet.signed': 'Elektron imzo bilan imzolangan; yozuv imzodan keyin oʻzgarmaydi.',

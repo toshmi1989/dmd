@@ -133,9 +133,9 @@ function useNarrow(): boolean {
   }, []);
   return narrow;
 }
-// Panelning chiqib ketish vaqti — tokendan (--dur-base-out); harakat oʻchirilganda 0.
+// Panelning chiqib ketish vaqti — tokendan (--dur-drawer-out); harakat oʻchirilganda 0.
 function leaveMs(): number {
-  const v = getComputedStyle(document.documentElement).getPropertyValue('--dur-base-out').trim();
+  const v = getComputedStyle(document.documentElement).getPropertyValue('--dur-drawer-out').trim();
   const n = parseFloat(v);
   return Number.isFinite(n) ? (v.endsWith('ms') ? n : n * 1000) : 0;
 }
@@ -259,6 +259,22 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
   // Yigʻish: panel oʻngga suriladi, harakat tugagach yashiriladi (harakat oʻchirilgan boʻlsa — darhol).
   const target = useRef<string | null>(null);
   const minimize = () => setWin('leaving');
+  // Chap chetdagi tutqich: oʻngga tortilsa panel barmoq bilan birga suriladi; kengligining choragidan oshsa — yigʻiladi,
+  // aks holda joyiga qaytadi. Shunchaki bosish ham yigʻadi.
+  const winRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; dx: number } | null>(null);
+  const setShift = (dx: number) => winRef.current?.style.setProperty('--drag', `${dx}px`);
+  const grip = {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => { drag.current = { x: e.clientX, dx: 0 }; e.currentTarget.setPointerCapture(e.pointerId); winRef.current?.setAttribute('data-dragging', ''); },
+    onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => { if (!drag.current) return; drag.current.dx = Math.max(0, e.clientX - drag.current.x); setShift(drag.current.dx); },
+    onPointerUp: () => {
+      const d = drag.current; drag.current = null;
+      winRef.current?.removeAttribute('data-dragging');
+      if (!d) return;
+      const width = winRef.current?.getBoundingClientRect().width ?? 1;
+      if (d.dx < 4 || d.dx > width / 4) minimize(); else setShift(0);
+    },
+  };
   // Qisqachaga bosildi: karta yigʻiladi, tarix varaqlari qaytadi va shu karta ekranga keltiriladi.
   const pick = (cardId: string) => { target.current = cardId; minimize(); };
   useEffect(() => {
@@ -326,13 +342,19 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
         </div>
       </div>
       {win === 'min' && (
-        <button type="button" className="win-edge" id="win-edge" onClick={() => setWin('open')} aria-label={t('hist.restore')}>
-          <Icon name="doc" sm /><span className="win-edge__text">{t('hist.edge')}</span>
+        <button type="button" className="win-edge" id="win-edge" onClick={() => { setShift(0); setWin('open'); }} aria-label={t('hist.restore')} title={t('hist.restore')}>
+          <Icon name="right" sm className="win-edge__arrow" /><span className="win-edge__text">{t('hist.edge')}</span><span className="win-edge__step">{step}</span>
         </button>
       )}
       {win !== 'none' && (
-        <div className={`win${items.length ? ' win--wide' : ''}`} id="win" hidden={win === 'min'} data-leaving={win === 'leaving' ? '' : undefined}>
+        <div ref={winRef} className={`win${items.length ? ' win--wide' : ''}`} id="win" hidden={win === 'min'} data-leaving={win === 'leaving' ? '' : undefined}>
           {narrow && <div className="win__scrim" />}
+          {!narrow && (
+            <button type="button" className="win__grip" id="win-grip" aria-label={t('hist.grip')} title={t('hist.grip')} {...grip}>
+              <span className="win__dots" aria-hidden="true" /><Icon name="right" sm />
+            </button>
+          )}
+          <div className="win__body">
           <section className="win__panel stack stack--loose" role="dialog" aria-modal={narrow} aria-label={t('hist.new')}>
             <div className="row row--between">
               <h1>{v.stage === 'emergency' ? t('hist.newEmergency') : t('hist.new')}</h1>
@@ -340,6 +362,7 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
             </div>
             <CardGate id={id} onLeave={onLeave}>{(card, reload) => <VisitCard card={card} onLeave={onLeave} onStep={setStep} reload={reload} inWin />}</CardGate>
           </section>
+          </div>
         </div>
       )}
     </>
