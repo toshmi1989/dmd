@@ -204,3 +204,16 @@ def test_day_hospital_course_needs_a_plan_consent_and_a_final_summary(net):
     assert day.post(f"/api/network/referrals/{r2['id']}/move", 400, to="interrupted")["details"]["missing"] == ["interrupt.reason"]
     out = day.post(f"/api/network/referrals/{r2['id']}/move", to="interrupted", data={"interrupt.reason": "Ухудшение, перевод в стационар"})
     assert out["plan"]["reason"].startswith("Ухудшение")
+
+
+def test_manual_drain_sends_the_whole_queue_not_only_the_oldest_batch(net):
+    """«Yuborish» bosilganda navbat butunlay boʻshatiladi: 50 tadan koʻp xabar boʻlsa ham eng yangilari ham ketadi (ekran eng yangilarini koʻrsatadi)."""
+    from dmd.core.db import session_scope
+    from dmd.modules.integrations import service
+    a = net["admin"]
+    a.put("/api/integrations/dmed/online", online=True)
+    with session_scope() as db:
+        for i in range(120):
+            service.enqueue(db, "dmed", "fhir.visit", f"document:bulk-{i}", None, {"resourceType": "Bundle"})
+    assert a.post("/api/integrations/drain")["sent"] >= 120
+    assert not [m for m in a.get("/api/integrations/queue") if m["state"] == "queued"]

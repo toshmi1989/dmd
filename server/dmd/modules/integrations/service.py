@@ -64,6 +64,19 @@ def drain(db: Session, limit: int = 50, force: bool = False) -> dict:
     return {"sent": sent, "failed": failed}
 
 
+def drain_all(db: Session, batch: int = 50, cap: int = 5000) -> dict:
+    """Ручная доставка: очередь опустошается целиком, а не только 50 старейших (иначе свежие сообщения так и остаются в очереди,
+    хотя администратор нажал «отправить»). Останавливается, когда порция не дала ни одной отправки (система недоступна) или достигнут предел."""
+    total = {"sent": 0, "failed": 0}
+    while total["sent"] + total["failed"] < cap:
+        r = drain(db, limit=batch, force=True)
+        total["sent"] += r["sent"]
+        total["failed"] += r["failed"]
+        if r["sent"] == 0:
+            break
+    return total
+
+
 def retry(db: Session, actor: events.Actor, message_id: str) -> Outbox:
     m = db.get(Outbox, message_id)
     if not m:

@@ -43,9 +43,9 @@ def retry(message_id: str, request: Request, p: Principal = Depends(auth), db: S
 
 @router.post("/drain")
 def drain(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
-    """Доставить готовое сейчас (по расписанию это делает фоновая задача)."""
+    """Доставить сейчас всё, что ждёт (по расписанию это делает фоновая задача порциями). Порциями по 50 — до пустой очереди или до первой неудачи."""
     require(db, p, MANAGE, None)
-    return service.drain(db, force=True)
+    return service.drain_all(db)
 
 
 @router.get("/fhir/document/{document_id}")
