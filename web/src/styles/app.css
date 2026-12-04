@@ -190,6 +190,28 @@ a.list-row { cursor: pointer; }
 .hsheet__line { display: inline-block; width: var(--sp-10); border-bottom: var(--border-w) solid var(--color-text); }
 .hsheet__note { margin: var(--sp-2) 0 0; text-align: center; }
 #hist-full, #hist-old .stack { gap: var(--sp-6); }
+/* Yangi karta ochiq: tarixdan faqat qisqacha (varaqlar yashirin), karta keng. Qisqachaga bosilsa — karta yigʻiladi. */
+.hist--brief .hrow { grid-template-columns: minmax(0, 1fr); }
+.hist--brief .hsheet { display: none; }
+.hist--brief .hsum { position: static; cursor: pointer; }
+.hist--brief .hsum:hover { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.hist--brief .hsum:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hist--brief #hist-full, .hist--brief #hist-old .stack { gap: var(--sp-3); }
+.hist--brief .phead { display: none; }
+@media (min-width: 1101px) {
+  .win--wide { width: calc(100% - 22em); }      /* % — oyna kengligi aylantirish chizigʻisiz: tarix panel ostiga kirmaydi */
+  :root:has(#win.win--wide:not([hidden])) .main { padding-right: calc(100vw - 22em); }
+  :root:has(#win.win--wide:not([hidden])) .shell { grid-template-columns: minmax(0, 1fr); }
+  :root:has(#win.win--wide:not([hidden])) .shell > .side { display: none; }
+}
+/* Yigʻilgan yangi karta: oʻng chetda uning qirrasi qoladi — bosilsa karta qaytadi. */
+.win-edge { position: fixed; right: 0; top: 50%; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-4) var(--sp-2);
+  transform: translateY(-50%); border: var(--border-w) solid var(--color-accent); border-right: 0; border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: var(--color-accent); color: var(--color-on-accent); box-shadow: var(--shadow-pop); font: inherit; font-weight: var(--weight-strong); cursor: pointer; animation: edge-in var(--dur-base) var(--ease-enter); }
+.win-edge:hover { background: var(--color-accent-hover); }
+.win-edge:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.win-edge__text { writing-mode: vertical-rl; transform: rotate(180deg); }
+@keyframes edge-in { from { opacity: 0; transform: translate(100%, -50%); } to { opacity: 1; transform: translateY(-50%); } }
 @container (max-width: 48em) {
   .hrow { grid-template-columns: minmax(0, 1fr); }
   .hsum { position: static; }

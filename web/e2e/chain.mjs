@@ -725,6 +725,7 @@ async function main() {
     // Keng ekranda karta oʻng panelda: tarix chapda koʻrinib turadi va varaqlanadi (TZ 7.1 A.5).
     assert(await page.evaluate(() => { const w = document.querySelector('#win').getBoundingClientRect(), h = document.querySelector('#hist-full').getBoundingClientRect();
       return !document.querySelector('#history').hasAttribute('inert') && w.left > 0 && h.right <= w.left + 1; }), 'karta oʻngda, tarix chapda ochiq qoladi');
+    assert(await page.locator('#hist-full .hsheet').first().isHidden() && await page.locator('#hist-full .hsum').first().isVisible(), 'karta ochiq: chapda faqat qisqacha, varaqlar yashirin');
     await shot('22c-history-drawer');
     await page.locator('#win [data-section=sec_gen] button').click();
     await page.locator('#win [data-field=weak] .seg label').filter({ hasText: 'Ha' }).click();
@@ -737,6 +738,14 @@ async function main() {
     await page.locator('#dock #primary').click();
     await page.locator('#win [data-field=weak_onset]').waitFor();
     assert(await page.locator('#win [data-field=weak] input:checked').count() === 1 && await page.locator('#win [data-field=weak_onset] input:checked').count() === 1, 'oyna qaytarilgach kiritilgan javoblar joyida');
+    // Qisqachaga bosish: karta yigʻiladi, varaq ochiladi, oʻng chetda karta qirrasi qoladi; qirra bosilsa karta qaytadi.
+    await page.locator('#hist-full .hsum').first().click();
+    await page.locator('#win-edge').waitFor();
+    assert(await page.locator('#win').isHidden() && await page.locator('#hist-full .hsheet').first().isVisible(), 'qisqachaga bosildi: karta yigʻildi, tarix varagʻi ochildi');
+    await shot('23b-history-edge');
+    await page.locator('#win-edge').click();
+    await page.locator('#win [data-field=weak_onset] input:checked').waitFor();
+    assert(await page.locator('#win-edge').count() === 0, 'qirra bosilgach karta qaytdi, qirra yoʻqoldi');
     await page.locator('#win-min').click();
     ok('ikkinchi tashrif: tarixda bitta karta, oxirigacha varaqlanmaguncha karta ochilmadi; oyna yigʻildi va kiritilgani bilan qaytdi');
     await logout();

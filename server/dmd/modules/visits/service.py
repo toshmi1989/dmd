@@ -1047,7 +1047,7 @@ def record_text(content: dict, lang: str) -> list[dict]:
     out = []
     if content["visit"].get("purpose"):
         out.append({"title": L["purpose"], "lines": [content["visit"]["purpose"]]})
-    for f in content["forms"]:
+    for f in sorted(content["forms"], key=lambda f: record.doctor_rank(f["code"])):   # стабильная: внутри группы — порядок карточек
         form = f["form"]
         if f["state"] == "refused":
             out.append({"title": pick(form["title"]), "lines": [L["refused"]]})

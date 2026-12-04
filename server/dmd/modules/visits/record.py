@@ -264,6 +264,21 @@ def physical(form: dict, answers: dict, lang: str) -> list[str]:
     return out
 
 
+# Порядок разделов записи — как пишет врач: жалобы → анамнезы → объективно (ЖВП, осмотр, физикально) → скрининги → итог.
+# Порядок карточек визита (сначала медсестра) для записи не годится: жалобы оказывались в середине листа.
+DOCTOR_ORDER = ["form.patient.application", "form.nurse.purpose", "form.doctor.complaints", "form.doctor.morbi", "form.doctor.vitae", "form.nurse.risk",
+                "form.doctor.epid", "form.nurse.triage", "form.nurse.emergency", "form.nurse.vitals", "form.nurse.anthropometry", "form.nurse.glucose",
+                "form.doctor.objective", "form.doctor.physical", "scr.", "form.specialist.visit", "form.fd.", "form.nurse.routing", "form.doctor.outcome"]
+
+
+def doctor_rank(code: str) -> int:
+    """Место формы в записи; неизвестная форма — перед итогом приёма (её место в карточках сохраняется сортировкой)."""
+    for i, c in enumerate(DOCTOR_ORDER):
+        if code == c or (c.endswith(".") and code.startswith(c)):
+            return i
+    return len(DOCTOR_ORDER) - 2
+
+
 def form_lines(code: str, form: dict, answers: dict, calc: dict, lang: str) -> list[str]:
     calc = calc or {}
     if code == "form.doctor.complaints":

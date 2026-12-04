@@ -108,14 +108,14 @@ def test_exam_12_record_of_the_visit_has_the_epidemiological_anamnesis(clinic):
 def test_exam_13_epidemiological_anamnesis_is_in_the_section_of_the_anamnesis(clinic):
     """exam.13 · строка 36 · PASS «in the section of the anamnesis».
 
-    В тексте записи Платформы раздел — на каждую форму; эпидемиологический анамнез стоит среди анамнезов: после анамнеза жизни,
-    до объективного статуса.
+    В тексте записи Платформы раздел — на каждую форму, во врачебном порядке; эпидемиологический анамнез стоит среди анамнезов:
+    после анамнеза жизни, до объективного статуса.
     """
     p, vid, _ = signed_visit(clinic, dgiven={"form.doctor.epid": EPID})
     text = text_of(record(clinic, p))
     titles = list(text)
     i = titles.index("Эпидемиологический анамнез")
-    assert titles[i - 1] == "Анамнез жизни" and titles[i + 1] == "Объективный статус"
+    assert titles.index("Анамнез жизни") < i < titles.index("Объективный статус")       # врачебный порядок: анамнезы, затем объективно
     assert text["Эпидемиологический анамнез"] == ["Выезд за 21 день — да; куда и когда — Бухара, 12.11; остальное отрицает."]   # отрицательное — одной фразой
 
 

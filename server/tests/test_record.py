@@ -68,3 +68,12 @@ def test_unit_words_are_written_in_the_language_of_the_record():
     code = next(x["code"] for x in f["fields"] if x.get("unit") == "years")
     assert any("лет" in ln for ln in form_lines("form.nurse.risk", f, {code: 12}, {}, "ru"))
     assert any("12 yil" in ln for ln in form_lines("form.nurse.risk", f, {code: 12}, {}, "uz"))
+
+
+def test_sections_follow_the_doctor_not_the_order_of_the_cards():
+    from dmd.modules.visits.record import doctor_rank
+    cards = ["form.nurse.purpose", "form.nurse.triage", "form.nurse.vitals", "form.nurse.risk", "scr.cvd", "form.doctor.complaints",
+             "form.doctor.morbi", "form.doctor.vitae", "form.doctor.epid", "form.doctor.objective", "form.doctor.physical", "form.doctor.outcome"]
+    assert sorted(cards, key=doctor_rank) == ["form.nurse.purpose", "form.doctor.complaints", "form.doctor.morbi", "form.doctor.vitae", "form.nurse.risk",
+                                              "form.doctor.epid", "form.nurse.triage", "form.nurse.vitals", "form.doctor.objective",
+                                              "form.doctor.physical", "scr.cvd", "form.doctor.outcome"]

@@ -145,7 +145,7 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…`
 
 /* Bitta ambulator karta — Prototipdagidek: chapda ekran bilan birga suriladigan qisqa maʼlumot (kim koʻrgan, shikoyat, tashxis,
    tayinlov), oʻngda kartaning oʻzi varaq koʻrinishida (muassasa, sarlavha, raqamlangan boʻlimlar, imzo). */
-function HistoryCard({ item, last, n, total }: { item: HistoryItem; last?: boolean; n: number; total: number }) {
+function HistoryCard({ item, last, n, total, onPick }: { item: HistoryItem; last?: boolean; n: number; total: number; onPick?: (id: string) => void }) {
   const c = item.content;
   const text = c.text?.uz ?? c.text?.ru ?? [];
   const complaintsTitle = locAny(c.forms?.find(f => f.code === 'form.doctor.complaints')?.form?.title ?? null);
@@ -155,7 +155,9 @@ function HistoryCard({ item, last, n, total }: { item: HistoryItem; last?: boole
   const edu = (c.orders ?? []).filter(o => o.kind === 'education').map(o => (o.title ? locAny(o.title) : o.code)).join(', ');
   return (
     <article className="hrow" data-history={item.id}>
-      <aside className="hsum stack stack--tight" aria-label={t('hist.summary')}>
+      {/* Yangi karta ochiq paytda chapda faqat qisqacha qoladi: bosilsa karta yigʻiladi va shu kartaning varagʻi ochiladi. */}
+      <aside className="hsum stack stack--tight" aria-label={t('hist.summary')} {...(onPick ? { role: 'button', tabIndex: 0, title: t('hist.pick'),
+        onClick: () => onPick(item.id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(item.id); } } } : {})}>
         <div className="row row--between"><strong>{fmtDate(item.signed_at)}</strong><span className="hsum__n">{n} / {total}</span></div>
         <div className="row">
           {kind && <Tag>{kind}</Tag>}
@@ -255,7 +257,15 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
   // Oyna ochiq paytda orqadagi tarixga klaviatura bilan oʻtilmaydi.
   useLayoutEffect(() => { page.current?.toggleAttribute('inert', narrow && win === 'open'); }, [win, narrow]);
   // Yigʻish: panel oʻngga suriladi, harakat tugagach yashiriladi (harakat oʻchirilgan boʻlsa — darhol).
+  const target = useRef<string | null>(null);
   const minimize = () => setWin('leaving');
+  // Qisqachaga bosildi: karta yigʻiladi, tarix varaqlari qaytadi va shu karta ekranga keltiriladi.
+  const pick = (cardId: string) => { target.current = cardId; minimize(); };
+  useEffect(() => {
+    if (win !== 'min' || !target.current) return;
+    document.querySelector(`[data-history="${target.current}"]`)?.scrollIntoView({ block: 'start' });
+    target.current = null;
+  }, [win]);
   useEffect(() => {
     if (win !== 'leaving') return;
     const timer = window.setTimeout(() => setWin('min'), leaveMs());
@@ -274,12 +284,14 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
     );
   }
   const v = visit.data!, h = hist.data!;
+  // Keng ekranda yangi karta ochiq: tarixdan faqat qisqacha qoladi, karta keng ochiladi.
+  const brief = win === 'open' && !narrow && items.length > 0;
   const byGroup = new Map<string, HistoryItem[]>();
   for (const x of old) byGroup.set(x.group, [...(byGroup.get(x.group) ?? []), x]);
 
   return (
     <>
-      <div ref={page} className="stack stack--loose" id="history">
+      <div ref={page} className={`stack stack--loose${brief ? ' hist--brief' : ''}`} id="history">
         <PatientHead patient={v.patient} stage={v.stage} urgent={v.urgent} />
         <div className="row row--between">
           <div className="stack stack--tight"><h1>{t('hist.title')}</h1>
@@ -297,12 +309,12 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
                   <span className="grow strong">{t('hist.group', { year: g.slice(0, 4), month: t(MONTHS[Number(g.slice(5, 7)) - 1] ?? 'month.1') })}</span>
                   <span className="muted small">{t('hist.count', { n: list.length })}</span>
                 </button>
-                {isOpen && list.map(x => <HistoryCard key={x.id} item={x} n={items.indexOf(x) + 1} total={items.length} />)}
+                {isOpen && list.map(x => <HistoryCard key={x.id} item={x} n={items.indexOf(x) + 1} total={items.length} onPick={brief ? pick : undefined} />)}
               </div>
             );
           })}
         </div>
-        <div className="stack" id="hist-full">{full.map((x, i) => <HistoryCard key={x.id} item={x} last={i === full.length - 1} n={items.indexOf(x) + 1} total={items.length} />)}</div>
+        <div className="stack" id="hist-full">{full.map((x, i) => <HistoryCard key={x.id} item={x} last={i === full.length - 1} n={items.indexOf(x) + 1} total={items.length} onPick={brief ? pick : undefined} />)}</div>
         {error ? <ErrorNote error={error} /> : null}
         <div className="dock" id="dock">
           {win === 'min'
@@ -313,8 +325,13 @@ function DoctorVisit({ id, onLeave }: { id: string; onLeave: () => void }) {
               : null}
         </div>
       </div>
+      {win === 'min' && (
+        <button type="button" className="win-edge" id="win-edge" onClick={() => setWin('open')} aria-label={t('hist.restore')}>
+          <Icon name="doc" sm /><span className="win-edge__text">{t('hist.edge')}</span>
+        </button>
+      )}
       {win !== 'none' && (
-        <div className="win" id="win" hidden={win === 'min'} data-leaving={win === 'leaving' ? '' : undefined}>
+        <div className={`win${items.length ? ' win--wide' : ''}`} id="win" hidden={win === 'min'} data-leaving={win === 'leaving' ? '' : undefined}>
           {narrow && <div className="win__scrim" />}
           <section className="win__panel stack stack--loose" role="dialog" aria-modal={narrow} aria-label={t('hist.new')}>
             <div className="row row--between">
