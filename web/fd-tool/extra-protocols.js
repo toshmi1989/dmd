@@ -32,7 +32,9 @@
         ["cav", ["полость распада", "parchalanish boʻshligʻi"], 0, ["полостное образование в лёгком", "oʻpkada boʻshliqli hosila"]],
         ["diss", ["диссеминация", "disseminatsiya"], 0, ["диссеминированные изменения в лёгких", "oʻpkada disseminatsiyalangan oʻzgarishlar"]],
         ["mass", ["округлое образование", "yumaloq hosila"], 0, ["округлое образование в лёгком", "oʻpkada yumaloq hosila"]]])),
-      REQ(W(T("opac_t", ["Сторона, доля/сегмент, размер, контуры", "Tomoni, boʻlak/segment, oʻlchami, konturlari"], { id: "opac", v: ["foc", "inf", "cav", "diss", "mass"] }))),
+      REQ(ON("opac_side", ["Сторона", "Tomoni"], [["r", ["справа", "oʻngda"]], ["l", ["слева", "chapda"]], ["b", ["с обеих сторон", "ikki tomonlama"]]], { id: "opac", v: ["foc", "inf", "cav", "diss", "mass"] })),
+      REQ(ON("opac_zone", ["Лёгочное поле", "Oʻpka maydoni"], [["up", ["верхнее", "yuqori"]], ["mid", ["среднее", "oʻrta"]], ["low", ["нижнее", "pastki"]], ["multi", ["несколько полей", "bir nechta maydon"]], ["all", ["на всём протяжении", "butun uzunligi boʻylab"]]], { id: "opac", v: ["foc", "inf", "cav", "diss", "mass"] })),
+      W(T("opac_t", ["Сегмент, размер, контуры (для заключения)", "Segment, oʻlchami, konturlari (xulosaga qoʻshiladi)"], { id: "opac", v: ["foc", "inf", "cav", "diss", "mass"] })),
       REQ(O("resid", ["Остаточные изменения (кальцинаты, фиброз)", "Qoldiq oʻzgarishlar (kalsinatlar, fibroz)"], [["no", ["нет", "yoʻq"], 1], ["yes", ["есть", "bor"], 0, ["остаточные изменения (кальцинаты, фиброз)", "qoldiq oʻzgarishlar (kalsinatlar, fibroz)"]]])),
       REQ(O("pat", ["Лёгочный рисунок", "Oʻpka rasmi"], [["n", ["не изменён", "oʻzgarmagan"], 1], ["inc", ["усилен", "kuchaygan"], 0, ["усиление лёгочного рисунка", "oʻpka rasmi kuchaygan"]], ["def", ["деформирован", "deformatsiyalangan"], 0, ["деформация лёгочного рисунка", "oʻpka rasmi deformatsiyasi"]]])),
       REQ(O("roots", ["Корни лёгких", "Oʻpka ildizlari"], [["n", ["структурны", "tuzilmali"], 1], ["ab", ["расширены, малоструктурны", "kengaygan, kam tuzilmali"], 0, ["расширение корней лёгких", "oʻpka ildizlari kengaygan"]], ["calc", ["кальцинаты в корнях", "ildizlarda kalsinatlar"], 0, ["кальцинаты в корнях лёгких", "oʻpka ildizlarida kalsinatlar"]]]))
@@ -49,6 +51,47 @@
     ] },
     cmpBlock()
   ],
+    /* Xulosa rentgenolog yozganidek: joylashuvi bilan topilma → qoldiq oʻzgarishlar → plevra, yurak → yakuniy jumla.
+       «Oʻpkalar: oʻpkada …» kabi takror va «belgilar:» roʻyxati oʻrniga — toʻliq gaplar. Qaytaradi: [ruscha qatorlar, oʻzbekcha qatorlar]. */
+    concl: function(v){
+      var ru = [], uz = [], act = ["foc", "inf", "cav", "diss", "mass"].indexOf(v.opac) >= 0;
+      var add = function(r, u){ ru.push(r); uz.push(u); };
+      if (act) {
+        var F = { foc: ["очаговые тени", "oʻchoqli soyalar"], inf: ["инфильтративные изменения", "infiltrativ oʻzgarishlar"],
+          cav: ["полостное образование (полость распада)", "boʻshliqli hosila (parchalanish boʻshligʻi)"],
+          diss: ["диссеминированные очаговые изменения", "disseminatsiyalangan oʻchoqli oʻzgarishlar"], mass: ["округлое образование", "yumaloq hosila"] }[v.opac];
+        var sideR = { r: "правого лёгкого", l: "левого лёгкого", b: "обоих лёгких" }[v.opac_side] || "лёгких";
+        var sideU = { r: "Oʻng oʻpkaning", l: "Chap oʻpkaning", b: "Ikkala oʻpkaning" }[v.opac_side] || "Oʻpkaning";
+        var zR = { up: "В верхнем поле ", mid: "В среднем поле ", low: "В нижнем поле ", multi: "В нескольких полях ", all: "На всём протяжении " }[v.opac_zone] || "В ";
+        var zU = { up: " yuqori maydonida", mid: " oʻrta maydonida", low: " pastki maydonida", multi: " bir nechta maydonida", all: " butun uzunligi boʻylab" }[v.opac_zone] || "da";
+        var det = v.opac_t ? " (" + String(v.opac_t).trim().replace(/[.;,]+$/, "") + ")" : "";
+        add(zR + sideR + (v.opac === "cav" || v.opac === "mass" ? " определяется " : " определяются ") + F[0] + det + ".", sideU + zU + " " + F[1] + " aniqlanadi" + det + ".");
+      }
+      var other = v.resid === "yes" || ["pat", "roots", "sin", "dia", "heart"].some(function(k){ return v[k] && v[k] !== "n"; });
+      if (!act && v.opac === "no" && other) add("Очаговых и инфильтративных изменений в лёгких не выявлено.", "Oʻpkada oʻchoqli va infiltrativ oʻzgarishlar aniqlanmadi.");
+      var rr = [], ru2 = [];
+      if (v.resid === "yes") { rr.push("кальцинаты и фиброзные изменения в лёгких"); ru2.push("oʻpkada kalsinatlar va fibroz oʻzgarishlar"); }
+      if (v.roots === "calc") { rr.push("кальцинаты в корнях лёгких"); ru2.push("oʻpka ildizlarida kalsinatlar"); }
+      if (rr.length) add("Остаточные изменения после перенесённого процесса: " + rr.join(", ") + ".", "Oʻtkazilgan jarayondan qoldiq oʻzgarishlar: " + ru2.join(", ") + ".");
+      if (v.pat === "inc") add("Лёгочный рисунок усилен.", "Oʻpka rasmi kuchaygan.");
+      if (v.pat === "def") add("Лёгочный рисунок деформирован.", "Oʻpka rasmi deformatsiyalangan.");
+      if (v.roots === "ab") add("Корни лёгких расширены, малоструктурны.", "Oʻpka ildizlari kengaygan, kam tuzilmali.");
+      if (v.sin === "eff") add("Жидкость в плевральной полости.", "Plevra boʻshligʻida suyuqlik.");
+      if (v.sin === "adh") add("Плевральные синусы облитерированы (плевральные сращения).", "Plevra sinuslari obliteratsiyalangan (plevra bitishmalari).");
+      if (v.dia === "ab") add("Купола диафрагмы изменены.", "Diafragma gumbazlari oʻzgargan.");
+      if (v.heart === "big") add("Тень сердца расширена.", "Yurak soyasi kengaygan.");
+      if (v.heart === "ao") add("Аорта уплотнена, развёрнута.", "Aorta zichlashgan va yoyilgan.");
+      if (!ru.length) add("Патологических изменений органов грудной клетки не выявлено.", "Koʻkrak qafasi aʼzolarida patologik oʻzgarishlar aniqlanmadi.");
+      if (v.res === "resid") add("Заключение: остаточные изменения без признаков активного процесса; дообследование не требуется.", "Xulosa: faol jarayon belgilarisiz qoldiq oʻzgarishlar; qoʻshimcha tekshiruv talab qilinmaydi.");
+      if (v.res === "dx") {
+        var why = v.opac === "cav" || v.opac === "diss" ? ["подозрение на активный туберкулёз", "faol sil jarayoniga shubha"]
+          : v.opac === "mass" ? ["необходимо исключить новообразование", "oʻsmani istisno qilish kerak"]
+          : act ? ["дифференциальная диагностика туберкулёза и пневмонии", "sil va pnevmoniya bilan qiyosiy tashxis"] : null;
+        add("Заключение: выявлены изменения, требующие дообследования" + (why ? " (" + why[0] + ")" : "") + ".",
+            "Xulosa: qoʻshimcha tekshiruv talab qiladigan oʻzgarishlar aniqlandi" + (why ? " (" + why[1] + ")" : "") + ".");
+      }
+      return [ru, uz];
+    },
     recs: function(v){ var r = []; var act = ["foc", "inf", "cav", "diss", "mass"].indexOf(v.opac) >= 0;
       if (v.res === "dx" || act) r.push(["Рентгенография органов грудной клетки в двух проекциях и консультация фтизиатра в течение 3 дней (приказ МЗ № 175).", "Koʻkrak qafasi rentgenografiyasi ikki proyeksiyada va 3 kun ichida ftiziatr maslahati (SSV № 175 buyrugʻi)."]);
       if (v.opac === "cav" || v.opac === "diss") r.push(["Подозрение на активный туберкулёз: срочно сообщить лечащему врачу и фтизиатру, противоэпидемические меры.", "Faol sil gumoni: davolovchi shifokor va ftiziatrga shoshilinch xabar, epidemiyaga qarshi choralar."]);
@@ -181,12 +224,28 @@
 
   ["fluoro", "mammo", "sinus", "abdx"].forEach(function(k){ if (ORDER.indexOf(k) < 0) ORDER.push(k); if (MODS.xray.order.indexOf(k) < 0) MODS.xray.order.push(k); });
 
+  /* Bayonnomada oʻz xulosa yigʻuvchisi (concl) boʻlsa, «… belgilar:» roʻyxati oʻrniga u yozadi; qolgan qatorlar
+     (toʻliq emasligi, cheklovlar, dinamika, shoshilinch xabar) vositaniki kabi saqlanadi. */
+  var ac0 = autoConcl;
+  autoConcl = function(m){
+    var P = PROTO[S.proto];
+    if (!P || typeof P.concl !== "function" || !m.secs.length) return ac0(m);
+    var b = P.concl(m.v, m), L = [];
+    if (m.missing || m.bad) L.push(t(["Протокол заполнен не полностью: заключение предварительное.", "Bayonnoma toʻliq toʻldirilmagan: xulosa dastlabki."]));
+    if (m.lims.length) L.push(t(["Ограничения: ", "Cheklovlar: "]) + m.lims.join("; ") + (m.v.vis_t ? " (" + m.v.vis_t + ")" : "") + ".");
+    L.push((S.lang === "ru" ? b[0] : b[1]).join("\n"));
+    if (m.outs.length) L.push(t(["Показатели вне референсных значений:", "Referens qiymatlardan tashqari koʻrsatkichlar:"]) + "\n" + m.outs.map(function(a){ return "– " + a; }).join("\n"));
+    if (m.v.prior) L.push(t(["Динамика: ", "Dinamika: "]) + m.v.prior);
+    if (m.v.urgent === "yes") L.push(t(["О срочной находке сообщено: ", "Shoshilinch topilma haqida xabar berildi: "]) + (m.v.urgent_t || ""));
+    return L.join("\n");
+  };
+
   /* Vositaning «misol» tugmasi va moslik testi uchun namuna qiymatlar. */
   var le = loadExample;
   loadExample = function(){
     le();
     ["fluoro", "mammo", "sinus", "abdx"].forEach(function(k){ S.vals[k] = S.vals[k] || {}; S.docs[k] = S.docs[k] || newDoc(); S.les[k] = S.les[k] || []; });
-    S.vals.fluoro = { purpose: "prof", dose: 0.03, vis: "ok", opac: "no", resid: "yes", pat: "n", roots: "calc", sin: "n", dia: "n", heart: "n", res: "resid", urgent: "no" };
+    S.vals.fluoro = { purpose: "prof", dose: 0.03, vis: "ok", opac: "inf", opac_side: "r", opac_zone: "up", opac_t: "S1–S2, 25×18 mm, konturlari noaniq", resid: "yes", pat: "n", roots: "calc", sin: "n", dia: "n", heart: "n", res: "dx", urgent: "no" };
     S.vals.mammo = { purpose: "scr", proj: "std", dose: 0.4, vis: "ok", comp: "b", r_mass: "no", r_calc: "ben", r_dist: "no", r_asym: "no", r_skin: "n", r_ax: "n", l_mass: "no", l_calc: "no", l_dist: "no", l_asym: "no", l_skin: "n", l_ax: "n", birads: "2", urgent: "no" };
     S.vals.sinus = { purpose: "dx", proj: "w", ppos: "sit", dose: 0.02, vis: "ok", mx_r: "lvl", mx_l: "thick", mx_l_mm: 5, fr_r: "n", fr_l: "n", eth: "n", sph: "na", sept: "dev", bone: "n", urgent: "no" };
     S.vals.abdx = { purpose: "urg", proj: "st", ppos: "st", dose: 0.7, vis: "ok", fgas: "no", lvl: "no", gasd: "n", sb_d: 22, co_d: 45, ce_d: 70, calc: "kid", calc_t: "справа, 6 мм, уровень L3", fb: "no", bone: "n", urgent: "no" };

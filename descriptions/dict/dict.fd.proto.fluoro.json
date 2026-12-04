@@ -15,6 +15,9 @@
     "dia",
     "heart",
     "opac",
+    "opac_side",
+    "opac_t",
+    "opac_zone",
     "pat",
     "prior",
     "purpose",
@@ -291,13 +294,120 @@
           ]
         },
         {
+          "id": "opac_side",
+          "type": "sel",
+          "label": {
+            "ru": "Сторона",
+            "uz": "Tomoni"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "r",
+              "label": {
+                "ru": "справа",
+                "uz": "oʻngda"
+              },
+              "normal": true
+            },
+            {
+              "v": "l",
+              "label": {
+                "ru": "слева",
+                "uz": "chapda"
+              },
+              "normal": true
+            },
+            {
+              "v": "b",
+              "label": {
+                "ru": "с обеих сторон",
+                "uz": "ikki tomonlama"
+              },
+              "normal": true
+            }
+          ],
+          "show_if": {
+            "id": "opac",
+            "v": [
+              "foc",
+              "inf",
+              "cav",
+              "diss",
+              "mass"
+            ]
+          }
+        },
+        {
+          "id": "opac_zone",
+          "type": "sel",
+          "label": {
+            "ru": "Лёгочное поле",
+            "uz": "Oʻpka maydoni"
+          },
+          "req": true,
+          "neutral": true,
+          "opts": [
+            {
+              "v": "up",
+              "label": {
+                "ru": "верхнее",
+                "uz": "yuqori"
+              },
+              "normal": true
+            },
+            {
+              "v": "mid",
+              "label": {
+                "ru": "среднее",
+                "uz": "oʻrta"
+              },
+              "normal": true
+            },
+            {
+              "v": "low",
+              "label": {
+                "ru": "нижнее",
+                "uz": "pastki"
+              },
+              "normal": true
+            },
+            {
+              "v": "multi",
+              "label": {
+                "ru": "несколько полей",
+                "uz": "bir nechta maydon"
+              },
+              "normal": true
+            },
+            {
+              "v": "all",
+              "label": {
+                "ru": "на всём протяжении",
+                "uz": "butun uzunligi boʻylab"
+              },
+              "normal": true
+            }
+          ],
+          "show_if": {
+            "id": "opac",
+            "v": [
+              "foc",
+              "inf",
+              "cav",
+              "diss",
+              "mass"
+            ]
+          }
+        },
+        {
           "id": "opac_t",
           "type": "txt",
           "label": {
-            "ru": "Сторона, доля/сегмент, размер, контуры",
-            "uz": "Tomoni, boʻlak/segment, oʻlchami, konturlari"
+            "ru": "Сегмент, размер, контуры (для заключения)",
+            "uz": "Segment, oʻlchami, konturlari (xulosaga qoʻshiladi)"
           },
-          "req": true,
           "wide": true,
           "show_if": {
             "id": "opac",
