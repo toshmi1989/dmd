@@ -137,7 +137,8 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
             hint = None
             if form["code"] == ROUTING_FORM:
                 hint = routing_hint(db, v)
-                if hint["suggest"] and "urgency" not in answers and not step.get("readonly"):
+                # Подставляем только при «опасно»: «вне нормы» (например, АД 162/98 у гипертоника) — подсказка, а не очередь вперёд всех.
+                if hint["level"] == "danger" and "urgency" not in answers and not step.get("readonly"):
                     answers["urgency"], derived["urgency"] = hint["suggest"], "form.nurse.vitals"     # система предлагает, медсестра может изменить
             own = _own(form, role)
             ro = bool(step.get("readonly")) or (own is not None and not own)

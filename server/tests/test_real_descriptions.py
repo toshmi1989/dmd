@@ -199,6 +199,11 @@ def test_dangerous_vitals_suggest_emergency_and_normal_needs_a_reason(clinic):  
     nurse.put(url, answers={"urgency": "normal", "why_normal": "Pulsoksimetr xato, qayta oʻlchandi: 97 %"}, finish=True)
     adv = nurse.get(f"/api/visits/{v['id']}/advice")
     assert not adv["scores"] and {s["title"]["ru"] if isinstance(s["title"], dict) else s["title"] for s in adv["skipped"]}
+    # «Вне нормы» (АД 162/98): подсказка «неотложная», но выбор не подставляется — гипертоник не обгоняет очередь сам собой.
+    h = reg.post("/api/visits", 201, patient_id=patient(clinic, "Gipertonik", "f", "1968-05-10")["id"])
+    nurse.put(f"/api/visits/{h['id']}/forms/form.nurse.vitals", answers={"sys": 162, "dia": 98, "hr": 80}, finish=True)
+    item = next(i for s in nurse.get(f"/api/visits/{h['id']}/card")["steps"] for i in s["forms"] if i["code"] == "form.nurse.routing")
+    assert item["hint"]["level"] == "warn" and item["hint"]["suggest"] == "urgent" and "urgency" not in item["answers"]
     # Без опасных показателей поле причины не появляется.
     w = reg.post("/api/visits", 201, patient_id=patient(clinic, "Sogʻlom Bemor", "f", "1980-01-01")["id"])
     nurse.put(f"/api/visits/{w['id']}/forms/form.nurse.vitals", answers={"sys": 118, "dia": 76, "hr": 72, "spo2": 98}, finish=True)
