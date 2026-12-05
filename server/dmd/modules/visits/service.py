@@ -94,7 +94,7 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
     """Карточка роли для этого пациента: шаги → формы с ответами и состоянием."""
     pat = patients.info(db, v.patient_id)
     rows, out, now = _rows(db, v.id), [], clock.now()
-    ctx = values(db, v)      # ответы других форм визита — для условий, которые на них ссылаются
+    ctx = _context(db, v)    # ответы других форм визита — для условий, которые на них ссылаются
     for step in card["steps"]:
         if step.get("kind") and step["kind"] != v.kind:      # шаг «Динамика» — только при повторном визите
             continue
@@ -134,15 +134,48 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
                 if f.get("options") and val not in {o["code"] for o in f["options"]}:
                     continue                                  # у этой формы такого варианта нет: не подставляется
                 answers[f["code"]], derived[f["code"]] = val, src["form"]
+            hint = None
+            if form["code"] == ROUTING_FORM:
+                hint = routing_hint(db, v)
+                if hint["suggest"] and "urgency" not in answers and not step.get("readonly"):
+                    answers["urgency"], derived["urgency"] = hint["suggest"], "form.nurse.vitals"     # система предлагает, медсестра может изменить
             own = _own(form, role)
             ro = bool(step.get("readonly")) or (own is not None and not own)
             run = forms.run(form, answers, pat, None if ro else role, ctx)
             items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty", "readonly": ro, "own": None if ro else own,
                           "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run,
                           "source": row.source if row else None, "as_role": step.get("as_role"), "derived": derived, "period_months": months,
-                          "valid_until": (row.carried_from + timedelta(days=months * 30.44)).isoformat() if row and row.state == "carried" and row.carried_from and months else None, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None})
+                          "valid_until": (row.carried_from + timedelta(days=months * 30.44)).isoformat() if row and row.state == "carried" and row.carried_from and months else None, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None,
+                          "hint": hint, "context": {"ctx.vitals": ctx["ctx.vitals"]} if hint else None})
         done = bool(step.get("readonly") or step.get("block")) or all(_item_done(i) for i in items)
         out.append({"code": step["code"], "title": step["title"], "readonly": bool(step.get("readonly")), "block": step.get("block"), "forms": items, "complete": done})
+    return out
+
+
+ROUTING_FORM = "form.nurse.routing"
+URGENCY_BY_LEVEL = {"danger": "emergency", "warn": "urgent"}
+
+
+def routing_hint(db: Session, v: Visit) -> dict:
+    """Куда направить пациента по измерениям и тревожным признакам: «опасно» → экстренная помощь, «вне нормы» → неотложная.
+
+    Пороги — справочник dict.vitals.norms (рабочие значения). Система только предлагает; «обычный приём» при опасных
+    показателях выбирается с причиной (поле why_normal формы маршрутизации), причина остаётся в записи.
+    """
+    flags = [f for f in vital_flags(db, v) if f["level"] in URGENCY_BY_LEVEL]
+    tri = _rows(db, v.id).get("form.nurse.triage")
+    if tri and tri.state != "refused":
+        form = registry.version(db, tri.form_code, tri.form_version)
+        flags += [{"form": tri.form_code, "field": f["code"], "label": f["label"], "value": YESNO["yes"], "level": "danger"}
+                  for f in form["fields"] if f["code"].startswith("rf_") and tri.answers.get(f["code"]) == "yes"]
+    level = "danger" if any(f["level"] == "danger" for f in flags) else "warn" if flags else None
+    return {"level": level, "suggest": URGENCY_BY_LEVEL.get(level), "flags": flags}
+
+
+def _context(db: Session, v: Visit) -> dict:
+    """Ответы форм визита + ctx.vitals — уровень измерений для условий формы маршрутизации."""
+    out = values(db, v)
+    out["ctx.vitals"] = routing_hint(db, v)["level"] or "ok"
     return out
 
 
@@ -172,7 +205,7 @@ def save_form(db: Session, actor: events.Actor, v: Visit, role: str, form_code: 
         own = set(item["own"])
         answers = {**{k: val for k, val in answers.items() if k in own}, **{k: val for k, val in (row.answers if row else {}).items() if k not in own}}
     role = item.get("as_role") or role
-    run = forms.run(form, answers, patients.info(db, v.patient_id), role, values(db, v))
+    run = forms.run(form, answers, patients.info(db, v.patient_id), role, _context(db, v))
     if run["invalid"]:
         raise DomainError("visits.invalid_answers", "Недопустимое значение. Исправьте отмеченные поля.", fields=run["invalid"])
     if finish and not refused and not run["complete"]:
@@ -858,9 +891,12 @@ def advice(db: Session, v: Visit) -> dict:
             if "note" in act:
                 notes.append({"text": act["note"], "source": rule["code"], "explain": explain, "grounds": grounds})
     region = risk_region(db)
-    scores = [s for s in (forms.findrisc(vals, pat), forms.score2(vals, pat, region)) if s.get("applicable") or s.get("category")]
-    scores += [s for s in (forms.crb65(vals, pat), forms.centor(vals, pat)) if s.get("applicable")]      # только когда есть пневмония / боль в горле
-    return {"warnings": warnings, "notes": notes, "scores": scores}
+    every = [forms.findrisc(vals, pat), forms.score2(vals, pat, region), forms.crb65(vals, pat), forms.centor(vals, pat)]
+    scores = [s for s in every[:2] if s.get("applicable") or s.get("category")]
+    scores += [s for s in every[2:] if s.get("applicable")]      # только когда есть пневмония / боль в горле
+    # Пустой прогноз — не «всё хорошо»: врач и медсестра видят, какие шкалы не считались и почему (например, ребёнку — шкалы для взрослых).
+    skipped = [{"title": s["title"], "reason": s["reason"]} for s in every if s not in scores and s.get("reason")]
+    return {"warnings": warnings, "notes": notes, "scores": scores, "skipped": skipped}
 
 
 def orders(db: Session, visit_id: str) -> list[VisitOrder]:

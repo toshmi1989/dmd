@@ -14,7 +14,10 @@ export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: s
 export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried' | 'prefilled';
 export const FILLED: readonly FormState[] = ['done', 'refused', 'carried'];
 /** readonly — roʻlga bu shakl faqat koʻrish uchun; own — shu rol soʻraydigan maydonlar (null — hammasi): boshqasining javobi oʻzgartirilmaydi. */
-export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run; readonly: boolean; own: string[] | null; period_months?: number | null; valid_until?: string | null; source: string | null; info: Record<string, string> | null };
+export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run; readonly: boolean; own: string[] | null; period_months?: number | null; valid_until?: string | null; source: string | null; info: Record<string, string> | null;
+  /** Marshrutlash shakli: oʻlchovlar va xavfli belgilar boʻyicha taklif; context — shart uchun ctx.vitals. */
+  hint?: RoutingHint | null; context?: Values | null };
+export type RoutingHint = { level: 'danger' | 'warn' | null; suggest: 'emergency' | 'urgent' | null; flags: { label: Text; value: Text | number | string; level: 'danger' | 'warn'; norm?: string | null }[] };
 export type VisitKind = { options: ('first' | 'repeated')[]; value: 'first' | 'repeated' | null; suggested: 'first' | 'repeated' };
 export type Dynamics = { signed_at: string; dx: Dx[]; orders: Order[]; rx: Rx[]; complaints: { answers: Record<string, unknown>; form: FormDesc } | null } | null;
 export type Block = 'dynamics' | 'attention' | 'dx' | 'plan' | 'sign' | 'advice' | 'education' | 'rx';
@@ -57,7 +60,7 @@ export type Score = {
   category?: Text | string | null; category_title?: Text; category_min?: Text | null; action_min?: Text | null; risk10?: string | null; action?: Text | null; band175?: string;
   items?: ScoreItem[]; missing?: Text[]; suggest?: string[];
 };
-export type Advice = { warnings: AdviceItem[]; notes: AdviceItem[]; scores?: Score[] };
+export type Advice = { warnings: AdviceItem[]; notes: AdviceItem[]; scores?: Score[]; skipped?: { title: Text; reason: Text }[] };
 export type CatalogItem = { kind: string; code: string; title: Text };
 /** Shifokor rejasiga kiradigan tayinlov turlari; oʻqitish mavzulari (education) alohida saqlanadi. */
 export const PLAN_KINDS: readonly string[] = ['lab', 'fd', 'referral'];

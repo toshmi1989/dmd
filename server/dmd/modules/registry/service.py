@@ -85,8 +85,9 @@ def _refs_in(cond: dict) -> list[str]:
 
 
 def _other_form(ref: str) -> bool:
-    """Ссылка на поле другой формы визита: «form.doctor.complaints.cough» (форма — всё до последней точки)."""
-    return "." in ref and ref.split(".", 1)[0] in ("form", "scr")
+    """Ссылка на поле другой формы визита: «form.doctor.complaints.cough» (форма — всё до последней точки),
+    или на сведения, которые сервер вычисляет по визиту: «ctx.vitals» — уровень измерений."""
+    return "." in ref and ref.split(".", 1)[0] in ("form", "scr", "ctx")
 
 
 def _check_form(form: dict) -> list[str]:

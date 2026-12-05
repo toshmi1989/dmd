@@ -361,8 +361,15 @@ export function AdviceList({ id, version }: { id: string; version: number }) {
   const advice = useQuery({ queryKey: ['visits', id, 'advice', version], queryFn: () => get<Advice>(`/api/visits/${id}/advice`), gcTime: 0, placeholderData: p => p });
   if (advice.isPending) return <Skeleton rows={2} />;
   if (advice.isError) return <ErrorNote error={advice.error} retry={() => void advice.refetch()} />;
-  const { warnings, notes, scores = [] } = advice.data;
-  if (!warnings.length && !notes.length && !scores.length) return <p className="muted" data-advice="none">{t('advice.none')}</p>;
+  const { warnings, notes, scores = [], skipped = [] } = advice.data;
+  // Boʻsh prognoz «hammasi yaxshi» degani emas: qaysi shkalalar hisoblanmagani va nima uchun koʻrsatiladi (masalan, bolaga — kattalar shkalasi).
+  const why = skipped.length > 0 && (
+    <div className="stack stack--tight" data-advice-skipped>
+      <p className="small muted">{t('advice.skipped')}</p>
+      <ul className="plain-list stack stack--tight small">{skipped.map((x, i) => <li key={i}><strong>{locAny(x.title)}</strong> — {locAny(x.reason)}</li>)}</ul>
+    </div>
+  );
+  if (!warnings.length && !notes.length && !scores.length) return <div className="stack stack--tight" data-advice="none"><p>{t(skipped.length ? 'advice.noneComputed' : 'advice.none')}</p>{why}</div>;
   return (
     <div className="stack stack--tight" data-advice>
       {scores.map(s => <ScoreCard key={s.code} s={s} />)}

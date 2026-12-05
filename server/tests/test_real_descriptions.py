@@ -181,6 +181,32 @@ def test_urgent_route_goes_to_the_doctor_ahead_of_the_queue(clinic):  # noqa: F8
     assert [x["id"] for x in q] == [urgent["id"], first["id"]] and q[0]["urgent"] and not q[1]["urgent"] and q[0]["stage"] == "doctor"
 
 
+def test_dangerous_vitals_suggest_emergency_and_normal_needs_a_reason(clinic):  # noqa: F811
+    """SpO2 80 % у ребёнка: система предлагает «экстренную» с причинами; «обычный приём» — только с объяснением, оно в записи.
+    Пустой прогноз объясняет себя: шкалы для взрослых ребёнку не считаются."""
+    reg, nurse = clinic["reg"], clinic["nurse"]
+    v = reg.post("/api/visits", 201, patient_id=patient(clinic, "Bola Bemor", "m", "2019-04-04")["id"])
+    nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.vitals", answers={"sys": 100, "dia": 60, "hr": 110, "spo2": 80}, finish=True)
+    item = next(i for s in nurse.get(f"/api/visits/{v['id']}/card")["steps"] for i in s["forms"] if i["code"] == "form.nurse.routing")
+    assert item["hint"]["level"] == "danger" and item["hint"]["suggest"] == "emergency"
+    assert any(f["field"] == "spo2" for f in item["hint"]["flags"])
+    assert item["answers"]["urgency"] == "emergency" and item["derived"]["urgency"] == "form.nurse.vitals"
+    assert item["context"] == {"ctx.vitals": "danger"}
+    url = f"/api/visits/{v['id']}/forms/form.nurse.routing"
+    run = nurse.put(url, answers={"urgency": "normal"})["run"]
+    assert "why_normal" in run["missing"]
+    nurse.put(url, 400, answers={"urgency": "normal"}, finish=True)
+    nurse.put(url, answers={"urgency": "normal", "why_normal": "Pulsoksimetr xato, qayta oʻlchandi: 97 %"}, finish=True)
+    adv = nurse.get(f"/api/visits/{v['id']}/advice")
+    assert not adv["scores"] and {s["title"]["ru"] if isinstance(s["title"], dict) else s["title"] for s in adv["skipped"]}
+    # Без опасных показателей поле причины не появляется.
+    w = reg.post("/api/visits", 201, patient_id=patient(clinic, "Sogʻlom Bemor", "f", "1980-01-01")["id"])
+    nurse.put(f"/api/visits/{w['id']}/forms/form.nurse.vitals", answers={"sys": 118, "dia": 76, "hr": 72, "spo2": 98}, finish=True)
+    item = next(i for s in nurse.get(f"/api/visits/{w['id']}/card")["steps"] for i in s["forms"] if i["code"] == "form.nurse.routing")
+    assert item["hint"]["suggest"] is None and "urgency" not in item["answers"]
+    assert "why_normal" not in nurse.put(f"/api/visits/{w['id']}/forms/form.nurse.routing", answers={"urgency": "normal"})["run"]["missing"]
+
+
 def test_questionnaire_results_count_signs():
     """Результаты опросников с подсчётом «не менее N из»: порог онкогематологии — по приказу (8), остальное — из Прототипа."""
     load = lambda c: json.loads((REAL / "forms" / f"scr.{c}.json").read_text(encoding="utf-8"))

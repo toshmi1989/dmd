@@ -4,9 +4,9 @@ import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, errorText, post, put } from '../../lib/api';
 import type { Json, Values } from '../../lib/conditions';
 import { fmtDate } from '../../lib/format';
-import { crossRefs, run as runForm, type Run } from '../../lib/forms';
+import { crossRefs, run as runForm, type Run, type Text } from '../../lib/forms';
 import { dur, useFlip } from '../../lib/motion';
-import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type Rx, type SaveOut, type Signed, type Step, type VisitSummary } from '../../lib/visits';
+import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type RoutingHint, type Rx, type SaveOut, type Signed, type Step, type VisitSummary } from '../../lib/visits';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Btn, Confirm, ErrorNote, Note, Seg, Status, Tag, Tick } from '../../ui/kit';
 import { useToast } from '../../ui/toast';
@@ -78,7 +78,7 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
   const cache = useRef(new Map<string, { answers: Values; ctx: string; run: Run }>());
   /** Ответы других форм, на которые ссылаются условия этой формы («form.doctor.complaints.cough»). */
   const contextOf = (f: FormItem): Values => {
-    const out: Values = {};
+    const out: Values = { ...(f.context ?? {}) };     // serverdan: ctx.vitals (marshrutlash sharti)
     for (const ref of crossRefs(f.form)) {
       const dot = ref.lastIndexOf('.'), other = items.get(ref.slice(0, dot));
       if (!other) continue;
@@ -105,7 +105,7 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
       const entry = itemsRef.current.get(code);
       if (!entry) throw new ApiError(404, 'visits.form_not_in_card');
       const cur = localRef.current[code] ?? { answers: entry.item.answers, state: entry.item.state };
-      const ctxOf = (): Values => { const o: Values = {}; for (const ref of crossRefs(entry.item.form)) { const dot = ref.lastIndexOf('.'), other = itemsRef.current.get(ref.slice(0, dot)); const e = other && (localRef.current[other.item.code] ?? { answers: other.item.answers, state: other.item.state }); if (e && e.state !== 'refused' && e.state !== 'prefilled' && e.answers[ref.slice(dot + 1)] !== undefined) o[ref] = e.answers[ref.slice(dot + 1)] as Json; } return o; };
+      const ctxOf = (): Values => { const o: Values = { ...(entry.item.context ?? {}) }; for (const ref of crossRefs(entry.item.form)) { const dot = ref.lastIndexOf('.'), other = itemsRef.current.get(ref.slice(0, dot)); const e = other && (localRef.current[other.item.code] ?? { answers: other.item.answers, state: other.item.state }); if (e && e.state !== 'refused' && e.state !== 'prefilled' && e.answers[ref.slice(dot + 1)] !== undefined) o[ref] = e.answers[ref.slice(dot + 1)] as Json; } return o; };
       const mine = runForm(entry.item.form, cur.answers, patient, role, ctxOf());
       // Hali tugallanmagan kiritish (masalan, eng kichik qiymatdan past son) serverga yuborilmaydi.
       const answers = Object.fromEntries(Object.entries(cur.answers).filter(([k]) => !mine.invalid.includes(k)));
@@ -345,6 +345,7 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
                         <dl className="kv">{Object.entries(f.info).map(([k, v]) => <div key={k} className="kv__pair" data-info={k}><dt>{INFO[k] ? t(INFO[k]!) : k}</dt><dd>{v}</dd></div>)}</dl>
                       </section>
                     )}
+                    {f.hint?.suggest && <RoutingNote hint={f.hint} />}
                     <BasisInfo form={f.form} />
                     <FormView item={f} answers={e.answers} run={r} own={f.own} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
                     {(r.complete || r.waiting) && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : res.level === 'wait' ? 'info' : 'warn'} title={locAny(res.text)} />)}
@@ -427,5 +428,14 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
         </aside>}
       </div>
     </div>
+  );
+}
+
+/** Marshrut taklifi: qaysi koʻrsatkich xavfli yoki meʼyordan tashqari va shuning uchun tizim qaysi yordamni taklif qiladi. */
+function RoutingNote({ hint }: { hint: RoutingHint }) {
+  const val = (v: Text | number | string) => (typeof v === 'object' ? locAny(v) : String(v).replace('.', ','));
+  return (
+    <Note kind={hint.level === 'danger' ? 'danger' : 'warn'} title={t(hint.suggest === 'emergency' ? 'route.hint.emergency' : 'route.hint.urgent')}
+      text={hint.flags.map(f => `${locAny(f.label)}: ${val(f.value)}${f.norm ? ` (${t('route.hint.norm', { norm: f.norm })})` : ''}`).join('; ')} />
   );
 }
