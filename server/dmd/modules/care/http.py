@@ -402,6 +402,73 @@ def voice_prepare_status(p: Principal = Depends(auth), db: Session = Depends(get
     return speech.prepare_status()
 
 
+@router.post("/voice/ai-check")
+def voice_ai_check(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """«Tekshirish» в разделе ИИ: ключ, сеть и понимание — пробный ответ «yoʻq, umuman ichmayman»."""
+    require(db, p, VOICE_MANAGE, None)
+    from . import ai, voice_config
+    voice_config.get(db)
+    return ai.check()
+
+
+# ── Фразы робота живым голосом («Ovozlarni yozib olish») ──
+
+@router.get("/voice/recordings")
+def voice_recordings(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Все фразы робота: записана живым голосом или нет; записи фраз, которых робот больше не говорит."""
+    require(db, p, VOICE_MANAGE, None)
+    from . import recordings, survey
+    return recordings.listing(db, survey.all_phrases(db))
+
+
+class RecordingIn(BaseModel):
+    text: str
+    lang: str
+    audio: str                       # WAV в base64 (запись из браузера)
+
+
+@router.put("/voice/recordings")
+def voice_recording_save(body: RecordingIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    import base64
+    import binascii
+
+    from dmd.core import events
+    from dmd.core.errors import DomainError
+
+    from . import recordings
+    require(db, p, VOICE_MANAGE, None)
+    try:
+        audio = base64.b64decode(body.audio, validate=True)
+    except (binascii.Error, ValueError) as e:
+        raise DomainError("care.rec_bad_audio", "Запись повреждена.") from e
+    a = actor(request, p)
+    r = recordings.save(db, a.account_id, body.text, body.lang, audio)
+    events.publish(db, events.Event("care.voice_recorded", {"lang": r["lang"], "seconds": r["seconds"]}, None, f"voice:rec:{r['id']}"), a)
+    return r
+
+
+@router.get("/voice/recordings/{rec_id}/audio")
+def voice_recording_audio(rec_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    from fastapi import Response
+
+    from . import recordings
+    require(db, p, VOICE_MANAGE, None)
+    return Response(content=recordings.audio_of(db, rec_id), media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
+@router.delete("/voice/recordings/{rec_id}", status_code=204)
+def voice_recording_delete(rec_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    from fastapi import Response
+
+    from dmd.core import events
+
+    from . import recordings
+    require(db, p, VOICE_MANAGE, None)
+    recordings.delete(db, rec_id)
+    events.publish(db, events.Event("care.voice_recording_deleted", {}, None, f"voice:rec:{rec_id}"), actor(request, p))
+    return Response(status_code=204)
+
+
 @router.post("/voice/tg-check")
 def voice_tg_check(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """«Botni tekshirish»: токен, вебхук, опрос — почему бот молчит, понятным кодом причины."""

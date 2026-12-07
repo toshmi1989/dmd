@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, Float, Integer, LargeBinary, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -154,4 +154,19 @@ class VoiceSetting(Base):
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
     data: Mapped[dict] = mapped_column(JSONB)
     updated_by: Mapped[str | None] = mapped_column(String(36))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class VoiceRecording(Base):
+    """Фраза робота, записанная живым голосом (экран «Ovozlarni yozib olish»). Есть запись — она звучит вместо синтеза:
+    правильное ударение, без лишних пауз, мгновенно. Ключ — язык и точный текст фразы (sha1)."""
+    __tablename__ = "voice_recording"
+    __table_args__ = (UniqueConstraint("lang", "key"), S)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    lang: Mapped[str] = mapped_column(String(4))
+    key: Mapped[str] = mapped_column(String(40))
+    text: Mapped[str] = mapped_column(String(1000))
+    audio: Mapped[bytes] = mapped_column(LargeBinary)
+    seconds: Mapped[float] = mapped_column(Float)
+    created_by: Mapped[str | None] = mapped_column(String(36))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

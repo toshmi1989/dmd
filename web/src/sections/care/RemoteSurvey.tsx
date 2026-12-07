@@ -17,7 +17,7 @@ type Survey = {
   skipped: { form: string; field: string; why: string }[]; alarm: boolean; result: Record<string, Result>; created_at: string; updated_at: string;
   full_name?: string; age?: number;
 };
-type LogRow = { at: string; kind: 'hello' | 'consent' | 'ask' | 'answer' | 'done'; text?: string; voice?: boolean; field?: string; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number; alarm?: boolean };
+type LogRow = { at: string; ai?: boolean; kind: 'hello' | 'consent' | 'ask' | 'answer' | 'done'; text?: string; voice?: boolean; field?: string; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number; alarm?: boolean };
 type Full = Survey & { answers: Record<string, Record<string, unknown>>; log: LogRow[] };
 
 const STATE_KIND = { consent: 'info', active: 'info', done: 'ok', declined: 'warn', abandoned: 'warn' } as const;
@@ -103,7 +103,8 @@ function Transcript({ id }: { id: string }) {
                 ? <span><Tag>{t(VIA_K[r.via ?? 'text'] ?? 'survey.via.text')}</Tag>{' '}
                   {r.heard != null && <span>«{r.heard}» → </span>}
                   <span className="strong">{r.value == null ? t('survey.notUnderstood') : r.value === '__unknown__' ? t('survey.dontKnow') : (r.label ?? String(r.value))}</span>
-                  {r.conf != null && r.via !== 'button' && <span className="muted"> · {Math.round(r.conf * 100)} %</span>}</span>
+                  {r.conf != null && r.via !== 'button' && <span className="muted"> · {Math.round(r.conf * 100)} %</span>}
+                  {r.ai && <>{' '}<Tag kind="info">{t('survey.byAi')}</Tag></>}</span>
                 : r.kind === 'consent' ? <span className="muted">{t('survey.consent')}: {String(r.value)}</span>
                   : <span className="muted">{t('survey.finished')}</span>}
           </li>))}

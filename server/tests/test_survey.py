@@ -522,3 +522,77 @@ def test_patient_fills_screening_in_the_cabinet_and_the_nurse_sees_the_result(ad
     assert seen["via"] == "cabinet" and seen["state"] == "done" and seen["result"]
     log = nurse.get(f"/api/care/screening/surveys/{seen['id']}")["log"]
     assert any(r["kind"] == "answer" and r["field"] == "height" and "168" in r["label"] for r in log)      # что ответил пациент — видно медсестре
+
+
+def _wav(seconds=1.0, rate=16000):
+    import io
+    import math
+    import struct
+    import wave
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(i / 8))) for i in range(int(rate * seconds))))
+    return b.getvalue()
+
+
+def test_a_phrase_recorded_with_a_live_voice_is_played_instead_of_synthesis(admin):
+    """«Ovozlarni yozib olish»: фраза робота, записанная живым голосом, звучит вместо синтеза — и без сервиса синтеза;
+    пока записи есть, приветствие звонка без имён (их не записать заранее)."""
+    import base64
+    admin.post("/api/demo/load")
+    lst = admin.get("/api/care/voice/recordings")
+    uz = [i["text"] for i in lst["items"] if i["lang"] == "uz"]
+    assert "Assalomu alaykum!" in uz and lst["done"]["uz"] == 0 and lst["total"]["uz"] == len(uz)
+    hi = "Assalomu alaykum!"
+    assert admin.put("/api/care/voice/recordings", 400, text=hi, lang="uz", audio=base64.b64encode(b"not a wav").decode())["code"] == "care.rec_bad_audio"
+    r = admin.put("/api/care/voice/recordings", text=hi, lang="uz", audio=base64.b64encode(_wav(1.2)).decode())
+    assert r["seconds"] == 1.2
+    assert admin.get("/api/care/voice/recordings")["done"]["uz"] == 1
+    assert admin.c.get(f"/api/care/voice/recordings/{r['id']}/audio").content[:4] == b"RIFF"
+
+    doc = _enter(Api().get("/api/auth/test-roles")["items"], "role.family_doctor")
+    t = doc.c.post("/api/care/voice/tts", json={"text": hi, "lang": "uz"})
+    assert t.status_code == 200 and t.headers["content-type"] == "audio/wav" and "x-fallback" not in t.headers, "запись — без сервиса синтеза"
+    assert doc.c.post("/api/care/voice/tts", json={"text": "Nos otasizmi?", "lang": "uz"}).status_code == 204, "незаписанная — как раньше"
+    g = doc.get("/api/care/screening/calls?who=doctor")["groups"][0]
+    c = doc.post(f"/api/care/screening/calls/{g['members'][0]['id']}", 201)
+    assert c["said"][0] == {"kind": "hello", "text": hi, "lang": "uz", "rec": True} and c["said"][1]["rec"] is False
+    assert not any(g["members"][0]["full_name"].split()[1] in x["text"] for x in c["said"]), "с записями — без имён"
+    admin.c.delete(f"/api/care/voice/recordings/{r['id']}")
+    assert admin.get("/api/care/voice/recordings")["done"]["uz"] == 0
+
+
+def test_ai_understands_a_free_answer_only_when_rules_fail_and_the_nurse_sees_it(admin, monkeypatch):
+    """ИИ (облако) — только когда правила не поняли; в облако уходят вопрос и ответ, без имени; понятое ИИ помечено;
+    неуверенный ответ ИИ — переспросить, как без ИИ. Ключ — маской."""
+    from dmd.modules.care import ai
+    sent = []
+
+    def fake(key, model, field, text):
+        sent.append({"key": key, "model": model, "field": field, "text": text, "q": ai._question(field)})
+        return {"result": "answer", "value": "yes", "confidence": "high"} if "albatta-da" in text else {"result": "unclear", "value": "", "confidence": "low"}
+    monkeypatch.setattr(ai, "_call", fake)
+    admin.post("/api/demo/load")
+    s = admin.put("/api/care/voice/settings", ai={"enabled": True, "api_key": "sk-ant-test-123456789"}, assistant={"lang": "uz", "threshold": 0.6, "tries": 2})
+    assert s["ai"]["api_key"] == "" and s["ai"]["api_key_mask"].endswith("6789") and s["ai"]["model"] == "claude-opus-5-5"
+    assert admin.put("/api/care/voice/settings", 400, ai={"model": "gpt-4"})["code"] == "care.voice_bad_value"
+    assert admin.post("/api/care/voice/ai-check")["ok"] is False                       # двойник отвечает «unclear» на пробу
+
+    doc = _enter(Api().get("/api/auth/test-roles")["items"], "role.family_doctor")
+    g = next(g for g in doc.get("/api/care/screening/calls?who=doctor")["groups"] if any(f["code"] == "scr.lifestyle" for f in g["forms"]))
+    m = g["members"][0]
+    c = doc.post(f"/api/care/screening/calls/{m['id']}", 201)
+    sid = c["survey"]["id"]
+    say = lambda text: doc.post(f"/api/care/screening/calls/s/{sid}/answer", text=text, via="voice")
+    c = say("ha, mayli")
+    n = len(sent)
+    c = say("ha")                                       # правила поняли — в облако ничего не ушло
+    assert len(sent) == n
+    c = say("albatta-da, nima qilardim")                # правила не поняли — ИИ понял
+    full = doc.get(f"/api/care/screening/surveys/{sid}")
+    last = [x for x in full["log"] if x["kind"] == "answer"][-1]
+    assert last["ai"] is True and last["value"] == "yes" and len(sent) == n + 1
+    assert sent[-1]["key"] == "sk-ant-test-123456789" and m["full_name"] not in str(sent[-1]), "в облако — без имени"
+    c = say("qor yogʻyapti")                            # ИИ не уверен — переспросить
+    assert c["said"][0]["kind"] == "again"

@@ -107,7 +107,8 @@ def prepare(phrases: dict[str, list[str]]) -> dict:
     base, engine = _base(), str(_cfg().get("tts_engine") or "")
     if not base or not _env("DMD_TTS_URL"):
         return {"ok": False, "error": "no_url"}
-    items = [{"text": t, "language": lang} for lang, ts in phrases.items() for t in ts]
+    from . import recordings
+    items = [{"text": t, "language": lang} for lang, ts in phrases.items() for t in ts if not recordings.get(t, lang)]     # записанные — не синтезировать
     try:
         body = json.dumps({"items": items, **({"engine": engine} if engine else {})}).encode()
         req = urllib.request.Request(base.rstrip("/") + "/prepare", data=body, headers={"Content-Type": "application/json", **_headers()})
@@ -180,7 +181,12 @@ def _why(e: Exception) -> str:
 
 
 def tts(text: str, lang: str, fresh: bool = False) -> tuple[bytes, str] | None:
-    """Аудио вопроса (байты, mime). Одинаковые вопросы не синтезируются повторно (fresh — мимо кеша, для проверки)."""
+    """Аудио вопроса (байты, mime). Записана живым голосом — запись (и без сервиса синтеза). Одинаковые вопросы не синтезируются
+    повторно (fresh — мимо кеша, для проверки)."""
+    from . import recordings
+    rec = recordings.get(text, lang) if text and not fresh else None
+    if rec:
+        return rec, "audio/wav"
     url = _env("DMD_TTS_URL")
     if not url or not text:
         return None
@@ -197,7 +203,10 @@ def tts(text: str, lang: str, fresh: bool = False) -> tuple[bytes, str] | None:
 
 
 def cached(text: str, lang: str) -> bool:
-    """Звук этой фразы запомнен (не временная замена от сервиса)."""
+    """Звук этой фразы запомнен (не временная замена от сервиса) или записан живым голосом."""
+    from . import recordings
+    if recordings.get(text, lang):
+        return True
     engine = str(_cfg().get("tts_engine") or "")
     return hashlib.sha1(f"{engine}:{lang}:{text}".encode()).hexdigest() in _tts_cache
 

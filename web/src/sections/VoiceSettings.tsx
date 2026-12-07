@@ -5,6 +5,7 @@ import { errorText, get, post, put } from '../lib/api';
 import { speak, speakService, voiceName, type Mode } from '../lib/voice';
 import { Btn, ErrorNote, Field, Note, Seg, Select, Skeleton, Status } from '../ui/kit';
 import { useToast } from '../ui/toast';
+import { VoiceRecordings } from './VoiceRecordings';
 
 /* Administrator: ovozli yordamchi va Telegram boti sozlamalari (TZ 7.3, 4-qadam). Ilgari — server muhitida (DMD_TG_*, DMD_STT_*, DMD_TTS_*);
    endi — bazada, shu ekrandan. Kalitlar (bot tokeni, webhook kaliti, nutq xizmati kaliti) qayta koʻrsatilmaydi: faqat oxirgi 4 belgisi. */
@@ -18,7 +19,8 @@ type PrepStatus = { ok: boolean; error?: string; pending?: number; done?: number
 type PrepOut = PrepStatus & { phrases?: number; total?: number; ready?: number; queued?: number };
 type Engines = { ok: boolean; error?: string; device?: string; cuda?: boolean; default?: { tts?: Record<string, string>; stt?: Record<string, string> }; engines: Engine[] };
 type Assistant = { lang: 'uz' | 'ru'; threshold: number; tries: number; pause: number; idle_hours: number };
-type Settings = { telegram: Tg; speech: Speech; assistant: Assistant; source: 'db' | 'env'; status: { telegram: boolean; telegram_link: boolean; polling: boolean; tts: Mode; stt: Mode } };
+type Ai = { enabled: boolean; api_key: string; api_key_set: boolean; api_key_mask: string; model: string };
+type Settings = { telegram: Tg; speech: Speech; assistant: Assistant; ai: Ai; source: 'db' | 'env'; status: { telegram: boolean; telegram_link: boolean; polling: boolean; tts: Mode; stt: Mode } };
 
 const MODES = (): { v: Mode; l: string }[] => [{ v: 'browser', l: t('voice.mode.browser') }, { v: 'http', l: t('voice.mode.http') }, { v: 'off', l: t('voice.mode.off') }];
 const num = /^\d*[.,]?\d*$/;
@@ -30,6 +32,8 @@ const tgProblem = (p: string, bot: string): string => ({
   name_mismatch: t('voice.tgCheck.name_mismatch', { bot }), nothing_receives: t('voice.tgCheck.nothing_receives'),
   webhook_error: t('voice.tgCheck.webhook_error'), no_cabinet: t('voice.tgCheck.no_cabinet'), poll_failing: t('voice.tgCheck.poll_failing'), poll_starting: t('voice.tgCheck.poll_starting'),
 } as Record<string, string>)[p] ?? p;
+const aiProblem = (e: string): string => ({ no_key: t('voice.ai.err.no_key'), bad_key: t('voice.ai.err.bad_key'), bad_model: t('voice.ai.err.bad_model'),
+  unreachable: t('voice.ai.err.unreachable'), no_answer: t('voice.ai.err.no_answer') } as Record<string, string>)[e] ?? (e ? t('voice.ai.err.other', { e }) : t('voice.ai.err.wrong'));
 const engWhy = (e: Engine, cuda: boolean): string => (e.gpu === 'required' && !cuda ? t('voice.eng.needGpu') : t('voice.eng.notInstalled'));
 
 function EnginePick({ kind, value, onChange, cat, id }: { kind: 'tts' | 'stt'; value: string; onChange: (v: string) => void; cat: Engines; id: string }) {
@@ -59,7 +63,7 @@ export function VoiceSettings() {
   const save = useMutation({
     mutationFn: (x: Settings) => put<Settings>('/api/care/voice/settings', {
       telegram: { token: x.telegram.token, bot_name: x.telegram.bot_name, polling: x.telegram.polling, webhook_secret: x.telegram.webhook_secret, voice: x.telegram.voice, cabinet_url: x.telegram.cabinet_url },
-      speech: { ...x.speech }, assistant: { ...x.assistant }, clear,
+      speech: { ...x.speech }, assistant: { ...x.assistant }, ai: { enabled: x.ai.enabled, api_key: x.ai.api_key, model: x.ai.model }, clear,
     }),
     onSuccess: r => { qc.setQueryData(['voice-settings'], r); void qc.invalidateQueries({ queryKey: ['voice-status'] }); void qc.invalidateQueries({ queryKey: ['voice-engines'] }); toast(t('voice.saved')); },
   });
@@ -71,6 +75,8 @@ export function VoiceSettings() {
   const prepSt = useQuery({ queryKey: ['voice-prepare'], queryFn: () => get<PrepStatus>('/api/care/voice/prepare'), enabled: savedHttp,
     refetchInterval: r => ((r.state.data?.pending ?? 0) > 0 ? 5000 : false) });
   type TgCheck = { ok: boolean; problems: string[]; username?: string; error?: string; webhook?: { url: string; pending: number; error: string }; poll?: { ok: boolean; error: string; updates: number } };
+  type AiCheck = { ok: boolean; error?: string; enabled?: boolean; got?: { result: string; value: string; confidence: string } };
+  const aiCheck = useMutation({ mutationFn: () => post<AiCheck>('/api/care/voice/ai-check', {}) });
   const tgCheck = useMutation({ mutationFn: () => post<TgCheck>('/api/care/voice/tg-check', {}) });
   const test = useMutation({ mutationFn: () => (q.data?.speech.tts === 'http' ? speakService(t('voice.testText'), d?.assistant.lang ?? 'uz')
     : speak(t('voice.testText'), d?.assistant.lang ?? 'uz', d?.speech.tts ?? 'browser')) });
@@ -79,6 +85,7 @@ export function VoiceSettings() {
   if (q.isError || !d) return <><h1>{t('screen.voice')}</h1><ErrorNote error={q.error} retry={() => void q.refetch()} /></>;
   const tg = (p: Partial<Tg>) => setD({ ...d, telegram: { ...d.telegram, ...p } });
   const sp = (p: Partial<Speech>) => setD({ ...d, speech: { ...d.speech, ...p } });
+  const ai = (p: Partial<Ai>) => setD({ ...d, ai: { ...d.ai, ...p } });
   const as = (p: Partial<Assistant>) => setD({ ...d, assistant: { ...d.assistant, ...p } });
   const numOf = (v: string) => Number(v.replace(',', '.'));
   const secret = (key: string, set: boolean, mask: string) => (
@@ -178,6 +185,23 @@ export function VoiceSettings() {
         </div>}
       </section>
 
+      <section className="card stack" aria-label={t('voice.sec.ai')}>
+        <h2>{t('voice.sec.ai')}</h2>
+        <p className="muted small">{t('voice.ai.lead')}</p>
+        <div className="stack stack--tight"><span className="field__label">{t('voice.ai.use')}</span>
+          <Seg name="v-ai" label={t('voice.ai.use')} value={d.ai.enabled ? 'on' : 'off'} onChange={x => ai({ enabled: x === 'on' })}
+            options={[{ v: 'off', l: t('voice.ai.off') }, { v: 'on', l: t('voice.ai.on') }]} /></div>
+        <Field label={t('voice.ai.key')} type="password" value={d.ai.api_key} onChange={x => ai({ api_key: x })} mono id="v-ai-key" />
+        {secret('ai.api_key', d.ai.api_key_set, d.ai.api_key_mask)}
+        <Field label={t('voice.ai.model')} value={d.ai.model} onChange={x => ai({ model: x })} mono id="v-ai-model" />
+        {d.ai.enabled && <Note kind="warn" title={t('voice.ai.privacy')} />}
+        {q.data?.ai.api_key_set && <span><Btn level="secondary" icon="check" busy={aiCheck.isPending} onClick={() => aiCheck.mutate()} id="ai-check">{t('voice.ai.check')}</Btn></span>}
+        {aiCheck.isError && <Note kind="danger" title={errorText(aiCheck.error)} />}
+        {aiCheck.data && (aiCheck.data.ok
+          ? <Note kind="ok" title={t('voice.ai.ok')} text={aiCheck.data.enabled ? undefined : t('voice.ai.okOff')} />
+          : <Note kind="danger" title={aiProblem(aiCheck.data.error ?? '')} />)}
+      </section>
+
       <section className="card stack" aria-label={t('voice.sec.tg')}>
         <h2>{t('voice.sec.tg')}</h2>
         <Field label={t('voice.token')} type="password" value={d.telegram.token} onChange={x => tg({ token: x })} mono id="v-token" />
@@ -205,6 +229,7 @@ export function VoiceSettings() {
 
       {save.isError && <Note kind="danger" title={errorText(save.error)} />}
       <span><Btn level="primary" icon="check" busy={save.isPending} onClick={() => save.mutate(d)} id="voice-save">{t('voice.save')}</Btn></span>
+      <VoiceRecordings />
     </div>
   );
 }

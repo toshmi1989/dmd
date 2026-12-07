@@ -1,0 +1,156 @@
+"""Понимание свободного ответа ИИ (Claude, облако) — запасной путь, когда правила (understand.py) ответ не поняли.
+
+Правила понимают «ha», «yoʻq», числа, варианты и ответ глаголом вопроса. ИИ нужен для свободной речи: «bayramlarda ozgina»,
+«ilgari chekardim, tashladim». Включает администратор (раздел «Sunʼiy intellekt», ключ API — там же, наружу только маской).
+
+Что уходит в облако: текст вопроса, варианты ответа и распознанный текст ответа. Без имени, ПИНФЛ, телефона, возраста.
+Для пилота с настоящими пациентами это всё равно данные о здоровье за пределами страны — решение заказчика (закон о персональных данных).
+
+Правило безопасности: неуверенный или неразборчивый ответ — «unclear» (переспросить, потом медсестре). Ответ, понятый ИИ,
+помечается в журнале («ai»), медсестра видит это в расшифровке. Сеть недоступна, ключ неверен, отказ модели — молча None:
+опрос идёт как без ИИ.
+"""
+import json
+import logging
+
+from . import voice_config
+
+log = logging.getLogger(__name__)
+
+MODEL = "claude-opus-5-5"
+TIMEOUT = 15.0
+CONF = {"high": 0.9, "medium": 0.7}
+
+SYSTEM = """You interpret one answer of a patient in an automated screening survey run by a polyclinic in Uzbekistan (phone call or Telegram).
+The patient speaks Uzbek (Latin or Cyrillic script) or Russian. Spoken answers come from speech recognition and may contain recognition errors.
+
+Map the answer to one allowed answer only when its meaning is clear:
+- yes/no questions: Uzbek speakers often answer with the verb of the question ("ichmadim", "chekmayman", "boʻlgan"), with "-ma-" or "emas" meaning no.
+- choice questions: pick the option code whose meaning matches.
+- number questions: return the number in digits, within the allowed range; convert spoken numerals.
+If the patient says they do not know or do not remember, return result "dont_know".
+If the text is garbled, unrelated, contradictory or could match more than one answer, return result "unclear": a nurse will ask again,
+and a wrong answer in a medical screening is worse than no answer. Never guess.
+confidence: "high" when the meaning is unambiguous, "medium" when it is very likely, otherwise use result "unclear"."""
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "result": {"type": "string", "enum": ["answer", "dont_know", "unclear"]},
+        "value": {"type": "string", "description": "yes/no, the option code, or the number in digits; empty unless result is answer"},
+        "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+    },
+    "required": ["result", "value", "confidence"],
+    "additionalProperties": False,
+}
+
+
+def settings() -> dict:
+    return voice_config.get()["ai"]
+
+
+def enabled() -> bool:
+    a = settings()
+    return bool(a.get("enabled") and a.get("api_key"))
+
+
+def _client(key: str):
+    import anthropic
+    return anthropic.Anthropic(api_key=key, timeout=TIMEOUT, max_retries=1)
+
+
+def _question(field: dict) -> dict:
+    lab = lambda x: {k: v for k, v in (x or {}).items() if k in ("uz", "ru") and v}
+    q = {"type": field["type"], "question": lab(field.get("say") or field.get("label")), "label": lab(field.get("label"))}
+    if field["type"] == "yesno":
+        q["allowed"] = ["yes", "no"]
+    elif field["type"] == "choice":
+        q["allowed"] = [{"code": o["code"], "label": lab(o.get("label")), "spoken": lab(o.get("say"))} for o in field.get("options", [])]
+    elif field["type"] == "number":
+        q["range"] = [field.get("min"), field.get("max")]
+        if field.get("unit"):
+            q["unit"] = field["unit"]
+    return q
+
+
+def _call(key: str, model: str, field: dict, text: str) -> dict | None:
+    """Один запрос к модели; ошибки сети и сервиса — исключениями SDK. Отказ модели или не JSON — None."""
+    r = _client(key).beta.messages.create(
+        model=model or MODEL,
+        max_tokens=4000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",                       # отказ модели по политике — тот же запрос на другой модели
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+        system=SYSTEM,
+        messages=[{"role": "user", "content": json.dumps({"field": _question(field), "answer": text.strip()[:500]}, ensure_ascii=False)}],
+    )
+    if r.stop_reason == "refusal":
+        return None
+    try:
+        return json.loads(next((b.text for b in r.content if b.type == "text"), ""))
+    except ValueError:
+        return None
+
+
+def ask(field: dict, text: str) -> dict | None:
+    """Ответ модели {result, value, confidence} или None (выключено, сбой, отказ) — опрос идёт как без ИИ."""
+    import anthropic
+    a = settings()
+    if not (a.get("enabled") and a.get("api_key")) or not (text or "").strip() or field["type"] not in ("yesno", "choice", "number"):
+        return None
+    try:
+        return _call(a["api_key"], a.get("model"), field, text)
+    except anthropic.AuthenticationError:
+        log.warning("ИИ: неверный ключ API")
+    except anthropic.APIStatusError as e:
+        log.warning("ИИ: ошибка сервиса %s", e.status_code)
+    except anthropic.APIConnectionError:
+        log.warning("ИИ: сервис недоступен")
+    return None
+
+
+def understand(field: dict, text: str, threshold: float) -> tuple[object, float] | None:
+    """(значение, уверенность) по правилам поля, или None — ИИ не помог. Значение проверяется: только допустимые коды и числа в пределах."""
+    from .understand import UNKNOWN
+    got = ask(field, text)
+    if not got:
+        return None
+    if got.get("result") == "dont_know":
+        return UNKNOWN, 0.9
+    conf = CONF.get(got.get("confidence"), 0.0)
+    if got.get("result") != "answer" or conf < threshold:
+        return None
+    v = str(got.get("value") or "").strip()
+    if field["type"] == "yesno":
+        return (v, conf) if v in ("yes", "no") else None
+    if field["type"] == "choice":
+        return (v, conf) if v in {o["code"] for o in field.get("options", [])} else None
+    try:
+        n = float(v.replace(",", "."))
+    except ValueError:
+        return None
+    if n < field.get("min", n) or n > field.get("max", n):
+        return None
+    return (int(n) if n.is_integer() else n), conf
+
+
+def check() -> dict:
+    """Кнопка «Tekshirish»: пробный ответ «yoʻq, umuman ichmayman» на вопрос об алкоголе — ключ, сеть и понимание разом."""
+    import anthropic
+    a = settings()
+    if not a.get("api_key"):
+        return {"ok": False, "error": "no_key"}
+    field = {"type": "yesno", "say": {"uz": "Oxirgi bir oyda spirtli ichimlik ichdingizmi?"}, "label": {"uz": "Spirtli ichimlik"}}
+    try:
+        got = _call(a["api_key"], a.get("model"), field, "yoʻq, umuman ichmayman")
+    except anthropic.AuthenticationError:
+        return {"ok": False, "error": "bad_key"}
+    except anthropic.NotFoundError:
+        return {"ok": False, "error": "bad_model"}
+    except anthropic.APIStatusError as e:
+        return {"ok": False, "error": f"http_{e.status_code}"}
+    except anthropic.APIConnectionError:
+        return {"ok": False, "error": "unreachable"}
+    if not got:
+        return {"ok": False, "error": "no_answer"}
+    return {"ok": got.get("result") == "answer" and got.get("value") == "no", "enabled": bool(a.get("enabled")), "got": got}

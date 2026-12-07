@@ -28,7 +28,7 @@ from dmd.modules.org import contract as org
 from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 
-from . import speech, voice_config
+from . import ai, recordings, speech, voice_config
 from .models import RemoteSurvey
 from .understand import UNKNOWN, understand
 from .understand import forms as understand_forms
@@ -109,7 +109,7 @@ def _say(s: RemoteSurvey, text: str, buttons: list | None = None, kind: str = "s
     """Реплика робота. Звонок — в очередь ответа HTTP (говорит браузер или сервис синтеза); Telegram — текст с кнопками,
     голосом — только если администратор включил. Возвращает, озвучена ли реплика."""
     if s.channel == SIM:
-        _said.setdefault(s.id, []).append({"kind": kind, "text": text, "lang": s.lang})
+        _said.setdefault(s.id, []).append({"kind": kind, "text": text, "lang": s.lang, "rec": bool(recordings.get(text, s.lang))})
         return True
     if s.channel == CAB:
         return False                    # кабинет — форма на экране, роботу говорить некуда
@@ -318,7 +318,7 @@ def _hello(db: Session, s: RemoteSurvey, pat: dict) -> None:
     doc = identity.account_labels(db, [pat["doctor_id"]]).get(pat["doctor_id"], {}).get("display_name") if pat.get("doctor_id") else None
     first = pat["full_name"].split()[1] if len(pat["full_name"].split()) > 1 else pat["full_name"]
     text = _t("call_hello" if s.channel == SIM else "hello", s.lang, name=first, clinic=org.node_info(db, s.node_id)["name"], doctor=doc or "—", n=n, min=max(1, round(n * 20 / 60)))
-    if s.channel == SIM and speech.prepared(s.lang):       # нейроголос: только подготовленные заранее фразы, без имён
+    if s.channel == SIM and (speech.prepared(s.lang) or recordings.count(s.lang)):     # нейроголос или живые записи: только заранее известные фразы, без имён
         hi, rest = _t("call_hi_plain", s.lang), _t("call_hello_plain", s.lang, clinic=org.node_info(db, s.node_id)["name"])
         _say(s, hi, kind="hello")
         voiced = _say(s, rest, kind="hello")
@@ -432,8 +432,13 @@ def respond(db: Session, s: RemoteSurvey, *, data: str | None = None, text: str 
         said_text = text or ""
         value, conf = understand(field, said_text, s.lang, threshold)
         via = via or "text"
+    by_ai = False
+    if value is None and said_text and ai.enabled():          # правила не поняли — ИИ (облако); понятое им помечено для медсестры
+        got = ai.understand(field, said_text, threshold)
+        if got:
+            (value, conf), by_ai = got, True
     s.log = s.log + [{"at": clock.now().isoformat(), "kind": "answer", "form": form["code"], "field": field["code"], "via": via, "heard": said_text,
-                      "value": value, "label": _value_label(field, value, s.lang), "conf": round(conf, 2), "audio": audio_ref}]
+                      "value": value, "label": _value_label(field, value, s.lang), "conf": round(conf, 2), "audio": audio_ref, **({"ai": True} if by_ai else {})}]
     if value == UNKNOWN:
         s.skipped = s.skipped + [{"form": form["code"], "field": field["code"], "why": "dont_know"}]
         _ask(db, s, pat)

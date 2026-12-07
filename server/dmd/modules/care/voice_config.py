@@ -25,14 +25,15 @@ DEFAULTS: dict = {
                "stt_url": "", "stt_field": "audio", "stt_lang_field": "language", "stt_text_key": "text", "stt_conf_key": "confidence",
                "tts_url": "", "tts_text_field": "text", "tts_lang_field": "language", "tts_audio_key": "audio_url", "auth": "",
                "tts_engine": "", "stt_engine": "", "hints": True},
+    "ai": {"enabled": False, "api_key": "", "model": "claude-opus-5-5"},
     "assistant": {"lang": "uz", "threshold": 0.6, "tries": 2, "pause": 3, "idle_hours": 24},
 }
-SECRETS = {("telegram", "token"), ("telegram", "webhook_secret"), ("speech", "auth")}
+SECRETS = {("telegram", "token"), ("telegram", "webhook_secret"), ("speech", "auth"), ("ai", "api_key")}
 ENV = {("telegram", "token"): "DMD_TG_BOT_TOKEN", ("telegram", "bot_name"): "DMD_TG_BOT_NAME", ("telegram", "webhook_secret"): "DMD_TG_WEBHOOK_SECRET",
        ("speech", "stt_url"): "DMD_STT_URL", ("speech", "stt_field"): "DMD_STT_FIELD", ("speech", "stt_lang_field"): "DMD_STT_LANG_FIELD",
        ("speech", "stt_text_key"): "DMD_STT_TEXT_KEY", ("speech", "stt_conf_key"): "DMD_STT_CONF_KEY", ("speech", "tts_url"): "DMD_TTS_URL",
        ("speech", "tts_text_field"): "DMD_TTS_TEXT_FIELD", ("speech", "tts_lang_field"): "DMD_TTS_LANG_FIELD", ("speech", "tts_audio_key"): "DMD_TTS_AUDIO_KEY",
-       ("speech", "auth"): "DMD_SPEECH_AUTH"}
+       ("speech", "auth"): "DMD_SPEECH_AUTH", ("ai", "api_key"): "DMD_AI_API_KEY"}
 CHOICES = {("speech", "tts"): ("browser", "http", "off"), ("speech", "stt"): ("browser", "http", "off"), ("assistant", "lang"): ("uz", "ru")}
 LIMITS = {("assistant", "threshold"): (0.3, 0.95), ("assistant", "tries"): (1, 4), ("assistant", "pause"): (0, 30), ("assistant", "idle_hours"): (1, 168)}
 
@@ -151,6 +152,8 @@ def save(db: Session, account_id: str | None, body: dict) -> dict:
                     v = v.lstrip("@")
                 if (g, k) in CHOICES and v not in CHOICES[(g, k)]:
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: одно из {', '.join(CHOICES[(g, k)])}")
+                if k == "model" and v and not re.fullmatch(r"claude-[a-z0-9.-]{1,60}", v):
+                    raise DomainError("care.voice_bad_value", f"{g}.{k}: имя модели Claude, например claude-opus-5-5")
                 if k.endswith("_engine") and v and not re.fullmatch(r"[a-z0-9_-]{1,32}", v):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: имя движка — латиница и цифры")
                 if k == "cabinet_url" and v and not v.startswith("https://"):

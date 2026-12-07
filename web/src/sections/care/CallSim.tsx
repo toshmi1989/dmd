@@ -16,9 +16,9 @@ type Group = { key: string; sex: 'f' | 'm'; title: Text; age_min: number | null;
   forms: { code: string; title: Text; questions: number }[]; programs: { code: string; title: Text }[]; members: Member[] };
 type Plan = { date: string; groups: Group[]; no_phone: number };
 type VoiceStatus = { tts: Mode; stt: Mode; lang: string; pause: number; tries: number; telegram: boolean };
-type Said = { kind: 'hello' | 'ask' | 'again' | 'done' | 'say'; text: string; lang: string };
+type Said = { kind: 'hello' | 'ask' | 'again' | 'done' | 'say'; text: string; lang: string; rec?: boolean };   // rec — jonli ovozda yozilgan ibora
 type Result = { level: 'ok' | 'warn' | 'bad' | null; text: Text | null; calc: Record<string, number>; preliminary: boolean };
-type LogRow = { kind: string; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number };
+type LogRow = { kind: string; ai?: boolean; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number };
 type Survey = { id: string; state: string; lang: string; forms: string[]; answered: number; skipped: unknown[]; alarm: boolean; result: Record<string, Result>; log: LogRow[] };
 type Call = { survey: Survey; said: Said[]; open: boolean; voice_prep?: { pending: number; eta_s: number | null } | null };
 type Line = { who: 'bot' | 'me'; text: string; note?: string; bad?: boolean };
@@ -138,14 +138,14 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
   const barged = useRef(false);
 
   async function play(said: Said[]) {
-    if (st.tts === 'http') said.forEach(s => void prefetch(s.text, s.lang));      // hammasi birdan soʻraladi — gaplar orasida pauza yoʻq
+    said.forEach(s => { if (st.tts === 'http' || s.rec) void prefetch(s.text, s.lang); });      // hammasi birdan soʻraladi — gaplar orasida pauza yoʻq
     for (const s of said) {
       if (abort.current.stop || barged.current) break;
       lang.current = s.lang;
       push({ who: 'bot', text: s.text });
       setPhase('speaking');
       robot.current = true;
-      await speak(s.text, s.lang, st.tts);
+      await speak(s.text, s.lang, s.rec ? 'http' : st.tts);
       robot.current = false;
     }
     robot.current = false;
@@ -197,7 +197,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
     if (a.kind === 'consent') return { note: t('call.understood', { v: t(a.value === 'yes' ? 'call.c.yes' : a.value === 'no' ? 'call.c.no' : 'call.c.later') }) };
     if (a.value == null) return { note: t('survey.notUnderstood'), bad: true };
     if (a.value === '__unknown__') return { note: t('survey.dontKnow') };
-    return { note: t('call.understood', { v: a.label ?? String(a.value) }) + (a.conf != null && a.via !== 'button' ? ` · ${Math.round(a.conf * 100)} %` : '') };
+    return { note: t('call.understood', { v: a.label ?? String(a.value) }) + (a.conf != null && a.via !== 'button' ? ` · ${Math.round(a.conf * 100)} %` : '') + (a.ai ? ` · ${t('survey.byAi')}` : '') };
   }
 
   async function callOne(m: Member): Promise<Done> {

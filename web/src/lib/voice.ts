@@ -247,3 +247,50 @@ export async function sendAudio<T>(url: string, blob: Blob): Promise<T> {
 }
 
 export const sayText = <T,>(url: string, text: string, via: 'voice' | 'text', conf: number | null) => post<T>(url, { text, via, conf });
+
+/** Ovozlarni yozib olish ekrani: mikrofondan toʻliq yozuv (toʻxtatguncha), boshi va oxiridagi jimlik kesiladi (150 ms zaxira bilan). */
+export type Take = { stop: () => Promise<Blob | null>; level: () => number };
+export async function recordTake(maxMs = 30000): Promise<Take> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  const ctx = new AudioContext();
+  const src = ctx.createMediaStreamSource(stream);
+  const node = ctx.createScriptProcessor(4096, 1, 1);
+  const frames: Float32Array[] = [];
+  let lvl = 0, total = 0, finished = false;
+  node.onaudioprocess = e => {
+    if (finished) return;
+    const x = new Float32Array(e.inputBuffer.getChannelData(0));
+    let s = 0;
+    for (let i = 0; i < x.length; i++) s += x[i]! * x[i]!;
+    lvl = Math.sqrt(s / x.length);
+    if (total < maxMs * ctx.sampleRate / 1000) { frames.push(x); total += x.length; }
+  };
+  src.connect(node); node.connect(ctx.destination);
+  return {
+    level: () => lvl,
+    stop: async () => {
+      finished = true;
+      node.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
+      const rate = ctx.sampleRate;
+      await ctx.close();
+      const n = frames.reduce((a, f) => a + f.length, 0);
+      const all = new Float32Array(n);
+      let k = 0;
+      for (const f of frames) { all.set(f, k); k += f.length; }
+      const win = Math.round(rate * 0.02), pad = Math.round(rate * 0.15);
+      const loud = (i: number) => { let s = 0; for (let j = i; j < i + win && j < n; j++) s += all[j]! * all[j]!; return Math.sqrt(s / win) > LEVEL; };
+      let a = 0, b = n - win;
+      while (a < n - win && !loud(a)) a += win;
+      while (b > a && !loud(b)) b -= win;
+      if (b <= a) return null;
+      return wav([all.subarray(Math.max(0, a - pad), Math.min(n, b + win + pad))], rate);
+    },
+  };
+}
+
+export async function blobBase64(b: Blob): Promise<string> {
+  const bytes = new Uint8Array(await b.arrayBuffer());
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}

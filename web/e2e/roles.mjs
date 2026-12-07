@@ -19,10 +19,10 @@ async function main() {
   if (!existsSync(DIST)) throw new Error('web/dist yoʻq: avval npm run build');
   resetDb(ADMIN.login, ADMIN.password);
   const server = spawn('python3', ['-m', 'uvicorn', 'dmd.main:app', '--port', String(PORT), '--log-level', 'warning'], { cwd: SERVER_DIR, env: serverEnv(), stdio: ['ignore', 'inherit', 'inherit'] });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   try {
     for (let i = 0; i < 100; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* hali koʻtarilmagan */ } await new Promise(r => setTimeout(r, 200)); }
-    const ctx = await browser.newContext({ locale: 'uz-UZ', viewport: { width: 1280, height: 900 } });
+    const ctx = await browser.newContext({ locale: 'uz-UZ', viewport: { width: 1280, height: 900 }, permissions: ['microphone'] });
     // Boshsiz brauzerda nutq yoʻq: robot ovozi va tanish oʻchiriladi — qoʻngʻiroq matn bilan sinanadi (javob maydoni orqali).
     await ctx.addInitScript(() => { for (const k of ['speechSynthesis', 'SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, k, { value: undefined, configurable: true }); });
     const page = await ctx.newPage();
@@ -67,6 +67,23 @@ async function main() {
     await page.locator('[data-secret="telegram.token"]').getByText('kiritilmagan').waitFor();
     await shot('31b-voice-settings');
     ok('bot va nutq sozlamalari administrator ekranida; kalit qayta koʻrsatilmaydi');
+
+    console.log('2c. Ovozlarni yozib olish: ibora jonli ovozda (soxta mikrofon), saqlash, sanoq');
+    const recs = page.locator('#voice-recordings');
+    const before = await recs.locator('[data-rec-progress]').innerText();
+    const first = recs.locator('li[data-phrase=todo]').first();
+    const phrase = await first.getAttribute('data-text');
+    await first.getByRole('button', { name: 'Yozish' }).click();
+    await first.getByRole('button', { name: 'Toʻxtatish' }).waitFor();
+    await page.waitForTimeout(1500);
+    await first.getByRole('button', { name: 'Toʻxtatish' }).click();
+    await recs.getByRole('button', { name: 'Saqlash' }).click();
+    await page.locator('.toast').filter({ hasText: 'Yozuv saqlandi' }).waitFor();
+    await recs.locator('label[for=rec-only-1]').click();
+    await recs.locator(`li[data-phrase=done][data-text="${phrase.replace(/"/g, '\\"')}"]`).waitFor();
+    assert(await recs.locator('[data-rec-progress]').innerText() !== before, 'sanoq oshdi');
+    await shot('31c-voice-recordings');
+    ok('ibora yozildi va saqlandi: «' + phrase.slice(0, 40) + '»');
 
     console.log('3. Rol boʻyicha kirish: shifokor, tarix, rolni almashtirish');
     await page.locator('#logout').click();
