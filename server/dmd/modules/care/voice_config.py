@@ -25,7 +25,7 @@ DEFAULTS: dict = {
                "stt_url": "", "stt_field": "audio", "stt_lang_field": "language", "stt_text_key": "text", "stt_conf_key": "confidence",
                "tts_url": "", "tts_text_field": "text", "tts_lang_field": "language", "tts_audio_key": "audio_url", "auth": "",
                "tts_engine": "", "stt_engine": "", "hints": True},
-    "ai": {"enabled": False, "api_key": "", "model": "claude-opus-5-5"},
+    "ai": {"enabled": False, "api_key": "", "model": "gpt-6-luna"},
     "assistant": {"lang": "uz", "threshold": 0.6, "tries": 2, "pause": 3, "idle_hours": 24},
 }
 SECRETS = {("telegram", "token"), ("telegram", "webhook_secret"), ("speech", "auth"), ("ai", "api_key")}
@@ -152,8 +152,8 @@ def save(db: Session, account_id: str | None, body: dict) -> dict:
                     v = v.lstrip("@")
                 if (g, k) in CHOICES and v not in CHOICES[(g, k)]:
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: одно из {', '.join(CHOICES[(g, k)])}")
-                if k == "model" and v and not re.fullmatch(r"claude-[a-z0-9.-]{1,60}", v):
-                    raise DomainError("care.voice_bad_value", f"{g}.{k}: имя модели Claude, например claude-opus-5-5")
+                if k == "model" and v and not re.fullmatch(r"(claude|gpt|o\d)[a-z0-9.-]{0,60}", v):
+                    raise DomainError("care.voice_bad_value", f"{g}.{k}: имя модели OpenAI (gpt-6-luna) или Claude (claude-haiku-5-5)")
                 if k.endswith("_engine") and v and not re.fullmatch(r"[a-z0-9_-]{1,32}", v):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: имя движка — латиница и цифры")
                 if k == "cabinet_url" and v and not v.startswith("https://"):

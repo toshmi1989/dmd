@@ -193,7 +193,7 @@ export function VoiceSettings() {
             options={[{ v: 'off', l: t('voice.ai.off') }, { v: 'on', l: t('voice.ai.on') }]} /></div>
         <Field label={t('voice.ai.key')} type="password" value={d.ai.api_key} onChange={x => ai({ api_key: x })} mono id="v-ai-key" />
         {secret('ai.api_key', d.ai.api_key_set, d.ai.api_key_mask)}
-        <Field label={t('voice.ai.model')} value={d.ai.model} onChange={x => ai({ model: x })} mono id="v-ai-model" />
+        <Field label={t('voice.ai.model')} hint={t('voice.ai.modelHint')} value={d.ai.model} onChange={x => ai({ model: x })} mono id="v-ai-model" />
         {d.ai.enabled && <Note kind="warn" title={t('voice.ai.privacy')} />}
         {q.data?.ai.api_key_set && <span><Btn level="secondary" icon="check" busy={aiCheck.isPending} onClick={() => aiCheck.mutate()} id="ai-check">{t('voice.ai.check')}</Btn></span>}
         {aiCheck.isError && <Note kind="danger" title={errorText(aiCheck.error)} />}

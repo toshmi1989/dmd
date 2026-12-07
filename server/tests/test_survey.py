@@ -575,8 +575,8 @@ def test_ai_understands_a_free_answer_only_when_rules_fail_and_the_nurse_sees_it
     monkeypatch.setattr(ai, "_call", fake)
     admin.post("/api/demo/load")
     s = admin.put("/api/care/voice/settings", ai={"enabled": True, "api_key": "sk-ant-test-123456789"}, assistant={"lang": "uz", "threshold": 0.6, "tries": 2})
-    assert s["ai"]["api_key"] == "" and s["ai"]["api_key_mask"].endswith("6789") and s["ai"]["model"] == "claude-opus-5-5"
-    assert admin.put("/api/care/voice/settings", 400, ai={"model": "gpt-4"})["code"] == "care.voice_bad_value"
+    assert s["ai"]["api_key"] == "" and s["ai"]["api_key_mask"].endswith("6789") and s["ai"]["model"] == "gpt-6-luna"
+    assert admin.put("/api/care/voice/settings", 400, ai={"model": "llama-3"})["code"] == "care.voice_bad_value"
     assert admin.post("/api/care/voice/ai-check")["ok"] is False                       # двойник отвечает «unclear» на пробу
 
     doc = _enter(Api().get("/api/auth/test-roles")["items"], "role.family_doctor")
