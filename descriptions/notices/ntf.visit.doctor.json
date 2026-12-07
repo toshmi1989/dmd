@@ -1,6 +1,6 @@
 {
   "code": "ntf.visit.doctor",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Ждёт врач",
     "uz": "Shifokor kutmoqda"
@@ -20,8 +20,8 @@
     "telegram"
   ],
   "text": {
-    "ru": "Вас ждёт врач.",
-    "uz": "Sizni shifokor kutmoqda."
+    "ru": "👩‍⚕️ Вас ждёт врач — подойдите сейчас. Возьмите результаты анализов, если они уже есть.",
+    "uz": "👩‍⚕️ Sizni shifokor kutmoqda — hozir kiring. Tahlil natijalari boʻlsa, olib keling."
   },
   "overridable": [
     "text"

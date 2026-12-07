@@ -1,0 +1,29 @@
+{
+  "code": "ntf.order.referral",
+  "version": 1,
+  "title": {
+    "ru": "Направление к специалисту",
+    "uz": "Mutaxassisga yoʻllanma"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Как в прототипе DMED (uzi/app/notices.py): пациенту — что, где и как подготовиться. Подготовка — из справочника направлений dict.orders. Текст — решение заказчика, ТЗ 6.2.7."
+  },
+  "event": "orders.created",
+  "when": {
+    "field": "kind",
+    "eq": "referral"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "🔀 Направление к специалисту: {title_ru}.{booking_ru}\nВозьмите результаты анализов.",
+    "uz": "🔀 Mutaxassisga yoʻllanma: {title_uz}.{booking_uz}\nTahlil natijalarini oling."
+  },
+  "overridable": [
+    "text"
+  ]
+}

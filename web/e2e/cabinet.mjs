@@ -85,6 +85,17 @@ async function main() {
     await page.locator('[data-m-notices]').getByText(/yozildingiz/).waitFor();
     await shot('62-cabinet-notices');
     ok('roʻyxatdan oʻtdi (haqiqiy JShShIR rad etildi), yozildi, xabar keldi');
+    await page.locator('[data-tab=screening]').click();
+    await page.locator('[data-m-screening]').waitFor();
+    if (await page.locator('[data-m-screening=open] [data-form]').count()) {
+      await page.locator('[data-m-screening=open] input[inputmode=decimal]').first().fill('3');
+      await page.getByRole('button', { name: 'Saqlash' }).click();
+      await page.getByRole('button', { name: /Yuborish/ }).and(page.locator(':enabled')).waitFor();
+      assert(!(await page.locator('[data-m-screening] .card--danger').count()), 'javob saqlandi, xato yoʻq');
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
+    await shot('63-cabinet-screening');
+    ok('skrining soʻrovnomasi kabinetda ochiladi');
     await page.locator('#m-logout').click();
     await page.locator('[data-m-auth]').waitFor();
 

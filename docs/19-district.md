@@ -142,6 +142,12 @@
 - **Хранение:** `care.remote_survey` (канал `sim_call` / `tg_voice`, состояние, ответы, пропуски, журнал разговора с «как понято», результат, тревога), `care.tg_link`, `care.voice_setting` (миграции `0032`, `0033`).
 - **API:** `GET /api/care/screening/calls?who=` (группы), `POST /api/care/screening/calls/{pid}` (позвонить), `POST …/calls/s/{id}/answer` (текст или распознанное браузером), `POST …/calls/s/{id}/audio` (запись → сервис распознавания), `POST …/calls/s/{id}/hangup`, `GET /api/care/voice/status`, `POST /api/care/voice/tts`; Telegram — `…/tg-link`, `…/survey`, `/api/care/tg/webhook`.
 
+### Опрос в кабинете пациента (как в прототипе DMED)
+
+Бот на /start присылает кнопку «Kabinetni ochish» (WebApp) и ставит её в меню чата. Кабинет открывается внутри Telegram; если чат уже привязан — без ПИНФЛ (`POST /api/m/tg-login`, подпись initData).
+Вкладка «Skrining»: опросники положенных пациенту программ формой, только дистанционные вопросы (`remote: false` — «на приёме»). Ответы проверяются по описанию поля; «Saqlash» — черновик, «Yuborish» — итог по правилам опросника, тревога и неотвеченное — медсестре, в тот же список «Masofaviy soʻrovlar» (метка «Kabinet»), в журнале — вопрос и ответ. Пациенту — уведомление в кабинет и Telegram. Итог законченного опроса виден 30 дней.
+API: `GET/PUT /api/care/m/screening` (канал `cabinet` у `RemoteSurvey`, без автозакрытия по простою).
+
 ### Настройки — у администратора
 Экран «Ovozli yordamchi va Telegram boti» (рабочее место администратора платформы, право `integrations.manage`), `GET/PUT /api/care/voice/settings`. Хранятся в базе; пока администратор ничего не сохранял, действуют прежние переменные окружения (`DMD_TG_*`, `DMD_STT_*`, `DMD_TTS_*`, `DMD_SPEECH_AUTH`).
 

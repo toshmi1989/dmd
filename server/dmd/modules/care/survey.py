@@ -33,7 +33,7 @@ from .models import RemoteSurvey
 from .understand import UNKNOWN, understand
 
 BOT = cabinet.Bot()            # в тестах подменяется записывающим двойником
-SIM, TG = "sim_call", "tg_voice"
+SIM, TG, CAB = "sim_call", "tg_voice", "cabinet"           # CAB — пациент сам заполняет в кабинете (WebView в Telegram или браузер)
 _said: dict[str, list[dict]] = {}      # имитация звонка: что робот сказал за этот запрос (id опроса → реплики); забирает HTTP-обработчик
 ASKED = ("yesno", "choice", "number")       # голосом задаются только закрытые вопросы и числа; свободный текст — медсестре
 OPEN = ("consent", "active")
@@ -110,6 +110,8 @@ def _say(s: RemoteSurvey, text: str, buttons: list | None = None, kind: str = "s
     if s.channel == SIM:
         _said.setdefault(s.id, []).append({"kind": kind, "text": text, "lang": s.lang})
         return True
+    if s.channel == CAB:
+        return False                    # кабинет — форма на экране, роботу говорить некуда
     voiced = False
     if voice_config.get()["telegram"]["voice"]:
         audio = speech.tts(text, s.lang)
@@ -519,13 +521,107 @@ def link_code(db: Session, actor: events.Actor, patient_id: str) -> dict:
 def sweep(db: Session) -> int:
     """Молчит больше суток — опрос прерван; отвеченное остаётся, остальное спросит медсестра."""
     n = 0
-    for s in db.scalars(select(RemoteSurvey).where(RemoteSurvey.state.in_(OPEN), RemoteSurvey.updated_at < clock.now() - timedelta(hours=float(_cfg().get("idle_hours", IDLE_HOURS))))):
+    for s in db.scalars(select(RemoteSurvey).where(RemoteSurvey.state.in_(OPEN), RemoteSurvey.channel != CAB, RemoteSurvey.updated_at < clock.now() - timedelta(hours=float(_cfg().get("idle_hours", IDLE_HOURS))))):
         pat = patients.info(db, s.patient_id)
         s.result = {f["code"]: e for f in _forms(db, s) for e in [evaluate(f, s.answers.get(f["code"], {}), pat)] if e}
         s.alarm = s.alarm or any(e["level"] == "bad" for e in s.result.values())
         s.state = "abandoned"
         n += 1
     return n
+
+
+# ── Кабинет пациента: тот же опрос формой на экране ──
+
+CAB_TEXT = {"done": {"uz": "Skrining soʻrovnomasi qabul qilindi. Javoblaringizni shifokoringiz koʻradi.",
+                     "ru": "Опрос скрининга принят. Ваши ответы увидит ваш врач."},
+            "alarm": {"uz": "Javoblaringizga koʻra shifokorga koʻrinish kerak. Hamshirangiz siz bilan bogʻlanadi.",
+                      "ru": "По вашим ответам нужно показаться врачу. Медсестра свяжется с вами."}}
+
+
+CAB_KEEP_DAYS = 30                 # столько дней кабинет показывает итог законченного опроса, а не новый пустой
+
+
+def _cab_field(f: dict) -> bool:
+    return f["type"] in ASKED and f.get("remote", True) and not f.get("retired")
+
+
+def cabinet_view(db: Session, patient_id: str, due: list[dict]) -> dict:
+    """Что пациенту заполнить: последний опрос кабинета (открытый — продолжить) или положенные опросники. Поля — только дистанционные,
+    вопрос — разговорной формулировкой («say»), если она есть."""
+    s = db.scalar(select(RemoteSurvey).where(RemoteSurvey.patient_id == patient_id, RemoteSurvey.channel == CAB).order_by(RemoteSurvey.created_at.desc()))
+    if s and s.state not in OPEN and (s.state != "done" or clock.now() - s.updated_at > timedelta(days=CAB_KEEP_DAYS)):
+        s = None                        # прерван или давно закончен — заполнять заново, если положено
+    fs = _forms(db, s) if s else [registry.published(db, c) for c in dict.fromkeys(f["code"] for p in due for f in p["forms"])]
+    forms_out = [{**f, "fields": [{**x, "label": x.get("say") or x["label"]} if _cab_field(x) else {**x, "remote": False} for x in f["fields"]]} for f in fs]
+    return {"due": [{"code": p["code"], "title": p["title"]} for p in due], "forms": forms_out,
+            "survey": {**out(s), "answers": s.answers} if s else None}
+
+
+def cabinet_save(db: Session, account_id: str, patient_id: str, due: list[dict], answers: dict, finish: bool) -> RemoteSurvey:
+    """Ответы из кабинета. Проверяются по описанию поля (да/нет, вариант из списка, число в пределах); finish — итог как у опроса
+    ботом: результат опросников, тревога, неотвеченное — медсестре. Начатый медсестрой опрос ботом или звонком прерывается."""
+    s = db.scalar(select(RemoteSurvey).where(RemoteSurvey.patient_id == patient_id, RemoteSurvey.channel == CAB, RemoteSurvey.state.in_(OPEN)))
+    pat = patients.info(db, patient_id)
+    if not s:
+        if not due:
+            raise DomainError("care.nothing_due", "Сейчас вам не положен опрос скрининга.")
+        for old in db.scalars(select(RemoteSurvey).where(RemoteSurvey.patient_id == patient_id, RemoteSurvey.state.in_(OPEN))):
+            old.state = "abandoned"
+        codes = list(dict.fromkeys(f["code"] for p in due for f in p["forms"]))
+        fs = [registry.published(db, c) for c in codes]
+        now = clock.now()
+        s = RemoteSurvey(id=new_id(), patient_id=patient_id, node_id=pat["node_id"], channel=CAB, chat_id="cabinet", lang=cabinet.lang_of(db, patient_id) or "uz",
+                         state="active", programs=[p["code"] for p in due], forms=[{"code": f["code"], "version": f["version"]} for f in fs], pos={}, answers={},
+                         skipped=[], log=[], result={}, alarm=False, created_by=account_id, created_at=now, updated_at=now)
+        db.add(s)
+        db.flush()
+        events.publish(db, events.Event("care.survey_started", {"forms": codes, "channel": CAB}, s.node_id, f"patient:{patient_id}"), events.Actor(account_id, None))
+    new = {k: dict(v) for k, v in s.answers.items()}
+    for form in _forms(db, s):
+        got = answers.get(form["code"]) or {}
+        fields = {f["code"]: f for f in form["fields"] if _cab_field(f)}
+        for code, v in got.items():
+            f = fields.get(code)
+            if f is None:
+                continue
+            if v is None or v == "":
+                new.setdefault(form["code"], {}).pop(code, None)
+                continue
+            if f["type"] == "yesno" and v not in ("yes", "no") or f["type"] == "choice" and v not in {o["code"] for o in f["options"]}:
+                raise DomainError("care.bad_answer", f"Ответ на «{_label(f['label'], 'ru')}» не из списка.")
+            if f["type"] == "number":
+                try:
+                    v = float(v)
+                except (TypeError, ValueError):
+                    raise DomainError("care.bad_answer", f"«{_label(f['label'], 'ru')}»: нужно число.") from None
+                if v < f.get("min", v) or v > f.get("max", v):
+                    raise DomainError("care.bad_answer", f"«{_label(f['label'], 'ru')}»: от {f.get('min')} до {f.get('max')}.")
+                v = int(v) if v.is_integer() else v
+            new.setdefault(form["code"], {})[code] = v
+        # скрытые новыми ответами вопросы не храним
+        if form["code"] in new:
+            visible = set(forms.run(form, new[form["code"]], pat)["visible"])
+            new[form["code"]] = {k: v for k, v in new[form["code"]].items() if k in visible}
+    s.answers, s.updated_at = new, clock.now()
+    if finish:
+        left = [{"form": form["code"], "field": f["code"], "why": "not_answered"} for form in _forms(db, s)
+                for f in form["fields"] if _cab_field(f) and f["code"] in forms.run(form, new.get(form["code"], {}), pat)["visible"] and f["code"] not in new.get(form["code"], {})]
+        s.skipped = left
+        rows = []
+        for form in _forms(db, s):                       # в журнал — вопрос и ответ, как у бота: медсестра видит, что ответил пациент
+            for f in form["fields"]:
+                if f["code"] in new.get(form["code"], {}) and _cab_field(f):
+                    v = new[form["code"]][f["code"]]
+                    shown = next((_label(o["label"], s.lang) for o in f.get("options", []) if o["code"] == v), None) if f["type"] == "choice" \
+                        else _t("yes" if v == "yes" else "no", s.lang) if f["type"] == "yesno" else str(v)
+                    rows.append({"at": clock.now().isoformat(), "kind": "answer", "field": f["code"], "via": "form", "value": v,
+                                 "label": f"{_label(f.get('say') or f['label'], s.lang)} — {shown}"})
+        s.log = s.log + rows
+        _finish(db, s, pat)
+        lang_text = lambda k: (CAB_TEXT[k]["ru"], CAB_TEXT[k]["uz"])
+        cabinet.notify(db, patient_id, "screening", *lang_text("alarm" if s.alarm else "done"), channels=("cabinet", "telegram"))
+    db.flush()
+    return s
 
 
 def out(s: RemoteSurvey, full: bool = False) -> dict:

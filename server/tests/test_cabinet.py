@@ -88,6 +88,7 @@ def test_the_card_movements_the_result_after_the_review_and_the_prescription(cli
     clinic["doctor"].post(f"/api/visits/{v['id']}/sign")
     texts = " | ".join(n["text"]["uz"] for n in api.get("/api/m/notices"))
     assert "hamshira" in texts and "shifokor" in texts and "Qabul tugadi" in texts
+    assert "Laboratoriyaga yoʻllanma: Umumiy qon tahlili" in texts and "Tayyorgarlik: Ertalab nahorga" in texts      # что, где и как подготовиться
     assert api.get("/api/m/results") == []                                                                  # результата ещё нет
     assert [r["state"] for r in api.get("/api/m/prescriptions")] == ["issued"]                              # рецепт ждёт отпуска
     o = next(x for x in clinic["lab"].get("/api/lab/worklist") if x["visit_id"] == v["id"])

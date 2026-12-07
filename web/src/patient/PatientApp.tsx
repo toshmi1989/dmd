@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { locAny, t, type Key } from '../i18n';
+import { loc, locAny, t, type Key } from '../i18n';
 import type { Values } from '../lib/conditions';
 import { ApiError, errorText, get, post } from '../lib/api';
 import type { CabinetBooking, CabinetConfig, CabinetMe, CabinetNotice, CabinetSlot } from '../lib/cabinet';
@@ -9,15 +9,16 @@ import type { PhRx } from '../lib/pharmacy';
 import type { OrderDetail } from '../lib/orders';
 import { FlagTag, refText } from '../sections/lab/Lab';
 import { Application } from '../sections/visit/Registry';
+import { ScreeningTab, useScreening } from './Screening';
 import type { Patient } from '../lib/visits';
 import { Icon, type IconName } from '../ui/Icon';
 import { Btn, Empty, ErrorNote, Field, Note, Seg, Select, Skeleton, Status, Tag } from '../ui/kit';
 
 /* Bemor kabineti (mobil): Telegram WebView ichida ham, oddiy brauzerda ham ishlaydi. Faqat oʻylab topilgan maʼlumotlar (sinov konturi). */
 
-type Tab = 'home' | 'book' | 'results' | 'rx' | 'notices';
+type Tab = 'home' | 'screening' | 'book' | 'results' | 'rx' | 'notices';
 const TABS: { code: Tab; icon: IconName; label: Key }[] = [
-  { code: 'home', icon: 'home', label: 'm.tab.home' }, { code: 'book', icon: 'calendar', label: 'm.tab.book' }, { code: 'results', icon: 'flask', label: 'm.tab.results' },
+  { code: 'home', icon: 'home', label: 'm.tab.home' }, { code: 'screening', icon: 'heart', label: 'm.tab.screening' }, { code: 'book', icon: 'calendar', label: 'm.tab.book' }, { code: 'results', icon: 'flask', label: 'm.tab.results' },
   { code: 'rx', icon: 'doc', label: 'm.tab.rx' }, { code: 'notices', icon: 'message', label: 'm.tab.notices' },
 ];
 const STATE: Record<string, Key> = { waiting: 'm.book.waiting', taken: 'm.book.taken', cancelled: 'm.book.cancelled', no_show: 'm.book.noShow' };
@@ -96,11 +97,18 @@ function Auth({ cfg, onDone }: { cfg: CabinetConfig; onDone: () => void }) {
 function Home({ me, go }: { me: CabinetMe; go: (t: Tab) => void }) {
   const bookings = useQuery({ queryKey: ['m', 'bookings'], queryFn: () => get<CabinetBooking[]>('/api/m/bookings') });
   const next = bookings.data?.find(b => b.state === 'waiting');
+  const scr = useScreening();
+  const scrOpen = scr.data && scr.data.forms.length > 0 && scr.data.survey?.state !== 'done';
   return (
     <div className="stack" data-m-home>
       <section className="m-card stack stack--tight"><h2>{me.patient.full_name}</h2>
         <p className="muted">{t('patient.ageValue', { n: me.patient.age })} · {me.node}</p>
         {me.patient.allergies.length > 0 && <Status kind="danger">{me.patient.allergies.join(', ')}</Status>}</section>
+      {scrOpen && <section className="m-card stack stack--tight" data-m-scr-due>
+        <p className="label-caps">{t('m.tab.screening')}</p>
+        <p>{t('m.scr.due', { programs: scr.data.due.map(d => loc(d.title)).join(', ') })}</p>
+        <div className="row"><Btn level="primary" icon="heart" onClick={() => go('screening')}>{scr.data.survey ? t('m.scr.continue') : t('m.scr.start')}</Btn></div>
+      </section>}
       <section className="m-card stack stack--tight" aria-label={t('m.next')}>
         <p className="label-caps">{t('m.next')}</p>
         {next ? <p className="strong" data-next>{next.date} · {next.time}{next.urgent ? ' · ' + t('queue.urgent') : ''}</p> : <p className="muted">{t('m.noNext')}</p>}
@@ -211,7 +219,7 @@ export function PatientApp() {
       <div className="m-root" data-m-app>
         <header className="m-head"><span className="strong">{t('m.title')}</span><Btn level="text" icon="lock" id="m-logout" busy={out.isPending} onClick={() => out.mutate()}>{t('common.logout')}</Btn></header>
         <main className="m-main screen-enter" key={tab}>
-          {tab === 'home' && <Home me={me.data} go={setTab} />}{tab === 'book' && <Book me={me.data} />}{tab === 'results' && <Results />}{tab === 'rx' && <Rx />}{tab === 'notices' && <Notices />}
+          {tab === 'home' && <Home me={me.data} go={setTab} />}{tab === 'screening' && <ScreeningTab me={me.data} />}{tab === 'book' && <Book me={me.data} />}{tab === 'results' && <Results />}{tab === 'rx' && <Rx />}{tab === 'notices' && <Notices />}
         </main>
         <nav className="m-tabs" aria-label={t('m.title')}>
           {TABS.map(x => <button key={x.code} type="button" className="m-tab" aria-current={tab === x.code ? 'page' : undefined} data-tab={x.code} onClick={() => setTab(x.code)}>

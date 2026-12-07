@@ -1,0 +1,29 @@
+{
+  "code": "ntf.order.fd",
+  "version": 1,
+  "title": {
+    "ru": "Направление на исследование",
+    "uz": "Tekshiruvga yoʻllanma"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Как в прототипе DMED (uzi/app/notices.py): пациенту — что, где и как подготовиться. Подготовка — из справочника направлений dict.orders. Текст — решение заказчика, ТЗ 6.2.7."
+  },
+  "event": "orders.created",
+  "when": {
+    "field": "kind",
+    "eq": "fd"
+  },
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "📈 Направление на исследование: {title_ru}.\nГде: {place}.{prep_ru}",
+    "uz": "📈 Tekshiruvga yoʻllanma: {title_uz}.\nQayerda: {place}.{prep_uz}"
+  },
+  "overridable": [
+    "text"
+  ]
+}

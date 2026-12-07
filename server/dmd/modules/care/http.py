@@ -306,6 +306,38 @@ async def tg_webhook(request: Request):
     return {"ok": True}
 
 
+# ── Опрос скрининга в кабинете пациента (WebView бота или браузер) ──
+
+def _my_due(db: Session, p: Principal) -> tuple[str, list[dict]]:
+    from dmd.modules.cabinet import contract as cabinet
+
+    from . import remote
+    pid = cabinet.patient_of(db, p.account.id)
+    return pid, next((i["programs"] for i in remote.build(db, [patients.panel_row(db, pid)])["items"]), [])
+
+
+@router.get("/m/screening")
+def cabinet_screening(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Пациенту: положенные опросники скрининга (только вопросы, на которые можно ответить дома) и его последний опрос."""
+    from . import survey
+    pid, due = _my_due(db, p)
+    return survey.cabinet_view(db, pid, due)
+
+
+class CabScreeningIn(BaseModel):
+    answers: dict[str, dict[str, Any]] = {}
+    finish: bool = False
+
+
+@router.put("/m/screening")
+def cabinet_screening_save(body: CabScreeningIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Сохранить ответы; finish — отправить: итог опросников, тревога медсестре, неотвеченное — ей же."""
+    from . import survey
+    pid, due = _my_due(db, p)
+    survey.cabinet_save(db, p.account.id, pid, due, body.answers, body.finish)
+    return survey.cabinet_view(db, pid, due)
+
+
 # ── Голосовой помощник: настройки (администратор) и имитация звонка (врач, медсестра) ──
 
 VOICE_MANAGE = "integrations.manage"

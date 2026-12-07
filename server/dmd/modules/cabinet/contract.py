@@ -38,6 +38,18 @@ def chat_of(db, patient_id: str) -> str | None:
     return db.scalar(select(PatientAccount.tg_chat_id).where(PatientAccount.patient_id == patient_id))
 
 
+def patient_of(db, account_id: str) -> str:
+    """Пациент учётной записи кабинета; не пациент — Forbidden «cabinet.not_patient»."""
+    from .service import account_of
+    return account_of(db, account_id).patient_id
+
+
+def notify(db, patient_id: str, kind: str, ru: str, uz: str, channels: tuple[str, ...] = ("cabinet", "telegram")) -> None:
+    """Уведомление пациенту: лента кабинета и/или Telegram (нет кабинета — ничего)."""
+    from .service import notify as _n
+    _n(db, patient_id, kind, ru, uz, channels)
+
+
 def lang_of(db, patient_id: str) -> str:
     from sqlalchemy import select
 

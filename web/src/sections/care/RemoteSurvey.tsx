@@ -13,7 +13,7 @@ import { Btn, Note, Status, Tag } from '../../ui/kit';
 type Link = { code: string; link: string | null; command: string; bot: string | null; telegram: boolean };
 type Result = { level: 'ok' | 'warn' | 'bad' | null; text: Text | null; calc: Record<string, number>; preliminary: boolean; missing: string[] };
 type Survey = {
-  id: string; patient_id: string; via: 'sim_call' | 'tg_voice'; state: 'consent' | 'active' | 'done' | 'declined' | 'abandoned'; lang: string; forms: string[]; answered: number;
+  id: string; patient_id: string; via: 'sim_call' | 'tg_voice' | 'cabinet'; state: 'consent' | 'active' | 'done' | 'declined' | 'abandoned'; lang: string; forms: string[]; answered: number;
   skipped: { form: string; field: string; why: string }[]; alarm: boolean; result: Record<string, Result>; created_at: string; updated_at: string;
   full_name?: string; age?: number;
 };
@@ -23,7 +23,9 @@ type Full = Survey & { answers: Record<string, Record<string, unknown>>; log: Lo
 const STATE_KIND = { consent: 'info', active: 'info', done: 'ok', declined: 'warn', abandoned: 'warn' } as const;
 const LEVEL_KIND = { ok: 'ok', warn: 'warn', bad: 'danger' } as const;
 const STATE_K = { consent: 'survey.state.consent', active: 'survey.state.active', done: 'survey.state.done', declined: 'survey.state.declined', abandoned: 'survey.state.abandoned' } as const;
-const VIA_K: Record<string, Key> = { button: 'survey.via.button', text: 'survey.via.text', voice: 'survey.via.voice' };
+const VIA_ICON = { sim_call: 'phone', tg_voice: 'message', cabinet: 'user' } as const;
+const VIA_TAG: Record<'sim_call' | 'tg_voice' | 'cabinet', Key> = { sim_call: 'survey.via.call', tg_voice: 'survey.via.tg', cabinet: 'survey.via.cabinet' };
+const VIA_K: Record<string, Key> = { form: 'survey.via.form', button: 'survey.via.button', text: 'survey.via.text', voice: 'survey.via.voice' };
 
 /** Roʻyxatdagi odam uchun: Telegram havolasi va soʻrovni boshlash. */
 export function RemoteActions({ patientId, who }: { patientId: string; who: string }) {
@@ -65,7 +67,7 @@ export function SurveyList({ who }: { who: string }) {
             <li key={s.id} data-survey={s.id} data-state={s.state} className="stack stack--tight">
               <button type="button" className="survey-row" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
                 <span>
-                  <Tag icon={s.via === 'sim_call' ? 'phone' : 'message'}>{t(s.via === 'sim_call' ? 'survey.via.call' : 'survey.via.tg')}</Tag>{' '}
+                  <Tag icon={VIA_ICON[s.via]}>{t(VIA_TAG[s.via])}</Tag>{' '}
                   <span className="strong">{s.full_name}</span> <span className="muted small">· {fmtDate(s.created_at)} · {t('survey.answered', { n: s.answered })}</span>
                 </span>
                 <span className="row">

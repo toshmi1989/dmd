@@ -1,6 +1,6 @@
 {
   "code": "ntf.visit.nurse",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Приём у медсестры",
     "uz": "Hamshira qabuli"
@@ -20,8 +20,8 @@
     "telegram"
   ],
   "text": {
-    "ru": "Вас принимает медсестра.",
-    "uz": "Sizni hamshira qabul qilyapti."
+    "ru": "🩺 Вас принимает медсестра: измерит давление, пульс, рост и вес, заполнит анкеты.",
+    "uz": "🩺 Sizni hamshira qabul qilyapti: qon bosimi, puls, boʻy va vazn oʻlchanadi, soʻrovnomalar toʻldiriladi."
   },
   "overridable": [
     "text"

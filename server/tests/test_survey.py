@@ -465,3 +465,48 @@ def test_start_opens_the_patient_cabinet_as_a_webapp(admin, monkeypatch):
     assert bot.sent[-1]["webapp"] == "https://dmd.example/m"
     chk = admin.post("/api/care/voice/tg-check")
     assert "no_cabinet" not in chk["problems"]
+
+
+def test_patient_fills_screening_in_the_cabinet_and_the_nurse_sees_the_result(admin):
+    """Как в прототипе DMED: опрос скрининга — в кабинете (WebView бота), формой; итог и неотвеченное — туда же, где опросы бота."""
+    from sqlalchemy import select
+
+    from dmd.core.db import session_scope
+    from dmd.modules.cabinet.models import PatientAccount
+    admin.post("/api/demo/load")
+    nurse = _enter(Api().get("/api/auth/test-roles")["items"], "role.patronage_nurse")
+    who = next(i for i in nurse.get("/api/care/screening/remote?who=nurse")["items"] if any(x["code"] == "diabetes" for x in i["programs"]))
+    with session_scope() as db:
+        from dmd.modules.cabinet import contract as cabinet
+        from dmd.modules.patients import contract as patients
+        pat = patients.info(db, who["id"])
+        a = db.scalar(select(PatientAccount).where(PatientAccount.patient_id == who["id"]))
+        if not a:                                    # кабинета у пациента ещё нет — открыт, как при регистрации
+            cabinet.open_demo(db, patient_id=pat["id"], full_name=pat["full_name"], node_id=pat["node_id"], pinfl="91234567890123", birth_date=pat["birth_date"])
+        pinfl = a.pinfl if a else "91234567890123"
+    admin.put("/api/access/patient-cabinet", enabled=True)
+    me = Api()
+    me.post("/api/m/login", pinfl=pinfl, birth=str(pat["birth_date"])[:10])
+    v = me.get("/api/care/m/screening")
+    assert v["survey"] is None and any(d["code"] == "diabetes" for d in v["due"])
+    f = next(x for x in v["forms"] if x["code"] == "scr.findrisc")
+    fields = {x["code"]: x for x in f["fields"]}
+    assert fields["waist_m"]["remote"] is False                     # окружность талии — только очно
+    assert me.put("/api/care/m/screening", 400, answers={"scr.findrisc": {"height": 20}})["code"] == "care.bad_answer"
+    v = me.put("/api/care/m/screening", answers={"scr.findrisc": {"height": 168, "weight": "92"}})
+    assert v["survey"]["state"] == "active" and v["survey"]["via"] == "cabinet" and v["survey"]["answers"]["scr.findrisc"] == {"height": 168, "weight": 92}
+    pick = {"yesno": "yes", "choice": None, "number": None}
+    ans = {}
+    for x in f["fields"]:
+        if x.get("remote") is False or x["type"] not in pick:
+            continue
+        ans[x["code"]] = x["options"][-1]["code"] if x["type"] == "choice" else "yes" if x["type"] == "yesno" else NUM.get(x["code"]) and int("".join(c for c in NUM[x["code"]] if c.isdigit()) or 3)
+    ans = {k: v for k, v in ans.items() if v is not None}
+    v = me.put("/api/care/m/screening", answers={"scr.findrisc": ans}, finish=True)
+    assert v["survey"]["state"] == "done" and v["survey"]["result"]["scr.findrisc"]["level"]
+    assert me.get("/api/care/m/screening")["survey"]["state"] == "done"          # итог остаётся на экране, не новый пустой опрос
+    assert any(n["kind"] == "screening" for n in me.get("/api/m/notices"))
+    seen = next(x for x in nurse.get("/api/care/screening/surveys") if x["patient_id"] == who["id"])
+    assert seen["via"] == "cabinet" and seen["state"] == "done" and seen["result"]
+    log = nurse.get(f"/api/care/screening/surveys/{seen['id']}")["log"]
+    assert any(r["kind"] == "answer" and r["field"] == "height" and "168" in r["label"] for r in log)      # что ответил пациент — видно медсестре

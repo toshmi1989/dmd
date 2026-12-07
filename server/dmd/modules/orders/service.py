@@ -49,7 +49,23 @@ def on_issued(db: Session, event: events.Event, actor: events.Actor) -> None:
                   urgent=bool(p.get("urgent")), context={**{k: v for k, v in (p.get("context") or {}).items() if k != "bookings"}, "reason": it.get("reason"), "booking": (p.get("context") or {}).get("bookings", {}).get(it["code"])}, ordered_at=clock.now(), ordered_by=actor.account_id)
         db.add(o)
         db.flush()
-        events.publish(db, events.Event("orders.created", {"kind": o.kind, "code": o.code}, o.node_id, f"order:{o.id}"), actor)
+        events.publish(db, events.Event("orders.created", {"kind": o.kind, "code": o.code, **for_patient(db, o)}, o.node_id, f"order:{o.id}"), actor)
+
+
+def for_patient(db: Session, o: Order) -> dict:
+    """Что сказать пациенту о новом направлении (уведомление кабинета, как в прототипе DMED): что, где, как подготовиться, к кому записан.
+    Тексты — подстановки в описания «ntf.order.*»; пустые строки там, где сказать нечего."""
+    item = next((i for i in (registry.published(db, "dict.orders")["items"] if registry.exists(db, "dict.orders") else []) if i["code"] == o.code), {})
+    title, prep = item.get("title") or {}, item.get("prep") or {}
+    bk = (o.context or {}).get("booking") or {}
+    out = {"patient_id": o.patient_id, "place": org.node_info(db, o.perform_node_id or o.node_id)["name"], "elsewhere": elsewhere(o), "booked": bool(bk)}
+    for lang in ("ru", "uz"):
+        out[f"title_{lang}"] = title.get(lang) or title.get("ru") or o.code
+        p = prep.get(lang) or prep.get("ru") or ""
+        out[f"prep_{lang}"] = ("\nПодготовка: " if lang == "ru" else "\nTayyorgarlik: ") + p if p else ""
+        out[f"booking_{lang}"] = "" if not bk else (f"\nВы записаны: {bk['doctor']['name']}, {bk['date']} в {bk['time']}, кабинет {bk['room']}." if lang == "ru"
+                                                    else f"\nSiz yozildingiz: {bk['doctor']['name']}, {bk['date']} soat {bk['time']}, {bk['room']}-xona.")
+    return out
 
 
 # ── Где делается анализ: на месте или в центральной лаборатории ──
