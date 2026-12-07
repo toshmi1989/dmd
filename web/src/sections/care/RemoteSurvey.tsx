@@ -13,11 +13,11 @@ import { Btn, Note, Status, Tag } from '../../ui/kit';
 type Link = { code: string; link: string | null; command: string; bot: string | null; telegram: boolean };
 type Result = { level: 'ok' | 'warn' | 'bad' | null; text: Text | null; calc: Record<string, number>; preliminary: boolean; missing: string[] };
 type Survey = {
-  id: string; patient_id: string; state: 'consent' | 'active' | 'done' | 'declined' | 'abandoned'; lang: string; forms: string[]; answered: number;
+  id: string; patient_id: string; via: 'sim_call' | 'tg_voice'; state: 'consent' | 'active' | 'done' | 'declined' | 'abandoned'; lang: string; forms: string[]; answered: number;
   skipped: { form: string; field: string; why: string }[]; alarm: boolean; result: Record<string, Result>; created_at: string; updated_at: string;
   full_name?: string; age?: number;
 };
-type LogRow = { at: string; kind: 'hello' | 'consent' | 'ask' | 'answer' | 'done'; text?: string; voice?: boolean; field?: string; via?: string; heard?: string | null; value?: unknown; conf?: number; alarm?: boolean };
+type LogRow = { at: string; kind: 'hello' | 'consent' | 'ask' | 'answer' | 'done'; text?: string; voice?: boolean; field?: string; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number; alarm?: boolean };
 type Full = Survey & { answers: Record<string, Record<string, unknown>>; log: LogRow[] };
 
 const STATE_KIND = { consent: 'info', active: 'info', done: 'ok', declined: 'warn', abandoned: 'warn' } as const;
@@ -65,6 +65,7 @@ export function SurveyList({ who }: { who: string }) {
             <li key={s.id} data-survey={s.id} data-state={s.state} className="stack stack--tight">
               <button type="button" className="survey-row" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
                 <span>
+                  <Tag icon={s.via === 'sim_call' ? 'phone' : 'message'}>{t(s.via === 'sim_call' ? 'survey.via.call' : 'survey.via.tg')}</Tag>{' '}
                   <span className="strong">{s.full_name}</span> <span className="muted small">· {fmtDate(s.created_at)} · {t('survey.answered', { n: s.answered })}</span>
                 </span>
                 <span className="row">
@@ -99,7 +100,7 @@ function Transcript({ id }: { id: string }) {
               : r.kind === 'answer'
                 ? <span><Tag>{t(VIA_K[r.via ?? 'text'] ?? 'survey.via.text')}</Tag>{' '}
                   {r.heard != null && <span>«{r.heard}» → </span>}
-                  <span className="strong">{r.value == null ? t('survey.notUnderstood') : r.value === '__unknown__' ? t('survey.dontKnow') : String(r.value)}</span>
+                  <span className="strong">{r.value == null ? t('survey.notUnderstood') : r.value === '__unknown__' ? t('survey.dontKnow') : (r.label ?? String(r.value))}</span>
                   {r.conf != null && r.via !== 'button' && <span className="muted"> · {Math.round(r.conf * 100)} %</span>}</span>
                 : r.kind === 'consent' ? <span className="muted">{t('survey.consent')}: {String(r.value)}</span>
                   : <span className="muted">{t('survey.finished')}</span>}

@@ -39,6 +39,8 @@ FIELD = {
         "asks": {"type": "array", "items": {"type": "string"}}, "sees": {"type": "array", "items": {"type": "string"}},
         # false — вопрос требует осмотра (бледность, лимфоузлы): в дистанционном опросе не задаётся (ТЗ 7.3).
         "remote": {"type": "boolean"},
+        # Как задать вопрос вслух (голосовой помощник), если подпись поля короткая: «Boʻy» → «Boʻyingiz necha santimetr?».
+        "say": TEXT,
         # Балльная анкета: баллы ответа ({код: балл} у выбора, полосы [{lt|lte, p}] у числа) и итоговое расчётное поле со «score».
         "points": {"oneOf": [{"type": "object", "additionalProperties": {"type": "number"}},
                              {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["p"], "additionalProperties": False,

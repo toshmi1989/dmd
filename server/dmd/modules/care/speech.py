@@ -1,22 +1,19 @@
-"""Речь для голосового помощника (ТЗ 7.3, шаг 4): синтез вопроса и распознавание ответа на узбекском и русском.
+"""Речь для голосового помощника (ТЗ 7.3, шаг 4): синтез вопроса и распознавание ответа на узбекском и русском — через сервис по HTTP.
 
-Провайдер не зашит: адреса и ключ — в окружении, чтобы подключить узбекский сервис (Muxlisa — UZINFOCOM, Aisha и др.) или свой сервер
-в Узбекистане без правки кода. Данные пациента — голос — уходят только туда, куда указывает DMD_STT_URL (ТЗ 9.1: серверы в Узбекистане).
-Без настроек речь выключена: бот работает текстом и кнопками, голосовые ответы просит продублировать кнопкой.
+Провайдер не зашит: адрес, имена полей и ключ задаёт администратор на экране «Ovozli yordamchi» (care/voice_config.py), чтобы подключить
+узбекский сервис (Muxlisa — UZINFOCOM, Aisha и др.) или свой сервер в Узбекистане без правки кода (ТЗ 9.1).
+Режим «browser» здесь не участвует: синтез и распознавание делает браузер ведущего имитацию звонка.
 
-Окружение:
-  DMD_STT_URL         POST multipart: поле DMD_STT_FIELD (audio) — файл OGG/Opus из Telegram, поле DMD_STT_LANG_FIELD (language) — uz/ru
-  DMD_STT_TEXT_KEY    путь к тексту в ответе JSON через точку (text; например result.text)
-  DMD_STT_CONF_KEY    путь к уверенности 0–1, если сервис её даёт (иначе уверенность не учитывается)
-  DMD_TTS_URL         POST JSON {DMD_TTS_TEXT_FIELD: текст, DMD_TTS_LANG_FIELD: язык}; ответ — аудио (по Content-Type)
-                      или JSON со ссылкой на аудио по пути DMD_TTS_AUDIO_KEY
-  DMD_SPEECH_AUTH     заголовок авторизации целиком, например «X-Api-Key: …» или «Authorization: Bearer …»
-Сетевые вызовы к конкретным сервисам в этой среде не проверялись: доступа к ним нет. Формат запросов сверить с документацией сервиса.
+  stt_url        POST multipart: поле stt_field (audio) — файл ответа, поле stt_lang_field (language) — uz/ru
+  stt_text_key   путь к тексту в ответе JSON через точку (text; например result.text)
+  stt_conf_key   путь к уверенности 0–1, если сервис её даёт
+  tts_url        POST JSON {tts_text_field: текст, tts_lang_field: язык}; ответ — аудио или JSON со ссылкой по пути tts_audio_key
+  auth           заголовок авторизации целиком: «X-Api-Key: …» или «Authorization: Bearer …»
+Сетевые вызовы к конкретным сервисам в среде разработки не проверялись: доступа к ним нет. Формат сверить с документацией сервиса.
 """
 import hashlib
 import json
 import logging
-import os
 import urllib.request
 import uuid
 
@@ -24,8 +21,23 @@ log = logging.getLogger("dmd.speech")
 _tts_cache: dict[str, tuple[bytes, str]] = {}
 
 
+KEYS = {"DMD_STT_URL": "stt_url", "DMD_STT_FIELD": "stt_field", "DMD_STT_LANG_FIELD": "stt_lang_field", "DMD_STT_TEXT_KEY": "stt_text_key",
+        "DMD_STT_CONF_KEY": "stt_conf_key", "DMD_TTS_URL": "tts_url", "DMD_TTS_TEXT_FIELD": "tts_text_field", "DMD_TTS_LANG_FIELD": "tts_lang_field",
+        "DMD_TTS_AUDIO_KEY": "tts_audio_key", "DMD_SPEECH_AUTH": "auth"}
+
+
+def _cfg() -> dict:
+    from .voice_config import get
+    return get()["speech"]
+
+
 def _env(k: str, default: str = "") -> str:
-    return os.environ.get(k, default).strip()
+    """Значение настройки речи (имя — как у прежней переменной окружения). Адрес действует, только если режим — «http»."""
+    c = _cfg()
+    v = str(c.get(KEYS[k]) or "").strip()
+    if k == "DMD_STT_URL" and c["stt"] != "http" or k == "DMD_TTS_URL" and c["tts"] != "http":
+        return ""
+    return v or default
 
 
 def _headers() -> dict:

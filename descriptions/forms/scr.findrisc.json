@@ -42,6 +42,10 @@
       "from": {
         "form": "form.nurse.anthropometry",
         "field": "height"
+      },
+      "say": {
+        "uz": "Boʻyingiz necha santimetr?",
+        "ru": "Какой у вас рост в сантиметрах?"
       }
     },
     {
@@ -58,6 +62,10 @@
       "from": {
         "form": "form.nurse.anthropometry",
         "field": "weight"
+      },
+      "say": {
+        "uz": "Vazningiz necha kilogramm?",
+        "ru": "Сколько вы весите в килограммах?"
       }
     },
     {

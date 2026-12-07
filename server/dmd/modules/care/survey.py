@@ -1,7 +1,11 @@
-"""Голосовой помощник дистанционного скрининга — пилот в Telegram (ТЗ 7.3, шаг 4).
+"""Голосовой помощник дистанционного скрининга (ТЗ 7.3, шаг 4). Два канала одного сценария:
 
-Бот не может звонить: в Bot API звонков нет. Пилот — разговор в личке: бот присылает вопрос голосом (если настроен синтез, care/speech.py)
-и текстом с кнопками; пациент отвечает кнопкой, текстом или голосом. Голос распознаётся, ответ понимается жёстким сценарием
+- «sim_call» — имитация звонка на экране семейного врача и медсестры: робот говорит (синтез в браузере или сервисом), ведущий отвечает
+  голосом за пациента (распознавание в браузере или сервисом) или текстом. Массовый обзвон — по группам контингента (пол, возраст, опросники).
+- «tg_voice» — разговор в личке бота Telegram: вопрос текстом с кнопками (голосом — только если администратор включил), ответ кнопкой,
+  текстом или голосом. Бот Telegram звонить не может: в Bot API звонков нет.
+
+Настройки (порог понимания, число переспросов, язык, речь, бот) — у администратора, care/voice_config.py. Голос распознаётся, ответ понимается жёстким сценарием
 (care/understand.py). Не понято дважды или «не знаю» — вопрос остаётся медсестре. Вопросы осмотра (remote=false) не задаются.
 
 Порядок: медсестра запускает опрос → согласие (поликлиника и участковый врач названы) → вопросы опросников положенных программ →
@@ -24,14 +28,19 @@ from dmd.modules.org import contract as org
 from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 
-from . import speech
+from . import speech, voice_config
 from .models import RemoteSurvey
 from .understand import UNKNOWN, understand
 
 BOT = cabinet.Bot()            # в тестах подменяется записывающим двойником
+SIM, TG = "sim_call", "tg_voice"
+_said: dict[str, list[dict]] = {}      # имитация звонка: что робот сказал за этот запрос (id опроса → реплики); забирает HTTP-обработчик
 ASKED = ("yesno", "choice", "number")       # голосом задаются только закрытые вопросы и числа; свободный текст — медсестре
 OPEN = ("consent", "active")
-IDLE_HOURS = 24                 # молчит дольше — опрос прерван, не ответившее — медсестре
+IDLE_HOURS = 24                 # молчит дольше — опрос прерван, не ответившее — медсестре (по умолчанию; меняет администратор)
+LANG_WORDS = ("rus", "ruscha", "русск", "по-русски", "rusch")
+UZ_WORDS = ("oʻzbek", "ozbek", "uzbek", "узбек", "ўзбек")
+LATER_WORDS = ("keyin", "позже", "potom", "потом", "band", "занят")
 
 S = {
     "hello": {"uz": "Assalomu alaykum, {name}! Bu {clinic}. Oilaviy shifokoringiz — {doctor}.\nRejali skrining uchun {n} ta qisqa savol bermoqchimiz (taxminan {min} daqiqa). "
@@ -56,6 +65,17 @@ S = {
     "linked": {"uz": "Telegram {name} kartasiga ulandi. Endi poliklinika sizga skrining savollarini shu yerda yuborishi mumkin.",
                "ru": "Telegram привязан к карте пациента {name}. Теперь поликлиника может присылать сюда вопросы скрининга."},
     "bad_code": {"uz": "Havola eskirgan yoki notoʻgʻri. Hamshiradan yangisini soʻrang.", "ru": "Ссылка устарела или неверна. Попросите у медсестры новую."},
+    "call_hello": {"uz": "Assalomu alaykum, {name}! Bu {clinic}dan qoʻngʻiroq. Oilaviy shifokoringiz — {doctor}. Rejali skrining uchun {n} ta qisqa savol bermoqchimiz, "
+                         "taxminan {min} daqiqa. Javoblaringizni faqat shifokoringiz koʻradi. Davom etamizmi? Ha yoki yoʻq deb ayting. Rus tilida gaplashish uchun «ruscha» deng.",
+                   "ru": "Здравствуйте, {name}! Вам звонят из {clinic}. Ваш семейный врач — {doctor}. Для планового скрининга хотим задать {n} коротких вопросов, "
+                         "около {min} минут. Ответы увидит только ваш врач. Продолжим? Скажите «да» или «нет». Чтобы говорить по-узбекски, скажите «узбекский»."},
+    "options": {"uz": "Variantlar: {opts}.", "ru": "Варианты: {opts}."},
+    "or": {"uz": "yoki", "ru": "или"},
+    "say_num": {"uz": "Raqam bilan ayting.", "ru": "Назовите числом."},
+    "yes_no": {"uz": "Ha yoki yoʻq deb javob bering.", "ru": "Ответьте «да» или «нет»."},
+    "bye": {"uz": "Salomat boʻling!", "ru": "Будьте здоровы!"},
+    "call_later": {"uz": "Yaxshi, keyinroq qoʻngʻiroq qilamiz. Salomat boʻling!", "ru": "Хорошо, перезвоним позже. Будьте здоровы!"},
+    "hung_up": {"uz": "Qoʻngʻiroq uzildi.", "ru": "Звонок прерван."},
     "idle": {"uz": "Hozircha savol yoʻq. Poliklinika skrining savollarini shu yerga yuboradi.", "ru": "Сейчас вопросов нет. Поликлиника пришлёт вопросы скрининга сюда."},
 }
 
@@ -66,6 +86,30 @@ def _t(key: str, lang: str, **kw) -> str:
 
 def _label(x: dict, lang: str) -> str:
     return x.get(lang) or x.get("uz") or x.get("ru") or ""
+
+
+def _cfg() -> dict:
+    return voice_config.get()["assistant"]
+
+
+def _say(s: RemoteSurvey, text: str, buttons: list | None = None, kind: str = "say") -> bool:
+    """Реплика робота. Звонок — в очередь ответа HTTP (говорит браузер или сервис синтеза); Telegram — текст с кнопками,
+    голосом — только если администратор включил. Возвращает, озвучена ли реплика."""
+    if s.channel == SIM:
+        _said.setdefault(s.id, []).append({"kind": kind, "text": text, "lang": s.lang})
+        return True
+    voiced = False
+    if voice_config.get()["telegram"]["voice"]:
+        audio = speech.tts(text, s.lang)
+        if audio:
+            BOT.voice(s.chat_id, *audio)
+            voiced = True
+    BOT.text(s.chat_id, text, buttons)
+    return voiced
+
+
+def said(survey_id: str) -> list[dict]:
+    return _said.pop(survey_id, [])
 
 
 # ── Что спрашивать ──
@@ -107,15 +151,29 @@ def _ask(db: Session, s: RemoteSurvey, pat: dict, prefix: str = "") -> None:
         return
     form, f = nxt
     s.pos = {"form": form["code"], "field": f["code"], "tries": s.pos.get("tries", 0) if s.pos.get("field") == f["code"] else 0}
-    q = _label(f["label"], s.lang)
-    if f.get("hint"):
-        q += f" ({_label(f['hint'], s.lang)})"
-    audio = speech.tts(q, s.lang)
-    if audio:
-        BOT.voice(s.chat_id, *audio)
-    tail = _t("num", s.lang) if f["type"] == "number" else (_t("voice_or_button", s.lang) if speech.enabled()["stt"] else "")
-    BOT.text(s.chat_id, "\n".join(x for x in (prefix, q, tail) if x), _buttons(f, s.lang))
-    s.log = s.log + [{"at": clock.now().isoformat(), "kind": "ask", "form": form["code"], "field": f["code"], "text": q, "voice": bool(audio)}]
+    q = question(f, s.lang, spoken=s.channel == SIM)
+    if s.channel == SIM:
+        voiced = _say(s, " ".join(x for x in (prefix, q) if x), kind="ask")
+    else:
+        tail = _t("num", s.lang) if f["type"] == "number" else (_t("voice_or_button", s.lang) if speech.enabled()["stt"] else "")
+        voiced = _say(s, "\n".join(x for x in (prefix, q, tail) if x), _buttons(f, s.lang), kind="ask")
+    s.log = s.log + [{"at": clock.now().isoformat(), "kind": "ask", "form": form["code"], "field": f["code"], "text": q, "voice": voiced}]
+
+
+def question(f: dict, lang: str, spoken: bool = False) -> str:
+    """Текст вопроса. По телефону кнопок нет: варианты выбора зачитываются, к числу — «назовите числом».
+    «say» у поля — как спросить вслух, если подпись поля короткая («Boʻy» → «Boʻyingiz necha santimetr?»)."""
+    if not spoken:
+        q = _label(f["label"], lang)
+        return q + (f" ({_label(f['hint'], lang)})" if f.get("hint") else "")
+    q = _label(f.get("say") or f["label"], lang).rstrip()
+    if f["type"] == "choice":
+        labels = [_label(o["label"], lang) for o in f["options"]]
+        opts = ", ".join(labels[:-1]) + f" {_t('or', lang)} " + labels[-1] if len(labels) > 1 else labels[0]
+        return f"{q} {_t('options', lang, opts=opts)}"
+    if f["type"] == "number" and not f.get("say"):
+        return (q if q.endswith("?") else f"{q}{(', ' + f['unit']) if f.get('unit') else ''}?") + f" {_t('say_num', lang)}"
+    return q
 
 
 # ── Итог ──
@@ -142,16 +200,16 @@ def _finish(db: Session, s: RemoteSurvey, pat: dict) -> None:
             res[form["code"]] = e
     s.result, s.state, s.pos = res, "done", {}
     s.alarm = s.alarm or any(e["level"] == "bad" for e in res.values())
-    BOT.text(s.chat_id, _t("thanks", s.lang) + ("\n\n" + _t("alarm", s.lang) if s.alarm else ""))
+    _say(s, _t("thanks", s.lang) + ("\n\n" + _t("alarm", s.lang) if s.alarm else "") + (" " + _t("bye", s.lang) if s.channel == SIM else ""), kind="done")
     s.log = s.log + [{"at": clock.now().isoformat(), "kind": "done", "alarm": s.alarm}]
     events.publish(db, events.Event("care.survey_done", {"alarm": s.alarm, "forms": len(res)}, s.node_id, f"patient:{s.patient_id}"), events.Actor.system())
 
 
 # ── Запуск медсестрой ──
 
-def start(db: Session, actor: events.Actor, patient_id: str, due: list[dict]) -> RemoteSurvey:
-    """due — программы из remote.build для этого пациента (что положено и какие опросники)."""
-    chat = cabinet.chat_of(db, patient_id)
+def start(db: Session, actor: events.Actor, patient_id: str, due: list[dict], channel: str = TG, lang: str | None = None) -> RemoteSurvey:
+    """due — программы из remote.build для этого пациента (что положено и какие опросники). channel — Telegram или имитация звонка."""
+    chat = cabinet.chat_of(db, patient_id) if channel == TG else "sim"
     if not chat:
         raise Conflict("care.no_telegram", "Telegram пациента не привязан: выдайте ссылку привязки и попросите нажать Start.")
     if not due:
@@ -162,13 +220,14 @@ def start(db: Session, actor: events.Actor, patient_id: str, due: list[dict]) ->
     codes = list(dict.fromkeys(f["code"] for p in due for f in p["forms"]))
     fs = [registry.published(db, c) for c in codes]
     now = clock.now()
-    s = RemoteSurvey(id=new_id(), patient_id=patient_id, node_id=pat["node_id"], channel="tg_voice", chat_id=chat, lang=cabinet.lang_of(db, patient_id),
+    lang = lang or (cabinet.lang_of(db, patient_id) if channel == TG else _cfg()["lang"])
+    s = RemoteSurvey(id=new_id(), patient_id=patient_id, node_id=pat["node_id"], channel=channel, chat_id=chat, lang=lang if lang in ("uz", "ru") else "uz",
                      state="consent", programs=[p["code"] for p in due], forms=[{"code": f["code"], "version": f["version"]} for f in fs], pos={}, answers={},
                      skipped=[], log=[], result={}, alarm=False, created_by=actor.account_id, created_at=now, updated_at=now)
     db.add(s)
     db.flush()
     _hello(db, s, pat)
-    events.publish(db, events.Event("care.survey_started", {"forms": codes}, s.node_id, f"patient:{patient_id}"), actor)
+    events.publish(db, events.Event("care.survey_started", {"forms": codes, "channel": channel}, s.node_id, f"patient:{patient_id}"), actor)
     return s
 
 
@@ -176,96 +235,150 @@ def _hello(db: Session, s: RemoteSurvey, pat: dict) -> None:
     n = _count(db, _forms(db, s), pat)
     doc = identity.account_labels(db, [pat["doctor_id"]]).get(pat["doctor_id"], {}).get("display_name") if pat.get("doctor_id") else None
     first = pat["full_name"].split()[1] if len(pat["full_name"].split()) > 1 else pat["full_name"]
-    text = _t("hello", s.lang, name=first, clinic=org.node_info(db, s.node_id)["name"], doctor=doc or "—", n=n, min=max(1, round(n * 20 / 60)))
-    audio = speech.tts(text, s.lang)
-    if audio:
-        BOT.voice(s.chat_id, *audio)
-    BOT.text(s.chat_id, text, [[(_t("yes", s.lang), "c:yes"), (_t("later", s.lang), "c:later"), (_t("no", s.lang), "c:no")], [(_t("other_lang", s.lang), "c:lang")]])
-    s.log = s.log + [{"at": clock.now().isoformat(), "kind": "hello", "text": text, "voice": bool(audio)}]
+    text = _t("call_hello" if s.channel == SIM else "hello", s.lang, name=first, clinic=org.node_info(db, s.node_id)["name"], doctor=doc or "—", n=n, min=max(1, round(n * 20 / 60)))
+    voiced = _say(s, text, [[(_t("yes", s.lang), "c:yes"), (_t("later", s.lang), "c:later"), (_t("no", s.lang), "c:no")], [(_t("other_lang", s.lang), "c:lang")]], kind="hello")
+    s.log = s.log + [{"at": clock.now().isoformat(), "kind": "hello", "text": text, "voice": voiced}]
 
 
 # ── Ответы пациента (обновления Telegram) ──
 
 def handle(db: Session, chat_id: str, *, data: str | None = None, text: str | None = None, voice: dict | None = None) -> None:
+    """Обновление из Telegram: привязка по /start, иначе — ответ в открытом опросе этого чата."""
     chat_id = str(chat_id)
     if text and text.startswith("/start"):
         _link(db, chat_id, text.split(maxsplit=1)[1].strip() if len(text.split()) > 1 else "")
         return
-    s = db.scalar(select(RemoteSurvey).where(RemoteSurvey.chat_id == chat_id, RemoteSurvey.state.in_(OPEN)).order_by(RemoteSurvey.created_at.desc()))
+    s = db.scalar(select(RemoteSurvey).where(RemoteSurvey.chat_id == chat_id, RemoteSurvey.channel == TG, RemoteSurvey.state.in_(OPEN))
+                  .order_by(RemoteSurvey.created_at.desc()))
     if not s:
         BOT.text(chat_id, _t("idle", "uz") + "\n" + _t("idle", "ru"))
         return
+    heard = None
+    if voice:
+        audio = BOT.file(voice["file_id"])
+        heard = speech.stt(audio, voice.get("mime_type") or "audio/ogg", s.lang) if audio else None
+        if not heard:
+            respond(db, s, failed_voice=voice["file_id"])
+            return
+    respond(db, s, data=data, text=text, heard=heard, audio_ref=voice["file_id"] if voice else None)
+
+
+def _consent_of(text: str, lang: str) -> str | None:
+    """Согласие словами (по телефону кнопок нет): да / нет / позже / смена языка."""
+    from .understand import norm, yesno
+    n = norm(text)
+    if any(w in n for w in (LANG_WORDS if lang == "uz" else UZ_WORDS)):
+        return "c:lang"
+    if any(w in n for w in LATER_WORDS):
+        return "c:later"
+    v, _ = yesno(text)
+    return {"yes": "c:yes", "no": "c:no"}.get(v) if v else None
+
+
+def respond(db: Session, s: RemoteSurvey, *, data: str | None = None, text: str | None = None, heard: tuple[str, float | None] | None = None,
+            via: str | None = None, audio_ref: str | None = None, failed_voice: str | None = None) -> None:
+    """Ответ пациента на текущую реплику. data — кнопка («c:…», «a:…»); text — набранный текст; heard — распознанный голос (текст, уверенность).
+    via — откуда ответ при звонке («voice» — распознан, «text» — набран ведущим)."""
     pat = patients.info(db, s.patient_id)
+    cfg = _cfg()
     s.updated_at = clock.now()
     if text and text.strip().lower() in ("/stop", "stop", "стоп"):
         data = "c:no"
+    spoken = heard[0] if heard else None
     if s.state == "consent":
+        if not data and (spoken or text):
+            data = _consent_of(spoken or text or "", s.lang)
         if data == "c:lang":
             s.lang = "ru" if s.lang == "uz" else "uz"
             _hello(db, s, pat)
         elif data == "c:yes":
             s.state = "active"
-            s.log = s.log + [{"at": clock.now().isoformat(), "kind": "consent", "value": "yes"}]
+            s.log = s.log + [{"at": clock.now().isoformat(), "kind": "consent", "value": "yes", "heard": spoken or text}]
             _ask(db, s, pat)
         elif data in ("c:no", "c:later"):
             s.state = "declined" if data == "c:no" else "abandoned"
-            s.log = s.log + [{"at": clock.now().isoformat(), "kind": "consent", "value": data[2:]}]
-            BOT.text(chat_id, _t("declined" if data == "c:no" else "later_ok", s.lang))
+            s.log = s.log + [{"at": clock.now().isoformat(), "kind": "consent", "value": data[2:], "heard": spoken or text}]
+            key = "declined" if data == "c:no" else ("call_later" if s.channel == SIM else "later_ok")
+            _say(s, _t(key, s.lang), kind="done")
         else:
-            BOT.text(chat_id, _t("voice_or_button", s.lang))
+            _say(s, _t("yes_no" if s.channel == SIM else "voice_or_button", s.lang), kind="again")
         return
     if data == "c:no":
         s.state = "declined"
-        BOT.text(chat_id, _t("declined", s.lang))
+        _say(s, _t("declined", s.lang), kind="done")
         return
     form = next((f for f in _forms(db, s) if f["code"] == s.pos.get("form")), None)
     field = next((f for f in form["fields"] if f["code"] == s.pos.get("field")), None) if form else None
     if not field:
         _ask(db, s, pat)
         return
-    heard, via, stt_conf = None, None, None
+    if failed_voice:
+        _say(s, _t("no_voice", s.lang), _buttons(field, s.lang), kind="again")
+        s.log = s.log + [{"at": clock.now().isoformat(), "kind": "answer", "form": form["code"], "field": field["code"], "via": "voice", "heard": None,
+                          "value": None, "conf": 0, "audio": failed_voice}]
+        return
+    threshold = float(cfg["threshold"])
+    said_text = None
     if data and data.startswith("a:"):
         value, conf, via = data[2:], 1.0, "button"
         if field["type"] == "number" and value != UNKNOWN:
             value, conf = None, 0.0
-    elif voice:
-        audio = BOT.file(voice["file_id"])
-        got = speech.stt(audio, voice.get("mime_type") or "audio/ogg", s.lang) if audio else None
-        if not got:
-            BOT.text(chat_id, _t("no_voice", s.lang), _buttons(field, s.lang))
-            s.log = s.log + [{"at": clock.now().isoformat(), "kind": "answer", "form": form["code"], "field": field["code"], "via": "voice", "heard": None,
-                              "value": None, "conf": 0, "audio": voice["file_id"]}]
-            return
-        heard, stt_conf = got
-        value, conf = understand(field, heard, s.lang)
+    elif heard:
+        said_text, stt_conf = heard
+        value, conf = understand(field, said_text, s.lang, threshold)
         if stt_conf is not None:
             conf = min(conf, stt_conf)
-            value = value if conf >= 0.6 else None
+            value = value if conf >= threshold else None
         via = "voice"
     else:
-        heard = text or ""
-        value, conf = understand(field, heard, s.lang)
-        via = "text"
-    s.log = s.log + [{"at": clock.now().isoformat(), "kind": "answer", "form": form["code"], "field": field["code"], "via": via, "heard": heard,
-                      "value": value, "conf": round(conf, 2), "audio": voice["file_id"] if voice else None}]
+        said_text = text or ""
+        value, conf = understand(field, said_text, s.lang, threshold)
+        via = via or "text"
+    s.log = s.log + [{"at": clock.now().isoformat(), "kind": "answer", "form": form["code"], "field": field["code"], "via": via, "heard": said_text,
+                      "value": value, "label": _value_label(field, value, s.lang), "conf": round(conf, 2), "audio": audio_ref}]
     if value == UNKNOWN:
         s.skipped = s.skipped + [{"form": form["code"], "field": field["code"], "why": "dont_know"}]
         _ask(db, s, pat)
         return
     if value is None:
         tries = s.pos.get("tries", 0) + 1
-        if tries >= 2:
+        if tries >= int(cfg["tries"]):
             s.skipped = s.skipped + [{"form": form["code"], "field": field["code"], "why": "not_understood"}]
             _ask(db, s, pat, _t("skip", s.lang))
         else:
             s.pos = {**s.pos, "tries": tries}
-            q = _label(field["label"], s.lang)
-            BOT.text(chat_id, f"{_t('again', s.lang)}\n{q}" + (f"\n{_t('num', s.lang)}" if field["type"] == "number" else ""), _buttons(field, s.lang))
+            q = question(field, s.lang, spoken=s.channel == SIM)
+            if s.channel == SIM:
+                _say(s, f"{_t('again', s.lang)} {q}", kind="again")
+            else:
+                _say(s, f"{_t('again', s.lang)}\n{q}" + (f"\n{_t('num', s.lang)}" if field["type"] == "number" else ""), _buttons(field, s.lang), kind="again")
         return
     s.answers = {**s.answers, form["code"]: {**s.answers.get(form["code"], {}), field["code"]: value}}
     if field["type"] == "choice" and any(o["code"] == value and o.get("level") == "danger" for o in field["options"]):
         s.alarm = True
     _ask(db, s, pat)
+
+
+def _value_label(f: dict, value, lang: str) -> str | None:
+    """Как понят ответ — словами, для расшифровки разговора."""
+    if value is None or value == UNKNOWN:
+        return None
+    if f["type"] == "yesno":
+        return _t("yes" if value == "yes" else "no", lang)
+    if f["type"] == "choice":
+        return next((_label(o["label"], lang) for o in f["options"] if o["code"] == value), str(value))
+    return f"{value} {f.get('unit', '')}".strip()
+
+
+def hang_up(db: Session, s: RemoteSurvey) -> None:
+    """Звонок прерван ведущим (или пациент положил трубку): отвеченное остаётся, итог — по имеющимся ответам."""
+    if s.state not in OPEN:
+        return
+    pat = patients.info(db, s.patient_id)
+    s.result = {f["code"]: e for f in _forms(db, s) for e in [evaluate(f, s.answers.get(f["code"], {}), pat)] if e}
+    s.alarm = s.alarm or any(e["level"] == "bad" for e in s.result.values())
+    s.state, s.updated_at = "abandoned", clock.now()
+    s.log = s.log + [{"at": clock.now().isoformat(), "kind": "done", "alarm": s.alarm, "hung_up": True}]
 
 
 def _link(db: Session, chat_id: str, code: str) -> None:
@@ -285,15 +398,14 @@ def _link(db: Session, chat_id: str, code: str) -> None:
 
 
 def link_code(db: Session, actor: events.Actor, patient_id: str) -> dict:
-    """Одноразовый код привязки (3 дня). Ссылка t.me/<бот>?start=<код> — если задано имя бота (DMD_TG_BOT_NAME)."""
-    import os
+    """Одноразовый код привязки (3 дня). Ссылка t.me/<бот>?start=<код> — если администратор задал имя бота."""
     import secrets
 
     from .models import TgLink
     code = secrets.token_hex(4).upper()
     db.add(TgLink(code=code, patient_id=patient_id, created_by=actor.account_id, created_at=clock.now()))
     db.flush()
-    bot = os.environ.get("DMD_TG_BOT_NAME", "").strip().lstrip("@")
+    bot = voice_config.get(db)["telegram"]["bot_name"].strip().lstrip("@")
     return {"code": code, "link": f"https://t.me/{bot}?start={code}" if bot else None, "command": f"/start {code}", "bot": bot or None,
             "telegram": bool(cabinet.bot_token())}
 
@@ -301,7 +413,7 @@ def link_code(db: Session, actor: events.Actor, patient_id: str) -> dict:
 def sweep(db: Session) -> int:
     """Молчит больше суток — опрос прерван; отвеченное остаётся, остальное спросит медсестра."""
     n = 0
-    for s in db.scalars(select(RemoteSurvey).where(RemoteSurvey.state.in_(OPEN), RemoteSurvey.updated_at < clock.now() - timedelta(hours=IDLE_HOURS))):
+    for s in db.scalars(select(RemoteSurvey).where(RemoteSurvey.state.in_(OPEN), RemoteSurvey.updated_at < clock.now() - timedelta(hours=float(_cfg().get("idle_hours", IDLE_HOURS))))):
         pat = patients.info(db, s.patient_id)
         s.result = {f["code"]: e for f in _forms(db, s) for e in [evaluate(f, s.answers.get(f["code"], {}), pat)] if e}
         s.alarm = s.alarm or any(e["level"] == "bad" for e in s.result.values())
@@ -311,7 +423,7 @@ def sweep(db: Session) -> int:
 
 
 def out(s: RemoteSurvey, full: bool = False) -> dict:
-    o = {"id": s.id, "patient_id": s.patient_id, "state": s.state, "channel": s.channel, "lang": s.lang, "programs": s.programs, "forms": [f["code"] for f in s.forms],
+    o = {"id": s.id, "patient_id": s.patient_id, "via": s.channel, "state": s.state, "channel": s.channel, "lang": s.lang, "programs": s.programs, "forms": [f["code"] for f in s.forms],
          "answered": sum(len(v) for v in s.answers.values()), "skipped": s.skipped, "alarm": s.alarm, "result": s.result,
          "created_at": s.created_at.isoformat(), "updated_at": s.updated_at.isoformat()}
     if full:
@@ -340,3 +452,7 @@ def on_update(update: dict) -> None:
 
 if on_update not in cabinet.bot_handlers:
     cabinet.bot_handlers.append(on_update)
+
+
+voice_config_token = lambda: voice_config.get()["telegram"]["token"]      # noqa: E731
+cabinet.set_bot_token_source(voice_config_token)

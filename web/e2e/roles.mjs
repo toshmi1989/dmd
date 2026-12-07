@@ -22,7 +22,10 @@ async function main() {
   const browser = await chromium.launch();
   try {
     for (let i = 0; i < 100; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* hali koʻtarilmagan */ } await new Promise(r => setTimeout(r, 200)); }
-    const page = await (await browser.newContext({ locale: 'uz-UZ', viewport: { width: 1280, height: 900 } })).newPage();
+    const ctx = await browser.newContext({ locale: 'uz-UZ', viewport: { width: 1280, height: 900 } });
+    // Boshsiz brauzerda nutq yoʻq: robot ovozi va tanish oʻchiriladi — qoʻngʻiroq matn bilan sinanadi (javob maydoni orqali).
+    await ctx.addInitScript(() => { for (const k of ['speechSynthesis', 'SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, k, { value: undefined, configurable: true }); });
+    const page = await ctx.newPage();
     page.setDefaultTimeout(10_000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -50,6 +53,20 @@ async function main() {
     await page.locator('[data-switch=test_login]').getByText('Yoqilgan', { exact: true }).waitFor();
     await shot('31-access');
     ok('namuna maʼlumotlar yuklandi, rolni tanlab kirish yoqildi');
+
+    console.log('2b. Ovozli yordamchi sozlamalari — administratorda (muhitda emas)');
+    await page.locator('nav.side__nav a', { hasText: 'Ovozli yordamchi va Telegram boti' }).click();
+    await page.locator('#voice-settings').waitFor();
+    await page.locator('#v-pause').fill('1');
+    await page.locator('#v-token').fill('123456:TEST-TOKEN-ABCD');
+    await page.locator('#voice-save').click();
+    await page.locator('.toast').filter({ hasText: 'Sozlamalar saqlandi' }).waitFor();
+    assert(/ABCD/.test(await text('[data-secret="telegram.token"]')) && await page.locator('#v-token').inputValue() === '', 'token saqlandi va faqat oxirgi belgilari koʻrinadi');
+    await page.locator('[data-secret="telegram.token"]').getByRole('button', { name: 'Oʻchirish' }).click();
+    await page.locator('#voice-save').click();
+    await page.locator('[data-secret="telegram.token"]').getByText('kiritilmagan').waitFor();
+    await shot('31b-voice-settings');
+    ok('bot va nutq sozlamalari administrator ekranida; kalit qayta koʻrsatilmaydi');
 
     console.log('3. Rol boʻyicha kirish: shifokor, tarix, rolni almashtirish');
     await page.locator('#logout').click();
@@ -159,9 +176,31 @@ async function main() {
       await first.getByRole('button', { name: 'Telegram havolasi' }).click();
       await first.locator('[data-tg-link]').waitFor();
       assert(/\/start [0-9A-F]{8}/.test(await first.locator('[data-tg-link]').innerText()), 'Telegram ulash havolasi (bot nomi sozlanmagan — /start buyrugʻi)');
-      await first.getByRole('button', { name: 'Ovozli soʻrovni boshlash' }).click();
+      await first.getByRole('button', { name: 'Telegramda soʻrov' }).click();
       await first.getByText('Telegrami ulanmagan').waitFor();
       assert(await page.locator('#surveys').count() === 1, 'soʻrovlar roʻyxati masofaviy skrining yorligʻida');
+      // Ommaviy qoʻngʻiroq imitatsiyasi: guruh boʻyicha; robot gapiradi, «bemor» yozib javob beradi.
+      const grp = page.locator('#call-plan [data-call-group]').first();
+      await grp.waitFor();
+      assert(/kishi/.test(await grp.innerText()), 'qoʻngʻiroq guruhi: nechta kishi va savol');
+      await grp.getByRole('button', { name: /Ommaviy qoʻngʻiroq/ }).click();
+      const dlg = page.locator('dialog[data-call-dialog]');
+      await dlg.locator('[data-call-status]').getByText('Qoʻngʻiroq qilinmoqda').waitFor();
+      await dlg.and(page.locator('[data-phase=listening]')).waitFor({ timeout: 20_000 });
+      assert(/qoʻngʻiroq/.test(await dlg.locator('[data-call-log] [data-who=bot]').first().innerText()), 'robot salomlashadi: poliklinika va shifokor');
+      const answer = async v => { await dlg.locator('[data-call-input]').fill(v); await dlg.getByRole('button', { name: 'Yuborish' }).click(); await dlg.and(page.locator('[data-phase=listening]')).waitFor({ timeout: 20_000 }); };
+      await answer('ha, mayli');
+      await answer('ertaga yomgʻir');
+      assert(await dlg.locator('[data-call-log] [data-who=me] [data-note]').last().innerText() === 'tushunilmadi', 'tushunilmagan javob belgilanadi va savol qayta soʻraladi');
+      await answer('bilmayman');
+      if (process.env.E2E_SHOTS) await dlg.screenshot({ path: join(process.env.E2E_SHOTS, `${shotName}-call.png`) });
+      await dlg.locator('[data-hangup]').click();
+      await dlg.locator('[data-call-summary]').waitFor({ timeout: 20_000 });
+      await dlg.getByRole('button', { name: 'Qoʻngʻiroqlarni toʻxtatish' }).click();
+      await dlg.and(page.locator('[data-phase=idle]')).waitFor({ timeout: 20_000 });
+      await dlg.getByRole('button', { name: 'Yopish' }).click();
+      await page.locator('#surveys [data-survey]').first().waitFor();
+      assert(/Qoʻngʻiroq/.test(await text('#surveys')), 'qoʻngʻiroq soʻrovi roʻyxatda');
       if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${shotName}-remote.png`), fullPage: true });
       await page.locator('#dtab-preg').click();
       await page.locator('[data-seg=pg_late]').click();

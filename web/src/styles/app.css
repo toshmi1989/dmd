@@ -458,3 +458,36 @@ button.dash-legend__item[aria-pressed="true"] { background: var(--color-accent-s
 .rx-check--danger { background: var(--color-danger-soft); color: var(--color-danger); }
 .rx-check--warn { background: var(--color-warn-soft); color: var(--color-warn); }
 .rx-check--info { background: var(--color-info-soft); color: var(--color-info); }
+
+/* Ovozli yordamchi qoʻngʻirogʻi imitatsiyasi (TZ 7.3, 4-qadam): reja guruhlari, oyna, telefon rasmi, suhbat. */
+.call-group { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-top: var(--border-w) solid var(--color-border); }
+.call-dlg { width: min(var(--w-wide), calc(100vw - 2 * var(--sp-4))); max-height: calc(100vh - 2 * var(--sp-4)); padding: var(--pad-card); border: 0; border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-pop); overflow: auto; }
+.call-dlg::backdrop { background: var(--color-scrim); }
+.call-dlg__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.call-dlg__body { display: grid; grid-template-columns: minmax(0, calc(var(--w-phone) * 0.78)) minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+.call-dlg__side { min-width: 0; }
+@media (max-width: 760px) { .call-dlg__body { grid-template-columns: minmax(0, 1fr); } }
+.phone { position: relative; width: 100%; aspect-ratio: 9 / 18; max-height: calc(var(--h-phone) * 0.8); margin: 0 auto; padding: var(--sp-3); border-radius: calc(var(--radius-md) * 4); background: var(--color-text); box-shadow: var(--shadow-pop); }
+.phone__notch { position: absolute; top: var(--sp-3); left: 50%; width: 30%; height: var(--sp-5); border-radius: var(--radius-full); background: var(--color-text); transform: translateX(-50%); z-index: 1; }
+.phone__screen { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); height: 100%; padding: var(--sp-10) var(--sp-4) var(--sp-6); border-radius: calc(var(--radius-md) * 3); background: var(--color-surface-2); text-align: center; overflow: hidden; }
+.phone__avatar-wrap { position: relative; display: grid; place-items: center; margin: var(--sp-4) 0 var(--sp-2); }
+.phone__avatar { position: relative; display: grid; place-items: center; width: calc(var(--sp-12) * 1.6); height: calc(var(--sp-12) * 1.6); border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-size: var(--text-xl); font-weight: var(--weight-strong); }
+.phone__pulse { position: absolute; inset: 0; border-radius: var(--radius-full); background: var(--color-accent-soft); animation: call-pulse var(--dur-pulse) var(--ease-enter) infinite; }
+.phone[data-phase="listening"] .phone__pulse { background: var(--color-ok-soft); }
+@keyframes call-pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+@media (prefers-reduced-motion: reduce) { .phone__pulse { animation: none; opacity: .6; } }
+.phone__name { font-size: var(--text-lg); font-weight: var(--weight-strong); }
+.phone__status { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.phone__line { margin: var(--sp-2) 0 0; max-height: 40%; overflow: auto; color: var(--color-text); }
+.phone__heard { margin: 0; color: var(--color-ok); font-style: italic; }
+.phone__keys { display: flex; gap: var(--sp-6); margin-top: auto; }
+.phone__key { display: grid; place-items: center; width: calc(var(--hit-min) * 1.4); height: calc(var(--hit-min) * 1.4); border: 0; border-radius: var(--radius-full); background: var(--color-surface); color: var(--color-text); cursor: pointer; transition: transform var(--dur-instant) var(--ease-enter), opacity var(--dur-fast) var(--ease-enter); }
+.phone__key:active:not(:disabled) { transform: scale(var(--press-scale)); }
+.phone__key:disabled { opacity: .4; cursor: default; }
+.phone__key:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.phone__key--end { background: var(--color-danger); color: var(--color-on-danger); }
+.phone[data-phase="listening"] .phone__key--mic { background: var(--color-ok); color: var(--color-on-accent); }
+.call-log { max-height: calc(var(--h-phone) * 0.5); overflow: auto; padding-right: var(--sp-1); }
+.call-log__line { display: flex; flex-direction: column; gap: var(--sp-1); max-width: 85%; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-md); background: var(--color-surface-2); }
+.call-log__line--me { align-self: flex-end; margin-left: auto; background: var(--color-accent-soft); }
+.call-log__note--bad { color: var(--color-danger); }

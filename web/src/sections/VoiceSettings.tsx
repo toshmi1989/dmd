@@ -1,0 +1,121 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { t } from '../i18n';
+import { errorText, get, put } from '../lib/api';
+import { speak, voiceName, type Mode } from '../lib/voice';
+import { Btn, ErrorNote, Field, Note, Seg, Skeleton, Status } from '../ui/kit';
+import { useToast } from '../ui/toast';
+
+/* Administrator: ovozli yordamchi va Telegram boti sozlamalari (TZ 7.3, 4-qadam). Ilgari — server muhitida (DMD_TG_*, DMD_STT_*, DMD_TTS_*);
+   endi — bazada, shu ekrandan. Kalitlar (bot tokeni, webhook kaliti, nutq xizmati kaliti) qayta koʻrsatilmaydi: faqat oxirgi 4 belgisi. */
+
+type Tg = { token: string; token_set: boolean; token_mask: string; bot_name: string; polling: boolean; webhook_secret: string; webhook_secret_set: boolean; webhook_secret_mask: string; voice: boolean };
+type Speech = { tts: Mode; stt: Mode; stt_url: string; stt_field: string; stt_lang_field: string; stt_text_key: string; stt_conf_key: string;
+  tts_url: string; tts_text_field: string; tts_lang_field: string; tts_audio_key: string; auth: string; auth_set: boolean; auth_mask: string };
+type Assistant = { lang: 'uz' | 'ru'; threshold: number; tries: number; pause: number; idle_hours: number };
+type Settings = { telegram: Tg; speech: Speech; assistant: Assistant; source: 'db' | 'env'; status: { telegram: boolean; telegram_link: boolean; polling: boolean; tts: Mode; stt: Mode } };
+
+const MODES = (): { v: Mode; l: string }[] => [{ v: 'browser', l: t('voice.mode.browser') }, { v: 'http', l: t('voice.mode.http') }, { v: 'off', l: t('voice.mode.off') }];
+const num = /^\d*[.,]?\d*$/;
+
+export function VoiceSettings() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ['voice-settings'], queryFn: () => get<Settings>('/api/care/voice/settings') });
+  const [d, setD] = useState<Settings | null>(null);
+  const [clear, setClear] = useState<string[]>([]);
+  useEffect(() => { if (q.data) { setD(q.data); setClear([]); } }, [q.data]);
+  const save = useMutation({
+    mutationFn: (x: Settings) => put<Settings>('/api/care/voice/settings', {
+      telegram: { token: x.telegram.token, bot_name: x.telegram.bot_name, polling: x.telegram.polling, webhook_secret: x.telegram.webhook_secret, voice: x.telegram.voice },
+      speech: { ...x.speech }, assistant: { ...x.assistant }, clear,
+    }),
+    onSuccess: r => { qc.setQueryData(['voice-settings'], r); void qc.invalidateQueries({ queryKey: ['voice-status'] }); toast(t('voice.saved')); },
+  });
+  const test = useMutation({ mutationFn: () => speak(t('voice.testText'), d?.assistant.lang ?? 'uz', d?.speech.tts ?? 'browser') });
+
+  if (q.isPending) return <><h1>{t('screen.voice')}</h1><Skeleton rows={6} /></>;
+  if (q.isError || !d) return <><h1>{t('screen.voice')}</h1><ErrorNote error={q.error} retry={() => void q.refetch()} /></>;
+  const tg = (p: Partial<Tg>) => setD({ ...d, telegram: { ...d.telegram, ...p } });
+  const sp = (p: Partial<Speech>) => setD({ ...d, speech: { ...d.speech, ...p } });
+  const as = (p: Partial<Assistant>) => setD({ ...d, assistant: { ...d.assistant, ...p } });
+  const numOf = (v: string) => Number(v.replace(',', '.'));
+  const secret = (key: string, set: boolean, mask: string) => (
+    <span className="small muted row" data-secret={key}>
+      {set && !clear.includes(key) ? t('voice.secretSet', { m: mask }) : t('voice.secretNone')}
+      {set && !clear.includes(key) && <Btn level="text" icon="close" onClick={() => setClear([...clear, key])}>{t('voice.clear')}</Btn>}
+    </span>);
+  const st = q.data.status;
+  const v = voiceName(d.assistant.lang);
+
+  return (
+    <div className="stack stack--loose" id="voice-settings">
+      <div className="stack stack--tight">
+        <h1>{t('screen.voice')}</h1>
+        <p className="muted">{t('voice.lead')}</p>
+        {q.data.source === 'env' && <Note kind="info" title={t('voice.src.env')} />}
+        <p className="row small" data-voice-status>
+          <Status kind={st.telegram ? 'ok' : 'warn'}>{t('voice.st.tg')}: {t(st.telegram ? 'voice.st.on' : 'voice.st.off')}</Status>
+          <Status kind={st.tts === 'off' ? 'warn' : 'ok'}>{t('voice.tts')}: {t(st.tts === 'http' ? 'voice.mode.http' : st.tts === 'browser' ? 'voice.mode.browser' : 'voice.mode.off')}</Status>
+          <Status kind={st.stt === 'off' ? 'warn' : 'ok'}>{t('voice.stt')}: {t(st.stt === 'http' ? 'voice.mode.http' : st.stt === 'browser' ? 'voice.mode.browser' : 'voice.mode.off')}</Status>
+        </p>
+      </div>
+
+      <section className="card stack" aria-label={t('voice.sec.assistant')}>
+        <h2>{t('voice.sec.assistant')}</h2>
+        <div className="stack stack--tight"><span className="field__label">{t('voice.lang')}</span>
+          <Seg name="v-lang" label={t('voice.lang')} value={d.assistant.lang} onChange={x => as({ lang: x as 'uz' | 'ru' })} options={[{ v: 'uz', l: 'Oʻzbekcha' }, { v: 'ru', l: 'Ruscha' }]} /></div>
+        <Field label={t('voice.threshold')} hint={t('voice.thresholdHint')} inputMode="decimal" pattern={num} value={String(d.assistant.threshold)} onChange={x => as({ threshold: numOf(x) })} id="v-threshold" />
+        <Field label={t('voice.tries')} hint={t('voice.triesHint')} inputMode="numeric" pattern={/^\d?$/} value={String(d.assistant.tries)} onChange={x => as({ tries: numOf(x) })} id="v-tries" />
+        <Field label={t('voice.pause')} inputMode="numeric" pattern={/^\d{0,2}$/} value={String(d.assistant.pause)} onChange={x => as({ pause: numOf(x) })} id="v-pause" />
+        <Field label={t('voice.idle')} inputMode="numeric" pattern={/^\d{0,3}$/} value={String(d.assistant.idle_hours)} onChange={x => as({ idle_hours: numOf(x) })} id="v-idle" />
+      </section>
+
+      <section className="card stack" aria-label={t('voice.sec.speech')}>
+        <h2>{t('voice.sec.speech')}</h2>
+        <div className="stack stack--tight"><span className="field__label">{t('voice.tts')}</span>
+          <Seg name="v-tts" label={t('voice.tts')} value={d.speech.tts} onChange={x => sp({ tts: x as Mode })} options={MODES()} /></div>
+        <div className="stack stack--tight"><span className="field__label">{t('voice.stt')}</span>
+          <Seg name="v-stt" label={t('voice.stt')} value={d.speech.stt} onChange={x => sp({ stt: x as Mode })} options={MODES()} /></div>
+        {(d.speech.tts === 'browser' || d.speech.stt === 'browser') && <Note kind="info" title={t('voice.browserNote')} text={v ? t('call.voice', { v }) : undefined} />}
+        {d.speech.tts === 'http' && <>
+          <Field label={t('voice.ttsUrl')} value={d.speech.tts_url} onChange={x => sp({ tts_url: x })} mono id="v-tts-url" />
+          <div className="row">
+            <Field label={t('voice.ttsText')} value={d.speech.tts_text_field} onChange={x => sp({ tts_text_field: x })} mono />
+            <Field label={t('voice.ttsLang')} value={d.speech.tts_lang_field} onChange={x => sp({ tts_lang_field: x })} mono />
+            <Field label={t('voice.ttsAudio')} value={d.speech.tts_audio_key} onChange={x => sp({ tts_audio_key: x })} mono />
+          </div></>}
+        {d.speech.stt === 'http' && <>
+          <Field label={t('voice.sttUrl')} value={d.speech.stt_url} onChange={x => sp({ stt_url: x })} mono id="v-stt-url" />
+          <div className="row">
+            <Field label={t('voice.sttField')} value={d.speech.stt_field} onChange={x => sp({ stt_field: x })} mono />
+            <Field label={t('voice.sttLang')} value={d.speech.stt_lang_field} onChange={x => sp({ stt_lang_field: x })} mono />
+            <Field label={t('voice.sttText')} value={d.speech.stt_text_key} onChange={x => sp({ stt_text_key: x })} mono />
+            <Field label={t('voice.sttConf')} value={d.speech.stt_conf_key} onChange={x => sp({ stt_conf_key: x })} mono />
+          </div></>}
+        {(d.speech.tts === 'http' || d.speech.stt === 'http') && <>
+          <Field label={t('voice.auth')} type="password" value={d.speech.auth} onChange={x => sp({ auth: x })} mono id="v-auth" />
+          {secret('speech.auth', d.speech.auth_set, d.speech.auth_mask)}</>}
+        <span><Btn level="secondary" icon="message" busy={test.isPending} onClick={() => test.mutate()}>{t('voice.test')}</Btn></span>
+      </section>
+
+      <section className="card stack" aria-label={t('voice.sec.tg')}>
+        <h2>{t('voice.sec.tg')}</h2>
+        <Field label={t('voice.token')} type="password" value={d.telegram.token} onChange={x => tg({ token: x })} mono id="v-token" />
+        {secret('telegram.token', d.telegram.token_set, d.telegram.token_mask)}
+        <Field label={t('voice.botName')} value={d.telegram.bot_name} onChange={x => tg({ bot_name: x })} mono id="v-bot" />
+        <div className="stack stack--tight"><span className="field__label">{t('voice.polling')}</span>
+          <Seg name="v-poll" label={t('voice.polling')} value={d.telegram.polling ? 'on' : 'off'} onChange={x => tg({ polling: x === 'on' })}
+            options={[{ v: 'on', l: t('voice.polling.on') }, { v: 'off', l: t('voice.polling.off') }]} /></div>
+        <Field label={t('voice.webhook')} type="password" value={d.telegram.webhook_secret} onChange={x => tg({ webhook_secret: x })} mono id="v-webhook" />
+        {secret('telegram.webhook_secret', d.telegram.webhook_secret_set, d.telegram.webhook_secret_mask)}
+        <div className="stack stack--tight"><span className="field__label">{t('voice.tgVoice')}</span>
+          <Seg name="v-tgvoice" label={t('voice.tgVoice')} value={d.telegram.voice ? 'on' : 'off'} onChange={x => tg({ voice: x === 'on' })}
+            options={[{ v: 'off', l: t('voice.tgVoice.off') }, { v: 'on', l: t('voice.tgVoice.on') }]} /></div>
+      </section>
+
+      {save.isError && <Note kind="danger" title={errorText(save.error)} />}
+      <span><Btn level="primary" icon="check" busy={save.isPending} onClick={() => save.mutate(d)} id="voice-save">{t('voice.save')}</Btn></span>
+    </div>
+  );
+}

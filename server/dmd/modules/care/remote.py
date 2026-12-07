@@ -87,3 +87,36 @@ def segments(r: dict, pats: list[dict]) -> list[dict]:
     for s in out:
         s["count"] = len(s["members"])
     return out
+
+
+SEX_TITLE = {"f": T("Ayollar", "Женщины"), "m": T("Erkaklar", "Мужчины")}
+
+
+def call_groups(r: dict) -> dict:
+    """Плановый обзвон голосовым помощником (ТЗ 7.3, шаг 4): кому положен опрос и известен телефон — группами контингента.
+    Группа — пол и одинаковый набор опросников (он зависит от пола и возраста): один сценарий вопросов на всю группу."""
+    groups: dict[tuple, dict] = {}
+    no_phone = 0
+    for i in r["items"]:
+        if not i["phone_known"]:
+            no_phone += 1
+            continue
+        fs = {f["code"]: f for p in i["programs"] for f in p["forms"]}
+        key = (i["sex"], tuple(sorted(fs)))
+        g = groups.setdefault(key, {"key": f"{i['sex']}:{'+'.join(sorted(fs))}", "sex": i["sex"], "forms": list(fs.values()),
+                                    "programs": {}, "members": []})
+        for p in i["programs"]:
+            g["programs"][p["code"]] = p["title"]
+        g["members"].append({"id": i["id"], "full_name": i["full_name"], "age": i["age"], "channel": i["channel"], "questions": i["questions"]})
+    out = []
+    for g in groups.values():
+        ages = [m["age"] for m in g["members"] if m["age"] is not None]
+        lo, hi = (min(ages), max(ages)) if ages else (None, None)
+        span = f"{lo}–{hi}" if lo != hi else f"{lo}"
+        g.update(age_min=lo, age_max=hi, count=len(g["members"]), questions=max(m["questions"] for m in g["members"]),
+                 title=T(f"{SEX_TITLE[g['sex']]['uz']}, {span} yosh", f"{SEX_TITLE[g['sex']]['ru']}, {span} лет"),
+                 programs=[{"code": k, "title": v} for k, v in g["programs"].items()])
+        g["members"].sort(key=lambda m: (m["age"] or 0, m["full_name"]))
+        out.append(g)
+    out.sort(key=lambda g: (g["sex"], g["age_min"] or 0, g["key"]))
+    return {"date": r["date"], "groups": out, "no_phone": no_phone}

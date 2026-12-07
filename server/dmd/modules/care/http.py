@@ -285,21 +285,157 @@ def screening_survey(survey_id: str, p: Principal = Depends(auth), db: Session =
 
 @router.post("/tg/webhook")
 async def tg_webhook(request: Request):
-    """Вебхук Telegram (альтернатива DMD_TG_POLLING=1). Секрет — заголовок X-Telegram-Bot-Api-Secret-Token = DMD_TG_WEBHOOK_SECRET."""
+    """Вебхук Telegram (вместо длинного опроса). Секрет — заголовок X-Telegram-Bot-Api-Secret-Token; задаёт администратор."""
     import hmac
-    import os
 
     from fastapi.concurrency import run_in_threadpool
 
+    from dmd.core.db import session_scope
     from dmd.core.errors import Forbidden
     from dmd.modules.cabinet import contract as cabinet
 
-    from . import survey  # noqa: F401 — регистрирует обработчик
-    secret = os.environ.get("DMD_TG_WEBHOOK_SECRET", "")
+    from . import survey, voice_config  # noqa: F401 — survey регистрирует обработчик
+
+    def _secret() -> str:
+        with session_scope() as db:
+            return voice_config.load(db)["telegram"]["webhook_secret"]
+    secret = await run_in_threadpool(_secret)
     if not secret or not hmac.compare_digest(request.headers.get("X-Telegram-Bot-Api-Secret-Token", ""), secret):
         raise Forbidden("care.tg_secret", "Неверный секрет вебхука.")
     await run_in_threadpool(cabinet.bot_dispatch, await request.json())
     return {"ok": True}
+
+
+# ── Голосовой помощник: настройки (администратор) и имитация звонка (врач, медсестра) ──
+
+VOICE_MANAGE = "integrations.manage"
+
+
+@router.get("/voice/settings")
+def voice_settings(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Настройки бота Telegram и речи. Секреты — маской."""
+    from . import voice_config
+    require(db, p, VOICE_MANAGE, None)
+    return voice_config.public(voice_config.load(db), voice_config.saved(db))
+
+
+@router.put("/voice/settings")
+def voice_settings_save(body: dict[str, Any], request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    from dmd.core import events
+
+    from . import voice_config
+    require(db, p, VOICE_MANAGE, None)
+    a = actor(request, p)
+    d = voice_config.save(db, a.account_id, body)
+    # В журнал — что поменялось по разделам, без значений: там секреты.
+    events.publish(db, events.Event("care.voice_settings_saved", {"groups": sorted(k for k in body if k in voice_config.DEFAULTS)}, None, "voice:settings"), a)
+    return voice_config.public(d, True)
+
+
+@router.get("/voice/status")
+def voice_status(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Что умеет помощник сейчас — для экрана звонка: где синтез и распознавание (браузер / сервис / нет), язык, пауза между звонками."""
+    from . import voice_config
+    d = voice_config.get(db)
+    return {**voice_config.status(d), "lang": d["assistant"]["lang"], "pause": d["assistant"]["pause"], "tries": d["assistant"]["tries"]}
+
+
+class TtsIn(BaseModel):
+    text: str
+    lang: str = "uz"
+
+
+@router.post("/voice/tts")
+def voice_tts(body: TtsIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Озвучить реплику робота сервисом синтеза (режим «http»). Нет сервиса или сбой — 204: браузер скажет сам или покажет текст."""
+    from fastapi import Response
+
+    from . import speech
+    if not scope_nodes(db, p, WORK) and scope_nodes(db, p, WORK) is not None:
+        require(db, p, WORK, None)
+    got = speech.tts(body.text[:1000], body.lang if body.lang in ("uz", "ru") else "uz")
+    return Response(status_code=204) if not got else Response(content=got[0], media_type=got[1])
+
+
+@router.get("/screening/calls")
+def screening_calls(who: str = "doctor", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """План обзвона: группы контингента (пол и набор опросников), у кого известен телефон."""
+    from . import remote
+    return remote.call_groups(remote.build(db, _my_panel(db, p, who)))
+
+
+class CallIn(BaseModel):
+    lang: str | None = None
+
+
+def _call_out(s) -> dict:
+    from . import survey
+    return {"survey": survey.out(s, full=True), "said": survey.said(s.id), "open": s.state in survey.OPEN}
+
+
+@router.post("/screening/calls/{patient_id}", status_code=201)
+def screening_call(patient_id: str, request: Request, body: CallIn | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Имитация звонка голосовым помощником: робот здоровается, называет поликлинику и врача, спрашивает согласие."""
+    from . import remote, survey
+    pat = _patient_here(db, p, patient_id)
+    due = next((i["programs"] for i in remote.build(db, [patients.panel_row(db, patient_id)])["items"]), [])
+    return _call_out(survey.start(db, actor(request, p), pat["id"], due, channel=survey.SIM, lang=body.lang if body else None))
+
+
+def _my_call(db: Session, p: Principal, survey_id: str):
+    from . import survey
+    from .models import RemoteSurvey
+    s = db.get(RemoteSurvey, survey_id)
+    if not s or s.channel != survey.SIM:
+        raise NotFound("care.survey_not_found", "Опрос не найден.")
+    require(db, p, WORK, s.node_id)
+    return s
+
+
+class SayIn(BaseModel):
+    text: str
+    via: str = "voice"              # voice — распознал браузер; text — ведущий набрал
+    conf: float | None = None       # уверенность распознавания браузера, если он её дал
+
+
+@router.post("/screening/calls/s/{survey_id}/answer")
+def screening_call_answer(survey_id: str, body: SayIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Ответ «пациента» в имитации звонка: распознанная браузером речь или набранный текст."""
+    from . import survey
+    s = _my_call(db, p, survey_id)
+    if s.state in survey.OPEN:
+        text = body.text.strip()[:500]
+        if body.via == "voice":
+            survey.respond(db, s, heard=(text, body.conf))
+        else:
+            survey.respond(db, s, text=text, via="text")
+    return _call_out(s)
+
+
+@router.post("/screening/calls/s/{survey_id}/audio")
+async def screening_call_audio(survey_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Ответ голосом, распознаёт сервис (режим «http»): тело — запись из браузера (audio/webm, audio/ogg)."""
+    from fastapi.concurrency import run_in_threadpool
+
+    from . import speech, survey
+    s = _my_call(db, p, survey_id)
+    audio = await request.body()
+    mime = request.headers.get("content-type", "audio/webm").split(";")[0]
+    if s.state in survey.OPEN:
+        heard = await run_in_threadpool(speech.stt, audio[:5_000_000], mime, s.lang) if audio else None
+        if heard:
+            survey.respond(db, s, heard=heard)
+        else:
+            survey.respond(db, s, failed_voice="browser")
+    return _call_out(s)
+
+
+@router.post("/screening/calls/s/{survey_id}/hangup")
+def screening_call_hangup(survey_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    from . import survey
+    s = _my_call(db, p, survey_id)
+    survey.hang_up(db, s)
+    return _call_out(s)
 
 
 @router.get("/screening/remote")

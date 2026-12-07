@@ -144,3 +144,14 @@ class TgLink(Base):
     created_by: Mapped[str | None] = mapped_column(String(36))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class VoiceSetting(Base):
+    """Настройки голосового помощника и бота Telegram (ТЗ 7.3, шаг 4): одна строка «main», правит администратор платформы.
+    Секреты (токен бота, ключ речевого сервиса) хранятся здесь же и наружу отдаются только маской."""
+    __tablename__ = "voice_setting"
+    __table_args__ = S
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)
+    updated_by: Mapped[str | None] = mapped_column(String(36))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

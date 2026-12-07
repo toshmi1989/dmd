@@ -104,8 +104,8 @@ def choice(text: str, options: list[dict], lang: str = "uz") -> tuple[str | None
     return best, min(1.0, score)
 
 
-def understand(field: dict, text: str, lang: str = "uz") -> tuple[object | None, float]:
-    """Ответ на поле формы. None — не понято (переспросить); UNKNOWN — «не знаю» (оставить медсестре)."""
+def understand(field: dict, text: str, lang: str = "uz", threshold: float = THRESHOLD) -> tuple[object | None, float]:
+    """Ответ на поле формы. None — не понято (переспросить); UNKNOWN — «не знаю» (оставить медсестре). Порог задаёт администратор."""
     t = field["type"]
     if t == "yesno":
         v, c = yesno(text)
@@ -119,4 +119,4 @@ def understand(field: dict, text: str, lang: str = "uz") -> tuple[object | None,
         v, c = choice(text, field["options"], lang)
     else:
         v, c = (text.strip() or None), (1.0 if text.strip() else 0.0)
-    return (v, c) if c >= THRESHOLD else (None, c)
+    return (v, c) if c >= threshold else (None, c)

@@ -1,6 +1,6 @@
 """Telegram: проверка подписи WebApp (initData) и отправка уведомлений ботом.
 
-Токен бота — только из окружения (DMD_TG_BOT_TOKEN); без него привязка и отправка выключены, остальное работает. Подпись проверяется по документации Telegram
+Токен бота — из настроек администратора (через set_token_source), иначе из окружения (DMD_TG_BOT_TOKEN); без него привязка и отправка выключены, остальное работает. Подпись проверяется по документации Telegram
 (secret = HMAC_SHA256("WebAppData", token); hash = HMAC_SHA256(secret, отсортированные пары key=value через перевод строки)).
 Сетевой вызов к api.telegram.org в этой среде не проверялся: сеть закрыта.
 """
@@ -16,8 +16,20 @@ import urllib.request
 log = logging.getLogger("dmd.tg")
 
 
+SOURCE: dict = {"token": None}       # откуда брать токен: модуль care ставит чтение из настроек администратора (care/voice_config.py)
+
+
 def token() -> str:
+    if SOURCE["token"]:
+        try:
+            return (SOURCE["token"]() or "").strip()
+        except Exception:  # noqa: BLE001
+            log.warning("telegram token source failed")
     return os.environ.get("DMD_TG_BOT_TOKEN", "").strip()
+
+
+def set_token_source(fn) -> None:
+    SOURCE["token"] = fn
 
 
 def verify_init_data(init_data: str, bot_token: str) -> dict | None:
@@ -128,10 +140,14 @@ def dispatch(update: dict) -> None:
             log.exception("telegram handler")
 
 
-def poll_forever(stop) -> None:
-    """Длинный опрос getUpdates (DMD_TG_POLLING=1): серверу не нужен открытый адрес для вебхука. stop — threading.Event."""
+def poll_forever(stop, enabled=lambda: True) -> None:
+    """Длинный опрос getUpdates: серверу не нужен открытый адрес для вебхука. stop — threading.Event;
+    enabled() — включён ли опрос сейчас (администратор может включить и выключить без перезапуска)."""
     offset = 0
     while not stop.is_set():
+        if not enabled() or not token():
+            stop.wait(15)
+            continue
         try:
             ups = call("getUpdates", {"offset": offset, "timeout": 25, "allowed_updates": ["message", "callback_query"]}, timeout=35) or []
         except Exception as e:  # noqa: BLE001

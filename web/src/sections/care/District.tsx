@@ -8,6 +8,7 @@ import { fmtDate } from '../../lib/format';
 import type { Workplace } from '../../lib/types';
 import { Icon } from '../../ui/Icon';
 import { Btn, Empty, ErrorNote, Skeleton, Status } from '../../ui/kit';
+import { CallPlan } from './CallSim';
 import { RemoteActions, SurveyList } from './RemoteSurvey';
 
 /* «Mening uchastkam» — boshqaruv paneli: menga biriktirilgan aholi (oilaviy shifokor yoki oilaviy hamshira), reja va koʻrsatkichlar.
@@ -273,6 +274,7 @@ export function District({ wp }: { wp: Workplace }) {
                 {sec === 'remote' && <p className="muted small" id="remote-note">{t('district.remote.note')}</p>}
                 <SegList segs={by(sec)} sel={sel} pick={pick} label={t(SEC_K[sec])} />
               </section>))}
+            {tab === 'remote' && <CallPlan who={who} />}
             {tab === 'remote' && <SurveyList who={who} />}
             {tab === 'plan' && <section className="dash-card" aria-label={t('district.weeks')}><div className="dash-card__head"><h2 className="dash-h2">{t('district.weeks')}</h2></div><WeekChart weeks={b.weeks} /></section>}
           </div>

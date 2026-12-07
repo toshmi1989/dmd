@@ -43,15 +43,13 @@ async def lifespan(_: FastAPI):
             except Exception:  # noqa: BLE001
                 pass
     task = asyncio.create_task(tick())
-    # Бот Telegram (опрос скрининга, ТЗ 7.3): длинный опрос getUpdates — серверу не нужен открытый адрес. Включается DMD_TG_POLLING=1.
-    import os
+    # Бот Telegram (опрос скрининга, ТЗ 7.3): длинный опрос getUpdates — серверу не нужен открытый адрес. Включает администратор
+    # на экране «Ovozli yordamchi» (care/voice_config.py); поток ждёт, пока опрос выключен или нет токена.
     import threading
     stop = threading.Event()
-    if os.environ.get("DMD_TG_POLLING") == "1":
-        from dmd.modules.cabinet import telegram
-        from dmd.modules.care import survey  # noqa: F401 — регистрирует обработчик
-        if telegram.token():
-            threading.Thread(target=telegram.poll_forever, args=(stop,), daemon=True, name="tg-poll").start()
+    from dmd.modules.cabinet import contract as cabinet
+    from dmd.modules.care import survey, voice_config  # noqa: F401 — survey регистрирует обработчик
+    threading.Thread(target=cabinet.bot_poll, args=(stop, lambda: voice_config.get()["telegram"]["polling"]), daemon=True, name="tg-poll").start()
     yield
     stop.set()
     task.cancel()

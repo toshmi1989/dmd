@@ -42,6 +42,7 @@ import { get } from '../lib/api';
 import type { Notice } from '../lib/constructor';
 import { Btn, Empty, Note, Select } from '../ui/kit';
 import { Access } from '../sections/Access';
+import { VoiceSettings } from '../sections/VoiceSettings';
 
 /* B. Qobiq: chapda — ish joyining boʻlimlari (ish joyi lavozim roli bilan belgilanadi), oʻngda — boʻlim ekrani.
    Mijoz faqat ish joyida sanalgan boʻlimlarni koʻrsatadi; ruxsatni baribir server tekshiradi. */
@@ -65,6 +66,7 @@ const SECTIONS: Record<string, { wide?: boolean; view: (p: { wp: Workplace }) =>
   outreach: { wide: true, view: OutreachScreen },    // sayyor xizmat
   attachments: { wide: true, view: Attachments },   // biriktirish arizalari
   integrations: { wide: true, view: Integrations }, // integratsiyalar: navbat, adapterlar
+  voice: { view: VoiceSettings },                   // ovozli yordamchi va Telegram boti sozlamalari
   overrides: { wide: true, view: Overrides },       // muassasa sozlamalari: tarmoq → tur → muassasa
   indicators: { wide: true, view: Indicators },     // koʻrsatkichlar va hisobotlar
   pilot: { wide: true, view: PilotScreen },         // pilot: mezonlar, izohlar, sozlama

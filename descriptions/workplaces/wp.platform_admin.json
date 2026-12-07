@@ -1,6 +1,6 @@
 {
   "code": "wp.platform_admin",
-  "version": 12,
+  "version": 13,
   "title": {
     "ru": "Администратор Платформы",
     "uz": "Platforma administratori"
@@ -147,6 +147,19 @@
       "hint": {
         "ru": "Отправка данных в государственные системы: очередь, повтор, проверка связи.",
         "uz": "Davlat tizimlariga maʼlumot yuborish: navbat, qayta urinish, aloqani tekshirish."
+      }
+    },
+    {
+      "code": "voice",
+      "title": {
+        "ru": "Голосовой помощник и бот Telegram",
+        "uz": "Ovozli yordamchi va Telegram boti"
+      },
+      "icon": "settings",
+      "group": "ops",
+      "hint": {
+        "ru": "Речь робота и распознавание ответов, порог понимания, бот Telegram: токен, режим, ключи.",
+        "uz": "Robot ovozi va javobni tanish, tushunish chegarasi, Telegram boti: token, rejim, kalitlar."
       }
     }
   ]
