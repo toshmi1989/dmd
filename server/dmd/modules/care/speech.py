@@ -46,7 +46,7 @@ def _headers() -> dict:
     if ":" in a:
         k, v = a.split(":", 1)
         return {k.strip(): v.strip()}
-    return {}
+    return {"X-Api-Key": a} if a else {}          # вставили один ключ без имени заголовка — так ждёт Ovoz
 
 
 def _dig(obj, path: str):
