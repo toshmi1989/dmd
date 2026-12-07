@@ -137,10 +137,10 @@ def test_findrisc_points_match_on_both_sides():
 
     from dmd.modules.forms import engine
     f = json.loads((Path(__file__).resolve().parents[2] / "descriptions" / "forms" / "scr.findrisc.json").read_text(encoding="utf-8"))
-    full = {"height": 170, "weight": 92, "waist_m": "gt102", "act": "no", "veg": "no", "bpmed": "yes", "glu": "no", "family": "first"}
+    full = {"height": 170, "weight": 92, "waist_m": 104, "act": "no", "veg": "no", "bpmed": "yes", "glu": "no", "family": "first"}
     r = engine.run(f, full, {"sex": "m", "age": 58})
     assert r["calc"] == {"bmi": 31.8, "score": 20} and r["results"][0]["level"] == "bad"
     r = engine.run(f, {k: v for k, v in full.items() if k != "waist_m"}, {"sex": "m", "age": 58})
     assert r["calc"]["score"] == 16 and r["missing"] == ["waist_m"] and r["results"] == []
-    r = engine.run(f, {"height": 170, "weight": 60, "waist_m": "lt94", "act": "yes", "veg": "yes", "bpmed": "no", "glu": "no", "family": "no"}, {"sex": "m", "age": 41})
+    r = engine.run(f, {"height": 170, "weight": 60, "waist_m": 90, "act": "yes", "veg": "yes", "bpmed": "no", "glu": "no", "family": "no"}, {"sex": "m", "age": 41})
     assert r["calc"]["score"] == 0 and r["results"][0]["level"] == "ok"

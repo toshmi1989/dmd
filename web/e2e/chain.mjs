@@ -494,7 +494,11 @@ async function main() {
         },
         screening: async step => {
           const forms = await step.locator('[data-form-box]').evaluateAll(els => els.map(e => e.dataset.formBox));
-          assert(forms.join() === 'scr.angina,scr.breast,scr.cvd,scr.gyn', `58 yoshli ayol uchun soʻrovnomalar: ${forms.join()}`);
+          assert(forms.join() === 'scr.angina,scr.breast,scr.cvd,scr.findrisc,scr.gyn', `58 yoshli ayol uchun soʻrovnomalar: ${forms.join()}`);
+          // FINDRISC: boʻy, vazn, bel aylanasi antropometriyadan olinadi — ikkinchi marta soʻralmaydi.
+          const fr = step.locator('[data-form-box="scr.findrisc"]');
+          if (first) for (const [code, v] of [['height', '165'], ['weight', '92'], ['waist_f', '96']])
+            assert(await fr.locator(`[data-field=${code}] input`).inputValue() === v, `FINDRISC ${code} antropometriyadan: ${v}`);
           // Bogʻliq savol: «Ha» — aniqlashtiruvchi savollar darhol paydo boʻladi (mijozdagi ijrochi); «Yoʻq» — yoʻqoladi.
           const angina = step.locator('[data-form-box="scr.angina"]');
           await angina.locator('[data-field=a1] .seg label').filter({ hasText: 'Ha' }).click();
@@ -789,10 +793,12 @@ async function main() {
       },
       screening: async step => {
         const forms = await step.locator('[data-form-box]').evaluateAll(els => els.map(e => e.dataset.formBox));
-        assert(forms.join() === 'scr.angina,scr.cvd,scr.prostate', `45 yoshli erkak uchun soʻrovnomalar: ${forms.join()}`);
+        assert(forms.join() === 'scr.angina,scr.cvd,scr.findrisc,scr.prostate', `45 yoshli erkak uchun soʻrovnomalar: ${forms.join()}`);
         // Bemor bitta soʻrovnomadan bosh tortdi — u toʻldirilgan hisoblanadi.
         await step.locator('[data-form-box="scr.prostate"]').getByRole('button', { name: 'Bemor javob berishdan bosh tortdi' }).click();
         await step.locator('[data-form-box="scr.prostate"][data-form-state=refused]').waitFor();
+        await step.locator('[data-form-box="scr.findrisc"]').getByRole('button', { name: 'Bemor javob berishdan bosh tortdi' }).click();
+        await step.locator('[data-form-box="scr.findrisc"][data-form-state=refused]').waitFor();
       },
     });
     await page.locator('#primary').click();

@@ -115,7 +115,7 @@ describe('forms: haqiqiy tavsiflar', () => {
 // Ballik soʻrovnoma — server/tests/test_registry_forms.py dagi test_findrisc_points_match_on_both_sides bilan bir xil holatlar.
 describe('ballar — scr.findrisc (server bilan bir xil)', () => {
   const F = load('scr.findrisc');
-  const full = { height: 170, weight: 92, waist_m: 'gt102', act: 'no', veg: 'no', bpmed: 'yes', glu: 'no', family: 'first' };
+  const full = { height: 170, weight: 92, waist_m: 104, act: 'no', veg: 'no', bpmed: 'yes', glu: 'no', family: 'first' };
   it('toʻliq javob: 20 ball, yuqori xavf', () => {
     const r = run(F, full, { sex: 'm', age: 58 });
     expect(r.calc).toEqual({ bmi: 31.8, score: 20 });
@@ -129,7 +129,7 @@ describe('ballar — scr.findrisc (server bilan bir xil)', () => {
     expect(r.results).toEqual([]);
   });
   it('yosh 41, hammasi yaxshi: 0 ball, past xavf', () => {
-    const r = run(F, { height: 170, weight: 60, waist_m: 'lt94', act: 'yes', veg: 'yes', bpmed: 'no', glu: 'no', family: 'no' }, { sex: 'm', age: 41 });
+    const r = run(F, { height: 170, weight: 60, waist_m: 90, act: 'yes', veg: 'yes', bpmed: 'no', glu: 'no', family: 'no' }, { sex: 'm', age: 41 });
     expect(r.calc?.score).toBe(0);
     expect(r.results[0]?.level).toBe('ok');
   });

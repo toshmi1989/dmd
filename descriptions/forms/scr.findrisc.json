@@ -38,6 +38,10 @@
       "hint": {
         "ru": "со слов пациента, если измерения нет",
         "uz": "oʻlchov boʻlmasa — bemorning soʻzidan"
+      },
+      "from": {
+        "form": "form.nurse.anthropometry",
+        "field": "height"
       }
     },
     {
@@ -50,6 +54,10 @@
       "label": {
         "ru": "Вес",
         "uz": "Vazn"
+      },
+      "from": {
+        "form": "form.nurse.anthropometry",
+        "field": "weight"
       }
     },
     {
@@ -75,7 +83,7 @@
     },
     {
       "code": "waist_m",
-      "type": "choice",
+      "type": "number",
       "remote": false,
       "label": {
         "ru": "Окружность талии",
@@ -85,39 +93,35 @@
         "patient": "sex",
         "eq": "m"
       },
-      "options": [
+      "points": [
         {
-          "code": "lt94",
-          "label": {
-            "ru": "меньше 94 см",
-            "uz": "94 sm dan kam"
-          }
+          "lt": 94,
+          "p": 0
         },
         {
-          "code": "94_102",
-          "label": {
-            "ru": "94–102 см",
-            "uz": "94–102 sm"
-          }
+          "lte": 102,
+          "p": 3
         },
         {
-          "code": "gt102",
-          "label": {
-            "ru": "больше 102 см",
-            "uz": "102 sm dan koʻp"
-          }
+          "p": 4
         }
       ],
-      "points": {
-        "lt94": 0,
-        "94_102": 3,
-        "gt102": 4
+      "unit": "cm",
+      "min": 40,
+      "max": 200,
+      "required": true,
+      "from": {
+        "form": "form.nurse.anthropometry",
+        "field": "waist"
       },
-      "normal": "lt94"
+      "hint": {
+        "ru": "<94 см — 0, 94–102 — 3, >102 — 4 балла",
+        "uz": "<94 sm — 0, 94–102 — 3, >102 — 4 ball"
+      }
     },
     {
       "code": "waist_f",
-      "type": "choice",
+      "type": "number",
       "remote": false,
       "label": {
         "ru": "Окружность талии",
@@ -127,35 +131,31 @@
         "patient": "sex",
         "eq": "f"
       },
-      "options": [
+      "points": [
         {
-          "code": "lt80",
-          "label": {
-            "ru": "меньше 80 см",
-            "uz": "80 sm dan kam"
-          }
+          "lt": 80,
+          "p": 0
         },
         {
-          "code": "80_88",
-          "label": {
-            "ru": "80–88 см",
-            "uz": "80–88 sm"
-          }
+          "lte": 88,
+          "p": 3
         },
         {
-          "code": "gt88",
-          "label": {
-            "ru": "больше 88 см",
-            "uz": "88 sm dan koʻp"
-          }
+          "p": 4
         }
       ],
-      "points": {
-        "lt80": 0,
-        "80_88": 3,
-        "gt88": 4
+      "unit": "cm",
+      "min": 40,
+      "max": 200,
+      "required": true,
+      "from": {
+        "form": "form.nurse.anthropometry",
+        "field": "waist"
       },
-      "normal": "lt80"
+      "hint": {
+        "ru": "<80 см — 0, 80–88 — 3, >88 — 4 балла",
+        "uz": "<80 sm — 0, 80–88 — 3, >88 — 4 ball"
+      }
     },
     {
       "code": "act",
