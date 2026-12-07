@@ -378,6 +378,7 @@ def test_neural_voice_prepares_every_phrase_and_greets_without_names(admin):
         g = doc.get("/api/care/screening/calls?who=doctor")["groups"][0]
         m = g["members"][0]
         c = doc.post(f"/api/care/screening/calls/{m['id']}", 201)
+        assert c["voice_prep"] == {"pending": 3, "eta_s": 75}, "ведущий видит, что часть фраз прозвучит временным голосом"
         hello = [x["text"] for x in c["said"] if x.get("kind") == "hello"]
         assert hello[0] == "Assalomu alaykum!" and hello[1].startswith("Bu ") and "Oilaviy shifokoringiz" not in hello[1]
         assert hello[1] in uz, "приветствие звонка — из подготовленных фраз"

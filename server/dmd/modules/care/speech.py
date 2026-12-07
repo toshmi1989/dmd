@@ -117,13 +117,28 @@ def prepare(phrases: dict[str, list[str]]) -> dict:
         return {"ok": False, "error": _why(e)}
 
 
-def prepare_status() -> dict:
+_pending: dict = {}
+
+
+def pending(lang: str) -> dict | None:
+    """Сколько фраз нейроголос ещё готовит — предупредить ведущего звонка, что часть реплик прозвучит временным голосом.
+    Не нейроголос или очередь пуста — None. Ответ сервиса держим 15 с: звонки идут подряд."""
+    import time
+    if not prepared(lang):
+        return None
+    if time.monotonic() - _pending.get("at", 0) > 15:
+        _pending.update(at=time.monotonic(), st=prepare_status(timeout=3))
+    st = _pending["st"]
+    return {"pending": st["pending"], "eta_s": st.get("eta_s")} if st.get("ok") and st.get("pending") else None
+
+
+def prepare_status(timeout: float = 10) -> dict:
     base = _base()
     if not base:
         return {"ok": False, "error": "no_url"}
     try:
         req = urllib.request.Request(base.rstrip("/") + "/prepare", headers=_headers())
-        with urllib.request.urlopen(req, timeout=10) as r:      # noqa: S310
+        with urllib.request.urlopen(req, timeout=timeout) as r:      # noqa: S310
             return {"ok": True, **json.loads(r.read())}
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "error": _why(e)}

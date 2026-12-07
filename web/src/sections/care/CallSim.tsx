@@ -20,7 +20,7 @@ type Said = { kind: 'hello' | 'ask' | 'again' | 'done' | 'say'; text: string; la
 type Result = { level: 'ok' | 'warn' | 'bad' | null; text: Text | null; calc: Record<string, number>; preliminary: boolean };
 type LogRow = { kind: string; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number };
 type Survey = { id: string; state: string; lang: string; forms: string[]; answered: number; skipped: unknown[]; alarm: boolean; result: Record<string, Result>; log: LogRow[] };
-type Call = { survey: Survey; said: Said[]; open: boolean };
+type Call = { survey: Survey; said: Said[]; open: boolean; voice_prep?: { pending: number; eta_s: number | null } | null };
 type Line = { who: 'bot' | 'me'; text: string; note?: string; bad?: boolean };
 type Answer = { kind: 'voice'; text: string; conf: number | null } | { kind: 'text'; text: string } | { kind: 'audio'; blob: Blob } | { kind: 'hangup' };
 type Phase = 'ringing' | 'speaking' | 'listening' | 'thinking' | 'ended' | 'idle';
@@ -104,6 +104,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
   const [secs, setSecs] = useState(0);
   const [done, setDone] = useState<Done[]>([]);
   const [current, setCurrent] = useState<Survey | null>(null);
+  const [prep, setPrep] = useState<{ pending: number; eta_s: number | null } | null>(null);
   const [left, setLeft] = useState<number | null>(null);
   const [micErr, setMicErr] = useState(false);
   const abort = useRef({ stop: false });
@@ -183,6 +184,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
       c = await post<Call>(`/api/care/screening/calls/${m.id}`, { lang: st.lang });
     } catch (e) { return { member: m, survey: null, error: errorText(e) }; }
     setCurrent(c.survey);
+    setPrep(c.voice_prep ?? null);
     await play(c.said);
     while (c.open && !abort.current.stop) {
       const a = await nextAnswer();
@@ -284,6 +286,8 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
           </div>
         </div>
         <div className="stack call-dlg__side">
+          {prep && <Note kind="warn" title={t('call.prepPending', { n: prep.pending })}
+            text={prep.eta_s ? t('voice.prep.eta', { min: Math.max(1, Math.round(prep.eta_s / 60)) }) : undefined} />}
           <ol ref={logRef} className="plain-list stack stack--tight call-log" aria-live="polite" data-call-log>
             {lines.map((l, i) => (
               <li key={i} className={`call-log__line call-log__line--${l.who}`} data-who={l.who}>

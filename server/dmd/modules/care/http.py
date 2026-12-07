@@ -436,7 +436,7 @@ def screening_call(patient_id: str, request: Request, body: CallIn | None = None
     from . import speech
     s = survey.start(db, actor(request, p), pat["id"], due, channel=survey.SIM, lang=body.lang if body else None)
     speech.warm(survey.call_phrases(db, s), s.lang)       # вопросы звучат без паузы на синтез: озвучиваются, пока идёт приветствие
-    return _call_out(s)
+    return {**_call_out(s), "voice_prep": speech.pending(s.lang)}
 
 
 def _my_call(db: Session, p: Principal, survey_id: str):
