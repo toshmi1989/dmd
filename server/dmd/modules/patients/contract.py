@@ -99,3 +99,11 @@ def panel_row(db: Session, patient_id: str) -> dict:
     p = service.get(db, patient_id)
     return {"id": p.id, "full_name": p.full_name, "sex": p.sex, "birth_date": p.birth_date.isoformat(), "node_id": p.node_id, "risk_group": p.risk_group,
             "doctor_id": p.doctor_id, "nurse_id": p.nurse_id, "phone": p.phone or "", **service.context(p)}
+
+
+def attach_nodes(db: Session) -> list[str]:
+    """Учреждения, к которым прикреплён хоть один пациент."""
+    from sqlalchemy import select
+
+    from .models import Patient
+    return list(db.scalars(select(Patient.node_id).distinct()))

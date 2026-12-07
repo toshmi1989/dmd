@@ -58,7 +58,11 @@ export function prefetch(text: string, lang: string): Promise<Blob | null> {
   let p = audioOf.get(key);
   if (!p) {
     p = fetch('/api/care/voice/tts', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'dmd' }, body: JSON.stringify({ text, lang }) })
-      .then(r => (r.status === 200 ? r.blob() : null)).catch(() => null);
+      .then(r => {
+        if (r.status !== 200) return null;
+        if (r.headers.get('x-fallback')) queueMicrotask(() => audioOf.delete(key));   // vaqtinchalik ovoz: neyroovoz hali tayyorlamoqda
+        return r.blob();
+      }).catch(() => null);
     p.then(b => { if (!b) audioOf.delete(key); }, () => audioOf.delete(key));
     audioOf.set(key, p);
     if (audioOf.size > AUDIO_KEEP) audioOf.delete(audioOf.keys().next().value as string);

@@ -13,7 +13,9 @@ type Tg = { token: string; token_set: boolean; token_mask: string; bot_name: str
 type Speech = { tts: Mode; stt: Mode; stt_url: string; stt_field: string; stt_lang_field: string; stt_text_key: string; stt_conf_key: string;
   tts_url: string; tts_text_field: string; tts_lang_field: string; tts_audio_key: string; auth: string; auth_set: boolean; auth_mask: string;
   tts_engine: string; stt_engine: string; hints: boolean };
-type Engine = { id: string; kind: 'tts' | 'stt' | 'both'; title: string; gpu: 'no' | 'preferred' | 'required'; usable: boolean; langs: string[] };
+type Engine = { id: string; kind: 'tts' | 'stt' | 'both'; title: string; gpu: 'no' | 'preferred' | 'required'; usable: boolean; langs: string[]; prepare?: boolean };
+type PrepStatus = { ok: boolean; error?: string; pending?: number; done?: number; failed?: number; eta_s?: number | null; current?: string };
+type PrepOut = PrepStatus & { phrases?: number; total?: number; ready?: number; queued?: number };
 type Engines = { ok: boolean; error?: string; device?: string; cuda?: boolean; default?: { tts?: Record<string, string>; stt?: Record<string, string> }; engines: Engine[] };
 type Assistant = { lang: 'uz' | 'ru'; threshold: number; tries: number; pause: number; idle_hours: number };
 type Settings = { telegram: Tg; speech: Speech; assistant: Assistant; source: 'db' | 'env'; status: { telegram: boolean; telegram_link: boolean; polling: boolean; tts: Mode; stt: Mode } };
@@ -22,7 +24,7 @@ const MODES = (): { v: Mode; l: string }[] => [{ v: 'browser', l: t('voice.mode.
 const num = /^\d*[.,]?\d*$/;
 
 /* Ovoz xizmati modellari: nomi va izohi — shu yerda (xizmat matnlari ruscha), mavjudligi — xizmatdan. */
-const engName = (e: Engine): string => ({ mms: t('voice.eng.mms'), mms_female: t('voice.eng.mmsFemale'), vosk: t('voice.eng.vosk'), nemo: t('voice.eng.nemo'), cosyvoice: t('voice.eng.cosyvoice'), dummy: t('voice.eng.dummy') } as Record<string, string>)[e.id] ?? e.title;
+const engName = (e: Engine): string => ({ mms: t('voice.eng.mms'), mms_female: t('voice.eng.mmsFemale'), chatterbox: t('voice.eng.chatterbox'), vosk: t('voice.eng.vosk'), nemo: t('voice.eng.nemo'), cosyvoice: t('voice.eng.cosyvoice'), dummy: t('voice.eng.dummy') } as Record<string, string>)[e.id] ?? e.title;
 const engWhy = (e: Engine, cuda: boolean): string => (e.gpu === 'required' && !cuda ? t('voice.eng.needGpu') : t('voice.eng.notInstalled'));
 
 function EnginePick({ kind, value, onChange, cat, id }: { kind: 'tts' | 'stt'; value: string; onChange: (v: string) => void; cat: Engines; id: string }) {
@@ -37,6 +39,7 @@ function EnginePick({ kind, value, onChange, cat, id }: { kind: 'tts' | 'stt'; v
       <Select label={t(kind === 'tts' ? 'voice.eng.tts' : 'voice.eng.stt')} value={value} onChange={onChange} options={opts} id={id} />
       {cur && !cur.usable && <Note kind="warn" title={engWhy(cur, !!cat.cuda)} />}
       {cur?.id === 'mms' && <span className="small muted">{t('voice.eng.mmsLicence')}</span>}
+      {cur?.prepare && <span className="small muted">{t('voice.prep.hint')}</span>}
     </div>
   );
 }
@@ -59,6 +62,9 @@ export function VoiceSettings() {
   const eng = useQuery({ queryKey: ['voice-engines'], queryFn: () => get<Engines>('/api/care/voice/engines'), enabled: savedHttp, staleTime: 0 });
   type Check = { tts: { ok: boolean; ms: number; bytes?: number; error?: string } | null; stt: { ok: boolean; ms: number; text?: string; conf?: number | null; error?: string } | null };
   const check = useMutation({ mutationFn: () => post<Check>('/api/care/voice/check', {}) });
+  const prep = useMutation({ mutationFn: () => post<PrepOut>('/api/care/voice/prepare', {}), onSuccess: () => void qc.invalidateQueries({ queryKey: ['voice-prepare'] }) });
+  const prepSt = useQuery({ queryKey: ['voice-prepare'], queryFn: () => get<PrepStatus>('/api/care/voice/prepare'), enabled: savedHttp,
+    refetchInterval: r => ((r.state.data?.pending ?? 0) > 0 ? 5000 : false) });
   const test = useMutation({ mutationFn: () => (q.data?.speech.tts === 'http' ? speakService(t('voice.testText'), d?.assistant.lang ?? 'uz')
     : speak(t('voice.testText'), d?.assistant.lang ?? 'uz', d?.speech.tts ?? 'browser')) });
 
@@ -146,7 +152,16 @@ export function VoiceSettings() {
         <span className="row">
           <Btn level="secondary" icon="message" busy={test.isPending} onClick={() => test.mutate()}>{t('voice.test')}</Btn>
           {savedHttp && <Btn level="secondary" icon="check" busy={check.isPending} onClick={() => check.mutate()} id="voice-check">{t('voice.check')}</Btn>}
+          {savedHttp && q.data?.speech.tts === 'http' && <Btn level="secondary" icon="message" busy={prep.isPending} onClick={() => prep.mutate()} id="voice-prepare">{t('voice.prep')}</Btn>}
         </span>
+        {prep.isError && <Note kind="danger" title={errorText(prep.error)} />}
+        {prep.data && (prep.data.ok
+          ? <Note kind="ok" title={t('voice.prep.sent', { n: prep.data.phrases ?? 0, ready: prep.data.ready ?? 0, queued: prep.data.queued ?? 0 })} />
+          : <Note kind="danger" title={t('voice.prep.err')} text={prep.data.error} />)}
+        {prepSt.data?.ok && (prepSt.data.pending ?? 0) > 0 && <div data-voice-prepare>
+          <Note kind="info" title={t('voice.prep.status', { pending: prepSt.data.pending ?? 0, done: prepSt.data.done ?? 0, failed: prepSt.data.failed ?? 0 })}
+            text={prepSt.data.eta_s ? t('voice.prep.eta', { min: Math.max(1, Math.round(prepSt.data.eta_s / 60)) }) : undefined} /></div>}
+        {prepSt.data?.ok && prep.data?.ok && prepSt.data.pending === 0 && <Note kind="ok" title={t('voice.prep.idle')} />}
         {test.isError && <Note kind="danger" title={t('voice.check.ttsBad')} text={t('voice.check.hint')} />}
         {check.isError && <Note kind="danger" title={errorText(check.error)} />}
         {check.data && <div className="stack stack--tight" data-voice-check>

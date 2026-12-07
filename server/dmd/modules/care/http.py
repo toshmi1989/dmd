@@ -329,7 +329,40 @@ def voice_settings_save(body: dict[str, Any], request: Request, p: Principal = D
     d = voice_config.save(db, a.account_id, body)
     # В журнал — что поменялось по разделам, без значений: там секреты.
     events.publish(db, events.Event("care.voice_settings_saved", {"groups": sorted(k for k in body if k in voice_config.DEFAULTS)}, None, "voice:settings"), a)
+    if "speech" in body:
+        _prepare_in_background(db)
     return voice_config.public(d, True)
+
+
+def _prepare_in_background(db: Session) -> None:
+    """Выбран нейроголос — сразу отдать сервису все фразы на подготовку (иначе первые звонки звучат временным голосом)."""
+    import threading
+
+    from . import speech, survey, voice_config
+    try:
+        voice_config.get(db)                    # кеш настроек — из этой же сессии: новые значения ещё не зафиксированы
+        if not speech.prepared("uz") and not speech.prepared("ru"):
+            return
+        phrases = survey.all_phrases(db)
+    except Exception:  # noqa: BLE001 — сервис недоступен: администратор нажмёт «Ovozlarni tayyorlash» позже
+        return
+    threading.Thread(target=speech.prepare, args=(phrases,), name="tts-prepare", daemon=True).start()
+
+
+@router.post("/voice/prepare")
+def voice_prepare(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """«Ovozlarni tayyorlash»: все фразы робота — сервису на озвучку заранее (для нейроголоса; для быстрых движков — просто кеш)."""
+    require(db, p, VOICE_MANAGE, None)
+    from . import speech, survey
+    phrases = survey.all_phrases(db)
+    return {**speech.prepare(phrases), "phrases": sum(len(v) for v in phrases.values()), "prepared": {l: speech.prepared(l) for l in ("uz", "ru")}}
+
+
+@router.get("/voice/prepare")
+def voice_prepare_status(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    require(db, p, VOICE_MANAGE, None)
+    from . import speech
+    return speech.prepare_status()
 
 
 @router.get("/voice/engines")
@@ -370,8 +403,12 @@ def voice_tts(body: TtsIn, p: Principal = Depends(auth), db: Session = Depends(g
     from . import speech
     if not can(db, p, VOICE_MANAGE, None) and not scope_nodes(db, p, WORK) and scope_nodes(db, p, WORK) is not None:
         require(db, p, WORK, None)          # администратор проверяет голос сервиса на экране настроек — ему тоже можно
-    got = speech.tts(body.text[:1000], body.lang if body.lang in ("uz", "ru") else "uz")
-    return Response(status_code=204) if not got else Response(content=got[0], media_type=got[1])
+    lang = body.lang if body.lang in ("uz", "ru") else "uz"
+    got = speech.tts(body.text[:1000], lang)
+    if not got:
+        return Response(status_code=204)
+    stopgap = {} if speech.cached(body.text[:1000], lang) else {"X-Fallback": "1"}     # временный голос — браузер не запоминает
+    return Response(content=got[0], media_type=got[1], headers=stopgap)
 
 
 @router.get("/screening/calls")

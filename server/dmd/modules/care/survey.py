@@ -70,6 +70,12 @@ S = {
                          "taxminan {min} daqiqa. Javoblaringizni faqat shifokoringiz koʻradi. Davom etamizmi? Ha yoki yoʻq deb ayting. Rus tilida gaplashish uchun «ruscha» deng.",
                    "ru": "Вам звонят из {clinic}. Ваш семейный врач — {doctor}. Для планового скрининга хотим задать {n} коротких вопросов, "
                          "около {min} минут. Ответы увидит только ваш врач. Продолжим? Скажите «да» или «нет». Чтобы говорить по-узбекски, скажите «узбекский»."},
+    # Нейроголос говорит только заранее подготовленное — приветствие без имён пациента и врача и без числа вопросов
+    "call_hi_plain": {"uz": "Assalomu alaykum!", "ru": "Здравствуйте!"},
+    "call_hello_plain": {"uz": "Bu {clinic}dan qoʻngʻiroq. Rejali skrining uchun bir nechta qisqa savol bermoqchimiz. Javoblaringizni faqat "
+                               "shifokoringiz koʻradi. Davom etamizmi? Ha yoki yoʻq deb ayting. Rus tilida gaplashish uchun «ruscha» deng.",
+                         "ru": "Вам звонят из {clinic}. Для планового скрининга хотим задать несколько коротких вопросов. Ответы увидит только "
+                               "ваш врач. Продолжим? Скажите «да» или «нет». Чтобы говорить по-узбекски, скажите «узбекский»."},
     "options": {"uz": "Variantlar: {opts}.", "ru": "Варианты: {opts}."},
     "or": {"uz": "yoki", "ru": "или"},
     "say_num": {"uz": "Raqam bilan ayting.", "ru": "Назовите числом."},
@@ -165,11 +171,34 @@ def call_phrases(db: Session, s: RemoteSurvey) -> list[str]:
         visible = set(forms.run(form, s.answers.get(form["code"], {}), pat)["visible"]) | {f["code"] for f in form["fields"]}
         for f in form["fields"]:
             if f["code"] in visible and f["type"] in ASKED and f.get("remote", True) and not f.get("retired"):
-                q = question(f, lang, spoken=True)
-                out += [q, f"{_t('again', lang)} {q}", f"{_t('skip', lang)} {q}"]
-    out += [_t(k, lang) for k in ("yes_no", "declined", "call_later", "hung_up")]
-    out += [_t("thanks", lang) + " " + _t("bye", lang), _t("thanks", lang) + "\n\n" + _t("alarm", lang) + " " + _t("bye", lang)]
-    return list(dict.fromkeys(out))
+                out += _field_phrases(f, lang)
+    return list(dict.fromkeys(out + _static_phrases(lang)))
+
+
+def _static_phrases(lang: str) -> list[str]:
+    out = [_t(k, lang) for k in ("yes_no", "declined", "call_later", "hung_up", "call_hi_plain")]
+    return out + [_t("thanks", lang) + " " + _t("bye", lang), _t("thanks", lang) + "\n\n" + _t("alarm", lang) + " " + _t("bye", lang)]
+
+
+def _field_phrases(f: dict, lang: str) -> list[str]:
+    q = question(f, lang, spoken=True)
+    return [q, f"{_t('again', lang)} {q}", f"{_t('skip', lang)} {q}"]
+
+
+def all_phrases(db: Session) -> dict[str, list[str]]:
+    """Всё, что робот может сказать в любом звонке, — для озвучки нейроголосом заранее («Ovozlarni tayyorlash»): вопросы всех
+    действующих опросников скрининга с переспросами, приветствие для каждого учреждения прикрепления, ответы робота."""
+    clinics = [org.node_info(db, n)["name"] for n in patients.attach_nodes(db)]
+    out: dict[str, list[str]] = {}
+    for lang in ("uz", "ru"):
+        got: list[str] = []
+        for form in registry.published_by_prefix(db, "scr."):
+            for f in form["fields"]:
+                if f["type"] in ASKED and f.get("remote", True) and not f.get("retired"):
+                    got += _field_phrases(f, lang)
+        got += [_t("call_hello_plain", lang, clinic=c) for c in sorted(set(clinics))]
+        out[lang] = list(dict.fromkeys(got + _static_phrases(lang)))
+    return out
 
 
 def _count(db: Session, survey_forms: list[dict], pat: dict) -> int:
@@ -280,6 +309,12 @@ def _hello(db: Session, s: RemoteSurvey, pat: dict) -> None:
     doc = identity.account_labels(db, [pat["doctor_id"]]).get(pat["doctor_id"], {}).get("display_name") if pat.get("doctor_id") else None
     first = pat["full_name"].split()[1] if len(pat["full_name"].split()) > 1 else pat["full_name"]
     text = _t("call_hello" if s.channel == SIM else "hello", s.lang, name=first, clinic=org.node_info(db, s.node_id)["name"], doctor=doc or "—", n=n, min=max(1, round(n * 20 / 60)))
+    if s.channel == SIM and speech.prepared(s.lang):       # нейроголос: только подготовленные заранее фразы, без имён
+        hi, rest = _t("call_hi_plain", s.lang), _t("call_hello_plain", s.lang, clinic=org.node_info(db, s.node_id)["name"])
+        _say(s, hi, kind="hello")
+        voiced = _say(s, rest, kind="hello")
+        s.log = s.log + [{"at": clock.now().isoformat(), "kind": "hello", "text": f"{hi} {rest}", "voice": voiced}]
+        return
     if s.channel == SIM:
         hi = _t("call_hi", s.lang, name=first)
         _say(s, hi, kind="hello")

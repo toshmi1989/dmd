@@ -61,10 +61,14 @@ def _dig(obj, path: str):
     return obj
 
 
+def _base() -> str:
+    c = _cfg()
+    return next((re.sub(r"/(tts|stt)/?$", "", str(c.get(k) or "").strip()) for k in ("tts_url", "stt_url") if str(c.get(k) or "").strip()), "")
+
+
 def engines() -> dict:
     """Каталог моделей сервиса речи (Ovoz: GET <адрес>/engines) — для выбора в настройках администратора. Без сервиса — пусто."""
-    c = _cfg()
-    base = next((re.sub(r"/(tts|stt)/?$", "", str(c.get(k) or "").strip()) for k in ("tts_url", "stt_url") if str(c.get(k) or "").strip()), "")
+    base = _base()
     if not base:
         return {"ok": False, "error": "no_url", "engines": []}
     try:
@@ -76,6 +80,53 @@ def engines() -> dict:
     except Exception as e:  # noqa: BLE001 — не Ovoz или недоступен: админ вводит имя модели вручную
         log.info("engines: %s", e)
         return {"ok": False, "error": "unreachable", "base": base, "engines": []}
+
+
+SLOW = {"chatterbox"}         # если каталог сервиса недоступен: эти движки говорят только заранее подготовленное
+_catalog: dict = {}
+
+
+def prepared(lang: str) -> bool:
+    """Выбранный синтез — нейроголос, который озвучивает только заранее (Ovoz: «prepare» в каталоге)? Тогда в звонке нет фраз
+    с именем пациента и именем врача: их нельзя подготовить, а склейка двух голосов звучит хуже."""
+    import time
+    engine = str(_cfg().get("tts_engine") or "")
+    if not engine or not _env("DMD_TTS_URL"):
+        return False
+    if _catalog.get("base") != _base() or time.monotonic() - _catalog.get("at", 0) > 300:
+        got = engines()
+        _catalog.update(base=_base(), at=time.monotonic(), ok=got["ok"], items={e["id"]: e for e in got["engines"]})
+    e = _catalog["items"].get(engine) if _catalog.get("ok") else None
+    if e is None:
+        return engine in SLOW and lang == "uz"
+    return bool(e.get("prepare")) and lang in (e.get("langs") or [lang])
+
+
+def prepare(phrases: dict[str, list[str]]) -> dict:
+    """Отдать сервису все фразы робота на озвучку заранее (Ovoz: POST /prepare). Ответ сразу; озвучка идёт в фоне на сервисе."""
+    base, engine = _base(), str(_cfg().get("tts_engine") or "")
+    if not base or not _env("DMD_TTS_URL"):
+        return {"ok": False, "error": "no_url"}
+    items = [{"text": t, "language": lang} for lang, ts in phrases.items() for t in ts]
+    try:
+        body = json.dumps({"items": items, **({"engine": engine} if engine else {})}).encode()
+        req = urllib.request.Request(base.rstrip("/") + "/prepare", data=body, headers={"Content-Type": "application/json", **_headers()})
+        with urllib.request.urlopen(req, timeout=30) as r:      # noqa: S310 — адрес из настроек администратора
+            return {"ok": True, **json.loads(r.read())}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": _why(e)}
+
+
+def prepare_status() -> dict:
+    base = _base()
+    if not base:
+        return {"ok": False, "error": "no_url"}
+    try:
+        req = urllib.request.Request(base.rstrip("/") + "/prepare", headers=_headers())
+        with urllib.request.urlopen(req, timeout=10) as r:      # noqa: S310
+            return {"ok": True, **json.loads(r.read())}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": _why(e)}
 
 
 def enabled() -> dict:
@@ -130,6 +181,12 @@ def tts(text: str, lang: str, fresh: bool = False) -> tuple[bytes, str] | None:
         return _tts_fetch(url, text, lang, engine, key)
 
 
+def cached(text: str, lang: str) -> bool:
+    """Звук этой фразы запомнен (не временная замена от сервиса)."""
+    engine = str(_cfg().get("tts_engine") or "")
+    return hashlib.sha1(f"{engine}:{lang}:{text}".encode()).hexdigest() in _tts_cache
+
+
 def _tts_fetch(url: str, text: str, lang: str, engine: str, key: str) -> tuple[bytes, str] | None:
     try:
         payload = {_env("DMD_TTS_TEXT_FIELD", "text"): text, _env("DMD_TTS_LANG_FIELD", "language"): lang}
@@ -138,7 +195,7 @@ def _tts_fetch(url: str, text: str, lang: str, engine: str, key: str) -> tuple[b
         body = json.dumps(payload).encode()
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", **_headers()})
         with urllib.request.urlopen(req, timeout=30) as r:      # noqa: S310 — адрес из настроек администратора
-            ctype, raw = r.headers.get("Content-Type", ""), r.read()
+            ctype, raw, stopgap = r.headers.get("Content-Type", ""), r.read(), r.headers.get("X-Fallback")
         if "json" in ctype:
             link = _dig(json.loads(raw), _env("DMD_TTS_AUDIO_KEY", "audio_url"))
             if not link:
@@ -148,7 +205,7 @@ def _tts_fetch(url: str, text: str, lang: str, engine: str, key: str) -> tuple[b
         if not raw:
             raise ValueError("сервис вернул пустой ответ")
         out = (raw, ctype.split(";")[0] or "audio/mpeg")
-        if len(_tts_cache) < 500:
+        if len(_tts_cache) < 500 and not stopgap:       # временный голос, пока нейроголос готовит фразу, — не запоминать
             _tts_cache[key] = out
         LAST.pop("tts", None)
         return out

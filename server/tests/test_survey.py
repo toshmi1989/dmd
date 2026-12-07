@@ -254,10 +254,13 @@ class _FakeOvoz:
                 import json
                 if self.headers.get("X-Api-Key") != "k-123456789":
                     return self._send(401, b"{}")
+                if self.path == "/prepare":
+                    return self._send(200, json.dumps({"pending": 3, "done": 1, "failed": 0, "eta_s": 75}).encode())
                 self._send(200, json.dumps({"device": "cpu", "cuda": False, "default": {"tts": {"uz": "mms"}, "stt": {"uz": "vosk"}}, "engines": [
                     {"id": "mms", "kind": "tts", "title": "MMS", "gpu": "no", "usable": True, "langs": ["uz", "ru"]},
                     {"id": "vosk", "kind": "stt", "title": "Vosk", "gpu": "no", "usable": True, "langs": ["uz", "ru"]},
-                    {"id": "cosyvoice", "kind": "tts", "title": "CV", "gpu": "required", "usable": False, "langs": ["uz"]}]}).encode())
+                    {"id": "cosyvoice", "kind": "tts", "title": "CV", "gpu": "required", "usable": False, "langs": ["uz"]},
+                    {"id": "chatterbox", "kind": "tts", "title": "CB", "gpu": "preferred", "usable": True, "langs": ["uz"], "prepare": True}]}).encode())
 
             def do_POST(self):
                 import email.parser
@@ -265,8 +268,17 @@ class _FakeOvoz:
                 raw = self.rfile.read(int(self.headers["Content-Length"]))
                 if self.headers.get("X-Api-Key") != "k-123456789":
                     return self._send(401, b'{"detail": "X-Api-Key"}')
+                if self.path == "/prepare":
+                    me.got.append({"path": "/prepare", **json.loads(raw)})
+                    return self._send(200, json.dumps({"total": 9, "ready": 0, "queued": 9, "status": {}}).encode())
                 if self.path == "/tts":
                     me.got.append({"path": "/tts", **json.loads(raw)})
+                    if json.loads(raw).get("engine") == "chatterbox" and json.loads(raw)["language"] == "uz":
+                        self.send_response(200)                 # нейроголос ещё готовит фразу — временный голос
+                        self.send_header("Content-Type", "audio/wav")
+                        self.send_header("X-Fallback", "chatterbox; preparing")
+                        self.end_headers()
+                        return self.wfile.write(b"RIFF....WAVEmms")
                     return self._send(200, b"RIFF....WAVEfake", "audio/wav")
                 msg = email.parser.BytesParser().parsebytes(b"Content-Type: " + self.headers["Content-Type"].encode() + b"\r\n\r\n" + raw)
                 form = {p.get_param("name", header="content-disposition"): p.get_payload(decode=True) for p in msg.get_payload()}
@@ -289,7 +301,7 @@ def test_admin_picks_ovoz_model_and_answers_get_hints(admin):
                                                             "auth": "X-Api-Key: k-123456789"})
         assert out["speech"]["stt_conf_key"] == "confidence" and out["speech"]["hints"] is True and out["speech"]["tts_engine"] == ""
         cat = admin.get("/api/care/voice/engines")
-        assert cat["ok"] and cat["device"] == "cpu" and {e["id"] for e in cat["engines"]} == {"mms", "vosk", "cosyvoice"}
+        assert cat["ok"] and cat["device"] == "cpu" and {e["id"] for e in cat["engines"]} == {"mms", "vosk", "cosyvoice", "chatterbox"}
         assert not next(e for e in cat["engines"] if e["id"] == "cosyvoice")["usable"]
         admin.put("/api/care/voice/settings", 400, speech={"tts_engine": "MMS; rm"})
         admin.put("/api/care/voice/settings", speech={"tts_engine": "mms", "stt_engine": "vosk"}, assistant={"lang": "uz"})
@@ -318,7 +330,7 @@ def test_admin_picks_ovoz_model_and_answers_get_hints(admin):
                 break
             time.sleep(0.25)
         warmed = [x["text"] for x in ov.got[n0:] if x["path"] == "/tts"]
-        assert sum(t.endswith("?") for t in warmed) >= 2 and not any("Assalomu alaykum" in t for t in warmed), "заранее — без обращения по имени"
+        assert sum(t.endswith("?") for t in warmed) >= 2 and not any("Assalomu alaykum," in t for t in warmed), "заранее — без обращения по имени"
         r = doc.c.post(f"/api/care/screening/calls/s/{c['survey']['id']}/audio", content=b"\x1aE\xdf\xa3webm", headers={"Content-Type": "audio/webm;codecs=opus"})
         assert r.status_code == 200, r.text
         stt = [x for x in ov.got if x["path"] == "/stt"][-1]        # фоновая озвучка продолжает слать /tts
@@ -326,5 +338,50 @@ def test_admin_picks_ovoz_model_and_answers_get_hints(admin):
         assert r.json()["survey"]["state"] == "active", "«ha» с уверенностью 0,93 — согласие"
         hints = survey.HINTS
         assert all(h in hints["consent"]["uz"] for h in ("Ha", "Ruscha"))
+    finally:
+        ov.srv.shutdown()
+
+
+def test_neural_voice_prepares_every_phrase_and_greets_without_names(admin):
+    """Нейроголос (Chatterbox) на процессоре синтезирует фразу ~25 с, поэтому всё озвучивается заранее: при выборе модели и по кнопке
+    «Ovozlarni tayyorlash». Имена пациента и врача подготовить нельзя — приветствие без них. Временный голос не запоминается."""
+    import time
+    from dmd.modules.care import speech
+    ov = _FakeOvoz()
+    try:
+        admin.post("/api/demo/load")
+        admin.put("/api/care/voice/settings", speech={"tts": "http", "tts_url": ov.url + "/tts", "stt": "http", "stt_url": ov.url + "/stt",
+                                                      "auth": "X-Api-Key: k-123456789", "tts_engine": "chatterbox"}, assistant={"lang": "uz"})
+        for _ in range(40):                       # выбрали нейроголос — фразы ушли на подготовку сами
+            if any(x["path"] == "/prepare" for x in ov.got):
+                break
+            time.sleep(0.25)
+        sent = next(x for x in ov.got if x["path"] == "/prepare")
+        assert sent["engine"] == "chatterbox"
+        uz = [i["text"] for i in sent["items"] if i["language"] == "uz"]
+        assert any("Chekasizmi?" in t for t in uz) and any(t.startswith("Kechirasiz, tushunmadim") for t in uz)
+        assert "Assalomu alaykum!" in uz and any(t.startswith("Bu ") and "qoʻngʻiroq" in t for t in uz), "приветствие на каждое учреждение"
+        assert not any("Assalomu alaykum," in t for t in uz) and len(uz) == len(set(uz))
+        assert any(i["language"] == "ru" for i in sent["items"])
+
+        out = admin.post("/api/care/voice/prepare")
+        assert out["ok"] and out["queued"] == 9 and out["phrases"] > 50 and out["prepared"] == {"uz": True, "ru": False}
+        assert admin.get("/api/care/voice/prepare")["pending"] == 3
+
+        doc = _enter(Api().get("/api/auth/test-roles")["items"], "role.family_doctor")
+        r = doc.c.post("/api/care/voice/tts", json={"text": "Nos otasizmi?", "lang": "uz"})
+        assert r.status_code == 200 and r.headers.get("x-fallback") == "1" and not speech.cached("Nos otasizmi?", "uz")
+        n = len(ov.got)
+        doc.c.post("/api/care/voice/tts", json={"text": "Nos otasizmi?", "lang": "uz"})
+        assert len([x for x in ov.got[n:] if x["path"] == "/tts"]) == 1, "временный голос не запомнен — спрашиваем снова"
+
+        g = doc.get("/api/care/screening/calls?who=doctor")["groups"][0]
+        m = g["members"][0]
+        c = doc.post(f"/api/care/screening/calls/{m['id']}", 201)
+        hello = [x["text"] for x in c["said"] if x.get("kind") == "hello"]
+        assert hello[0] == "Assalomu alaykum!" and hello[1].startswith("Bu ") and "Oilaviy shifokoringiz" not in hello[1]
+        assert hello[1] in uz, "приветствие звонка — из подготовленных фраз"
+        first = m["full_name"].split()[1] if len(m["full_name"].split()) > 1 else m["full_name"]
+        assert not any(first in h for h in hello)
     finally:
         ov.srv.shutdown()
