@@ -31,6 +31,7 @@ from dmd.modules.registry import contract as registry
 from . import speech, voice_config
 from .models import RemoteSurvey
 from .understand import UNKNOWN, understand
+from .understand import forms as understand_forms
 
 BOT = cabinet.Bot()            # в тестах подменяется записывающим двойником
 SIM, TG, CAB = "sim_call", "tg_voice", "cabinet"           # CAB — пациент сам заполняет в кабинете (WebView в Telegram или браузер)
@@ -161,8 +162,8 @@ def hints(db: Session, s: RemoteSurvey) -> list[str]:
     if not nxt:
         return []
     f = nxt[1]
-    if f["type"] == "yesno":
-        return HINTS["yesno"][lang]
+    if f["type"] == "yesno":         # и глаголом вопроса: «Ichdingizmi?» — «ichmadim», «ichganman»
+        return HINTS["yesno"][lang] + (understand_forms(_label(f.get("say") or f["label"], lang)) if lang == "uz" else [])
     if f["type"] == "choice":
         return [_label(o.get("say") or o["label"], lang) for o in f["options"]][:40] + HINTS["dk"][lang]
     return []

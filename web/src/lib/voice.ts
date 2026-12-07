@@ -151,41 +151,92 @@ export function listenBrowser(lang: string, onPartial?: (t: string) => void): { 
   return { done, stop: () => r.stop() };
 }
 
-/** Yozib olish (sintez xizmati uchun): gap boshlangach jimlikda yoki eng uzoq vaqtda toʻxtaydi. */
-export function record(onLevel?: (v: number) => void): { done: Promise<Blob | null>; stop: () => void } {
+/* ── Gapni boʻlish (barge-in): robot gapirayotganda ham mikrofon eshitadi ──
+   Robot ovozi karnaydan mikrofonga qaytadi (aks-sado). Shuning uchun robot gapirayotganda chegara balandroq: aks-sado darajasining
+   oʻrtachasidan 3 baravar va kamida 3×LEVEL, ovoz esa kamida 250 ms davom etishi kerak. Brauzerning aks-sadoni oʻchirishi (echoCancellation)
+   karnaydan chiqqan <audio> uchun har doim ishlamaydi — quloqchin bilan ishonchliroq. Yozuv — toza PCM (WAV 16 kHz): gap boshlanishidan
+   400 ms oldingi qism ham qoʻshiladi (soʻz boshi kesilmaydi), robot ovozi esa faylga tushmaydi. */
+const PREROLL_MS = 400;
+const BARGE_MIN_MS = 250;      // robot gapirayotganda — shuncha uzun ovoz boʻlsagina «gapni boʻldi»
+const SPEECH_MIN_MS = 120;
+const NO_ANSWER_MS = 12000;    // robot tugatgach shuncha kutadi
+
+export type Live = { done: Promise<Blob | null>; stop: () => void };
+
+export function listenLive(o: { robotTalking: () => boolean; onSpeech: () => void; keep?: boolean; onLevel?: (v: number) => void }): Live {
   let stopper = () => undefined as void;
   const done = (async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).catch(() => null);
     if (!stream) return null;
-    const rec = new MediaRecorder(stream);
-    const chunks: Blob[] = [];
-    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     const ctx = new AudioContext();
-    const an = ctx.createAnalyser();
-    ctx.createMediaStreamSource(stream).connect(an);
-    const buf = new Float32Array(an.fftSize);
-    let spoke = false, quietSince = performance.now();
-    const started = performance.now();
-    const ended = new Promise<void>(res => { rec.onstop = () => res(); });
-    stopper = () => { if (rec.state === 'recording') rec.stop(); };
-    rec.start();
-    const tick = () => {
-      if (rec.state !== 'recording') return;
-      an.getFloatTimeDomainData(buf);
-      const rms = Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length);
-      onLevel?.(rms);
-      const now = performance.now();
-      if (rms > LEVEL) { spoke = true; quietSince = now; }
-      if ((spoke && now - quietSince > SILENCE_MS) || now - started > MAX_TALK_MS) rec.stop();
-      else requestAnimationFrame(tick);
+    const src = ctx.createMediaStreamSource(stream);
+    const node = ctx.createScriptProcessor(2048, 1, 1);
+    const rate = ctx.sampleRate, frameMs = 2048 / rate * 1000;
+    const pre: Float32Array[] = [], body: Float32Array[] = [];
+    let spoke = false, loudMs = 0, quietMs = 0, talkMs = 0, echo = 0, idleSince = performance.now(), finished = false;
+    const ended = new Promise<void>(res => {
+      stopper = () => { if (!finished) { finished = true; res(); } };
+    });
+    node.onaudioprocess = e => {
+      if (finished) return;
+      const x = new Float32Array(e.inputBuffer.getChannelData(0));
+      let sum = 0;
+      for (let i = 0; i < x.length; i++) sum += x[i]! * x[i]!;
+      const rms = Math.sqrt(sum / x.length);
+      o.onLevel?.(rms);
+      const robot = o.robotTalking();
+      if (robot && !spoke) echo = echo * 0.95 + rms * 0.05;
+      if (robot) idleSince = performance.now();
+      if (!spoke) {
+        pre.push(x);
+        while (pre.length * frameMs > PREROLL_MS) pre.shift();
+        const level = robot ? Math.max(LEVEL * 3, echo * 3) : LEVEL;
+        loudMs = rms > level ? loudMs + frameMs : Math.max(0, loudMs - frameMs);
+        if (loudMs >= (robot ? BARGE_MIN_MS : SPEECH_MIN_MS)) {
+          spoke = true;
+          body.push(...pre);
+          o.onSpeech();
+        } else if (!robot && performance.now() - idleSince > NO_ANSWER_MS) stopper();
+        return;
+      }
+      body.push(x);
+      talkMs += frameMs;
+      quietMs = rms > LEVEL ? 0 : quietMs + frameMs;
+      if (quietMs > SILENCE_MS || talkMs > MAX_TALK_MS) stopper();
     };
-    requestAnimationFrame(tick);
+    src.connect(node);
+    node.connect(ctx.destination);           // ScriptProcessor faqat ulanganda ishlaydi; chiqishi jim (nol)
     await ended;
+    node.disconnect(); src.disconnect();
     stream.getTracks().forEach(t => t.stop());
     void ctx.close();
-    return chunks.length && spoke ? new Blob(chunks, { type: rec.mimeType || 'audio/webm' }) : null;
+    return spoke && o.keep !== false ? wav(body, rate) : null;
   })();
   return { done, stop: () => stopper() };
+}
+
+/** Float32 kadrlar → WAV, 16 kHz, mono, 16 bit (Ovoz xizmati ffmpeg’siz oʻqiydi). */
+export function wav(frames: Float32Array[], rate: number, out = 16000): Blob {
+  const n = frames.reduce((a, f) => a + f.length, 0);
+  const all = new Float32Array(n);
+  let k = 0;
+  for (const f of frames) { all.set(f, k); k += f.length; }
+  const m = Math.floor(n * out / rate);
+  const pcm = new Int16Array(m);
+  const r = rate / out;
+  for (let i = 0; i < m; i++) {               // oʻrtacha qiymat oynasi — oddiy past chastotali filtr (qayta namunalashda shovqin kam)
+    const a = Math.floor(i * r), b = Math.max(a + 1, Math.floor((i + 1) * r));
+    let v = 0;
+    for (let j = a; j < b && j < n; j++) v += all[j]!;
+    pcm[i] = Math.max(-1, Math.min(1, v / (b - a))) * 0x7fff;
+  }
+  const buf = new ArrayBuffer(44 + pcm.byteLength), d = new DataView(buf);
+  const str = (o: number, s: string) => { for (let i = 0; i < s.length; i++) d.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); d.setUint32(4, 36 + pcm.byteLength, true); str(8, 'WAVE'); str(12, 'fmt ');
+  d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, out, true); d.setUint32(28, out * 2, true);
+  d.setUint16(32, 2, true); d.setUint16(34, 16, true); str(36, 'data'); d.setUint32(40, pcm.byteLength, true);
+  new Int16Array(buf, 44).set(pcm);
+  return new Blob([buf], { type: 'audio/wav' });
 }
 
 /** Yozuvni serverga: tanish xizmati javobni tushunadi. */

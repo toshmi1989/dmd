@@ -21,6 +21,18 @@ def test_spoken_questions_are_plain_and_options_understood_by_their_spoken_words
     assert survey.question(n, "uz", spoken=True) == "Boʻyingiz necha santimetr? Raqam bilan ayting."
 
 
+def test_an_answer_with_the_verb_of_the_question_is_understood():
+    """По-узбекски на «да/нет» отвечают глаголом вопроса — «ichmadim», «ogʻrimaydi», «homilador emasman»."""
+    alc = {"type": "yesno", "label": {"uz": "Spirtli ichimlik", "ru": "Алкоголь"}, "say": {"uz": "Oxirgi bir oyda spirtli ichimlik ichdingizmi?", "ru": "Пили ли вы?"}}
+    assert understand(alc, "ichmadim")[0] == "no" and understand(alc, "ha, ichganman")[0] == "yes" and understand(alc, "yoʻq, ichmaganman")[0] == "no"
+    assert understand(alc, "ha, ichmadim")[0] is None and understand(alc, "kecha ayt")[0] is None          # противоречие и мусор — переспросить
+    pain = {"type": "yesno", "label": {"uz": "Qorin ogʻrigʻi"}, "say": {"uz": "Farzandingizning qorni sababsiz ogʻriydimi?"}}
+    assert understand(pain, "ogʻrimaydi")[0] == "no" and understand(pain, "ogriydi")[0] == "yes"
+    preg = {"type": "yesno", "label": {"uz": "Hozir homiladormisiz?"}}
+    assert understand(preg, "homiladorman")[0] == "yes" and understand(preg, "homilador emasman")[0] == "no"
+    assert "ichmadim" in survey.understand_forms(alc["say"]["uz"])          # распознаванию — эти формы в подсказках
+
+
 def test_understanding_yes_no_numbers_and_options():
     assert yesno("Ha")[0] == "yes" and yesno("xa, bor")[0] == "yes" and yesno("yoʻq")[0] == "no" and yesno("Yo'q")[0] == "no"
     assert yesno("йўқ")[0] == "no" and yesno("ҳа")[0] == "yes" and yesno("Да, конечно")[0] == "yes" and yesno("нет")[0] == "no"

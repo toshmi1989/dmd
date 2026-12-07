@@ -953,6 +953,7 @@ export const UZ = {
   'voice.eng.mmsFemale': "MMS — ayol ovozi (sinov, talaffuzi sustroq)",
   'voice.eng.chatterbox': "Chatterbox — neyroovoz, jonli ohang (faqat oʻzbekcha)",
   'voice.prep': "Ovozlarni tayyorlash",
+  'call.interrupted': '… (gap boʻlindi — eshityapman)',
   'call.prepPending': "Neyroovoz hali {n} ta gapni tayyorlamoqda: tayyor boʻlmagan gaplar vaqtincha boshqa (MMS) ovozda aytiladi",
   'voice.prep.hint': "Neyroovoz gaplarni oldindan tayyorlaydi: protsessorda bir gapga 20–30 soniya. Tayyor boʻlmagan gap vaqtincha MMS ovozida aytiladi. Qoʻngʻiroqda bemor va shifokor ismi aytilmaydi.",
   'voice.prep.sent': "{n} ta gap yuborildi: {ready} tasi tayyor, {queued} tasi navbatga qoʻyildi",

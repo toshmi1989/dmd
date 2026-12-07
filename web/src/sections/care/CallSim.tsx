@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loc, t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
 import type { Text } from '../../lib/forms';
-import { canHear, canRecord, listenBrowser, record, sayText, sendAudio, speak, stopSpeaking, voiceName, type Mode, prefetch } from '../../lib/voice';
+import { canHear, canRecord, listenBrowser, listenLive, sayText, sendAudio, speak, stopSpeaking, voiceName, type Mode, prefetch } from '../../lib/voice';
 import { Icon } from '../../ui/Icon';
 import { Btn, Note, Status, Tag } from '../../ui/kit';
 
@@ -133,34 +133,61 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
 
   const push = (l: Line) => setLines(x => [...x, l]);
 
+  /* Robot gapiradi; javob kutilayotgan boʻlsa, mikrofon shu payt ham eshitadi: bemor gapni boʻlsa — robot jim boʻladi (barge-in). */
+  const robot = useRef(false);
+  const barged = useRef(false);
+
   async function play(said: Said[]) {
     if (st.tts === 'http') said.forEach(s => void prefetch(s.text, s.lang));      // hammasi birdan soʻraladi — gaplar orasida pauza yoʻq
     for (const s of said) {
-      if (abort.current.stop) return;
+      if (abort.current.stop || barged.current) break;
       lang.current = s.lang;
       push({ who: 'bot', text: s.text });
       setPhase('speaking');
+      robot.current = true;
       await speak(s.text, s.lang, st.tts);
+      robot.current = false;
     }
+    robot.current = false;
+    if (resolver.current && !abort.current.stop) {
+      setPhase('listening');
+      if (st.stt === 'browser' && !barged.current) startBrowser();      // brauzer tanishi — robot tugagach (yoki gapni boʻlganda)
+    }
+  }
+
+  function barge() {
+    if (barged.current) return;
+    barged.current = true;
+    if (robot.current) { stopSpeaking(); push({ who: 'bot', text: t('call.interrupted') }); }
+    setPhase('listening');
+  }
+
+  function startBrowser() {
+    micStop.current();
+    const l = listenBrowser(lang.current, setPartial);
+    micStop.current = l.stop;
+    void l.done.then(h => { if (h?.text) resolver.current?.({ kind: 'voice', text: h.text, conf: h.conf }); else setMicErr(true); });
   }
 
   function startMic() {
+    micStop.current();
     setPartial('');
     setMicErr(false);
     if (st.stt === 'browser' && canHear()) {
-      const l = listenBrowser(lang.current, setPartial);
-      micStop.current = l.stop;
-      void l.done.then(h => { if (h?.text) resolver.current?.({ kind: 'voice', text: h.text, conf: h.conf }); else setMicErr(true); });
+      if (!robot.current) { startBrowser(); return; }
+      const v = listenLive({ robotTalking: () => robot.current, keep: false, onSpeech: () => { barge(); v.stop(); startBrowser(); } });
+      micStop.current = v.stop;
     } else if (st.stt === 'http' && canRecord()) {
-      const r = record();
+      const r = listenLive({ robotTalking: () => robot.current, onSpeech: barge });
       micStop.current = r.stop;
-      void r.done.then(b => { if (b) resolver.current?.({ kind: 'audio', blob: b }); else setMicErr(true); });
+      void r.done.then(b => { if (b) resolver.current?.({ kind: 'audio', blob: b }); else if (resolver.current) setMicErr(true); });
     }
   }
 
+  /** Javobni kutish robot gapira boshlashidan oldin boshlanadi — shuning uchun gapni boʻlish mumkin. */
   const nextAnswer = () => new Promise<Answer>(res => {
-    resolver.current = a => { resolver.current = null; micStop.current(); res(a); };
-    setPhase('listening');
+    barged.current = false;
+    resolver.current = a => { resolver.current = null; micStop.current(); if (robot.current) { barged.current = true; stopSpeaking(); } res(a); };
     startMic();
   });
 
@@ -185,9 +212,11 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
     } catch (e) { return { member: m, survey: null, error: errorText(e) }; }
     setCurrent(c.survey);
     setPrep(c.voice_prep ?? null);
+    let pending = c.open ? nextAnswer() : null;
     await play(c.said);
-    while (c.open && !abort.current.stop) {
-      const a = await nextAnswer();
+    while (pending && c.open && !abort.current.stop) {
+      const a = await pending;
+      pending = null;
       const url = `/api/care/screening/calls/s/${c.survey.id}`;
       setPhase('thinking');
       try {
@@ -206,8 +235,10 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
         }
       } catch (e) { push({ who: 'bot', text: errorText(e), bad: true }); break; }
       setCurrent(c.survey);
+      pending = c.open ? nextAnswer() : null;
       await play(c.said);
     }
+    if (pending) micStop.current();
     setPhase('ended');
     void qc.invalidateQueries({ queryKey: ['surveys', who] });
     return { member: m, survey: c.survey };
@@ -298,7 +329,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
           </ol>
           {micErr && phase === 'listening' && <p className="small muted">{t('call.notHeard')}</p>}
           <form className="row" onSubmit={e => { e.preventDefault(); sendTyped(); }}>
-            <input className="input" aria-label={t('call.typeLabel')} placeholder={t('call.typeLabel')} value={typed} onChange={e => setTyped(e.target.value)} disabled={phase !== 'listening'} data-call-input />
+            <input className="input" aria-label={t('call.typeLabel')} placeholder={t('call.typeLabel')} value={typed} onChange={e => setTyped(e.target.value)} disabled={phase !== 'listening' && phase !== 'speaking'} data-call-input />
             <Btn submit level="secondary" icon="right">{t('call.send')}</Btn>
           </form>
           {!micOk && <p className="small muted">{t(st.stt === 'off' ? 'call.noStt' : 'call.noMic')}</p>}

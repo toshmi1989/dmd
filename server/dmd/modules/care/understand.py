@@ -48,11 +48,66 @@ def dont_know(text: str) -> bool:
     return any(k in n for k in DONT_KNOW)
 
 
-def yesno(text: str) -> tuple[str | None, float]:
+# ── Ответ глаголом из вопроса: «Ichdingizmi?» — «ichdim» / «ichmadim», «Ogʻriydimi?» — «ogʻrimaydi» ──
+# По-узбекски на вопрос «да/нет» чаще отвечают тем же глаголом, а не «ha/yoʻq». Корень берём из сказуемого вопроса (слово с частицей -mi),
+# отрицание — «-ma-» сразу после корня или «emas» (для именного сказуемого: «Homiladormisiz?» — «homilador emasman»).
+_Q = re.compile(r"mi(siz|san|z)?$")
+_NEG = re.compile(r"ma(y|d|g|s|ng|$)")      # ichmayman, ichmadim, ichmagan, ichmasdan; но «homiladorman» — не отрицание
+_TENSE = ("yapsiz", "yapti", "dingiz", "ingiz", "asiz", "ysiz", "aydi", "adi", "ydi", "gan", "kan", "qan", "di")
+
+
+def roots(question: str) -> list[str]:
+    """Корни сказуемых вопроса: «Qachondir abort qildirganmisiz?» → ["qildir"]."""
+    out = []
+    for w in words(question):
+        if len(w) < 4 or not _Q.search(w) or w in ("nimi",):
+            continue
+        r = _Q.sub("", w)
+        for suf in _TENSE:
+            if r.endswith(suf) and len(r) - len(suf) >= 2:
+                r = r[: -len(suf)]
+                break
+        if len(r) >= 2:
+            out.append(r)
+    return out
+
+
+def verb_answer(text: str, question: str) -> str | None:
+    """yes / no по глаголу вопроса; None — глагола вопроса в ответе нет."""
+    rs, ws = [r.replace("ʻ", "") for r in roots(question)], [w.replace("ʻ", "") for w in words(text)]     # «ogriydi» = «ogʻriydi»
+    if not rs or not ws:
+        return None
+    if any(w.startswith("emas") for w in ws):
+        return "no"
+    got = set()
+    for w in ws:
+        for r in rs:
+            if w.startswith(r) and len(w) > len(r):
+                got.add("no" if _NEG.match(w[len(r):]) else "yes")
+            elif w == r:
+                got.add("yes")
+    return got.pop() if len(got) == 1 else None
+
+
+def forms(question: str) -> list[str]:
+    """Как обычно отвечают глаголом вопроса — подсказки распознаванию речи (утвердительно и с отрицанием)."""
+    out = []
+    for r in roots(question):
+        v = r[-1] in "aeiouʻ"
+        out += [r + ("ydi" if v else "adi"), r + "maydi", r + ("yman" if v else "aman"), r + "mayman", r + "dim", r + "madim", r + "ganman", r + "maganman", r + "gan", r + "magan"]
+    return out
+
+
+def yesno(text: str, question: str = "") -> tuple[str | None, float]:
     if dont_know(text):
         return UNKNOWN, 1.0
     ws = words(text)
     y, n = any(w in YES for w in ws), any(w in NO for w in ws)
+    verb = verb_answer(text, question) if question else None
+    if verb == "yes" and not n:
+        y = True
+    elif verb == "no":
+        n, y = True, y and any(w in YES for w in ws if w not in ("bor",))
     if y == n:              # ни того ни другого, или «да нет …» — не угадываем
         return None, 0.0
     conf = 1.0 if len(ws) <= 3 else 0.75     # длинный ответ — меньше уверенности, но направление однозначно
@@ -108,7 +163,8 @@ def understand(field: dict, text: str, lang: str = "uz", threshold: float = THRE
     """Ответ на поле формы. None — не понято (переспросить); UNKNOWN — «не знаю» (оставить медсестре). Порог задаёт администратор."""
     t = field["type"]
     if t == "yesno":
-        v, c = yesno(text)
+        q = " ".join(str(x) for x in list((field.get("say") or {}).values()) + list((field.get("label") or {}).values()))
+        v, c = yesno(text, q)
     elif t == "number":
         v, c = number(text)
         if isinstance(v, float):

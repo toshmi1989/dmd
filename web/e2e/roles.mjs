@@ -187,7 +187,7 @@ async function main() {
       const dlg = page.locator('dialog[data-call-dialog]');
       await dlg.locator('[data-call-status]').getByText('Qoʻngʻiroq qilinmoqda').waitFor();
       await dlg.and(page.locator('[data-phase=listening]')).waitFor({ timeout: 20_000 });
-      assert(/qoʻngʻiroq/.test(await dlg.locator('[data-call-log] [data-who=bot]').first().innerText()), 'robot salomlashadi: poliklinika va shifokor');
+      assert(/Assalomu alaykum/.test(await dlg.locator('[data-call-log] [data-who=bot]').first().innerText()) && /qoʻngʻiroq/.test((await dlg.locator('[data-call-log] [data-who=bot]').allInnerTexts()).join(' ')), 'robot salomlashadi, keyin poliklinikani aytadi');
       const answer = async v => { await dlg.locator('[data-call-input]').fill(v); await dlg.getByRole('button', { name: 'Yuborish' }).click(); await dlg.and(page.locator('[data-phase=listening]')).waitFor({ timeout: 20_000 }); };
       await answer('ha, mayli');
       await answer('ertaga yomgʻir');
