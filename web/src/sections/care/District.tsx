@@ -21,11 +21,11 @@ type Kpi = { code: string; title: Text; target: number; penalty: number | null; 
 type Week = { week: number; patronage: number; dispensary: number; vaccination: number };
 type Board = { date: string; who: 'doctor' | 'nurse'; total: number; kpis: Kpi[]; weeks: Week[]; segments: Segment[] };
 
-const TABS = ['overview', 'plan', 'preg', 'disp', 'scr', 'vac'] as const;
+const TABS = ['overview', 'plan', 'preg', 'disp', 'scr', 'remote', 'vac'] as const;
 type Tab = (typeof TABS)[number];
-const TAB_K = { overview: 'district.tab.overview', plan: 'district.tab.plan', preg: 'district.tab.preg', disp: 'district.tab.disp', scr: 'district.tab.scr', vac: 'district.tab.vac' } as const;
-const TAB_SECTIONS: Record<Exclude<Tab, 'overview'>, Sec[]> = { plan: ['plan', 'work'], preg: ['preg'], disp: ['disp'], scr: ['scr'], vac: ['vac'] };
-const SEC_K = { plan: 'district.sec.plan', work: 'district.sec.work', preg: 'district.sec.preg', disp: 'district.sec.disp', scr: 'district.sec.scr', vac: 'district.sec.vac' } as const;
+const TAB_K = { overview: 'district.tab.overview', plan: 'district.tab.plan', preg: 'district.tab.preg', disp: 'district.tab.disp', scr: 'district.tab.scr', remote: 'district.tab.remote', vac: 'district.tab.vac' } as const;
+const TAB_SECTIONS: Record<Exclude<Tab, 'overview'>, Sec[]> = { plan: ['plan', 'work'], preg: ['preg'], disp: ['disp'], scr: ['scr'], remote: ['remote'], vac: ['vac'] };
+const SEC_K = { plan: 'district.sec.plan', work: 'district.sec.work', preg: 'district.sec.preg', disp: 'district.sec.disp', scr: 'district.sec.scr', remote: 'district.sec.remote', vac: 'district.sec.vac' } as const;
 type Sec = keyof typeof SEC_K;
 const ATTENTION = ['ev_over', 'inf_nov', 'vac_over', 'd_over', 'pg_late', 'pg_edd', 'ev_today', 'd_gap', 'scr_any', 'novisit', 'vac_review', 'vac_soon'];
 const KPI_KIND = { ok: 'ok', warn: 'warn', bad: 'danger', none: 'info', no_calendar: 'info', draft: 'info' } as const;
@@ -268,6 +268,7 @@ export function District({ wp }: { wp: Workplace }) {
             {TAB_SECTIONS[tab].map(sec => (
               <section key={sec} className="dash-card" data-section={sec} aria-label={t(SEC_K[sec])}>
                 <div className="dash-card__head"><h2 className="dash-h2">{t(SEC_K[sec])}</h2></div>
+                {sec === 'remote' && <p className="muted small" id="remote-note">{t('district.remote.note')}</p>}
                 <SegList segs={by(sec)} sel={sel} pick={pick} label={t(SEC_K[sec])} />
               </section>))}
             {tab === 'plan' && <section className="dash-card" aria-label={t('district.weeks')}><div className="dash-card__head"><h2 className="dash-h2">{t('district.weeks')}</h2></div><WeekChart weeks={b.weeks} /></section>}

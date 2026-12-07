@@ -95,8 +95,8 @@ export function Flash({ watch, children }: { watch: string | number; children: R
 }
 
 type FieldProps = {
-  label: string; value: string; onChange: (v: string) => void; id?: string; type?: 'text' | 'password' | 'date' | 'search' | 'datetime-local';
-  hint?: string; autoComplete?: string; inputMode?: 'numeric' | 'decimal' | 'text'; pattern?: RegExp; autoFocus?: boolean; readOnly?: boolean; name?: string;
+  label: string; value: string; onChange: (v: string) => void; id?: string; type?: 'text' | 'password' | 'date' | 'search' | 'datetime-local' | 'tel';
+  hint?: string; autoComplete?: string; inputMode?: 'numeric' | 'decimal' | 'text' | 'tel'; pattern?: RegExp; autoFocus?: boolean; readOnly?: boolean; name?: string;
   mono?: boolean; onEnter?: () => void;
 };
 /** Matn maydoni. pattern berilsa, unga mos kelmaydigan qiymatni kiritib boʻlmaydi (xato xabari emas — oldini olish). */

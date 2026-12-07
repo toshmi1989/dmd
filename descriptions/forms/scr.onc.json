@@ -1,6 +1,6 @@
 {
   "code": "scr.onc",
-  "version": 4,
+  "version": 5,
   "title": {
     "ru": "Раннее выявление онкогематологических заболеваний",
     "uz": "Onkogematologik kasalliklarni erta aniqlash"
@@ -196,7 +196,8 @@
       "normal": "no",
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "remote": false
     },
     {
       "code": "e2",
@@ -208,7 +209,8 @@
       "normal": "no",
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "remote": false
     },
     {
       "code": "e3",
@@ -220,7 +222,8 @@
       "normal": "no",
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "remote": false
     },
     {
       "code": "e4",
@@ -232,7 +235,8 @@
       "normal": "no",
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "remote": false
     },
     {
       "code": "e5",
@@ -244,7 +248,8 @@
       "normal": "no",
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "remote": false
     }
   ],
   "result": [

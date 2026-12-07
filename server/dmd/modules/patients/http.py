@@ -22,6 +22,7 @@ class PatientIn(BaseModel):
     allergies: list[str] = []
     chronic: list[str] = []
     pregnant: bool = False
+    phone: str = ""
 
 
 @router.post("", status_code=201)
@@ -58,6 +59,18 @@ def set_priority(patient_id: str, body: PriorityIn, request: Request, p: Princip
     require(db, p, "patients.manage", info(db, patient_id)["node_id"])
     allowed = {i["code"] for i in registry.published(db, "dict.queue.priority")["items"]} - {"pregnant", "elderly"}      # эти два берутся из карты
     service.set_priority(db, actor(request, p), patient_id, body.codes, allowed)
+    return info(db, patient_id)
+
+
+class PhoneIn(BaseModel):
+    phone: str = ""
+
+
+@router.put("/{patient_id}/phone")
+def set_phone(patient_id: str, body: PhoneIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Телефон для плановых звонков скрининга (ТЗ 7.3): вносит и правит регистратура."""
+    require(db, p, "patients.manage", info(db, patient_id)["node_id"])
+    service.set_phone(db, actor(request, p), patient_id, body.phone)
     return info(db, patient_id)
 
 

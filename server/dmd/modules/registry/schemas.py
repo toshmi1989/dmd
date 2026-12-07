@@ -37,6 +37,8 @@ FIELD = {
         "from": {"type": "object", "additionalProperties": False, "properties": {"form": {"type": "string"}, "field": {"type": "string"}, "orders": {"type": "string"}, "value": {"type": "string"},
                  "map": {"type": "object"}, "below": {"type": "object", "required": ["lt", "then", "else"], "properties": {"lt": {"type": "number"}, "then": {"type": "string"}, "else": {"type": "string"}}}}},
         "asks": {"type": "array", "items": {"type": "string"}}, "sees": {"type": "array", "items": {"type": "string"}},
+        # false — вопрос требует осмотра (бледность, лимфоузлы): в дистанционном опросе не задаётся (ТЗ 7.3).
+        "remote": {"type": "boolean"},
     },
 }
 SCHEMAS = {

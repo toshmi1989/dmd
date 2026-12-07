@@ -69,3 +69,37 @@ def test_vaccine_plan_by_age_marks_done_refused_overdue_and_upcoming():
     assert plan["AKDS-4"]["state"] == "planned" and plan["AKDS-4"]["due"] == "2027-03-01" and "VPCH" not in plan       # ВПЧ — только девочкам
     soon = vaccine_plan({"birth_date": "2025-11-01", "sex": "m"}, recs, cal, date(2026, 10, 15))
     assert next(x for x in soon if x["label"] == "KPK-1")["state"] == "refused"
+
+
+def test_remote_screening_list_by_channel_excludes_dispensary_and_exam_questions(admin):
+    """ТЗ 7.3, шаг 1: кому положен дистанционный опрос — по программам с опросником, каналом (приложение / звонок / на дому);
+    состоящие на Д-учёте по нозологии программы исключены; вопросы осмотра дистанционно не задаются."""
+    admin.post("/api/demo/load")
+    items = Api().get("/api/auth/test-roles")["items"]
+    nurse, _ = _enter(items, "role.patronage_nurse")
+    r = nurse.get("/api/care/screening/remote?who=nurse")
+    assert r["items"] and set(r["by_channel"]) == {"app", "call", "home"} and all(r["by_channel"].values())
+    assert sum(r["by_channel"].values()) == len(r["items"])
+    for i in r["items"]:
+        assert i["programs"] and all(x["forms"] and x["in_person"] for x in i["programs"])
+        assert (i["channel"] == "call") <= i["phone_known"] and (i["channel"] == "home") <= (not i["phone_known"])
+        codes = {x["code"] for x in i["programs"]}
+        assert not ({"cvd", "cervix", "breast.us", "breast.mammo"} & codes) or i["age"] >= 30
+        assert "oncohem" not in codes or i["age"] % 2 == 1                  # онкогематология — только нечётные возраста
+        assert not ({"cervix", "breast.us", "breast.mammo"} & codes) or i["sex"] == "f"
+    onc = [f for i in r["items"] for x in i["programs"] for f in x["forms"] if f["code"] == "scr.onc"]
+    assert not onc or onc[0]["questions"] == 10                            # o1–o10; e1–e5 — признаки осмотра, только очно
+    # Д-учёт по гипертонии (fd1) исключает из сердечно-сосудистого скрининга — с причиной
+    ex = [e for e in r["excluded"] if e["program"] == "cvd"]
+    assert ex and all(set(e["nosology"]) & {"fd1", "fd2", "fd3", "fd4", "fd5", "fd6", "fd9"} for e in ex)
+    assert not {e["id"] for e in ex} & {i["id"] for i in r["items"] if any(x["code"] == "cvd" for x in i["programs"])}
+    # Тот же список — вкладкой экрана участка
+    segs = {s["id"]: s for s in nurse.get("/api/care/district?who=nurse")["segments"] if s["section"] == "remote"}
+    assert {segs[f"rm_{k}"]["count"] for k in ("app", "call", "home")} == set(r["by_channel"].values()) and segs["rm_excluded"]["count"] >= 1
+    # Телефон вносит регистратура: проверка формата; после внесения человек «на дому» переходит в «звонок»
+    reg, _ = _enter(items, "role.registry")
+    home = next(i for i in r["items"] if i["channel"] == "home")
+    reg.put(f"/api/patients/{home['id']}/phone", 400, phone="12-34")
+    assert reg.put(f"/api/patients/{home['id']}/phone", phone="+998 90 123 45 67")["phone"] == "+998901234567"
+    again = {i["id"]: i for i in nurse.get("/api/care/screening/remote?who=nurse")["items"]}
+    assert again[home["id"]]["channel"] == "call"

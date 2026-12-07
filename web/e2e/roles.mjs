@@ -142,7 +142,7 @@ async function main() {
       assert(await page.locator('[data-kpi=vaccination][data-state=draft]').count() === 1, 'emlash qamrovi hisoblanmaydi: taqvim — qoralama');
       assert(await page.locator('[data-kpi=pregnancy12][data-state=bad]').count() === 1, 'homiladorlar 12 haftagacha: kechikkan bor — jarima chegarasida');
       if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${shotName}.png`), fullPage: true });
-      const tabs = { overview: ['inf'], vac: ['vac_over', 'vac_refused'], disp: ['d_over', 'd_gap'], plan: ['inf_nov', 'ev_week'], preg: ['pg_late'] };
+      const tabs = { overview: ['inf'], vac: ['vac_over', 'vac_refused'], disp: ['d_over', 'd_gap'], plan: ['inf_nov', 'ev_week'], remote: ['rm_app', 'rm_call', 'rm_excluded'], preg: ['pg_late'] };
       for (const [tab, segs] of Object.entries(tabs)) {
         await page.locator(`#dtab-${tab}`).click();
         for (const seg of segs) {
@@ -150,6 +150,13 @@ async function main() {
           assert(c >= 1, `segment ${seg} boʻsh emas (${tab})`);
         }
       }
+      await page.locator('#dtab-remote').click();
+      assert(/yuzma-yuz/.test(await text('#remote-note')), 'masofaviy skrining: masofaviy javob bajarilgan skrining emasligi aytilgan');
+      await page.locator('[data-seg=rm_call]').click();
+      await page.locator('#district-members [data-member]').first().waitFor();
+      assert(/savol/.test(await text('#district-members')), 'qoʻngʻiroq roʻyxati: qaysi skrining va nechta savol');
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${shotName}-remote.png`), fullPage: true });
+      await page.locator('#dtab-preg').click();
       await page.locator('[data-seg=pg_late]').click();
       await page.locator('#district-members [data-member]').first().waitFor();
       assert(/haftada hisobga olingan/.test(await text('#district-members')), 'nega roʻyxatda: qaysi haftada hisobga olingani');

@@ -29,7 +29,7 @@ def get(db: Session, patient_id: str) -> Patient:
 
 
 def create(db: Session, actor: events.Actor, *, full_name: str, sex: str, birth_date: date, node_id: str, pinfl: str | None = None,
-           allergies: list | None = None, chronic: list | None = None, pregnant: bool = False, sandbox: bool = False) -> Patient:
+           allergies: list | None = None, chronic: list | None = None, pregnant: bool = False, sandbox: bool = False, phone: str = "") -> Patient:
     if sex not in ("f", "m"):
         raise DomainError("patients.bad_sex", "Укажите пол: женский или мужской.")
     if birth_date > clock.now().date():
@@ -43,10 +43,29 @@ def create(db: Session, actor: events.Actor, *, full_name: str, sex: str, birth_
     if pregnant and sex != "f":
         raise DomainError("patients.bad_pregnant", "Беременность отмечается только у пациентки.")
     p = Patient(id=new_id(), pinfl=pinfl, full_name=full_name.strip(), sex=sex, birth_date=birth_date, node_id=node_id, allergies=allergies or [],
-                chronic=chronic or [], pregnant=pregnant, sandbox=sandbox, created_at=clock.now())
+                chronic=chronic or [], pregnant=pregnant, sandbox=sandbox, phone=clean_phone(phone), created_at=clock.now())
     db.add(p)
     db.flush()
     events.publish(db, events.Event("patients.created", {"sandbox": sandbox}, node_id, f"patient:{p.id}"), actor)   # без персональных данных в журнале
+    return p
+
+
+def clean_phone(raw: str | None) -> str:
+    """Телефон: цифры и «+», 9–15 цифр (узбекский номер — 12 с кодом 998). Пусто — телефона нет."""
+    raw = (raw or "").strip()
+    if not raw:
+        return ""
+    digits = "".join(ch for ch in raw if ch.isdigit())
+    if not 9 <= len(digits) <= 15:
+        raise DomainError("patients.bad_phone", "Телефон: от 9 до 15 цифр, например +998 90 123 45 67.")
+    return ("+" if raw.startswith("+") or len(digits) == 12 else "") + digits
+
+
+def set_phone(db: Session, actor: events.Actor, patient_id: str, phone: str) -> Patient:
+    p = get(db, patient_id)
+    p.phone = clean_phone(phone)
+    db.flush()
+    events.publish(db, events.Event("patients.phone_set", {"known": bool(p.phone)}, p.node_id, f"patient:{p.id}"), actor)   # сам номер в журнал не пишем
     return p
 
 

@@ -11,7 +11,7 @@ def info(db: Session, patient_id: str) -> dict:
     p = service.get(db, patient_id)
     return {"id": p.id, "full_name": p.full_name, "sex": p.sex, "birth_date": p.birth_date.isoformat(), "node_id": p.node_id,
             "allergies": list(p.allergies), "risk_group": p.risk_group, "priority": list(p.priority or []), "doctor_id": p.doctor_id, "nurse_id": p.nurse_id,
-            "sandbox": p.sandbox, **service.context(p)}
+            "sandbox": p.sandbox, "phone": p.phone or "", **service.context(p)}
 
 
 def set_risk_group(db: Session, patient_id: str, group: int | None) -> None:
@@ -77,7 +77,7 @@ def panel(db: Session, *, doctor_id: str | None = None, nurse_id: str | None = N
     else:
         return []
     return [{"id": p.id, "full_name": p.full_name, "sex": p.sex, "birth_date": p.birth_date.isoformat(), "node_id": p.node_id, "risk_group": p.risk_group,
-             "doctor_id": p.doctor_id, "nurse_id": p.nurse_id, **service.context(p)} for p in db.scalars(q.order_by(Patient.full_name))]
+             "doctor_id": p.doctor_id, "nurse_id": p.nurse_id, "phone": p.phone or "", **service.context(p)} for p in db.scalars(q.order_by(Patient.full_name))]
 
 
 def set_panel(db: Session, actor, patient_id: str, *, doctor_id: str | None, nurse_id: str | None) -> dict:

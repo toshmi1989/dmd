@@ -166,15 +166,16 @@ export function Registry({ wp }: { wp: Workplace }) {
   const [sex, setSex] = useState('');
   const [birth, setBirth] = useState('');
   const [pinfl, setPinfl] = useState('');
+  const [phone, setPhone] = useState('');
   const [allergies, setAllergies] = useState('');
   const create = useMutation({
     mutationFn: () => post<Patient>('/api/patients', {
-      full_name: name.trim(), sex, birth_date: birth, node_id: wp.node?.id ?? '', pinfl: pinfl || null,
+      full_name: name.trim(), sex, birth_date: birth, node_id: wp.node?.id ?? '', pinfl: pinfl || null, phone,
       allergies: allergies.split(',').map(x => x.trim()).filter(Boolean),
     }),
     onSuccess: async p => {
       toast(t('reg.created', { name: p.full_name }));
-      setName(''); setSex(''); setBirth(''); setPinfl(''); setAllergies('');
+      setName(''); setSex(''); setBirth(''); setPinfl(''); setPhone(''); setAllergies('');
       await qc.invalidateQueries({ queryKey: ['patients'] });
       setBooking(p);
     },
@@ -219,6 +220,7 @@ export function Registry({ wp }: { wp: Workplace }) {
                 <Seg name="patient-sex" label={t('patient.sex')} value={sex} onChange={setSex} options={[{ v: 'f', l: t('patient.sex.f') }, { v: 'm', l: t('patient.sex.m') }]} /></div>
               <Field id="patient-birth" type="date" label={t('reg.birth')} value={birth} onChange={setBirth} />
               <Field id="patient-pinfl" label={t('person.ident')} hint={`${t('person.identHint')} · ${t('common.optional')}`} value={pinfl} onChange={setPinfl} inputMode="numeric" pattern={/^\d{0,14}$/} mono />
+              <Field id="patient-phone" type="tel" label={t('patient.phone')} hint={`${t('patient.phoneHint')} · ${t('common.optional')}`} value={phone} onChange={setPhone} inputMode="tel" pattern={/^[+\d\s()-]{0,20}$/} mono />
               <Field id="patient-allergies" label={t('patient.allergy')} hint={t('reg.allergiesHint')} value={allergies} onChange={setAllergies} />
               {create.isError && <Note kind="danger" title={errorText(create.error)} />}
               <Btn level={booking ? 'secondary' : 'primary'} id={booking ? 'patient-create' : 'primary'} icon="plus" submit busy={create.isPending} why={why}>{t('reg.create')}</Btn>

@@ -26,6 +26,7 @@ class Patient(Base):
     # Участок внутри учреждения: бригада семейного врача и участок семейной медсестры (приказ № 175, прил. 1; № 352, п. 3) — учётные записи
     doctor_id: Mapped[str | None] = mapped_column(String(36), index=True)
     nurse_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    phone: Mapped[str] = mapped_column(String(30), default="", server_default="")    # для плановых звонков скрининга (ТЗ 7.3); вносит регистратура
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

@@ -45,6 +45,32 @@ def icd_in(code: str, spec: str) -> bool:
     return code == spec or code.startswith(spec + ".") or (len(spec) == 3 and code[:3] == spec)
 
 
+def excluded_by(prog: dict, nosologies: set[str]) -> list[str]:
+    """Строки Д-учёта, по которым человек исключён из программы (ТЗ Ж.3: «система исключает состоящих на учёте по этой нозологии»)."""
+    return sorted(set(prog.get("exclude_dispensary", [])) & nosologies)
+
+
+def program_done(prog: dict, p: dict, f: dict, d: date) -> tuple[bool, date | None]:
+    """Выполнена ли программа в срок и когда последний раз. f — panel_facts пациента: даты закрытых форм и назначений подписанных визитов."""
+    code, m = prog["code"], p["age_months"]
+    if code in ("child.checkup", "child.deep"):
+        per = 12
+        if code == "child.checkup":
+            for row in prog.get("visits_per_year", []):
+                lo = row.get("age_months_from", row.get("age_from", 0) * 12)
+                hi = row.get("age_months_to", (row.get("age_to", 200) + 1) * 12)
+                if lo <= m < hi:
+                    per = max(1, round(12 / row["count"]))
+        done_on = f["last"]
+        return done_on is not None and (d - done_on).days <= per * 30.44 + 7, done_on
+    # общие формы медсестры (рост, давление) заполняются на каждом визите: скрининг подтверждает его собственная форма или исследование
+    own = [c for c in prog.get("forms", []) if not c.startswith("form.nurse.")] or prog.get("forms", [])
+    ev = PROGRAM_EVIDENCE.get(code, {"forms": own, "orders": prog.get("orders", [])})
+    dates = [f["forms"][c] for c in ev["forms"] if c in f["forms"]] + [f["orders"][c] for c in ev["orders"] if c in f["orders"]]
+    done_on = max(dates) if dates else None
+    return done_on is not None and (d - done_on).days <= (prog.get("period_months") or 12) * 30.44, done_on
+
+
 def _weeks_now(g: Pregnancy, d: date) -> int:
     return max(0, 40 - (g.edd - d).days // 7)
 
@@ -177,27 +203,12 @@ def build(db: Session, pats: list[dict], who: str) -> dict:
             add("d_gap", p, ", ".join(gap))
         # скрининг
         due_any, applies_any = [], False
+        on_reg = {x.nosology for x in mine}
         for prog in progs:
             code = prog["code"]
-            if code == "tb" or not visits.program_applies(prog, p):
+            if code == "tb" or not visits.program_applies(prog, p) or excluded_by(prog, on_reg):
                 continue
-            if code in ("child.checkup", "child.deep"):
-                per = 12
-                if code == "child.checkup":
-                    for row in prog.get("visits_per_year", []):
-                        lo = row.get("age_months_from", row.get("age_from", 0) * 12)
-                        hi = row.get("age_months_to", (row.get("age_to", 200) + 1) * 12)
-                        if lo <= m < hi:
-                            per = max(1, round(12 / row["count"]))
-                done_on = f["last"]
-                ok = done_on is not None and (d - done_on).days <= per * 30.44 + 7
-            else:
-                # общие формы медсестры (рост, давление) заполняются на каждом визите: скрининг подтверждает его собственная форма или исследование
-                own = [c for c in prog.get("forms", []) if not c.startswith("form.nurse.")] or prog.get("forms", [])
-                ev = PROGRAM_EVIDENCE.get(code, {"forms": own, "orders": prog.get("orders", [])})
-                dates = [f["forms"][c] for c in ev["forms"] if c in f["forms"]] + [f["orders"][c] for c in ev["orders"] if c in f["orders"]]
-                done_on = max(dates) if dates else None
-                ok = done_on is not None and (d - done_on).days <= (prog.get("period_months") or 12) * 30.44
+            ok, done_on = program_done(prog, p, f, d)
             applies_any = True
             if not ok:
                 add(f"scr_{code}", p, f"oxirgi: {done_on}" if done_on else "oʻtmagan")
@@ -266,4 +277,6 @@ def build(db: Session, pats: list[dict], who: str) -> dict:
                  if cal["draft"] else "Приказ № 175, прил. 12: 95–100 % — 40 баллов, 90–94 % — 20, ≤89 % — минус 20 (врач)"})
     for s in segs.values():
         s["count"] = len(s["members"])
-    return {"date": d.isoformat(), "who": who, "total": len(pats), "kpis": kpis, "weeks": per_week, "segments": list(segs.values())}
+    from .remote import build as remote_build, segments as remote_segments      # ТЗ 7.3, шаг 1: кому положен дистанционный опрос
+    rsegs = remote_segments(remote_build(db, pats), pats)
+    return {"date": d.isoformat(), "who": who, "total": len(pats), "kpis": kpis, "weeks": per_week, "segments": list(segs.values()) + rsegs}

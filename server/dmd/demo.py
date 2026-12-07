@@ -113,12 +113,18 @@ def _answer(field: dict, over: dict):
     return "matn"
 
 
+SKIP_SCR = "__skip_scr__"        # демо: визит без опросников скрининга — у участка есть кому положен скрининг (ТЗ 7.3)
+
+
 def _fill(db: Session, actor: Actor, v, role: str, over_by_form: dict) -> None:
     """Заполняет и закрывает все формы карточки этой роли, которые ей положены."""
     card = visits.card_of(db, v)
     for step in visits.compose(db, v, card):
         for item in step["forms"]:
             if item["readonly"] or step["readonly"]:
+                continue
+            if over_by_form.get(SKIP_SCR) and item["code"].startswith("scr."):
+                visits.save_form(db, actor, v, role, item["code"], {}, refused=True)      # опросник не задан: скрининг по участку не выполнен
                 continue
             fields = {f["code"]: f for f in item["form"]["fields"]}
             over, answers = over_by_form.get(item["code"], {}), dict(item["answers"])
@@ -159,7 +165,7 @@ def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, 
         if stop_at_doctor:
             return v
         visits.set_kind(db, v, visits.kind_out(db, v)["suggested"])
-        _fill(db, actors["doctor"], v, "role.family_doctor", {})
+        _fill(db, actors["doctor"], v, "role.family_doctor", {SKIP_SCR: True} if (overrides or {}).get(SKIP_SCR) else {})
         h = visits.history(db, v)
         if h["required"] and not h["seen"]:
             visits.mark_history_seen(db, actors["doctor"], v)
@@ -346,16 +352,16 @@ PANEL = [
     ("f", ("m", 7), [], None, [120], "Z00.0", {"infant": True, "miss_last": True, "vac_gap": ("Penta-3", "OPV-3", "IPV-1", "Rota-3")}),
     ("m", 2, [], None, [400, 60], "Z00.0", {"refused": "mmr"}),
     ("f", 4, [], None, [240], "J06.9", {"exempt": "flu"}),
-    ("m", 7, ["J45.9"], None, [300, 90], "J45.9", {"disp": ["fd28"]}),
+    ("m", 7, ["J45.9"], None, [300, 90], "J45.9", {"disp": ["fd28"], "scr_gap": True}),
     ("f", 12, [], None, [150], "Z00.0", {}),
     ("m", 16, [], None, [430], "J06.9", {"vac_gap": ("ADS-M-6",)}),
     ("f", 26, [], None, [5], "Z00.0", {"preg": {"weeks": 9, "ago": 4, "risk": "low", "factors": []}}),
-    ("f", 31, [], None, [40, 10], "D50.9", {"preg": {"weeks": 16, "ago": 42, "risk": "medium", "factors": ["anemia"]}}),
+    ("f", 31, [], None, [40, 10], "D50.9", {"preg": {"weeks": 16, "ago": 42, "risk": "medium", "factors": ["anemia"]}, "scr_gap": True}),
     ("f", 38, ["I10"], 3, [170, 60, 14], "I10", {"preg": {"weeks": 10, "ago": 189, "risk": "high", "factors": ["age_35", "hypertension"]}, "disp": ["fd1"]}),
     ("m", 34, [], 1, [120], "Z00.0", {}),
-    ("f", 45, [], 2, [70], "Z00.0", {}),
+    ("f", 45, [], 2, [70], "Z00.0", {"scr_gap": True}),
     ("m", 52, ["I10"], 3, [240, 60], "I10", {"disp": ["fd1"]}),
-    ("f", 58, ["E11.9", "I10"], 3, [330, 150], "E11.9", {"disp": ["fd8", "fd1"], "overdue": True}),
+    ("f", 58, ["E11.9", "I10"], 3, [330, 150], "E11.9", {"disp": ["fd8", "fd1"], "overdue": True, "scr_gap": True}),
     ("m", 61, ["I25.9"], 4, [430], "I25.9", {"disp": ["fd2"]}),
     ("f", 67, ["I10"], 3, [35], "I10", {}),
     ("m", 72, ["J44.9"], 3, [200, 45], "J44.9", {"disp": ["fd26"]}),
@@ -382,7 +388,7 @@ def _at(day: date, hour: int = 10) -> datetime:
     return datetime(day.year, day.month, day.day, hour, 0, tzinfo=timezone.utc)
 
 
-def _history(db: Session, actors: dict, p, days_ago: list[int], dx: str, today: date) -> int:
+def _history(db: Session, actors: dict, p, days_ago: list[int], dx: str, today: date, skip_scr: bool = False) -> int:
     """Подписанные визиты в прошлом — заполненная амбулаторная карта (все формы медсестры и врача, диагноз, подпись)."""
     from dmd.modules.visits.models import Visit
     n = 0
@@ -397,7 +403,7 @@ def _history(db: Session, actors: dict, p, days_ago: list[int], dx: str, today: 
             day = today - timedelta(days=ago)
             if day < p.birth_date + timedelta(days=3):
                 continue
-            _walk(db, actors, p.id, _at(day, 9 + k % 6), purpose="Navbatdagi koʻrik" if dx == "Z00.0" else "Shikoyat bilan murojaat", dx=dx, age=age(day), sex=p.sex)
+            _walk(db, actors, p.id, _at(day, 9 + k % 6), purpose="Navbatdagi koʻrik" if dx == "Z00.0" else "Shikoyat bilan murojaat", dx=dx, age=age(day), sex=p.sex, overrides={SKIP_SCR: True} if skip_scr else None)
             n += 1
     finally:
         for v in open_now:
@@ -470,7 +476,11 @@ def districts(db: Session) -> dict:
                         born = date(born.year - 1, born.month, born.day)
                 preg = "preg" in sc
                 p = patients.create(db, SYSTEM, full_name=full, sex=sex, birth_date=born, node_id=node.id, pinfl=f"{PANEL_PINFL}{ci:03d}{ti:02d}{j:08d}",
-                                    allergies=["Penitsillin"] if j % 7 == 3 else [], chronic=chronic, pregnant=preg, sandbox=True)
+                                    allergies=["Penitsillin"] if j % 7 == 3 else [], chronic=chronic, pregnant=preg, sandbox=True,
+                                    phone="" if j % 3 == 2 else f"+99890{ci:02d}{ti:01d}{j:04d}")      # у каждого третьего телефона нет — канал «на дому» (ТЗ 7.3)
+                if j % 4 == 1:          # у каждого четвёртого — кабинет пациента: канал «приложение»
+                    from dmd.modules.cabinet import contract as cabinet
+                    cabinet.open_demo(db, patient_id=p.id, full_name=p.full_name, node_id=p.node_id, pinfl=p.pinfl, birth_date=p.birth_date, phone=p.phone)
                 p.doctor_id, p.nurse_id, p.risk_group = team["doctor"], team["pnurse"], rg if (today - born).days >= 18 * 365 else None
                 out["panel_patients"] += 1
                 doc, by = Actor(team["doctor"], None), team["pnurse"] or team["doctor"]
@@ -505,7 +515,7 @@ def districts(db: Session) -> dict:
                                        reaction="", reason="Oʻtkir respirator kasallik", review_on=today + timedelta(days=6), consent=False)
                 if (today - born).days < 18 * 365:
                     out["vaccinations"] += _vaccine_history(db, p, by, today, sc.get("vac_gap", ()))
-                out["visits_signed"] += _history(db, team["actors"], p, days_ago, dx, today)
+                out["visits_signed"] += _history(db, team["actors"], p, days_ago, dx, today, skip_scr=sc.get("scr_gap", False))
     db.flush()
     return out
 
