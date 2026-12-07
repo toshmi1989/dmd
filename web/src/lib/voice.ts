@@ -56,15 +56,7 @@ export async function speak(text: string, lang: string, mode: Mode): Promise<voi
     const blob = await fetch('/api/care/voice/tts', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'dmd' }, body: JSON.stringify({ text, lang }) })
       .then(r => (r.status === 200 ? r.blob() : null)).catch(() => null);
     if (blob) {
-      const url = URL.createObjectURL(blob);
-      const a = new Audio(url);
-      await new Promise<void>(res => {
-        current = { stop: () => { a.pause(); res(); } };
-        a.onended = () => res();
-        a.onerror = () => res();
-        void a.play().catch(() => res());
-      });
-      URL.revokeObjectURL(url);
+      await playBlob(blob);
       return;
     }
     mode = 'browser';            // xizmat javob bermadi — brauzer aytadi
@@ -86,6 +78,27 @@ export async function speak(text: string, lang: string, mode: Mode): Promise<voi
     current = { stop: () => { synth.cancel(); end(); } };
     synth.speak(u);
   });
+}
+
+/** Tayyor ovozni ijro etadi; tugaganda resolve. */
+export async function playBlob(blob: Blob): Promise<void> {
+  stopSpeaking();
+  const url = URL.createObjectURL(blob);
+  const a = new Audio(url);
+  await new Promise<void>(res => {
+    current = { stop: () => { a.pause(); res(); } };
+    a.onended = () => res();
+    a.onerror = () => res();
+    void a.play().catch(() => res());
+  });
+  URL.revokeObjectURL(url);
+}
+
+/** Faqat xizmat ovozi (sozlamalarni sinash uchun): xizmat javob bermasa — xato, brauzer ovoziga oʻtmaydi. */
+export async function speakService(text: string, lang: string): Promise<void> {
+  const r = await fetch('/api/care/voice/tts', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'dmd' }, body: JSON.stringify({ text, lang }) });
+  if (r.status !== 200) throw new Error(String(r.status));
+  await playBlob(await r.blob());
 }
 
 export function stopSpeaking() {

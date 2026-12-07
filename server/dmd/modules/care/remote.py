@@ -93,27 +93,27 @@ SEX_TITLE = {"f": T("Ayollar", "Женщины"), "m": T("Erkaklar", "Мужчи
 
 
 def call_groups(r: dict) -> dict:
-    """Плановый обзвон голосовым помощником (ТЗ 7.3, шаг 4): кому положен опрос и известен телефон — группами контингента.
-    Группа — пол и одинаковый набор опросников (он зависит от пола и возраста): один сценарий вопросов на всю группу."""
+    """Плановый обзвон голосовым помощником (ТЗ 7.3, шаг 4): кому положен опрос — группами контингента.
+    Группа — пол и одинаковый набор опросников (он зависит от пола и возраста): один сценарий вопросов на всю группу.
+    В группе и те, чей телефон неизвестен (phone=false): имитации звонка номер не нужен, а настоящий обзвон их пропустит."""
     groups: dict[tuple, dict] = {}
     no_phone = 0
     for i in r["items"]:
-        if not i["phone_known"]:
-            no_phone += 1
-            continue
+        no_phone += not i["phone_known"]
         fs = {f["code"]: f for p in i["programs"] for f in p["forms"]}
         key = (i["sex"], tuple(sorted(fs)))
         g = groups.setdefault(key, {"key": f"{i['sex']}:{'+'.join(sorted(fs))}", "sex": i["sex"], "forms": list(fs.values()),
                                     "programs": {}, "members": []})
         for p in i["programs"]:
             g["programs"][p["code"]] = p["title"]
-        g["members"].append({"id": i["id"], "full_name": i["full_name"], "age": i["age"], "channel": i["channel"], "questions": i["questions"]})
+        g["members"].append({"id": i["id"], "full_name": i["full_name"], "age": i["age"], "channel": i["channel"], "questions": i["questions"],
+                             "phone": i["phone_known"]})
     out = []
     for g in groups.values():
         ages = [m["age"] for m in g["members"] if m["age"] is not None]
         lo, hi = (min(ages), max(ages)) if ages else (None, None)
         span = f"{lo}–{hi}" if lo != hi else f"{lo}"
-        g.update(age_min=lo, age_max=hi, count=len(g["members"]), questions=max(m["questions"] for m in g["members"]),
+        g.update(age_min=lo, age_max=hi, count=len(g["members"]), no_phone=sum(not m["phone"] for m in g["members"]), questions=max(m["questions"] for m in g["members"]),
                  title=T(f"{SEX_TITLE[g['sex']]['uz']}, {span} yosh", f"{SEX_TITLE[g['sex']]['ru']}, {span} лет"),
                  programs=[{"code": k, "title": v} for k, v in g["programs"].items()])
         g["members"].sort(key=lambda m: (m["age"] or 0, m["full_name"]))

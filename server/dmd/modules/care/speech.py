@@ -81,14 +81,28 @@ def enabled() -> dict:
     return {"stt": bool(_env("DMD_STT_URL")), "tts": bool(_env("DMD_TTS_URL"))}
 
 
-def tts(text: str, lang: str) -> tuple[bytes, str] | None:
-    """Аудио вопроса (байты, mime). Одинаковые вопросы не синтезируются повторно."""
+LAST: dict = {}       # последняя ошибка сервиса по виду — для проверки на экране администратора
+
+
+def _why(e: Exception) -> str:
+    import urllib.error
+    if isinstance(e, urllib.error.HTTPError):
+        try:
+            body = e.read()[:300].decode(errors="replace")
+        except Exception:  # noqa: BLE001
+            body = ""
+        return f"HTTP {e.code} {e.reason}: {body}".strip()
+    return f"{type(e).__name__}: {e}"[:300]
+
+
+def tts(text: str, lang: str, fresh: bool = False) -> tuple[bytes, str] | None:
+    """Аудио вопроса (байты, mime). Одинаковые вопросы не синтезируются повторно (fresh — мимо кеша, для проверки)."""
     url = _env("DMD_TTS_URL")
     if not url or not text:
         return None
     engine = str(_cfg().get("tts_engine") or "")
     key = hashlib.sha1(f"{engine}:{lang}:{text}".encode()).hexdigest()       # сменили модель — старый звук не годится
-    if key in _tts_cache:
+    if key in _tts_cache and not fresh:
         return _tts_cache[key]
     try:
         payload = {_env("DMD_TTS_TEXT_FIELD", "text"): text, _env("DMD_TTS_LANG_FIELD", "language"): lang}
@@ -104,12 +118,16 @@ def tts(text: str, lang: str) -> tuple[bytes, str] | None:
                 return None
             with urllib.request.urlopen(link, timeout=30) as r:      # noqa: S310
                 ctype, raw = r.headers.get("Content-Type", "audio/mpeg"), r.read()
+        if not raw:
+            raise ValueError("сервис вернул пустой ответ")
         out = (raw, ctype.split(";")[0] or "audio/mpeg")
         if len(_tts_cache) < 500:
             _tts_cache[key] = out
+        LAST.pop("tts", None)
         return out
     except Exception as e:  # noqa: BLE001
-        log.warning("tts: %s", e)
+        LAST["tts"] = _why(e)
+        log.warning("tts: %s", LAST["tts"])
         return None
 
 
@@ -140,7 +158,29 @@ def stt(audio: bytes, mime: str, lang: str, hints: list[str] | None = None) -> t
             out = json.loads(r.read())
         text = _dig(out, _env("DMD_STT_TEXT_KEY", "text"))
         conf = _dig(out, _env("DMD_STT_CONF_KEY")) if _env("DMD_STT_CONF_KEY") else None
+        LAST.pop("stt", None)
+        if not text:
+            LAST["stt"] = "сервис ответил пустым текстом: " + json.dumps(out, ensure_ascii=False)[:200]
         return (str(text), float(conf) if isinstance(conf, (int, float)) else None) if text else None
     except Exception as e:  # noqa: BLE001
-        log.warning("stt: %s", e)
+        LAST["stt"] = _why(e)
+        log.warning("stt: %s", LAST["stt"])
         return None
+
+
+def check(text: str, lang: str) -> dict:
+    """Проверка сервиса речи с сервера платформы: синтез фразы, затем распознавание этого же звука. Ошибка — как есть, чтобы
+    администратор видел причину (адрес, ключ, туннель), а не молчание."""
+    import time
+    out: dict = {"tts": None, "stt": None}
+    if _env("DMD_TTS_URL"):
+        t0 = time.monotonic()
+        got = tts(text, lang, fresh=True)
+        out["tts"] = ({"ok": True, "ms": int((time.monotonic() - t0) * 1000), "bytes": len(got[0]), "type": got[1]} if got
+                      else {"ok": False, "ms": int((time.monotonic() - t0) * 1000), "error": LAST.get("tts", "")})
+        if got and _env("DMD_STT_URL"):
+            t0 = time.monotonic()
+            heard = stt(got[0], got[1], lang)
+            out["stt"] = ({"ok": True, "ms": int((time.monotonic() - t0) * 1000), "text": heard[0], "conf": heard[1]} if heard
+                          else {"ok": False, "ms": int((time.monotonic() - t0) * 1000), "error": LAST.get("stt", "")})
+    return out

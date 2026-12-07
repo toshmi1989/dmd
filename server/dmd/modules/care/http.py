@@ -340,6 +340,15 @@ def voice_engines(p: Principal = Depends(auth), db: Session = Depends(get_db, sc
     return speech.engines()
 
 
+@router.post("/voice/check")
+def voice_check(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Проверка сервиса речи на экране настроек: синтез тестовой фразы и распознавание её же; ошибки — текстом."""
+    require(db, p, VOICE_MANAGE, None)
+    from . import speech, voice_config
+    lang = voice_config.get(db)["assistant"]["lang"]
+    return speech.check("Assalomu alaykum! Boʻyingiz necha santimetr?" if lang == "uz" else "Здравствуйте! Сколько вам лет?", lang)
+
+
 @router.get("/voice/status")
 def voice_status(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Что умеет помощник сейчас — для экрана звонка: где синтез и распознавание (браузер / сервис / нет), язык, пауза между звонками."""

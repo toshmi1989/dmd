@@ -11,8 +11,8 @@ import { Btn, Note, Status, Tag } from '../../ui/kit';
    Telegram boti qoʻngʻiroq qila olmaydi, shuning uchun sinov — shu sahifada: robot gapiradi (brauzer yoki ulangan xizmat),
    siz bemor oʻrnida ovoz bilan (yoki yozib) javob berasiz. Ommaviy qoʻngʻiroq — kontingent guruhi boʻyicha: guruhda savollar bir xil. */
 
-type Member = { id: string; full_name: string; age: number | null; channel: string; questions: number };
-type Group = { key: string; sex: 'f' | 'm'; title: Text; age_min: number | null; age_max: number | null; count: number; questions: number;
+type Member = { id: string; full_name: string; age: number | null; channel: string; questions: number; phone: boolean };
+type Group = { key: string; sex: 'f' | 'm'; title: Text; age_min: number | null; age_max: number | null; count: number; no_phone: number; questions: number;
   forms: { code: string; title: Text; questions: number }[]; programs: { code: string; title: Text }[]; members: Member[] };
 type Plan = { date: string; groups: Group[]; no_phone: number };
 type VoiceStatus = { tts: Mode; stt: Mode; lang: string; pause: number; tries: number; telegram: boolean };
@@ -54,6 +54,7 @@ export function CallPlan({ who }: { who: string }) {
               <span className="strong">{loc(g.title)}</span>
               <span className="muted small">{g.programs.map(p => loc(p.title)).join(', ')}</span>
               <span className="small">{t('call.groupInfo', { n: g.count, q: g.questions })}</span>
+              {g.no_phone > 0 && <span className="muted small" data-no-phone>{t('call.groupNoPhone', { n: g.no_phone })}</span>}
             </div>
             <Btn level="primary" icon="phone" onClick={() => setOpen(g)}>{t('call.mass', { n: g.count })}</Btn>
           </li>))}

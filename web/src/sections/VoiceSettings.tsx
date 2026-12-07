@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
-import { errorText, get, put } from '../lib/api';
-import { speak, voiceName, type Mode } from '../lib/voice';
+import { errorText, get, post, put } from '../lib/api';
+import { speak, speakService, voiceName, type Mode } from '../lib/voice';
 import { Btn, ErrorNote, Field, Note, Seg, Select, Skeleton, Status } from '../ui/kit';
 import { useToast } from '../ui/toast';
 
@@ -57,7 +57,10 @@ export function VoiceSettings() {
   });
   const savedHttp = !!q.data && ((q.data.speech.tts === 'http' && !!q.data.speech.tts_url) || (q.data.speech.stt === 'http' && !!q.data.speech.stt_url));
   const eng = useQuery({ queryKey: ['voice-engines'], queryFn: () => get<Engines>('/api/care/voice/engines'), enabled: savedHttp, staleTime: 0 });
-  const test = useMutation({ mutationFn: () => speak(t('voice.testText'), d?.assistant.lang ?? 'uz', d?.speech.tts ?? 'browser') });
+  type Check = { tts: { ok: boolean; ms: number; bytes?: number; error?: string } | null; stt: { ok: boolean; ms: number; text?: string; conf?: number | null; error?: string } | null };
+  const check = useMutation({ mutationFn: () => post<Check>('/api/care/voice/check', {}) });
+  const test = useMutation({ mutationFn: () => (q.data?.speech.tts === 'http' ? speakService(t('voice.testText'), d?.assistant.lang ?? 'uz')
+    : speak(t('voice.testText'), d?.assistant.lang ?? 'uz', d?.speech.tts ?? 'browser')) });
 
   if (q.isPending) return <><h1>{t('screen.voice')}</h1><Skeleton rows={6} /></>;
   if (q.isError || !d) return <><h1>{t('screen.voice')}</h1><ErrorNote error={q.error} retry={() => void q.refetch()} /></>;
@@ -140,7 +143,17 @@ export function VoiceSettings() {
           </div>
           <Field label={t('voice.auth')} type="password" value={d.speech.auth} onChange={x => sp({ auth: x })} mono id="v-auth" />
           {secret('speech.auth', d.speech.auth_set, d.speech.auth_mask)}</>}
-        <span><Btn level="secondary" icon="message" busy={test.isPending} onClick={() => test.mutate()}>{t('voice.test')}</Btn></span>
+        <span className="row">
+          <Btn level="secondary" icon="message" busy={test.isPending} onClick={() => test.mutate()}>{t('voice.test')}</Btn>
+          {savedHttp && <Btn level="secondary" icon="check" busy={check.isPending} onClick={() => check.mutate()} id="voice-check">{t('voice.check')}</Btn>}
+        </span>
+        {test.isError && <Note kind="danger" title={t('voice.check.ttsBad')} text={t('voice.check.hint')} />}
+        {check.isError && <Note kind="danger" title={errorText(check.error)} />}
+        {check.data && <div className="stack stack--tight" data-voice-check>
+          {check.data.tts && <Note kind={check.data.tts.ok ? 'ok' : 'danger'} title={check.data.tts.ok ? t('voice.check.ttsOk', { ms: check.data.tts.ms, kb: Math.round((check.data.tts.bytes ?? 0) / 1000) }) : t('voice.check.ttsBad')} text={check.data.tts.error || undefined} />}
+          {check.data.stt && <Note kind={check.data.stt.ok ? 'ok' : 'danger'} title={check.data.stt.ok ? t('voice.check.sttOk', { ms: check.data.stt.ms, text: check.data.stt.text ?? '' }) : t('voice.check.sttBad')} text={check.data.stt.error || undefined} />}
+          {!check.data.tts && <Note kind="warn" title={t('voice.check.noTts')} />}
+        </div>}
       </section>
 
       <section className="card stack" aria-label={t('voice.sec.tg')}>

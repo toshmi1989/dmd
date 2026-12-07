@@ -161,6 +161,8 @@ def test_simulated_call_by_contingent_group(admin):
     doc = _enter(items, "role.family_doctor")
     plan = doc.get("/api/care/screening/calls?who=doctor")
     assert plan["groups"], "в демо есть кому звонить"
+    assert sum(g["count"] for g in plan["groups"]) >= plan["no_phone"], "в имитации — и те, чей телефон неизвестен"
+    assert all(g["no_phone"] == sum(not m["phone"] for m in g["members"]) for g in plan["groups"])
     for g in plan["groups"]:
         assert g["count"] == len(g["members"]) and all(m["age"] is not None for m in g["members"])
         assert {m["id"] for m in g["members"]}.isdisjoint({m["id"] for h in plan["groups"] if h is not g for m in h["members"]}), "человек — в одной группе"
@@ -248,6 +250,8 @@ class _FakeOvoz:
                 import email.parser
                 import json
                 raw = self.rfile.read(int(self.headers["Content-Length"]))
+                if self.headers.get("X-Api-Key") != "k-123456789":
+                    return self._send(401, b'{"detail": "X-Api-Key"}')
                 if self.path == "/tts":
                     me.got.append({"path": "/tts", **json.loads(raw)})
                     return self._send(200, b"RIFF....WAVEfake", "audio/wav")
@@ -277,6 +281,12 @@ def test_admin_picks_ovoz_model_and_answers_get_hints(admin):
         admin.put("/api/care/voice/settings", 400, speech={"tts_engine": "MMS; rm"})
         admin.put("/api/care/voice/settings", speech={"tts_engine": "mms", "stt_engine": "vosk"}, assistant={"lang": "uz"})
 
+        chk = admin.post("/api/care/voice/check")
+        assert chk["tts"]["ok"] and chk["stt"]["ok"] and chk["stt"]["text"] == "ha"
+        admin.put("/api/care/voice/settings", speech={"auth": "X-Api-Key: wrong-key-000"})
+        chk = admin.post("/api/care/voice/check")
+        assert not chk["tts"]["ok"] and "HTTP 4" in chk["tts"]["error"], "администратор видит причину, а не тишину"
+        admin.put("/api/care/voice/settings", speech={"auth": "X-Api-Key: k-123456789"})
         r = admin.c.post("/api/care/voice/tts", json={"text": "Sinov", "lang": "uz"})
         assert r.status_code == 200 and ov.got[-1]["engine"] == "mms", "кнопка «Robot ovozini sinash» у администратора"
         admin.post("/api/demo/load")
