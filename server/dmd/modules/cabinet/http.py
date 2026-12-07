@@ -61,6 +61,16 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     return {"status": "ok"}
 
 
+class TgLoginIn(BaseModel):
+    init_data: str
+
+
+@router.post("/tg-login")
+def tg_login(body: TgLoginIn, request: Request, response: Response, db: Session = Depends(get_db, scope="function")):
+    _cookie(response, service.telegram_login(db, request.client.host if request.client else None, body.init_data))
+    return {"status": "ok"}
+
+
 @router.get("/me")
 def me(a: PatientAccount = Depends(mine), db: Session = Depends(get_db, scope="function")):
     return service.me(db, a)

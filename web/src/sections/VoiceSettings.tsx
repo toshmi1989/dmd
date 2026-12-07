@@ -9,7 +9,7 @@ import { useToast } from '../ui/toast';
 /* Administrator: ovozli yordamchi va Telegram boti sozlamalari (TZ 7.3, 4-qadam). Ilgari — server muhitida (DMD_TG_*, DMD_STT_*, DMD_TTS_*);
    endi — bazada, shu ekrandan. Kalitlar (bot tokeni, webhook kaliti, nutq xizmati kaliti) qayta koʻrsatilmaydi: faqat oxirgi 4 belgisi. */
 
-type Tg = { token: string; token_set: boolean; token_mask: string; bot_name: string; polling: boolean; webhook_secret: string; webhook_secret_set: boolean; webhook_secret_mask: string; voice: boolean };
+type Tg = { token: string; token_set: boolean; token_mask: string; bot_name: string; polling: boolean; webhook_secret: string; webhook_secret_set: boolean; webhook_secret_mask: string; voice: boolean; cabinet_url: string };
 type Speech = { tts: Mode; stt: Mode; stt_url: string; stt_field: string; stt_lang_field: string; stt_text_key: string; stt_conf_key: string;
   tts_url: string; tts_text_field: string; tts_lang_field: string; tts_audio_key: string; auth: string; auth_set: boolean; auth_mask: string;
   tts_engine: string; stt_engine: string; hints: boolean };
@@ -28,7 +28,7 @@ const engName = (e: Engine): string => ({ mms: t('voice.eng.mms'), mms_female: t
 const tgProblem = (p: string, bot: string): string => ({
   no_token: t('voice.tgCheck.no_token'), bad_token: t('voice.tgCheck.bad_token'), unreachable: t('voice.tgCheck.unreachable'),
   name_mismatch: t('voice.tgCheck.name_mismatch', { bot }), nothing_receives: t('voice.tgCheck.nothing_receives'),
-  webhook_error: t('voice.tgCheck.webhook_error'), poll_failing: t('voice.tgCheck.poll_failing'), poll_starting: t('voice.tgCheck.poll_starting'),
+  webhook_error: t('voice.tgCheck.webhook_error'), no_cabinet: t('voice.tgCheck.no_cabinet'), poll_failing: t('voice.tgCheck.poll_failing'), poll_starting: t('voice.tgCheck.poll_starting'),
 } as Record<string, string>)[p] ?? p;
 const engWhy = (e: Engine, cuda: boolean): string => (e.gpu === 'required' && !cuda ? t('voice.eng.needGpu') : t('voice.eng.notInstalled'));
 
@@ -58,7 +58,7 @@ export function VoiceSettings() {
   useEffect(() => { if (q.data) { setD(q.data); setClear([]); } }, [q.data]);
   const save = useMutation({
     mutationFn: (x: Settings) => put<Settings>('/api/care/voice/settings', {
-      telegram: { token: x.telegram.token, bot_name: x.telegram.bot_name, polling: x.telegram.polling, webhook_secret: x.telegram.webhook_secret, voice: x.telegram.voice },
+      telegram: { token: x.telegram.token, bot_name: x.telegram.bot_name, polling: x.telegram.polling, webhook_secret: x.telegram.webhook_secret, voice: x.telegram.voice, cabinet_url: x.telegram.cabinet_url },
       speech: { ...x.speech }, assistant: { ...x.assistant }, clear,
     }),
     onSuccess: r => { qc.setQueryData(['voice-settings'], r); void qc.invalidateQueries({ queryKey: ['voice-status'] }); void qc.invalidateQueries({ queryKey: ['voice-engines'] }); toast(t('voice.saved')); },
@@ -183,6 +183,8 @@ export function VoiceSettings() {
         <Field label={t('voice.token')} type="password" value={d.telegram.token} onChange={x => tg({ token: x })} mono id="v-token" />
         {secret('telegram.token', d.telegram.token_set, d.telegram.token_mask)}
         <Field label={t('voice.botName')} value={d.telegram.bot_name} onChange={x => tg({ bot_name: x })} mono id="v-bot" />
+        <Field label={t('voice.cabinetUrl')} hint={t('voice.cabinetUrl.hint')} value={d.telegram.cabinet_url} onChange={x => tg({ cabinet_url: x })} mono id="v-cabinet" />
+        {!d.telegram.cabinet_url && window.location.protocol === 'https:' && <span><Btn level="text" icon="link" onClick={() => tg({ cabinet_url: `${window.location.origin}/m` })} id="v-cabinet-fill">{t('voice.cabinetUrl.fill', { url: `${window.location.origin}/m` })}</Btn></span>}
         <div className="stack stack--tight"><span className="field__label">{t('voice.polling')}</span>
           <Seg name="v-poll" label={t('voice.polling')} value={d.telegram.polling ? 'on' : 'off'} onChange={x => tg({ polling: x === 'on' })}
             options={[{ v: 'on', l: t('voice.polling.on') }, { v: 'off', l: t('voice.polling.off') }]} /></div>
@@ -195,7 +197,7 @@ export function VoiceSettings() {
         {tgCheck.isError && <Note kind="danger" title={errorText(tgCheck.error)} />}
         {tgCheck.data && <div className="stack stack--tight" data-tg-check>
           {tgCheck.data.ok && <Note kind="ok" title={t('voice.tgCheck.ok', { bot: tgCheck.data.username ?? '' })} />}
-          {tgCheck.data.problems.map(p => <Note key={p} kind={p === 'poll_starting' || p === 'name_mismatch' ? 'warn' : 'danger'}
+          {tgCheck.data.problems.map(p => <Note key={p} kind={p === 'poll_starting' || p === 'name_mismatch' || p === 'no_cabinet' ? 'warn' : 'danger'}
             title={tgProblem(p, tgCheck.data?.username ?? '')}
             text={p === 'poll_failing' ? tgCheck.data?.poll?.error : p === 'webhook_error' ? tgCheck.data?.webhook?.error : p === 'unreachable' || p === 'bad_token' ? tgCheck.data?.error : undefined} />)}
         </div>}

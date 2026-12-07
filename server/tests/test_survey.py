@@ -49,6 +49,9 @@ class FakeBot:
     def ack(self, _):
         pass
 
+    def webapp(self, chat_id, text, label, url):
+        self.sent.append({"chat": chat_id, "text": text, "webapp": url, "label": label})
+
     def file(self, file_id):
         return b"OggS-fake"
 
@@ -93,11 +96,11 @@ def test_bot_links_asks_understands_and_scores(admin, monkeypatch):
     link = nurse.post(f"/api/care/screening/remote/{who['id']}/tg-link")
     assert link["command"].startswith("/start ") and len(link["code"]) == 8
     _hook(msg(text="/start NOTACODE"))
-    assert "eskirgan" in bot.sent[-1]["text"]
+    assert "eskirgan" in bot.sent[-2]["text"]            # после ответа на код — кнопка кабинета
     _hook(msg(text=link["command"]))
-    assert "ulandi" in bot.sent[-1]["text"]
+    assert "ulandi" in bot.sent[-2]["text"]
     _hook(msg(text=link["command"]))                    # код одноразовый
-    assert "eskirgan" in bot.sent[-1]["text"]
+    assert "eskirgan" in bot.sent[-2]["text"]
 
     s = nurse.post(f"/api/care/screening/remote/{who['id']}/survey", 201)
     assert s["state"] == "consent" and "scr.findrisc" in s["forms"]
@@ -414,7 +417,7 @@ def test_bot_check_explains_why_the_bot_is_silent(admin, monkeypatch):
     assert admin.post("/api/care/voice/tg-check")["problems"] == ["no_token"]
     admin.put("/api/care/voice/settings", telegram={"token": "123:abc", "bot_name": "dmedprototipbot", "polling": False})
     r = admin.post("/api/care/voice/tg-check")
-    assert r["problems"] == ["nothing_receives"] and r["username"] == "dmedprototipbot", "как на скриншоте: ни опроса, ни вебхука"
+    assert r["problems"] == ["nothing_receives", "no_cabinet"] and r["username"] == "dmedprototipbot", "как на скриншоте: ни опроса, ни вебхука"
     admin.put("/api/care/voice/settings", telegram={"bot_name": "@other"})
     assert "name_mismatch" in admin.post("/api/care/voice/tg-check")["problems"]
     state["token_ok"] = False
@@ -432,3 +435,33 @@ def test_bot_check_explains_why_the_bot_is_silent(admin, monkeypatch):
         stop.wait(0.1)
     stop.set()
     assert state["deleted"] == 1 and tg.POLL["ok_at"], "выбрали опрос, а у бота старый вебхук — снят, опрос пошёл"
+
+
+def test_start_opens_the_patient_cabinet_as_a_webapp(admin, monkeypatch):
+    """Как в прототипе DMED: «/start» — приветствие и кнопка, открывающая кабинет пациента внутри Telegram; меню чата — тоже кабинет."""
+    from dmd.modules.cabinet import telegram as tg
+    bot = FakeBot()
+    monkeypatch.setattr(survey, "BOT", bot)
+    menus = []
+    from dmd.modules.cabinet import contract as cab
+    monkeypatch.setattr(cab, "bot_set_menu", lambda url, label: menus.append(url) or True)
+    monkeypatch.setattr(tg, "call", lambda *a, **k: {"username": "dmedprototipbot"} if a[0] == "getMe" else {})
+    admin.put("/api/care/voice/settings", telegram={"webhook_secret": "s3cret"})
+    hook = lambda text: Api().c.post("/api/care/tg/webhook", json={"update_id": 1, "message": {"message_id": 1, "chat": {"id": 901, "type": "private"}, "text": text}},
+                                     headers={"X-Telegram-Bot-Api-Secret-Token": "s3cret"})
+    hook("/start")
+    assert "webapp" not in bot.sent[-1] and "kabineti" in bot.sent[-1]["text"], "адрес кабинета не задан — только текст"
+    admin.put("/api/care/voice/settings", 400, telegram={"cabinet_url": "http://dmd.example/m"})
+    admin.put("/api/care/voice/settings", telegram={"token": "1:x", "cabinet_url": "https://dmd.example/m"})
+    import time
+    for _ in range(20):
+        if menus:
+            break
+        time.sleep(0.1)
+    assert menus == ["https://dmd.example/m"], "кнопка меню чата открывает кабинет"
+    hook("/start")
+    assert bot.sent[-1]["webapp"] == "https://dmd.example/m" and "Kabinetni ochish" in bot.sent[-1]["label"]
+    hook("salom")                                       # нет открытого опроса — снова кнопка кабинета
+    assert bot.sent[-1]["webapp"] == "https://dmd.example/m"
+    chk = admin.post("/api/care/voice/tg-check")
+    assert "no_cabinet" not in chk["problems"]

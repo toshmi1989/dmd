@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { locAny, t, type Key } from '../i18n';
 import type { Values } from '../lib/conditions';
 import { ApiError, errorText, get, post } from '../lib/api';
@@ -23,22 +23,43 @@ const TABS: { code: Tab; icon: IconName; label: Key }[] = [
 const STATE: Record<string, Key> = { waiting: 'm.book.waiting', taken: 'm.book.taken', cancelled: 'm.book.cancelled', no_show: 'm.book.noShow' };
 const RX: Record<string, Key> = { issued: 'ph.rx.state.issued', partial: 'ph.rx.state.partial', dispensed: 'ph.rx.state.dispensed' };
 
-/** Telegram ichida ochilganda WebApp skripti yuklanadi: tayyor, kengaytirilgan, imzolangan maʼlumot bilan chat bogʻlanadi. */
-function useTelegram(linked: boolean | undefined, enabled: boolean) {
-  useEffect(() => {
-    const inside = /Telegram/i.test(navigator.userAgent) || /tgWebAppData/.test(window.location.hash);
-    if (!inside || !enabled) return;
+type TgWebApp = { initData: string; ready: () => void; expand: () => void };
+const insideTelegram = () => /Telegram/i.test(navigator.userAgent) || /tgWebAppData/.test(window.location.hash);
+let tgApp: Promise<TgWebApp | null> | null = null;
+
+/** Telegram WebApp skripti — bir marta yuklanadi; Telegramdan tashqarida — null. */
+function telegramApp(): Promise<TgWebApp | null> {
+  if (!insideTelegram()) return Promise.resolve(null);
+  tgApp ??= new Promise(done => {
     const s = document.createElement('script');
     s.src = 'https://telegram.org/js/telegram-web-app.js';
     s.onload = () => {
-      const w = (window as unknown as { Telegram?: { WebApp?: { initData: string; ready: () => void; expand: () => void } } }).Telegram?.WebApp;
-      if (!w) return;
-      w.ready(); w.expand();
-      if (w.initData && !linked) post('/api/m/telegram', { init_data: w.initData }).catch(() => undefined);
+      const w = (window as unknown as { Telegram?: { WebApp?: TgWebApp } }).Telegram?.WebApp ?? null;
+      if (w) { w.ready(); w.expand(); }
+      done(w);
     };
+    s.onerror = () => done(null);
     document.head.appendChild(s);
-    return () => { s.remove(); };
+  });
+  return tgApp;
+}
+
+/** Kabinet ichida: chat hali bogʻlanmagan boʻlsa — imzolangan maʼlumot bilan bogʻlanadi (bildirishnomalar shu chatga keladi). */
+function useTelegram(linked: boolean | undefined, enabled: boolean) {
+  useEffect(() => {
+    if (!enabled || linked) return;
+    void telegramApp().then(w => { if (w?.initData) post('/api/m/telegram', { init_data: w.initData }).catch(() => undefined); });
   }, [enabled, linked]);
+}
+
+/** Botdan ochilgan va chat avval bogʻlangan boʻlsa — PINFLsiz kirish. */
+function useTelegramLogin(need: boolean, onDone: () => void) {
+  const [tried, setTried] = useState(false);
+  useEffect(() => {
+    if (!need || tried) return;
+    setTried(true);
+    void telegramApp().then(w => { if (w?.initData) post('/api/m/tg-login', { init_data: w.initData }).then(onDone).catch(() => undefined); });
+  }, [need, tried, onDone]);
 }
 
 function Auth({ cfg, onDone }: { cfg: CabinetConfig; onDone: () => void }) {
@@ -180,7 +201,8 @@ export function PatientApp() {
   const me = useQuery({ queryKey: ['m', 'me'], queryFn: () => get<CabinetMe>('/api/m/me'), retry: false });
   const [tab, setTab] = useState<Tab>('home');
   useTelegram(me.data?.telegram, !!me.data);
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ['m'] }); };
+  const refresh = useCallback(() => { void qc.invalidateQueries({ queryKey: ['m'] }); }, [qc]);
+  useTelegramLogin(me.isError, refresh);
   const out = useMutation({ mutationFn: () => post('/api/auth/logout'), onSuccess: () => { qc.clear(); window.location.hash = '#/m'; window.location.reload(); } });
   if (cfg.isPending || me.isPending) return <div className="m-root"><Skeleton rows={4} /></div>;
   const notPatient = me.error instanceof ApiError && me.error.code === 'cabinet.not_patient';

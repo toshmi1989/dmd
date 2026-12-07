@@ -62,6 +62,11 @@ S = {
     "declined": {"uz": "Yaxshi. Savollarni hamshira qoʻngʻiroq qilib yoki tashrifda beradi. Salomat boʻling!",
                  "ru": "Хорошо. Вопросы задаст медсестра по телефону или на приёме. Будьте здоровы!"},
     "later_ok": {"uz": "Yaxshi, keyinroq yozamiz.", "ru": "Хорошо, напишем позже."},
+    "welcome": {"uz": "Assalomu alaykum! Bu DMED bemor kabineti (sinov, oʻylab topilgan maʼlumotlar). Kabinetda: qabulga yozilish, "
+                       "tashrif bosqichlari haqida xabarlar, tahlil natijalari, retseptlar va skrining soʻrovnomasi.",
+                "ru": "Здравствуйте! Это кабинет пациента DMED (прототип, вымышленные данные). В кабинете: запись на приём, уведомления "
+                      "о каждом этапе визита, результаты анализов, рецепты и опрос скрининга."},
+    "open_cabinet": {"uz": "Kabinetni ochish", "ru": "Открыть кабинет"},
     "linked": {"uz": "Telegram {name} kartasiga ulandi. Endi poliklinika sizga skrining savollarini shu yerda yuborishi mumkin.",
                "ru": "Telegram привязан к карте пациента {name}. Теперь поликлиника может присылать сюда вопросы скрининга."},
     "bad_code": {"uz": "Havola eskirgan yoki notoʻgʻri. Hamshiradan yangisini soʻrang.", "ru": "Ссылка устарела или неверна. Попросите у медсестры новую."},
@@ -83,7 +88,7 @@ S = {
     "bye": {"uz": "Salomat boʻling!", "ru": "Будьте здоровы!"},
     "call_later": {"uz": "Yaxshi, keyinroq qoʻngʻiroq qilamiz. Salomat boʻling!", "ru": "Хорошо, перезвоним позже. Будьте здоровы!"},
     "hung_up": {"uz": "Qoʻngʻiroq uzildi.", "ru": "Звонок прерван."},
-    "idle": {"uz": "Hozircha savol yoʻq. Poliklinika skrining savollarini shu yerga yuboradi.", "ru": "Сейчас вопросов нет. Поликлиника пришлёт вопросы скрининга сюда."},
+    "idle": {"uz": "Yozuv, xabarlar, natijalar va skrining soʻrovnomasi — kabinetda.", "ru": "Запись, уведомления, результаты и опрос скрининга — в кабинете."},
 }
 
 
@@ -333,12 +338,15 @@ def handle(db: Session, chat_id: str, *, data: str | None = None, text: str | No
     """Обновление из Telegram: привязка по /start, иначе — ответ в открытом опросе этого чата."""
     chat_id = str(chat_id)
     if text and text.startswith("/start"):
-        _link(db, chat_id, text.split(maxsplit=1)[1].strip() if len(text.split()) > 1 else "")
+        code = text.split(maxsplit=1)[1].strip() if len(text.split()) > 1 else ""
+        if code:
+            _link(db, chat_id, code)
+        _welcome(chat_id, bool(code))
         return
     s = db.scalar(select(RemoteSurvey).where(RemoteSurvey.chat_id == chat_id, RemoteSurvey.channel == TG, RemoteSurvey.state.in_(OPEN))
                   .order_by(RemoteSurvey.created_at.desc()))
     if not s:
-        BOT.text(chat_id, _t("idle", "uz") + "\n" + _t("idle", "ru"))
+        _welcome(chat_id, True)
         return
     heard = None
     if voice:
@@ -467,6 +475,16 @@ def hang_up(db: Session, s: RemoteSurvey) -> None:
     s.alarm = s.alarm or any(e["level"] == "bad" for e in s.result.values())
     s.state, s.updated_at = "abandoned", clock.now()
     s.log = s.log + [{"at": clock.now().isoformat(), "kind": "done", "alarm": s.alarm, "hung_up": True}]
+
+
+def _welcome(chat_id: str, short: bool = False) -> None:
+    """Кнопка, открывающая кабинет пациента в Telegram (WebApp). Адрес кабинета не задан — только текст."""
+    url = voice_config.get()["telegram"].get("cabinet_url", "")
+    text = (_t("idle", "uz") + "\n" + _t("idle", "ru")) if short else (_t("welcome", "uz") + "\n\n" + _t("welcome", "ru"))
+    if url:
+        BOT.webapp(chat_id, text, f"{_t('open_cabinet', 'uz')} / {_t('open_cabinet', 'ru')}", url)
+    else:
+        BOT.text(chat_id, text)
 
 
 def _link(db: Session, chat_id: str, code: str) -> None:

@@ -78,6 +78,18 @@ def login(db: Session, ip: str | None, pinfl: str, birth: str) -> str:
     return identity.open_session(db, account_id=a.account_id, ip=ip)
 
 
+def telegram_login(db: Session, ip: str | None, init_data: str) -> str:
+    """Вход из Telegram: кабинет открыт кнопкой бота, подпись WebApp верна, чат уже привязан к кабинету — без ПИНФЛ."""
+    _require_on(db)
+    data = telegram.verify_init_data(init_data, telegram.token())
+    if not data or "user" not in data:
+        raise Unauthorized("cabinet.tg_bad_signature", "Telegram не подтвердил запрос. Откройте кабинет из бота.")
+    a = db.scalar(select(PatientAccount).where(PatientAccount.tg_chat_id == str(data["user"]["id"])))
+    if not a:
+        raise Unauthorized("cabinet.tg_not_linked", "Этот Telegram ещё не привязан к кабинету: войдите один раз по ПИНФЛ.")
+    return identity.open_session(db, account_id=a.account_id, ip=ip)
+
+
 def account_of(db: Session, account_id: str) -> PatientAccount:
     a = db.get(PatientAccount, account_id)
     if not a:
@@ -104,6 +116,8 @@ def link_telegram(db: Session, a: PatientAccount, init_data: str) -> None:
     data = telegram.verify_init_data(init_data, telegram.token())
     if not data or "user" not in data:
         raise DomainError("cabinet.tg_bad_signature", "Telegram не подтвердил запрос. Откройте кабинет из бота.")
+    for other in db.scalars(select(PatientAccount).where(PatientAccount.tg_chat_id == str(data["user"]["id"]), PatientAccount.account_id != a.account_id)):
+        other.tg_chat_id = None                 # один чат — один кабинет
     a.tg_chat_id = str(data["user"]["id"])
     db.flush()
     events.publish(db, events.Event("cabinet.telegram_linked", {}, None, f"patient:{a.patient_id}"), events.Actor(a.account_id, None))

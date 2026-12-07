@@ -116,3 +116,28 @@ def test_telegram_signature_is_checked_with_the_token_of_the_bot():
     assert telegram.verify_init_data(good, token)["user"]["id"] == 777
     assert telegram.verify_init_data(good, "123456:OTHER") is None
     assert telegram.verify_init_data(good.replace("AAH", "BBH"), token) is None
+
+
+def _init_data(token, user_id):
+    pairs = {"auth_date": "1700000000", "query_id": "AAH", "user": json.dumps({"id": user_id, "first_name": "Test"})}
+    check = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
+    secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
+    return urllib.parse.urlencode({**pairs, "hash": hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()})
+
+
+def test_the_cabinet_opened_from_the_bot_logs_in_without_pinfl_once_the_chat_is_tied(clinic, monkeypatch):
+    """Как в прототипе DMED: бот открывает кабинет (WebApp); первый раз — вход по ПИНФЛ и привязка чата, дальше — сразу кабинет."""
+    token = "123456:TEST-TOKEN"
+    monkeypatch.setattr(telegram, "token", lambda: token)
+    clinic["admin"].put("/api/access/patient-cabinet", enabled=True)
+    first = _reg(clinic, "90000000000061")
+    assert Api().post("/api/m/tg-login", 401, init_data=_init_data(token, 555))["code"] == "cabinet.tg_not_linked"
+    first.post("/api/m/telegram", init_data=_init_data(token, 555))
+    assert first.get("/api/m/me")["telegram"] is True
+    again = Api()
+    again.post("/api/m/tg-login", init_data=_init_data(token, 555))
+    assert again.get("/api/m/me")["pinfl"] == "90000000000061"
+    assert Api().post("/api/m/tg-login", 401, init_data=_init_data("123456:OTHER", 555))["code"] == "cabinet.tg_bad_signature"
+    second = _reg(clinic, "90000000000062")
+    second.post("/api/m/telegram", init_data=_init_data(token, 555))          # тот же чат — к другому кабинету: первый отвязан
+    assert first.get("/api/m/me")["telegram"] is False and second.get("/api/m/me")["telegram"] is True

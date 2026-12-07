@@ -108,6 +108,10 @@ class Bot:
         else:
             self._safe("sendAudio", {"chat_id": chat_id}, {"audio": ("q." + mime.split("/")[-1].replace("mpeg", "mp3"), audio, mime)})
 
+    def webapp(self, chat_id: str, text: str, label: str, url: str) -> None:
+        """Сообщение с кнопкой, открывающей кабинет пациента внутри Telegram (WebApp)."""
+        self._safe("sendMessage", {"chat_id": chat_id, "text": text, "reply_markup": {"inline_keyboard": [[{"text": label, "web_app": {"url": url}}]]}})
+
     def ack(self, callback_id: str) -> None:
         self._safe("answerCallbackQuery", {"callback_query_id": callback_id})
 
@@ -129,6 +133,15 @@ class Bot:
         except Exception as e:  # noqa: BLE001
             log.warning("telegram %s: %s", method, e)
             return None
+
+
+def set_menu(url: str, label: str) -> bool:
+    """Кнопка меню чата у всех пользователей бота — открывает кабинет (как в прототипе DMED: «/start» и меню)."""
+    try:
+        return bool(call("setChatMenuButton", {"menu_button": {"type": "web_app", "text": label, "web_app": {"url": url}}}))
+    except Exception as e:  # noqa: BLE001
+        log.warning("telegram menu: %s", _err(e))
+        return False
 
 
 def dispatch(update: dict) -> None:

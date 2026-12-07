@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from dmd.core import clock
 
 DEFAULTS: dict = {
-    "telegram": {"token": "", "bot_name": "", "polling": False, "webhook_secret": "", "voice": False},
+    "telegram": {"token": "", "bot_name": "", "polling": False, "webhook_secret": "", "voice": False, "cabinet_url": ""},
     "speech": {"tts": "browser", "stt": "browser",
                "stt_url": "", "stt_field": "audio", "stt_lang_field": "language", "stt_text_key": "text", "stt_conf_key": "confidence",
                "tts_url": "", "tts_text_field": "text", "tts_lang_field": "language", "tts_audio_key": "audio_url", "auth": "",
@@ -153,6 +153,8 @@ def save(db: Session, account_id: str | None, body: dict) -> dict:
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: одно из {', '.join(CHOICES[(g, k)])}")
                 if k.endswith("_engine") and v and not re.fullmatch(r"[a-z0-9_-]{1,32}", v):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: имя движка — латиница и цифры")
+                if k == "cabinet_url" and v and not v.startswith("https://"):
+                    raise DomainError("care.voice_bad_value", f"{g}.{k}: Telegram открывает кабинет только по https://")
                 if k.endswith("_url") and v and not v.startswith(("https://", "http://")):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: адрес начинается с https://")
             new[g][k] = v

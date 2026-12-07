@@ -331,6 +331,11 @@ def voice_settings_save(body: dict[str, Any], request: Request, p: Principal = D
     events.publish(db, events.Event("care.voice_settings_saved", {"groups": sorted(k for k in body if k in voice_config.DEFAULTS)}, None, "voice:settings"), a)
     if "speech" in body:
         _prepare_in_background(db)
+    if "telegram" in body and d["telegram"]["token"] and d["telegram"].get("cabinet_url"):
+        import threading
+
+        from dmd.modules.cabinet import contract as cabinet
+        threading.Thread(target=cabinet.bot_set_menu, args=(d["telegram"]["cabinet_url"], "Kabinet"), daemon=True).start()
     return voice_config.public(d, True)
 
 
@@ -373,7 +378,11 @@ def voice_tg_check(p: Principal = Depends(auth), db: Session = Depends(get_db, s
 
     from . import voice_config
     tg = voice_config.get(db)["telegram"]
-    return cabinet.bot_check(tg["bot_name"], bool(tg["polling"]))
+    out = cabinet.bot_check(tg["bot_name"], bool(tg["polling"]))
+    if out.get("username") and not tg.get("cabinet_url"):
+        out["problems"].append("no_cabinet")         # бот отвечает, но кабинет из него не открыть
+        out["ok"] = False
+    return out
 
 
 @router.get("/voice/engines")
