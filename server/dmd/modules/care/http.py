@@ -237,6 +237,71 @@ def district(who: str = "doctor", p: Principal = Depends(auth), db: Session = De
     return dash.build(db, _my_panel(db, p, who), who)
 
 
+def _patient_here(db: Session, p: Principal, patient_id: str) -> dict:
+    pat = patients.info(db, patient_id)
+    require(db, p, WORK, pat["node_id"])
+    return pat
+
+
+@router.post("/screening/remote/{patient_id}/tg-link")
+def screening_tg_link(patient_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Пилот голосового помощника (ТЗ 7.3, шаг 4): одноразовая ссылка привязки Telegram пациента к его карте."""
+    from . import survey
+    _patient_here(db, p, patient_id)
+    return survey.link_code(db, actor(request, p), patient_id)
+
+
+@router.post("/screening/remote/{patient_id}/survey", status_code=201)
+def screening_survey_start(patient_id: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Запустить опрос ботом в личке Telegram: опросники программ, положенных пациенту сейчас."""
+    from . import remote, survey
+    pat = _patient_here(db, p, patient_id)
+    row = patients.panel_row(db, patient_id)
+    due = next((i["programs"] for i in remote.build(db, [row])["items"]), [])
+    return survey.out(survey.start(db, actor(request, p), pat["id"], due))
+
+
+@router.get("/screening/surveys")
+def screening_surveys(who: str = "nurse", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Опросы по моему участку: состояние, итог, тревога."""
+    from . import survey
+    from .models import RemoteSurvey
+    pats = {x["id"]: x for x in _my_panel(db, p, who)}
+    rows = db.scalars(select(RemoteSurvey).where(RemoteSurvey.patient_id.in_(list(pats))).order_by(RemoteSurvey.created_at.desc()).limit(200)) if pats else []
+    return [{**survey.out(r), "full_name": pats[r.patient_id]["full_name"], "age": pats[r.patient_id]["age"]} for r in rows]
+
+
+@router.get("/screening/surveys/{survey_id}")
+def screening_survey(survey_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Разговор целиком: что спросили, что услышали, как поняли — медсестра проверяет перед подтверждением на визите."""
+    from . import survey
+    from .models import RemoteSurvey
+    r = db.get(RemoteSurvey, survey_id)
+    if not r:
+        raise NotFound("care.survey_not_found", "Опрос не найден.")
+    require(db, p, WORK, r.node_id)
+    return survey.out(r, full=True)
+
+
+@router.post("/tg/webhook")
+async def tg_webhook(request: Request):
+    """Вебхук Telegram (альтернатива DMD_TG_POLLING=1). Секрет — заголовок X-Telegram-Bot-Api-Secret-Token = DMD_TG_WEBHOOK_SECRET."""
+    import hmac
+    import os
+
+    from fastapi.concurrency import run_in_threadpool
+
+    from dmd.core.errors import Forbidden
+    from dmd.modules.cabinet import contract as cabinet
+
+    from . import survey  # noqa: F401 — регистрирует обработчик
+    secret = os.environ.get("DMD_TG_WEBHOOK_SECRET", "")
+    if not secret or not hmac.compare_digest(request.headers.get("X-Telegram-Bot-Api-Secret-Token", ""), secret):
+        raise Forbidden("care.tg_secret", "Неверный секрет вебхука.")
+    await run_in_threadpool(cabinet.bot_dispatch, await request.json())
+    return {"ok": True}
+
+
 @router.get("/screening/remote")
 def screening_remote(who: str = "nurse", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Плановый дистанционный скрининг, шаг 1 (ТЗ 7.3): кому положен дистанционный опрос, какие опросники, каким каналом."""

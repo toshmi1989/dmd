@@ -45,18 +45,18 @@ def test_screening_01_woman_of_30(clinic):
 def test_screening_02_man_of_65(clinic):
     """screening.02 · строка 9 · PASS «man of 65: angina, cardiovascular risk, onco-haematology, the prostate — nothing from the women's lists».
 
-    Решение: приказ МЗ № 175, прил. 6, п. 29 — онкогематология только детям 3–18 лет; у мужчины 65 лет её нет.
+    Решение: приказ МЗ № 175, прил. 6, п. 29 — онкогематология только детям 3–18 лет; у мужчины 65 лет её нет. С 40 лет — FINDRISC (п. 31, риск диабета).
     """
-    assert _questionnaires(clinic, "m", 65) == {"scr.angina", "scr.cvd", "scr.prostate"}
+    assert _questionnaires(clinic, "m", 65) == {"scr.angina", "scr.cvd", "scr.findrisc", "scr.prostate"}
 
 
 def test_screening_03_man_of_40_no_prostate_yet(clinic):
     """screening.03 · строка 9 · PASS «man of 40: no prostate questionnaire yet (it is from 45)».
 
     Решение: приказ МЗ № 175, прил. 6, п. 29 — онкогематологии у взрослого нет. Граница простаты (45 лет) — из Прототипа:
-    проверяются 44 и 45 лет.
+    проверяются 44 и 45 лет. С 40 лет — FINDRISC (п. 31).
     """
-    assert _questionnaires(clinic, "m", 40) == {"scr.angina", "scr.cvd"}
+    assert _questionnaires(clinic, "m", 40) == {"scr.angina", "scr.cvd", "scr.findrisc"}
     assert "scr.prostate" not in _questionnaires(clinic, "m", 44) and "scr.prostate" in _questionnaires(clinic, "m", 45)
 
 

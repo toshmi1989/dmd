@@ -39,6 +39,11 @@ FIELD = {
         "asks": {"type": "array", "items": {"type": "string"}}, "sees": {"type": "array", "items": {"type": "string"}},
         # false — вопрос требует осмотра (бледность, лимфоузлы): в дистанционном опросе не задаётся (ТЗ 7.3).
         "remote": {"type": "boolean"},
+        # Балльная анкета: баллы ответа ({код: балл} у выбора, полосы [{lt|lte, p}] у числа) и итоговое расчётное поле со «score».
+        "points": {"oneOf": [{"type": "object", "additionalProperties": {"type": "number"}},
+                             {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["p"], "additionalProperties": False,
+                                                                       "properties": {"p": {"type": "number"}, "lt": {"type": "number"}, "lte": {"type": "number"}}}}]},
+        "score": {"type": "object", "additionalProperties": False, "properties": {"patient": {"type": "object", "additionalProperties": {"type": "array"}}}},
     },
 }
 SCHEMAS = {
@@ -49,6 +54,8 @@ SCHEMAS = {
         "fields": {"type": "array", "minItems": 1, "items": FIELD},
         # Что показать вместо результата, пока ответы другой роли не получены («Врач дополнит при осмотре»).
         "waiting_text": TEXT,
+        # Только дистанционный опросник (ТЗ 7.3): в карту очного визита по префиксу шага не попадает — очно эти вопросы уже задаёт другая форма.
+        "remote_only": {"type": "boolean"},
         # Примеры формы: ответы → что должно получиться; прогоняются при проверке пакета (эталонные сценарии).
         "tests": {"type": "array", "items": {"type": "object", "required": ["given", "expect"]}},
         "result": {"type": "array", "items": {"type": "object", "required": ["level", "when", "text"], "additionalProperties": False, "properties": {

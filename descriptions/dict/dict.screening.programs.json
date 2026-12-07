@@ -1,6 +1,6 @@
 {
   "code": "dict.screening.programs",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Программы профосмотров и скрининга",
     "uz": "Profilaktik koʻrik va skrining dasturlari"
@@ -90,6 +90,7 @@
       "period_months": 12,
       "orders": [],
       "forms": [
+        "scr.lifestyle",
         "form.nurse.anthropometry",
         "form.nurse.vitals"
       ],
@@ -101,7 +102,10 @@
         "ref": "прил. 6, п. 23",
         "state": "waiting_text"
       },
-      "note": "Текст «специальной анкеты» образа жизни не получен."
+      "note": "Текст «специальной анкеты» образа жизни не получен.",
+      "remote_forms": [
+        "scr.lifestyle"
+      ]
     },
     {
       "code": "helminth",
@@ -226,7 +230,9 @@
       },
       "period_months": 12,
       "orders": [],
-      "forms": [],
+      "forms": [
+        "scr.findrisc"
+      ],
       "what": {
         "ru": "Балльная анкета: 9–11 — беседа; 12–14 — патронажное наблюдение; больше 14 — индивидуальный план, осмотр 2 раза в год. Холестерин и глюкоза крови — по баллам."
       },
@@ -239,6 +245,9 @@
       "exclude_dispensary": [
         "fd7",
         "fd8"
+      ],
+      "remote_forms": [
+        "scr.findrisc"
       ]
     },
     {

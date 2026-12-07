@@ -101,12 +101,28 @@ def formula(src: str, values: dict[str, Any]) -> float | None:
     return None if bad[0] or pos[0] != len(tokens) else out
 
 
-def calc_fields(form: dict, values: dict[str, Any]) -> dict[str, float]:
-    """Значения расчётных полей формы (ИМТ, талия/бёдра, пачка-лет). Округление — как на экране: до сотых, ИМТ — до десятых."""
+def points(field: dict, value: Any) -> float | None:
+    """Баллы ответа балльной анкеты (FINDRISC, анкета молочной железы): у выбора — {код: балл}, у числа — полосы [{lt|lte: порог, p: балл}, …, {p: балл}].
+    Вариант без балла (например, «не знаю») даёт 0: итог тогда — нижняя граница."""
+    pts = field.get("points")
+    if pts is None or value is None:
+        return None
+    if isinstance(pts, dict):
+        return sum(pts.get(str(x), 0) for x in value) if isinstance(value, list) else pts.get(str(value), 0)
+    for band in pts:
+        op = next((k for k in ("lt", "lte") if k in band), None)
+        if op is None or OPS[op](value, band[op]):
+            return band["p"]
+    return None
+
+
+def calc_fields(form: dict, values: dict[str, Any], patient: dict[str, Any] | None = None) -> dict[str, float]:
+    """Значения расчётных полей формы (ИМТ, талия/бёдра, пачка-лет). Округление — как на экране: до сотых, ИМТ — до десятых.
+    Поле с «score» — сумма баллов ответов (после остальных расчётных: ИМТ тоже даёт баллы) и баллов по пациенту (возраст)."""
     import math
     out: dict[str, float] = {}
     for f in form["fields"]:
-        if f["type"] != "calc":
+        if f["type"] != "calc" or "score" in f:
             continue
         if f["code"] in CALCS:
             v = CALCS[f["code"]](values)
@@ -115,6 +131,19 @@ def calc_fields(form: dict, values: dict[str, Any]) -> dict[str, float]:
             v = None if raw is None else math.floor(raw * 100 + 0.5) / 100
         if v is not None:
             out[f["code"]] = v
+    for f in form["fields"]:
+        if f["type"] != "calc" or "score" not in f:
+            continue
+        both = {**values, **out}
+        total = sum(p for g in form["fields"] if "points" in g and g["code"] in both for p in [points(g, both[g["code"]])] if p is not None)
+        for key, bands in (f["score"].get("patient") or {}).items():
+            p = points({"points": bands}, (patient or {}).get(key))
+            if p is None:
+                total = None
+                break
+            total += p
+        if total is not None:
+            out[f["code"]] = total
     return out
 
 
@@ -201,10 +230,12 @@ def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = No
         elif f["type"] == "number" and (not isinstance(v, (int, float)) or isinstance(v, bool) or v < f.get("min", v) or v > f.get("max", v)):
             invalid.append(code)
     abnormal = [f["code"] for f in form["fields"] if f["code"] in values and "normal" in f and values[f["code"]] != f["normal"]]
+    calc = calc_fields(form, values, patient)
+    values.update(calc)          # итог балльной анкеты и ИМТ доступны правилам результата как {"calc": код}
     # Правила результата идут по порядку, срабатывает первое подходящее (так считает Прототип: «положительный», иначе «частично», иначе «отрицательный»).
     results = [r for r in form.get("result", []) if evaluate(r["when"], values, patient)][:1] if not missing and not invalid and not pending else []
     return {"form": form["code"], "version": form["version"], "visible": visible, "missing": missing, "invalid": invalid, "abnormal": abnormal,
-            "calc": calc_fields(form, values), "waiting": bool(pending),
+            "calc": calc, "waiting": bool(pending),
             "complete": not missing and not invalid,
             "results": [{"level": r["level"], "text": r["text"]} for r in results] or ([{"level": "wait", "text": form["waiting_text"]}] if pending and not missing and not invalid and form.get("waiting_text") else []),
             "suggest": [s for r in results for s in r.get("suggest", [])]}

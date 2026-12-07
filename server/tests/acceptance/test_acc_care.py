@@ -230,11 +230,11 @@ def test_care_17_prognosis_suggests_its_tests_in_the_plan(clinic, obese_with_her
 def test_care_18_man_of_56_the_prostate_questionnaire(clinic):
     """care.18 · строка 9 · PASS «a man of 56: the prostate questionnaire» (ang,cvd,onc,prs).
 
-    Решение: приказ МЗ № 175, прил. 6, п. 29 — онкогематология только детям 3–18 лет; мужчине 56 лет — стенокардия, ССЗ, простата.
+    Решение: приказ МЗ № 175, прил. 6, п. 29 — онкогематология только детям 3–18 лет; мужчине 56 лет — стенокардия, ССЗ, простата; с 40 лет — FINDRISC (п. 31, риск диабета).
     """
     p = new_patient(clinic, "m", 56)
     st = steps(clinic["nurse"].get(f"/api/visits/{booked(clinic, p)}/card"))["screening"]
-    assert [f["code"] for f in st["forms"]] == ["scr.angina", "scr.cvd", "scr.prostate"]
+    assert [f["code"] for f in st["forms"]] == ["scr.angina", "scr.cvd", "scr.findrisc", "scr.prostate"]
 
 
 def test_care_19_pregnancies_and_births_are_numbers(clinic):

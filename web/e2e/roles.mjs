@@ -26,7 +26,7 @@ async function main() {
     page.setDefaultTimeout(10_000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error' && !/status of 401/.test(m.text())) errors.push(m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !/status of (401|409)/.test(m.text())) errors.push(m.text()); });
     const text = sel => page.locator(sel).innerText();
     const shot = async name => { if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${name}.png`) }); };
 
@@ -155,6 +155,13 @@ async function main() {
       await page.locator('[data-seg=rm_call]').click();
       await page.locator('#district-members [data-member]').first().waitFor();
       assert(/savol/.test(await text('#district-members')), 'qoʻngʻiroq roʻyxati: qaysi skrining va nechta savol');
+      const first = page.locator('#district-members [data-member]').first();
+      await first.getByRole('button', { name: 'Telegram havolasi' }).click();
+      await first.locator('[data-tg-link]').waitFor();
+      assert(/\/start [0-9A-F]{8}/.test(await first.locator('[data-tg-link]').innerText()), 'Telegram ulash havolasi (bot nomi sozlanmagan — /start buyrugʻi)');
+      await first.getByRole('button', { name: 'Ovozli soʻrovni boshlash' }).click();
+      await first.getByText('Telegrami ulanmagan').waitFor();
+      assert(await page.locator('#surveys').count() === 1, 'soʻrovlar roʻyxati masofaviy skrining yorligʻida');
       if (process.env.E2E_SHOTS) await page.screenshot({ path: join(process.env.E2E_SHOTS, `${shotName}-remote.png`), fullPage: true });
       await page.locator('#dtab-preg').click();
       await page.locator('[data-seg=pg_late]').click();

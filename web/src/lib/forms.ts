@@ -9,6 +9,12 @@ export type FieldType = 'text' | 'number' | 'yesno' | 'choice' | 'multi' | 'date
 export type Field = {
   code: string; type: FieldType; label: Text; hint?: Text; required?: boolean; retired?: boolean; options?: Option[]; normal?: Json; unit?: string; min?: number; max?: number;
   show_if?: Cond; require_if?: Cond; asks?: string[]; sees?: string[]; formula?: string;
+  /** Faqat yuzma-yuz (koʻrik talab qiladi): masofaviy soʻrovda berilmaydi. */
+  remote?: boolean;
+  /** Ballik soʻrovnoma: tanlovda {kod: ball}, sonda chegaralar [{lt|lte, p}]. */
+  points?: Record<string, number> | { p: number; lt?: number; lte?: number }[];
+  /** Jami ball maydoni: javoblar ballari + bemor boʻyicha ballar (yosh). */
+  score?: { patient?: Record<string, { p: number; lt?: number; lte?: number }[]> };
 };
 export type ResultRule = { level: string; when: Cond; text: Text; suggest?: Record<string, string>[] };
 export type FormDesc = {
@@ -84,6 +90,8 @@ export function run(form: FormDesc, answers: Values, patient?: Values | null, ro
     else if (f.type === 'multi') { if (!Array.isArray(v) || v.some(x => !codes().some(c => pyEq(c, x)))) invalid.push(f.code); }
     else if (f.type === 'number') { if (typeof v !== 'number' || v < (f.min ?? v) || v > (f.max ?? v)) invalid.push(f.code); }
   }
+  const calc = calcAll(form, values, pat);
+  Object.assign(values, calc); // jami ball va TVI natija qoidalariga {"calc": kod} sifatida koʻrinadi
   const abnormal = form.fields.filter(f => Object.prototype.hasOwnProperty.call(values, f.code) && f.normal !== undefined && !pyEq(values[f.code], f.normal)).map(f => f.code);
   // Natija qoidalari tartib bilan; birinchi mos kelgani ishlaydi.
   const settled = !missing.length && !invalid.length && !pending.length;
@@ -93,7 +101,7 @@ export function run(form: FormDesc, answers: Values, patient?: Values | null, ro
     form: form.code, version: form.version, visible, missing, invalid, abnormal, complete: !missing.length && !invalid.length,
     waiting: pending.length > 0,
     results: [...results.map(r => ({ level: r.level, text: r.text })), ...waitRes], suggest: results.flatMap(r => r.suggest ?? []),
-    calc: Object.fromEntries(form.fields.filter(f => f.type === 'calc').map(f => [f.code, calcValue(f, values)] as const).filter((x): x is [string, number] => x[1] != null)),
+    calc,
   };
 }
 
@@ -125,6 +133,37 @@ function formula(src: string, values: Values): number | null {
   }
   const out = sum();
   return bad || i !== tokens.length || !Number.isFinite(out) ? null : out;
+}
+
+/** Javob ballari (server: engine.points). Ballsiz variant («bilmayman») — 0: jami pastki chegara boʻladi. */
+export function points(field: Pick<Field, 'points'>, value: unknown): number | null {
+  const pts = field.points;
+  if (pts == null || value == null) return null;
+  if (!Array.isArray(pts)) return Array.isArray(value) ? value.reduce((n: number, x) => n + (pts[String(x)] ?? 0), 0) : (pts[String(value)] ?? 0);
+  for (const b of pts) {
+    if (b.lt === undefined && b.lte === undefined) return b.p;
+    if (typeof value === 'number' && (b.lt !== undefined ? value < b.lt : value <= (b.lte as number))) return b.p;
+  }
+  return null;
+}
+
+/** Barcha hisoblanadigan maydonlar (server: engine.calc_fields): avval formulalar, keyin jami ball. */
+export function calcAll(form: FormDesc, values: Values, patient?: Values | null): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const f of form.fields) if (f.type === 'calc' && !f.score) { const v = calcValue(f, values); if (v != null) out[f.code] = v; }
+  for (const f of form.fields) {
+    if (f.type !== 'calc' || !f.score) continue;
+    const both: Values = { ...values, ...out };
+    let total: number | null = 0;
+    for (const g of form.fields) if (g.points && Object.prototype.hasOwnProperty.call(both, g.code)) total += points(g, both[g.code]) ?? 0;
+    for (const [key, bands] of Object.entries(f.score.patient ?? {})) {
+      const p = points({ points: bands }, (patient ?? {})[key]);
+      if (p == null) { total = null; break; }
+      total += p;
+    }
+    if (total != null) out[f.code] = total;
+  }
+  return out;
 }
 
 export function calcValue(field: Field, values: Values): number | null {

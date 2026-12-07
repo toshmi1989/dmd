@@ -8,6 +8,7 @@ import { fmtDate } from '../../lib/format';
 import type { Workplace } from '../../lib/types';
 import { Icon } from '../../ui/Icon';
 import { Btn, Empty, ErrorNote, Skeleton, Status } from '../../ui/kit';
+import { RemoteActions, SurveyList } from './RemoteSurvey';
 
 /* «Mening uchastkam» — boshqaruv paneli: menga biriktirilgan aholi (oilaviy shifokor yoki oilaviy hamshira), reja va koʻrsatkichlar.
    Tuzilishi: yorliqlar (Umumiy · Reja · Homiladorlar · Dispanser · Skrining · Emlash). «Umumiy»da — koʻrsatkichlar (12-ilova) chiziqli
@@ -87,7 +88,7 @@ function SegList({ segs, sel, pick, total, label }: { segs: Segment[]; sel: stri
   );
 }
 
-function Members({ s, close }: { s: Segment | undefined; close: () => void }) {
+function Members({ s, close, who }: { s: Segment | undefined; close: () => void; who: string }) {
   const navigate = useNavigate();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { if (s && window.matchMedia('(max-width: 60rem)').matches) ref.current?.scrollIntoView({ block: 'start' }); }, [s]);
@@ -107,6 +108,7 @@ function Members({ s, close }: { s: Segment | undefined; close: () => void }) {
                 <span className="strong">{m.full_name}</span>
                 <span className="small muted">{ageText(m)} · {t('district.last', { d: m.last ? fmtDate(m.last) : '—' })}</span>
                 {m.why && <span className="small dash-person__why">{m.why}</span>}
+                {s.section === 'remote' && s.id !== 'rm_excluded' && <RemoteActions patientId={m.id} who={who} />}
               </span>
               <Btn level="secondary" icon="right" onClick={() => navigate(`/s/care_patient?p=${m.id}`)}>{t('district.card')}</Btn>
             </li>))}
@@ -246,7 +248,7 @@ export function District({ wp }: { wp: Workplace }) {
               <div className="dash-card__head"><h2 className="dash-h2">{t('district.attention')}</h2><span className="muted small">{t('district.attentionLead')}</span></div>
               {attention.length === 0 ? <p className="muted small">{t('district.nobody')}</p> : <SegList segs={attention} sel={sel} pick={pick} label={t('district.attention')} />}
             </section>
-            <Members s={seg} close={() => setSel(null)} />
+            <Members s={seg} close={() => setSel(null)} who={who} />
           </div>
 
           <div className="dash-grid dash-grid--even">
@@ -271,9 +273,10 @@ export function District({ wp }: { wp: Workplace }) {
                 {sec === 'remote' && <p className="muted small" id="remote-note">{t('district.remote.note')}</p>}
                 <SegList segs={by(sec)} sel={sel} pick={pick} label={t(SEC_K[sec])} />
               </section>))}
+            {tab === 'remote' && <SurveyList who={who} />}
             {tab === 'plan' && <section className="dash-card" aria-label={t('district.weeks')}><div className="dash-card__head"><h2 className="dash-h2">{t('district.weeks')}</h2></div><WeekChart weeks={b.weeks} /></section>}
           </div>
-          <Members s={seg} close={() => setSel(null)} />
+          <Members s={seg} close={() => setSel(null)} who={who} />
         </div>
       )}
     </div>

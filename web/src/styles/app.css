@@ -398,6 +398,9 @@ a.list-row { cursor: pointer; }
 .dash-segs li + li { border-top: var(--border-w) solid var(--color-border); }
 .dash-seg { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(3rem, 6rem) 3rem auto; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-2); border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
 .dash-seg:hover { background: var(--color-surface-2); }
+.survey-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-2); width: 100%; padding: var(--sp-2); border: 0; border-top: var(--border-w) solid var(--color-border); background: none; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.survey-row:hover { background: var(--color-surface-2); }
+.survey-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .dash-seg:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .dash-seg[aria-pressed="true"] { background: var(--color-accent-soft); }
 .dash-seg__dot { width: var(--sp-2); height: var(--sp-2); border-radius: var(--radius-full); background: var(--color-border-strong); }

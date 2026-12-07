@@ -1,0 +1,337 @@
+{
+  "code": "scr.findrisc",
+  "version": 1,
+  "title": {
+    "ru": "Риск сахарного диабета 2 типа (FINDRISC)",
+    "uz": "2-tur qandli diabet xavfi (FINDRISC)"
+  },
+  "basis": {
+    "state": "waiting_text",
+    "act": "Приказ МЗ № 175 от 20.06.2025",
+    "ref": "прил. 6, п. 31 «б»",
+    "note": "Приказ требует «специальную балльную анкету» с порогами 9–11 / 12–14 / выше 14 баллов, но текста анкеты не приводит. Предложение исполнителя — FINDRISC (Lindström J., Tuomilehto J. Diabetes Care 2003;26(3):725–731): 8 пунктов, 0–26 баллов; её категории (7–11 / 12–14 / 15–20 / больше 20) совпадают с порогами приказа. Узбекский текст составлен при переносе — вычитать. Окружность талии — только очно (remote=false): дистанционный итог — нижняя граница. До утверждения заказчиком — «Ждёт текста»."
+  },
+  "applies": {
+    "age_min": 40,
+    "period_months": 12
+  },
+  "fields": [
+    {
+      "code": "note",
+      "type": "note",
+      "label": {
+        "ru": "Возраст учитывается автоматически (до 45 лет — 0, 45–54 — 2, 55–64 — 3, старше 64 — 4 балла).",
+        "uz": "Yosh avtomatik hisobga olinadi (45 gacha — 0, 45–54 — 2, 55–64 — 3, 64 dan katta — 4 ball)."
+      }
+    },
+    {
+      "code": "height",
+      "type": "number",
+      "unit": "cm",
+      "min": 100,
+      "max": 230,
+      "required": true,
+      "label": {
+        "ru": "Рост",
+        "uz": "Boʻy"
+      },
+      "hint": {
+        "ru": "со слов пациента, если измерения нет",
+        "uz": "oʻlchov boʻlmasa — bemorning soʻzidan"
+      }
+    },
+    {
+      "code": "weight",
+      "type": "number",
+      "unit": "kg",
+      "min": 30,
+      "max": 250,
+      "required": true,
+      "label": {
+        "ru": "Вес",
+        "uz": "Vazn"
+      }
+    },
+    {
+      "code": "bmi",
+      "type": "calc",
+      "label": {
+        "ru": "Индекс массы тела",
+        "uz": "Tana vazni indeksi"
+      },
+      "points": [
+        {
+          "lt": 25,
+          "p": 0
+        },
+        {
+          "lte": 30,
+          "p": 1
+        },
+        {
+          "p": 3
+        }
+      ]
+    },
+    {
+      "code": "waist_m",
+      "type": "choice",
+      "remote": false,
+      "label": {
+        "ru": "Окружность талии",
+        "uz": "Bel aylanasi"
+      },
+      "show_if": {
+        "patient": "sex",
+        "eq": "m"
+      },
+      "options": [
+        {
+          "code": "lt94",
+          "label": {
+            "ru": "меньше 94 см",
+            "uz": "94 sm dan kam"
+          }
+        },
+        {
+          "code": "94_102",
+          "label": {
+            "ru": "94–102 см",
+            "uz": "94–102 sm"
+          }
+        },
+        {
+          "code": "gt102",
+          "label": {
+            "ru": "больше 102 см",
+            "uz": "102 sm dan koʻp"
+          }
+        }
+      ],
+      "points": {
+        "lt94": 0,
+        "94_102": 3,
+        "gt102": 4
+      },
+      "normal": "lt94"
+    },
+    {
+      "code": "waist_f",
+      "type": "choice",
+      "remote": false,
+      "label": {
+        "ru": "Окружность талии",
+        "uz": "Bel aylanasi"
+      },
+      "show_if": {
+        "patient": "sex",
+        "eq": "f"
+      },
+      "options": [
+        {
+          "code": "lt80",
+          "label": {
+            "ru": "меньше 80 см",
+            "uz": "80 sm dan kam"
+          }
+        },
+        {
+          "code": "80_88",
+          "label": {
+            "ru": "80–88 см",
+            "uz": "80–88 sm"
+          }
+        },
+        {
+          "code": "gt88",
+          "label": {
+            "ru": "больше 88 см",
+            "uz": "88 sm dan koʻp"
+          }
+        }
+      ],
+      "points": {
+        "lt80": 0,
+        "80_88": 3,
+        "gt88": 4
+      },
+      "normal": "lt80"
+    },
+    {
+      "code": "act",
+      "type": "yesno",
+      "label": {
+        "ru": "Физическая активность не менее 30 минут каждый день (на работе или в свободное время)?",
+        "uz": "Har kuni kamida 30 daqiqa jismoniy faollik bormi (ishda yoki boʻsh vaqtda)?"
+      },
+      "points": {
+        "no": 2
+      },
+      "normal": "yes"
+    },
+    {
+      "code": "veg",
+      "type": "yesno",
+      "label": {
+        "ru": "Едите овощи, фрукты или ягоды каждый день?",
+        "uz": "Har kuni sabzavot, meva yoki rezavor yeysizmi?"
+      },
+      "points": {
+        "no": 1
+      },
+      "normal": "yes"
+    },
+    {
+      "code": "bpmed",
+      "type": "yesno",
+      "label": {
+        "ru": "Принимали ли когда-нибудь регулярно лекарства от повышенного давления?",
+        "uz": "Qon bosimi uchun qachondir muntazam dori ichganmisiz?"
+      },
+      "points": {
+        "yes": 2
+      },
+      "normal": "no"
+    },
+    {
+      "code": "glu",
+      "type": "yesno",
+      "label": {
+        "ru": "Находили ли у вас когда-нибудь повышенный сахар в крови (на осмотре, при болезни, во время беременности)?",
+        "uz": "Qachondir qoningizda qand miqdori yuqori chiqqanmi (koʻrikda, kasallikda, homiladorlikda)?"
+      },
+      "points": {
+        "yes": 5
+      },
+      "normal": "no"
+    },
+    {
+      "code": "family",
+      "type": "choice",
+      "label": {
+        "ru": "Был ли сахарный диабет у кого-то из родственников?",
+        "uz": "Qarindoshlaringizdan kimdadir qandli diabet boʻlganmi?"
+      },
+      "options": [
+        {
+          "code": "no",
+          "label": {
+            "ru": "нет",
+            "uz": "yoʻq"
+          }
+        },
+        {
+          "code": "second",
+          "label": {
+            "ru": "да: дедушка, бабушка, тётя, дядя, двоюродные",
+            "uz": "ha: buva, buvi, xola, amma, togʻa, amaki, ularning farzandlari"
+          }
+        },
+        {
+          "code": "first",
+          "label": {
+            "ru": "да: родители, брат, сестра, дети",
+            "uz": "ha: ota-ona, aka-uka, opa-singil, farzandlar"
+          }
+        }
+      ],
+      "points": {
+        "no": 0,
+        "second": 3,
+        "first": 5
+      },
+      "normal": "no"
+    },
+    {
+      "code": "score",
+      "type": "calc",
+      "label": {
+        "ru": "Баллы FINDRISC",
+        "uz": "FINDRISC ballari"
+      },
+      "score": {
+        "patient": {
+          "age": [
+            {
+              "lt": 45,
+              "p": 0
+            },
+            {
+              "lt": 55,
+              "p": 2
+            },
+            {
+              "lte": 64,
+              "p": 3
+            },
+            {
+              "p": 4
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "result": [
+    {
+      "level": "bad",
+      "when": {
+        "calc": "score",
+        "gte": 15
+      },
+      "text": {
+        "ru": "Высокий риск (больше 14 баллов): индивидуальный план с семейным врачом, глюкоза и холестерин крови, осмотр 2 раза в год",
+        "uz": "Yuqori xavf (14 balldan koʻp): oilaviy shifokor bilan individual reja, qonda glyukoza va xolesterin, yiliga 2 marta koʻrik"
+      },
+      "suggest": [
+        {
+          "lab": "glu"
+        },
+        {
+          "lab": "lc_chol"
+        }
+      ]
+    },
+    {
+      "level": "warn",
+      "when": {
+        "calc": "score",
+        "gte": 12
+      },
+      "text": {
+        "ru": "Умеренный риск (12–14 баллов): беседа о здоровом образе жизни и патронажное наблюдение, глюкоза и холестерин крови",
+        "uz": "Oʻrtacha xavf (12–14 ball): sogʻlom turmush tarzi suhbati va patronaj kuzatuvi, qonda glyukoza va xolesterin"
+      },
+      "suggest": [
+        {
+          "lab": "glu"
+        },
+        {
+          "lab": "lc_chol"
+        }
+      ]
+    },
+    {
+      "level": "warn",
+      "when": {
+        "calc": "score",
+        "gte": 7
+      },
+      "text": {
+        "ru": "Слегка повышенный риск (7–11 баллов): беседа о здоровом образе жизни",
+        "uz": "Biroz oshgan xavf (7–11 ball): sogʻlom turmush tarzi suhbati"
+      }
+    },
+    {
+      "level": "ok",
+      "when": {
+        "calc": "score",
+        "lt": 7
+      },
+      "text": {
+        "ru": "Низкий риск (меньше 7 баллов)",
+        "uz": "Past xavf (7 balldan kam)"
+      }
+    }
+  ]
+}

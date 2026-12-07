@@ -1,0 +1,218 @@
+{
+  "code": "scr.lifestyle",
+  "version": 1,
+  "title": {
+    "ru": "Образ жизни: питание, активность, вредные привычки",
+    "uz": "Turmush tarzi: ovqatlanish, faollik, zararli odatlar"
+  },
+  "basis": {
+    "state": "waiting_text",
+    "act": "Приказ МЗ № 175 от 20.06.2025",
+    "ref": "прил. 6, п. 23",
+    "note": "Приказ: «по специальной анкете изучаются питание, физическая активность, склонность к вредным привычкам» — текста анкеты нет. Предложение исполнителя — сокращённые вопросы WHO STEPS (инструмент ВОЗ, версия 3.2; в Узбекистане проводился в 2014 и 2019 гг.): табак (в т. ч. насвай), алкоголь и эпизоды тяжёлого пьянства, порции фруктов и овощей (норма ВОЗ — 5 в день), досаливание, дни с активностью от 30 минут (норма ВОЗ — 150 минут в неделю), часы сидя. Узбекский текст составлен при переносе — вычитать. До утверждения заказчиком — «Ждёт текста»."
+  },
+  "applies": {
+    "age_min": 18,
+    "age_max": 40,
+    "period_months": 12
+  },
+  "remote_only": true,
+  "fields": [
+    {
+      "code": "smoke",
+      "type": "choice",
+      "label": {
+        "ru": "Курите ли вы сейчас (сигареты, кальян, электронные)?",
+        "uz": "Hozir chekasizmi (sigaret, kalyan, elektron)?"
+      },
+      "options": [
+        {
+          "code": "daily",
+          "label": {
+            "ru": "каждый день",
+            "uz": "har kuni"
+          }
+        },
+        {
+          "code": "some",
+          "label": {
+            "ru": "иногда",
+            "uz": "baʼzan"
+          }
+        },
+        {
+          "code": "no",
+          "label": {
+            "ru": "нет",
+            "uz": "yoʻq"
+          }
+        }
+      ],
+      "normal": "no"
+    },
+    {
+      "code": "nos",
+      "type": "yesno",
+      "label": {
+        "ru": "Употребляете ли насвай или другой бездымный табак?",
+        "uz": "Nos (nosvoy) yoki boshqa tutunsiz tamaki ishlatasizmi?"
+      },
+      "normal": "no"
+    },
+    {
+      "code": "alc30",
+      "type": "yesno",
+      "label": {
+        "ru": "Пили ли вы алкоголь за последние 30 дней?",
+        "uz": "Oxirgi 30 kunda spirtli ichimlik ichdingizmi?"
+      },
+      "normal": "no"
+    },
+    {
+      "code": "alc_heavy",
+      "type": "yesno",
+      "label": {
+        "ru": "Был ли за 30 дней день, когда вы выпили за раз 6 и больше порций (женщины — 4)?",
+        "uz": "Oxirgi 30 kunda bir oʻtirishda 6 va undan koʻp ulush (ayollar — 4) ichgan kuningiz boʻldimi?"
+      },
+      "hint": {
+        "ru": "порция: 330 мл пива, 120 мл вина, 40 мл водки",
+        "uz": "ulush: 330 ml pivo, 120 ml vino, 40 ml aroq"
+      },
+      "show_if": {
+        "field": "alc30",
+        "eq": "yes"
+      },
+      "normal": "no"
+    },
+    {
+      "code": "fv",
+      "type": "number",
+      "min": 0,
+      "max": 30,
+      "required": true,
+      "label": {
+        "ru": "Сколько порций фруктов и овощей вы едите в обычный день?",
+        "uz": "Oddiy kunda necha ulush meva va sabzavot yeysiz?"
+      },
+      "hint": {
+        "ru": "порция: одно яблоко, банан или полстакана нарезанных овощей",
+        "uz": "ulush: bitta olma, banan yoki yarim stakan toʻgʻralgan sabzavot"
+      }
+    },
+    {
+      "code": "salt",
+      "type": "choice",
+      "label": {
+        "ru": "Досаливаете ли вы еду за столом?",
+        "uz": "Ovqatga dasturxonda tuz qoʻshasizmi?"
+      },
+      "options": [
+        {
+          "code": "always",
+          "label": {
+            "ru": "всегда",
+            "uz": "doim"
+          }
+        },
+        {
+          "code": "often",
+          "label": {
+            "ru": "часто",
+            "uz": "tez-tez"
+          }
+        },
+        {
+          "code": "rarely",
+          "label": {
+            "ru": "иногда или редко",
+            "uz": "baʼzan yoki kamdan-kam"
+          }
+        },
+        {
+          "code": "never",
+          "label": {
+            "ru": "никогда",
+            "uz": "hech qachon"
+          }
+        }
+      ]
+    },
+    {
+      "code": "pa_days",
+      "type": "number",
+      "min": 0,
+      "max": 7,
+      "required": true,
+      "label": {
+        "ru": "Сколько дней в неделю у вас не меньше 30 минут активности (быстрая ходьба, работа, спорт)?",
+        "uz": "Haftada necha kun kamida 30 daqiqa faollik boʻladi (tez yurish, ish, sport)?"
+      }
+    },
+    {
+      "code": "sit",
+      "type": "number",
+      "min": 0,
+      "max": 24,
+      "label": {
+        "ru": "Сколько часов в день вы обычно сидите или лежите (кроме сна)?",
+        "uz": "Kuniga odatda necha soat oʻtirasiz yoki yotasiz (uyqudan tashqari)?"
+      }
+    }
+  ],
+  "result": [
+    {
+      "level": "warn",
+      "when": {
+        "any": [
+          {
+            "field": "smoke",
+            "ne": "no"
+          },
+          {
+            "field": "nos",
+            "eq": "yes"
+          },
+          {
+            "field": "alc_heavy",
+            "eq": "yes"
+          },
+          {
+            "field": "fv",
+            "lt": 5
+          },
+          {
+            "field": "pa_days",
+            "lt": 5
+          },
+          {
+            "field": "salt",
+            "in": [
+              "always",
+              "often"
+            ]
+          }
+        ]
+      },
+      "text": {
+        "ru": "Есть поведенческие факторы риска: беседа о здоровом образе жизни; при оценке группы риска учесть (группа 2 — «есть риск развития»)",
+        "uz": "Xulq-atvor xavf omillari bor: sogʻlom turmush tarzi suhbati; xavf guruhini baholashda hisobga olinsin (2-guruh — «rivojlanish xavfi bor»)"
+      }
+    },
+    {
+      "level": "ok",
+      "when": {
+        "all": [
+          {
+            "field": "fv",
+            "gte": 5
+          }
+        ]
+      },
+      "text": {
+        "ru": "Поведенческих факторов риска не выявлено",
+        "uz": "Xulq-atvor xavf omillari aniqlanmadi"
+      }
+    }
+  ]
+}

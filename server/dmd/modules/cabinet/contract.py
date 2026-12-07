@@ -28,3 +28,46 @@ def open_demo(db, *, patient_id: str, full_name: str, node_id: str, pinfl: str, 
     db.add(PatientAccount(account_id=account_id, patient_id=patient_id, pinfl=pinfl, birth_date=birth_date, phone=phone, lang="uz", created_at=clock.now()))
     db.flush()
     return account_id
+
+
+def chat_of(db, patient_id: str) -> str | None:
+    """Чат Telegram пациента (после привязки) — для бота-опросника."""
+    from sqlalchemy import select
+
+    from .models import PatientAccount
+    return db.scalar(select(PatientAccount.tg_chat_id).where(PatientAccount.patient_id == patient_id))
+
+
+def lang_of(db, patient_id: str) -> str:
+    from sqlalchemy import select
+
+    from .models import PatientAccount
+    return db.scalar(select(PatientAccount.lang).where(PatientAccount.patient_id == patient_id)) or "uz"
+
+
+def link_chat(db, patient: dict, chat_id: str) -> bool:
+    """Привязка чата по одноразовому коду (пилот дистанционного опроса). Нет кабинета: у вымышленного пациента песочницы
+    он заводится; у настоящего — нет (кабинет настоящий пациент открывает сам). Чат, привязанный к другому пациенту, отвязывается."""
+    from sqlalchemy import select
+
+    from .models import PatientAccount
+    for other in db.scalars(select(PatientAccount).where(PatientAccount.tg_chat_id == str(chat_id), PatientAccount.patient_id != patient["id"])):
+        other.tg_chat_id = None
+    a = db.scalar(select(PatientAccount).where(PatientAccount.patient_id == patient["id"]))
+    if not a:
+        from datetime import date
+
+        from dmd.modules.patients import contract as patients
+        pinfl = patients.pinfl_of(db, patient["id"])
+        if not patient.get("sandbox") or not pinfl:
+            return False
+        open_demo(db, patient_id=patient["id"], full_name=patient["full_name"], node_id=patient["node_id"], pinfl=pinfl,
+                  birth_date=date.fromisoformat(patient["birth_date"]), phone=patient.get("phone") or "")
+        a = db.scalar(select(PatientAccount).where(PatientAccount.patient_id == patient["id"]))
+    a.tg_chat_id = str(chat_id)
+    db.flush()
+    return True
+
+
+# Бот Telegram для других модулей (опрос скрининга в care): отправка, приём обновлений, токен.
+from .telegram import HANDLERS as bot_handlers, Bot, dispatch as bot_dispatch, token as bot_token  # noqa: E402,F401

@@ -106,3 +106,41 @@ class Outreach(Base):
     state: Mapped[str] = mapped_column(String(10), index=True)            # planned / done / cancelled
     report: Mapped[dict | None] = mapped_column(JSONB)
     created_by: Mapped[str | None] = mapped_column(String(36))
+
+
+class RemoteSurvey(Base):
+    """Дистанционный опрос планового скрининга (ТЗ 7.3): одна сессия — один пациент, опросники положенных программ.
+
+    Ответы — слова пациента: в амбулаторную карту и показатели не идут, пока медсестра не подтвердит их на очном визите (прил. 6, п. 27).
+    log — разговор по шагам: что спросили, что услышали (текст распознавания), как поняли, уверенность, чем ответил (кнопка, голос, текст)."""
+    __tablename__ = "remote_survey"
+    __table_args__ = S
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    patient_id: Mapped[str] = mapped_column(String(36), index=True)
+    node_id: Mapped[str] = mapped_column(String(36), index=True)
+    channel: Mapped[str] = mapped_column(String(12))                      # tg_voice — бот в личке Telegram (пилот голосового помощника)
+    chat_id: Mapped[str] = mapped_column(String(30), index=True)
+    lang: Mapped[str] = mapped_column(String(2), default="uz")
+    state: Mapped[str] = mapped_column(String(10), index=True)            # consent / active / done / declined / abandoned
+    programs: Mapped[list] = mapped_column(JSONB, default=list)
+    forms: Mapped[list] = mapped_column(JSONB, default=list)               # коды и версии опросников [{code, version}]
+    pos: Mapped[dict] = mapped_column(JSONB, default=dict)                 # текущий вопрос {form, field, tries}
+    answers: Mapped[dict] = mapped_column(JSONB, default=dict)             # {form: {field: value}}
+    skipped: Mapped[list] = mapped_column(JSONB, default=list)             # не понято или «не знаю» — спросит медсестра: [{form, field, why}]
+    log: Mapped[list] = mapped_column(JSONB, default=list)
+    result: Mapped[dict] = mapped_column(JSONB, default=dict)              # {form: {level, text, calc, preliminary}}
+    alarm: Mapped[bool] = mapped_column(Boolean, default=False)            # итог «плохо» — медсестре позвонить сегодня
+    created_by: Mapped[str | None] = mapped_column(String(36))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TgLink(Base):
+    """Одноразовый код привязки Telegram к пациенту для пилота: медсестра выдаёт ссылку t.me/<бот>?start=<код>, пациент нажимает Start."""
+    __tablename__ = "tg_link"
+    __table_args__ = S
+    code: Mapped[str] = mapped_column(String(16), primary_key=True)
+    patient_id: Mapped[str] = mapped_column(String(36), index=True)
+    created_by: Mapped[str | None] = mapped_column(String(36))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

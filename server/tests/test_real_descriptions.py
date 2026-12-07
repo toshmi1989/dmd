@@ -91,8 +91,8 @@ def walk(c, p, expect_screening):
 def test_visit_on_the_transferred_content_by_sex_and_age(clinic):  # noqa: F811
     """Сквозной сценарий «запись → медсестра → врач → подпись» на описаниях из Прототипа; состав опросников — по приказу № 175."""
     cases = [
-        ("Ayol 58", "f", "1968-05-10", {"scr.angina", "scr.cvd", "scr.breast", "scr.gyn"}),
-        ("Erkak 45", "m", "1981-05-10", {"scr.angina", "scr.cvd", "scr.prostate"}),
+        ("Ayol 58", "f", "1968-05-10", {"scr.angina", "scr.cvd", "scr.breast", "scr.findrisc", "scr.gyn"}),
+        ("Erkak 45", "m", "1981-05-10", {"scr.angina", "scr.cvd", "scr.findrisc", "scr.prostate"}),
         ("Erkak 39", "m", "1987-05-10", {"scr.angina"}),
         ("Bola 3", "m", "2023-05-10", {"scr.helminth", "scr.onc", "scr.speech3"}),
     ]

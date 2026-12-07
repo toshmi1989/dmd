@@ -71,7 +71,7 @@ def _period_months(db: Session, step: dict, form: dict, ctx: dict) -> float | No
 def _step_forms(db: Session, step: dict, role: str, ctx: dict) -> list[dict]:
     """Формы шага, положенные этому пациенту по полу и возрасту (ТЗ 7.1 Б)."""
     if "select" in step:
-        found = sorted(registry.published_by_prefix(db, step["select"]["prefix"]), key=lambda f: f["code"])
+        found = sorted((f for f in registry.published_by_prefix(db, step["select"]["prefix"]) if not f.get("remote_only")), key=lambda f: f["code"])
     else:
         found = [registry.published(db, c) for c in step.get("forms", [])]
     # Шаг «смешанный» (mixed): показывает все положенные формы; те, где роль ничего не спрашивает, — только для просмотра.
@@ -229,7 +229,7 @@ def _editable(v: Visit) -> None:
 
 def values(db: Session, v: Visit) -> dict:
     """Данные визита для правил и переходов: «<код формы>.<код поля>»; рост и вес — ещё и коротко, для расчётов."""
-    out = {}
+    out, pat = {}, None
     for code, row in _rows(db, v.id).items():
         if row.state in ("refused", "prefilled"):       # слова пациента, пока медсестра их не подтвердила, в расчёты и правила не идут
             continue
@@ -238,7 +238,10 @@ def values(db: Session, v: Visit) -> dict:
             if k in ("height", "weight"):
                 out[k] = val
         # Расчётные поля (ИМТ, талия/бёдра, пачка-лет) попадают в данные визита: на них ссылаются правила.
-        for k, val in forms.calc_fields(registry.version(db, code, row.form_version), row.answers).items():
+        form = registry.version(db, code, row.form_version)
+        if pat is None and any("score" in f for f in form["fields"]):
+            pat = patients.info(db, v.patient_id)          # итог балльной анкеты зависит от возраста пациента
+        for k, val in forms.calc_fields(form, row.answers, pat).items():
             out[f"{code}.{k}"] = val
             out[k] = val
     return out
@@ -1136,7 +1139,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         "visit": {"id": v.id, "node_id": v.node_id, "purpose": v.purpose, "kind": v.kind, "created_at": v.created_at.isoformat(), "route": {"code": v.route_code, "version": v.route_version}},
         # Снимок формы той версии, по которой она заполнена: правка формы не меняет старые карты (ТЗ, принцип 4).
         "forms": [{"code": c, "version": r.form_version, "state": r.state, "role": r.role_code, "answers": r.answers,
-                   "calc": forms.calc_fields(registry.version(db, c, r.form_version), r.answers),
+                   "calc": forms.calc_fields(registry.version(db, c, r.form_version), r.answers, pat),
                    "carried_from": r.carried_from.isoformat() if r.carried_from else None, "form": registry.version(db, c, r.form_version)} for c, r in ordered],
         "dx": [{"code": d.code, "title": d.title, "kind": d.kind} for d in dxs],
         "orders": orders_out(db, v.id),

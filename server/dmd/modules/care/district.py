@@ -20,7 +20,7 @@ from .service import today, vaccine_calendar, vaccine_plan
 T = lambda uz, ru: {"uz": uz, "ru": ru}
 
 # Программы скрининга без своих форм и исследований в справочнике: чем подтверждается выполнение (рабочее правило Платформы).
-PROGRAM_EVIDENCE = {"diabetes": {"forms": ["form.nurse.glucose"], "orders": ["glu"]}}
+PROGRAM_EVIDENCE = {"diabetes": {"forms": ["scr.findrisc", "form.nurse.glucose"], "orders": ["glu"]}}
 # Профосмотр детей: сколько раз в год — dict.screening.programs (child.checkup.visits_per_year); выполнен, если последний визит не старше 12/N мес.
 KPI = {   # приказ № 175, прил. 12, п. 1.2 (врач) и 1.3 (семейная медсестра); low — что ниже нижнего порога: штраф (penalty) или ноль баллов (zero)
     "screening": {"title": T("Kattalar skriningi (reja boʻyicha)", "Скрининг взрослых по плану"), "target": 90, "penalty": 79, "low": "zero",

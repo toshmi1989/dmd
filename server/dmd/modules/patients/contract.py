@@ -88,3 +88,14 @@ def set_panel(db: Session, actor, patient_id: str, *, doctor_id: str | None, nur
     db.flush()
     events.publish(db, events.Event("patients.panel_set", {"doctor_id": doctor_id, "nurse_id": nurse_id}, p.node_id, f"patient:{p.id}"), actor)
     return info(db, p.id)
+
+
+def pinfl_of(db: Session, patient_id: str) -> str | None:
+    return service.get(db, patient_id).pinfl
+
+
+def panel_row(db: Session, patient_id: str) -> dict:
+    """Строка контингента участка (как в panel) для одного пациента."""
+    p = service.get(db, patient_id)
+    return {"id": p.id, "full_name": p.full_name, "sex": p.sex, "birth_date": p.birth_date.isoformat(), "node_id": p.node_id, "risk_group": p.risk_group,
+            "doctor_id": p.doctor_id, "nurse_id": p.nurse_id, "phone": p.phone or "", **service.context(p)}
