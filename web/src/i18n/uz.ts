@@ -384,7 +384,7 @@ export const UZ = {
   'err.cabinet.off': 'Bemor kabineti yoqilmagan.', 'err.cabinet.bad_pinfl': 'JShShIR 14 raqam, 9 dan boshlanishi kerak (oʻylab topilgan bemor). Haqiqiy JShShIR kiritib boʻlmaydi.',
   'err.cabinet.name_required': 'Familiya va ismni kiriting.', 'err.cabinet.bad_birth': 'Tugʻilgan sana notoʻgʻri.', 'err.cabinet.bad_sex': 'Jinsni tanlang.', 'err.cabinet.bad_node': 'Poliklinikani tanlang.',
   'err.cabinet.exists': 'Bunday JShShIR li bemor bor. Kiring.', 'err.cabinet.bad_credentials': 'JShShIR yoki tugʻilgan sana mos kelmadi.', 'err.cabinet.not_patient': 'Bu bemor kabineti: bemor sifatida kiring.',
-  'err.cabinet.bad_lang': 'Til: uz yoki ru.', 'err.cabinet.tg_bad_signature': 'Telegram soʻrovni tasdiqlamadi. Kabinetni bot orqali oching.', 'err.bookings.not_yours': 'Bu yozuv boshqa bemorniki.',
+  'err.cabinet.bad_lang': 'Til: uz yoki ru.', 'err.cabinet.tg_bad_signature': 'Telegram soʻrovni tasdiqlamadi. Kabinetni bot orqali oching.', 'err.cabinet.tg_not_linked': 'Bu Telegram hali kabinetga bogʻlanmagan: bir marta JShShIR bilan kiring.', 'err.bookings.not_yours': 'Bu yozuv boshqa bemorniki.',
   'screen.constructor': 'Konstruktor: sahifalar va savolnomalar', 'screen.bank': 'Savolni kim soʻraydi, kim koʻradi', 'screen.links': 'Sozlamalar bogʻliqligi (texnik)',
   'cn.packages': 'Oʻzgarishlar paketlari', 'cn.new': 'Yangi paket', 'cn.new.title': 'Nima va nima uchun oʻzgaradi', 'cn.create': 'Paket yaratish', 'cn.open': 'Ochish', 'cn.back': 'Paketlar roʻyxati',
   'cn.state.draft': 'Qoralama', 'cn.state.published': 'Eʼlon qilingan', 'cn.state.rolled_back': 'Qaytarilgan', 'cn.drafts': 'Qoralamalar', 'cn.add': 'Tavsifni paketga qoʻshish', 'cn.add.pick': 'Tavsifni tanlang', 'cn.add.do': 'Qoralama ochish',
