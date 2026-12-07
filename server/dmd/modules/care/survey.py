@@ -28,7 +28,7 @@ from dmd.modules.org import contract as org
 from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 
-from . import ai, recordings, speech, voice_config
+from . import ai, recordings, speech, talk, voice_config
 from .models import RemoteSurvey
 from .understand import UNKNOWN, understand
 from .understand import forms as understand_forms
@@ -184,7 +184,7 @@ def call_phrases(db: Session, s: RemoteSurvey) -> list[str]:
 
 
 def _static_phrases(lang: str) -> list[str]:
-    out = [_t(k, lang) for k in ("yes_no", "declined", "call_later", "hung_up", "call_hi_plain", "again", "skip")]
+    out = [_t(k, lang) for k in ("yes_no", "declined", "call_later", "hung_up", "call_hi_plain", "again", "skip")] + talk.phrases(lang)
     return out + [_t("thanks", lang) + " " + _t("bye", lang), _t("thanks", lang) + "\n\n" + _t("alarm", lang) + " " + _t("bye", lang)]
 
 
@@ -399,6 +399,9 @@ def respond(db: Session, s: RemoteSurvey, *, data: str | None = None, text: str 
             key = "declined" if data == "c:no" else ("call_later" if s.channel == SIM else "later_ok")
             _say(s, _t(key, s.lang), kind="done")
         else:
+            said_text = spoken or text or ""
+            if said_text and _free(db, s, pat, CONSENT_FIELD, said_text, float(cfg["threshold"]), consent=True):
+                return
             _say(s, _t("yes_no" if s.channel == SIM else "voice_or_button", s.lang), kind="again")
         return
     if data == "c:no":
@@ -433,10 +436,12 @@ def respond(db: Session, s: RemoteSurvey, *, data: str | None = None, text: str 
         value, conf = understand(field, said_text, s.lang, threshold)
         via = via or "text"
     by_ai = False
-    if value is None and said_text and ai.enabled():          # правила не поняли — ИИ (облако); понятое им помечено для медсестры
-        got = ai.understand(field, said_text, threshold)
+    if value is None and said_text:            # правила не поняли: может, это не ответ, а «кто это?», «повторите»; иначе — ИИ (облако)
+        got = _free(db, s, pat, field, said_text, threshold)
+        if got is True:
+            return
         if got:
-            (value, conf), by_ai = got, True
+            value, conf, by_ai = got["answer"], got["conf"], True       # понятое ИИ помечено для медсестры
     s.log = s.log + [{"at": clock.now().isoformat(), "kind": "answer", "form": form["code"], "field": field["code"], "via": via, "heard": said_text,
                       "value": value, "label": _value_label(field, value, s.lang), "conf": round(conf, 2), "audio": audio_ref, **({"ai": True} if by_ai else {})}]
     if value == UNKNOWN:
@@ -461,6 +466,70 @@ def respond(db: Session, s: RemoteSurvey, *, data: str | None = None, text: str 
     if field["type"] == "choice" and any(o["code"] == value and o.get("level") == "danger" for o in field["options"]):
         s.alarm = True
     _ask(db, s, pat)
+
+
+CONSENT_FIELD = {"code": "consent", "type": "yesno", "say": {"uz": "Skrining savollariga javob berasizmi?", "ru": "Ответите на вопросы скрининга?"},
+                 "label": {"uz": "Rozilik", "ru": "Согласие"}}
+
+
+def _free(db: Session, s: RemoteSurvey, pat: dict, field: dict, said_text: str, threshold: float, consent: bool = False):
+    """Не понятый правилами ответ. True — это была реплика («кто это?», «перезвоните»), робот ответил; dict — ИИ понял ответ
+    ({"answer", "conf"}); None — не понято (переспросить)."""
+    intent, note, by_ai = talk.detect(said_text), "", False
+    if not intent and ai.enabled():
+        got = ai.interpret(field, said_text, threshold)
+        if got and "answer" in got:
+            if not consent:
+                return got
+            if got["answer"] in ("yes", "no"):
+                respond(db, s, data=f"c:{got['answer']}", text=said_text)
+                return True
+            return None
+        if got:
+            intent, note, by_ai = got["talk"], got["note"], True
+    if not intent:
+        return None
+    talks = s.pos.get("talks", 0) + 1 if not consent else 0
+    if intent in talk.CONTINUE and talks > talk.MAX_TALK:
+        return None                                   # разговор по кругу — как «не понял»
+    s.log = s.log + [{"at": clock.now().isoformat(), "kind": "talk", "intent": intent, "heard": said_text, **({"note": note} if note else {}),
+                      **({"form": s.pos.get("form"), "field": s.pos.get("field")} if not consent else {}), **({"ai": True} if by_ai else {})}]
+    if intent in ("later", "stop", "human"):
+        if consent:
+            s.log = s.log + [{"at": clock.now().isoformat(), "kind": "consent", "value": "no" if intent == "stop" else "later", "heard": said_text}]
+        s.state = "declined" if intent == "stop" else "abandoned"
+        if s.state == "abandoned" and not consent:
+            hang_up_result(db, s, pat)
+        key = {"stop": _t("declined", s.lang), "later": _t("call_later" if s.channel == SIM else "later_ok", s.lang), "human": talk.reply("human", s.lang)}[intent]
+        _say(s, key, kind="done")
+        return True
+    if not consent:
+        s.pos = {**s.pos, "talks": talks}
+    rep = talk.reply(intent, s.lang)
+    if consent:
+        if intent == "repeat":
+            _hello(db, s, pat)
+            return True
+        q = _t("yes_no" if s.channel == SIM else "voice_or_button", s.lang)
+        if s.channel == SIM:
+            _say(s, rep)
+            _say(s, q, kind="again")
+        else:
+            _say(s, f"{rep}\n{q}", [[(_t("yes", s.lang), "c:yes"), (_t("later", s.lang), "c:later"), (_t("no", s.lang), "c:no")]], kind="again")
+        return True
+    q = question(field, s.lang, spoken=s.channel == SIM)
+    if s.channel == SIM:
+        _say(s, rep)
+        _say(s, q, kind="again")
+    else:
+        _say(s, f"{rep}\n{q}", _buttons(field, s.lang), kind="again")
+    return True
+
+
+def hang_up_result(db: Session, s: RemoteSurvey, pat: dict) -> None:
+    """Итог по уже полученным ответам (опрос прерван)."""
+    s.result = {f["code"]: e for f in _forms(db, s) for e in [evaluate(f, s.answers.get(f["code"], {}), pat)] if e}
+    s.alarm = s.alarm or any(e["level"] == "bad" for e in s.result.values())
 
 
 def _value_label(f: dict, value, lang: str) -> str | None:

@@ -596,3 +596,36 @@ def test_ai_understands_a_free_answer_only_when_rules_fail_and_the_nurse_sees_it
     assert sent[-1]["key"] == "sk-ant-test-123456789" and m["full_name"] not in str(sent[-1]), "в облако — без имени"
     c = say("qor yogʻyapti")                            # ИИ не уверен — переспросить
     assert c["said"][0]["kind"] == "again"
+
+
+def test_robot_answers_free_phrases_and_keeps_asking(admin, monkeypatch):
+    """«Kimsiz?», «повторите», «nega?» — робот отвечает готовой фразой и снова задаёт вопрос; «перезвоните позже» — вежливо прощается.
+    Другой вопрос (понял ИИ) — записан для медсестры. Готовые ответы — в списке фраз для записи живым голосом."""
+    from dmd.modules.care import ai, talk
+    monkeypatch.setattr(ai, "_call", lambda key, model, field, text: {"result": "question", "value": "", "confidence": "high", "note": "qon bosimi dorisini ichsam boʻladimi"}
+                        if "dori" in text else {"result": "unclear", "value": "", "confidence": "low", "note": ""})
+    admin.post("/api/demo/load")
+    admin.put("/api/care/voice/settings", ai={"enabled": True, "api_key": "sk-test-123456789"}, assistant={"lang": "uz", "threshold": 0.6, "tries": 2})
+    doc = _enter(Api().get("/api/auth/test-roles")["items"], "role.family_doctor")
+    g = next(g for g in doc.get("/api/care/screening/calls?who=doctor")["groups"] if g["members"])
+    members = g["members"]
+    c = doc.post(f"/api/care/screening/calls/{members[0]['id']}", 201)
+    sid = c["survey"]["id"]
+    say = lambda text: doc.post(f"/api/care/screening/calls/s/{sid}/answer", text=text, via="voice")
+    c = say("kimsiz?")                                   # ещё до согласия
+    assert c["said"][0]["text"] == talk.reply("who", "uz") and c["survey"]["state"] == "consent"
+    c = say("ha")
+    q = c["said"][-1]["text"]
+    c = say("takrorlang")
+    assert [x["text"] for x in c["said"]] == [talk.reply("repeat", "uz"), q]
+    c = say("nega soʻrayapsiz")
+    assert c["said"][0]["text"] == talk.reply("why", "uz") and c["said"][1]["text"] == q
+    c = say("dori ichsam boʻladimi")                     # вопрос не по анкете — ИИ, записан для медсестры
+    assert c["said"][0]["text"] == talk.reply("question", "uz")
+    c = say("hozir bandman, keyinroq qoʻngʻiroq qiling")
+    assert c["survey"]["state"] == "abandoned" and not c["open"]
+    full = doc.get(f"/api/care/screening/surveys/{sid}")
+    talks = [x for x in full["log"] if x["kind"] == "talk"]
+    assert [x["intent"] for x in talks] == ["who", "repeat", "why", "question", "later"]
+    assert talks[3]["ai"] is True and "dori" in talks[3]["note"]
+    assert talk.reply("why", "uz") in admin.get("/api/care/voice/recordings")["items"].__str__()

@@ -49,6 +49,7 @@ export function voiceName(lang: string): string | null {
 
 let current: { stop: () => void } | null = null;
 
+let turn = 0;
 const audioOf = new Map<string, Promise<Blob | null>>();
 const AUDIO_KEEP = 60;
 
@@ -73,8 +74,13 @@ export function prefetch(text: string, lang: string): Promise<Blob | null> {
 /** Gapni aytadi; tugaganda resolve. stopSpeaking() — toʻxtatadi. */
 export async function speak(text: string, lang: string, mode: Mode): Promise<void> {
   stopSpeaking();
+  const my = ++turn;
   if (mode === 'http') {
-    const blob = await prefetch(text, lang);
+    let cancel = () => undefined as void;
+    const stopped = new Promise<null>(res => { cancel = () => res(null); });
+    current = { stop: cancel };                  // ovoz hali yuklanmoqda — gapni boʻlish shu payt ham ishlaydi
+    const blob = await Promise.race([prefetch(text, lang), stopped]);
+    if (my !== turn) return;                     // toʻxtatildi: kechikkan ovoz endi yangramaydi
     if (blob) {
       await playBlob(blob);
       return;
@@ -122,6 +128,7 @@ export async function speakService(text: string, lang: string): Promise<void> {
 }
 
 export function stopSpeaking() {
+  turn++;
   current?.stop();
   current = null;
 }
@@ -157,16 +164,33 @@ export function listenBrowser(lang: string, onPartial?: (t: string) => void): { 
    karnaydan chiqqan <audio> uchun har doim ishlamaydi — quloqchin bilan ishonchliroq. Yozuv — toza PCM (WAV 16 kHz): gap boshlanishidan
    400 ms oldingi qism ham qoʻshiladi (soʻz boshi kesilmaydi), robot ovozi esa faylga tushmaydi. */
 const PREROLL_MS = 400;
-const BARGE_MIN_MS = 250;      // robot gapirayotganda — shuncha uzun ovoz boʻlsagina «gapni boʻldi»
+const BARGE_MIN_MS = 180;      // robot gapirayotganda — shuncha uzun ovoz boʻlsagina «gapni boʻldi»
 const SPEECH_MIN_MS = 120;
 const NO_ANSWER_MS = 12000;    // robot tugatgach shuncha kutadi
+
+/* Qoʻngʻiroq davomida bitta mikrofon oqimi: har javobda qayta ochish 0,2–0,5 s yeydi — shu payt gapni boʻlish eshitilmasdi. */
+let mic: Promise<MediaStream | null> | null = null;
+function openMic(): Promise<MediaStream | null> {
+  if (mic) {
+    const m = mic;
+    return m.then(st => (st && st.getAudioTracks().some(t => t.readyState === 'live') ? st : (mic = null, openMic())));
+  }
+  mic = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).catch(() => null);
+  return mic;
+}
+export function warmMic(): void { void openMic(); }
+export function releaseMic(): void {
+  const m = mic;
+  mic = null;
+  void m?.then(st => st?.getTracks().forEach(t => t.stop()));
+}
 
 export type Live = { done: Promise<Blob | null>; stop: () => void };
 
 export function listenLive(o: { robotTalking: () => boolean; onSpeech: () => void; keep?: boolean; onLevel?: (v: number) => void }): Live {
   let stopper = () => undefined as void;
   const done = (async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).catch(() => null);
+    const stream = await openMic();
     if (!stream) return null;
     const ctx = new AudioContext();
     const src = ctx.createMediaStreamSource(stream);
@@ -190,7 +214,7 @@ export function listenLive(o: { robotTalking: () => boolean; onSpeech: () => voi
       if (!spoke) {
         pre.push(x);
         while (pre.length * frameMs > PREROLL_MS) pre.shift();
-        const level = robot ? Math.max(LEVEL * 3, echo * 3) : LEVEL;
+        const level = robot ? Math.max(LEVEL * 2, echo * 2.2) : LEVEL;
         loudMs = rms > level ? loudMs + frameMs : Math.max(0, loudMs - frameMs);
         if (loudMs >= (robot ? BARGE_MIN_MS : SPEECH_MIN_MS)) {
           spoke = true;
@@ -208,8 +232,7 @@ export function listenLive(o: { robotTalking: () => boolean; onSpeech: () => voi
     node.connect(ctx.destination);           // ScriptProcessor faqat ulanganda ishlaydi; chiqishi jim (nol)
     await ended;
     node.disconnect(); src.disconnect();
-    stream.getTracks().forEach(t => t.stop());
-    void ctx.close();
+    void ctx.close();                         // mikrofon ochiq qoladi — keyingi javobni kechikmasdan eshitadi (releaseMic — qoʻngʻiroq tugaganda)
     return spoke && o.keep !== false ? wav(body, rate) : null;
   })();
   return { done, stop: () => stopper() };

@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { loc, t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
 import type { Text } from '../../lib/forms';
-import { canHear, canRecord, listenBrowser, listenLive, sayText, sendAudio, speak, stopSpeaking, voiceName, type Mode, prefetch } from '../../lib/voice';
+import { talkLabel } from './RemoteSurvey';
+import { canHear, canRecord, listenBrowser, listenLive, releaseMic, sayText, sendAudio, speak, stopSpeaking, voiceName, warmMic, type Mode, prefetch } from '../../lib/voice';
 import { Icon } from '../../ui/Icon';
 import { Btn, Note, Status, Tag } from '../../ui/kit';
 
@@ -18,7 +19,7 @@ type Plan = { date: string; groups: Group[]; no_phone: number };
 type VoiceStatus = { tts: Mode; stt: Mode; lang: string; pause: number; tries: number; telegram: boolean };
 type Said = { kind: 'hello' | 'ask' | 'again' | 'done' | 'say'; text: string; lang: string; rec?: boolean };   // rec — jonli ovozda yozilgan ibora
 type Result = { level: 'ok' | 'warn' | 'bad' | null; text: Text | null; calc: Record<string, number>; preliminary: boolean };
-type LogRow = { kind: string; ai?: boolean; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number };
+type LogRow = { kind: string; ai?: boolean; intent?: string; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number };
 type Survey = { id: string; state: string; lang: string; forms: string[]; answered: number; skipped: unknown[]; alarm: boolean; result: Record<string, Result>; log: LogRow[] };
 type Call = { survey: Survey; said: Said[]; open: boolean; voice_prep?: { pending: number; eta_s: number | null } | null };
 type Line = { who: 'bot' | 'me'; text: string; note?: string; bad?: boolean };
@@ -117,7 +118,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
-    return () => { abort.current.stop = true; stopSpeaking(); micStop.current(); };
+    return () => { abort.current.stop = true; stopSpeaking(); micStop.current(); releaseMic(); };
   }, []);
 
   const talking = phase === 'speaking' || phase === 'listening' || phase === 'thinking';
@@ -192,8 +193,9 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
   });
 
   function logNote(s: Survey): Pick<Line, 'note' | 'bad'> {
-    const a = [...s.log].reverse().find(x => x.kind === 'answer' || x.kind === 'consent');
+    const a = [...s.log].reverse().find(x => x.kind === 'answer' || x.kind === 'consent' || x.kind === 'talk');
     if (!a) return {};
+    if (a.kind === 'talk') return { note: talkLabel(a.intent) + (a.ai ? ` · ${t('survey.byAi')}` : '') };
     if (a.kind === 'consent') return { note: t('call.understood', { v: t(a.value === 'yes' ? 'call.c.yes' : a.value === 'no' ? 'call.c.no' : 'call.c.later') }) };
     if (a.value == null) return { note: t('survey.notUnderstood'), bad: true };
     if (a.value === '__unknown__') return { note: t('survey.dontKnow') };
@@ -202,6 +204,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
 
   async function callOne(m: Member): Promise<Done> {
     setLines([]); setSecs(0); since.current = 0; setCurrent(null); setPhase('ringing');
+    if (st.stt !== 'off' && canRecord()) warmMic();          // mikrofon gudok paytida ochiladi — salomlashuvni ham boʻlish mumkin
     const stopTone = ringTone();
     await wait(RING_MS, abort.current);
     stopTone();
@@ -227,7 +230,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
         }
         if (a.kind === 'audio') {
           c = await sendAudio<Call>(`${url}/audio`, a.blob);
-          const h = [...c.survey.log].reverse().find(x => x.kind === 'answer');
+          const h = [...c.survey.log].reverse().find(x => x.kind === 'answer' || x.kind === 'talk' || x.kind === 'consent');
           push({ who: 'me', text: h?.heard ?? '…', ...logNote(c.survey) });
         } else {
           c = await sayText<Call>(`${url}/answer`, a.text, a.kind, a.kind === 'voice' ? a.conf : null);
@@ -239,6 +242,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
       await play(c.said);
     }
     if (pending) micStop.current();
+    releaseMic();
     setPhase('ended');
     void qc.invalidateQueries({ queryKey: ['surveys', who] });
     return { member: m, survey: c.survey };

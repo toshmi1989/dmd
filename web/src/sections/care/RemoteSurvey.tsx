@@ -17,8 +17,12 @@ type Survey = {
   skipped: { form: string; field: string; why: string }[]; alarm: boolean; result: Record<string, Result>; created_at: string; updated_at: string;
   full_name?: string; age?: number;
 };
-type LogRow = { at: string; ai?: boolean; kind: 'hello' | 'consent' | 'ask' | 'answer' | 'done'; text?: string; voice?: boolean; field?: string; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number; alarm?: boolean };
+type LogRow = { at: string; ai?: boolean; intent?: string; note?: string; kind: 'hello' | 'consent' | 'ask' | 'answer' | 'done' | 'talk'; text?: string; voice?: boolean; field?: string; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number; alarm?: boolean };
 type Full = Survey & { answers: Record<string, Record<string, unknown>>; log: LogRow[] };
+
+/** Bemorning javob emas, boshqa gapi (kim? nega? takrorlang, keyinroq…) — robot tayyor ibora bilan javob bergan. */
+export const talkLabel = (i?: string): string => ({ repeat: t('talk.repeat'), who: t('talk.who'), why: t('talk.why'), how_long: t('talk.how_long'),
+  later: t('talk.later'), stop: t('talk.stop'), human: t('talk.human') } as Record<string, string>)[i ?? ''] ?? t('talk.question');
 
 const STATE_KIND = { consent: 'info', active: 'info', done: 'ok', declined: 'warn', abandoned: 'warn' } as const;
 const LEVEL_KIND = { ok: 'ok', warn: 'warn', bad: 'danger' } as const;
@@ -105,6 +109,10 @@ function Transcript({ id }: { id: string }) {
                   <span className="strong">{r.value == null ? t('survey.notUnderstood') : r.value === '__unknown__' ? t('survey.dontKnow') : (r.label ?? String(r.value))}</span>
                   {r.conf != null && r.via !== 'button' && <span className="muted"> · {Math.round(r.conf * 100)} %</span>}
                   {r.ai && <>{' '}<Tag kind="info">{t('survey.byAi')}</Tag></>}</span>
+                : r.kind === 'talk'
+                  ? <span data-talk={r.intent}><Tag kind={r.intent === 'question' || r.intent === 'human' ? 'warn' : undefined}>{talkLabel(r.intent)}</Tag>{' '}
+                    {r.heard != null && <span>«{r.heard}»</span>}{r.note && <span className="strong"> — {r.note}</span>}
+                    {r.ai && <>{' '}<Tag kind="info">{t('survey.byAi')}</Tag></>}</span>
                 : r.kind === 'consent' ? <span className="muted">{t('survey.consent')}: {String(r.value)}</span>
                   : <span className="muted">{t('survey.finished')}</span>}
           </li>))}

@@ -29,6 +29,15 @@ Map the answer to one allowed answer only when its meaning is clear:
 - choice questions: pick the option code whose meaning matches.
 - number questions: return the number in digits, within the allowed range; convert spoken numerals.
 If the patient says they do not know or do not remember, return result "dont_know".
+If the patient does not answer but says something else, return what they want instead (value empty):
+- "repeat": asks to repeat, did not hear or did not understand the question;
+- "who": asks who is calling or from where, or whether this is a robot;
+- "why": asks why these questions are needed or who will see the answers;
+- "how_long": asks how long it takes or how many questions are left;
+- "later": busy now, asks to call back later;
+- "stop": refuses the survey or asks not to call;
+- "human": wants to talk to a nurse, doctor or a person;
+- "question": asks any other question (put the question, shortened, in "note"); the robot does not answer it, a nurse will call back.
 If the text is garbled, unrelated, contradictory or could match more than one answer, return result "unclear": a nurse will ask again,
 and a wrong answer in a medical screening is worse than no answer. Never guess.
 confidence: "high" when the meaning is unambiguous, "medium" when it is very likely, otherwise use result "unclear"."""
@@ -36,11 +45,12 @@ confidence: "high" when the meaning is unambiguous, "medium" when it is very lik
 SCHEMA = {
     "type": "object",
     "properties": {
-        "result": {"type": "string", "enum": ["answer", "dont_know", "unclear"]},
+        "result": {"type": "string", "enum": ["answer", "dont_know", "unclear", "repeat", "who", "why", "how_long", "later", "stop", "human", "question"]},
         "value": {"type": "string", "description": "yes/no, the option code, or the number in digits; empty unless result is answer"},
         "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+        "note": {"type": "string", "description": "for result question: the patient's question, shortened; otherwise empty"},
     },
-    "required": ["result", "value", "confidence"],
+    "required": ["result", "value", "confidence", "note"],
     "additionalProperties": False,
 }
 
@@ -136,29 +146,34 @@ def ask(field: dict, text: str) -> dict | None:
     return None
 
 
-def understand(field: dict, text: str, threshold: float) -> tuple[object, float] | None:
-    """(значение, уверенность) по правилам поля, или None — ИИ не помог. Значение проверяется: только допустимые коды и числа в пределах."""
+def interpret(field: dict, text: str, threshold: float) -> dict | None:
+    """Ответ на вопрос {"answer": значение, "conf"} или реплика {"talk": намерение, "note"}; None — ИИ не помог.
+    Значение проверяется: только допустимые коды и числа в пределах. Реплика — только уверенная."""
+    from .talk import INTENTS
     from .understand import UNKNOWN
     got = ask(field, text)
     if not got:
         return None
-    if got.get("result") == "dont_know":
-        return UNKNOWN, 0.9
+    r = got.get("result")
     conf = CONF.get(got.get("confidence"), 0.0)
-    if got.get("result") != "answer" or conf < threshold:
+    if r == "dont_know":
+        return {"answer": UNKNOWN, "conf": 0.9}
+    if r in INTENTS:
+        return {"talk": r, "note": str(got.get("note") or "")[:300]} if conf >= threshold else None
+    if r != "answer" or conf < threshold:
         return None
     v = str(got.get("value") or "").strip()
     if field["type"] == "yesno":
-        return (v, conf) if v in ("yes", "no") else None
+        return {"answer": v, "conf": conf} if v in ("yes", "no") else None
     if field["type"] == "choice":
-        return (v, conf) if v in {o["code"] for o in field.get("options", [])} else None
+        return {"answer": v, "conf": conf} if v in {o["code"] for o in field.get("options", [])} else None
     try:
         n = float(v.replace(",", "."))
     except ValueError:
         return None
     if n < field.get("min", n) or n > field.get("max", n):
         return None
-    return (int(n) if n.is_integer() else n), conf
+    return {"answer": int(n) if n.is_integer() else n, "conf": conf}
 
 
 def check() -> dict:
