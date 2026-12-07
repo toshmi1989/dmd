@@ -25,6 +25,11 @@ const num = /^\d*[.,]?\d*$/;
 
 /* Ovoz xizmati modellari: nomi va izohi — shu yerda (xizmat matnlari ruscha), mavjudligi — xizmatdan. */
 const engName = (e: Engine): string => ({ mms: t('voice.eng.mms'), mms_female: t('voice.eng.mmsFemale'), chatterbox: t('voice.eng.chatterbox'), vosk: t('voice.eng.vosk'), nemo: t('voice.eng.nemo'), cosyvoice: t('voice.eng.cosyvoice'), dummy: t('voice.eng.dummy') } as Record<string, string>)[e.id] ?? e.title;
+const tgProblem = (p: string, bot: string): string => ({
+  no_token: t('voice.tgCheck.no_token'), bad_token: t('voice.tgCheck.bad_token'), unreachable: t('voice.tgCheck.unreachable'),
+  name_mismatch: t('voice.tgCheck.name_mismatch', { bot }), nothing_receives: t('voice.tgCheck.nothing_receives'),
+  webhook_error: t('voice.tgCheck.webhook_error'), poll_failing: t('voice.tgCheck.poll_failing'), poll_starting: t('voice.tgCheck.poll_starting'),
+} as Record<string, string>)[p] ?? p;
 const engWhy = (e: Engine, cuda: boolean): string => (e.gpu === 'required' && !cuda ? t('voice.eng.needGpu') : t('voice.eng.notInstalled'));
 
 function EnginePick({ kind, value, onChange, cat, id }: { kind: 'tts' | 'stt'; value: string; onChange: (v: string) => void; cat: Engines; id: string }) {
@@ -65,6 +70,8 @@ export function VoiceSettings() {
   const prep = useMutation({ mutationFn: () => post<PrepOut>('/api/care/voice/prepare', {}), onSuccess: () => void qc.invalidateQueries({ queryKey: ['voice-prepare'] }) });
   const prepSt = useQuery({ queryKey: ['voice-prepare'], queryFn: () => get<PrepStatus>('/api/care/voice/prepare'), enabled: savedHttp,
     refetchInterval: r => ((r.state.data?.pending ?? 0) > 0 ? 5000 : false) });
+  type TgCheck = { ok: boolean; problems: string[]; username?: string; error?: string; webhook?: { url: string; pending: number; error: string }; poll?: { ok: boolean; error: string; updates: number } };
+  const tgCheck = useMutation({ mutationFn: () => post<TgCheck>('/api/care/voice/tg-check', {}) });
   const test = useMutation({ mutationFn: () => (q.data?.speech.tts === 'http' ? speakService(t('voice.testText'), d?.assistant.lang ?? 'uz')
     : speak(t('voice.testText'), d?.assistant.lang ?? 'uz', d?.speech.tts ?? 'browser')) });
 
@@ -184,6 +191,14 @@ export function VoiceSettings() {
         <div className="stack stack--tight"><span className="field__label">{t('voice.tgVoice')}</span>
           <Seg name="v-tgvoice" label={t('voice.tgVoice')} value={d.telegram.voice ? 'on' : 'off'} onChange={x => tg({ voice: x === 'on' })}
             options={[{ v: 'off', l: t('voice.tgVoice.off') }, { v: 'on', l: t('voice.tgVoice.on') }]} /></div>
+        {q.data?.telegram.token_set && <span><Btn level="secondary" icon="check" busy={tgCheck.isPending} onClick={() => tgCheck.mutate()} id="tg-check">{t('voice.tgCheck')}</Btn></span>}
+        {tgCheck.isError && <Note kind="danger" title={errorText(tgCheck.error)} />}
+        {tgCheck.data && <div className="stack stack--tight" data-tg-check>
+          {tgCheck.data.ok && <Note kind="ok" title={t('voice.tgCheck.ok', { bot: tgCheck.data.username ?? '' })} />}
+          {tgCheck.data.problems.map(p => <Note key={p} kind={p === 'poll_starting' || p === 'name_mismatch' ? 'warn' : 'danger'}
+            title={tgProblem(p, tgCheck.data?.username ?? '')}
+            text={p === 'poll_failing' ? tgCheck.data?.poll?.error : p === 'webhook_error' ? tgCheck.data?.webhook?.error : p === 'unreachable' || p === 'bad_token' ? tgCheck.data?.error : undefined} />)}
+        </div>}
       </section>
 
       {save.isError && <Note kind="danger" title={errorText(save.error)} />}

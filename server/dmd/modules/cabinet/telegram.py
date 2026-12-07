@@ -140,9 +140,25 @@ def dispatch(update: dict) -> None:
             log.exception("telegram handler")
 
 
+POLL: dict = {"ok_at": None, "error": "", "updates": 0}       # для проверки бота на экране администратора
+
+
+def _err(e: Exception) -> str:
+    import urllib.error
+    if isinstance(e, urllib.error.HTTPError):
+        try:
+            return f"HTTP {e.code}: {json.loads(e.read()).get('description', '')}"[:300]
+        except Exception:  # noqa: BLE001
+            return f"HTTP {e.code} {e.reason}"
+    return f"{type(e).__name__}: {e}"[:300]
+
+
 def poll_forever(stop, enabled=lambda: True) -> None:
     """Длинный опрос getUpdates: серверу не нужен открытый адрес для вебхука. stop — threading.Event;
-    enabled() — включён ли опрос сейчас (администратор может включить и выключить без перезапуска)."""
+    enabled() — включён ли опрос сейчас (администратор может включить и выключить без перезапуска).
+    Если у бота остался вебхук (Telegram отвечает 409 на getUpdates), снимаем его: администратор выбрал опрос."""
+    import time
+    import urllib.error
     offset = 0
     while not stop.is_set():
         if not enabled() or not token():
@@ -150,10 +166,58 @@ def poll_forever(stop, enabled=lambda: True) -> None:
             continue
         try:
             ups = call("getUpdates", {"offset": offset, "timeout": 25, "allowed_updates": ["message", "callback_query"]}, timeout=35) or []
-        except Exception as e:  # noqa: BLE001
-            log.warning("telegram poll: %s", e)
+            POLL.update(ok_at=time.time(), error="")
+        except urllib.error.HTTPError as e:
+            POLL["error"] = _err(e)
+            if e.code == 409:
+                log.warning("telegram poll: у бота вебхук — снимаю, чтобы работал опрос")
+                try:
+                    call("deleteWebhook", {"drop_pending_updates": False})
+                except Exception as e2:  # noqa: BLE001
+                    POLL["error"] = _err(e2)
+            log.warning("telegram poll: %s", POLL["error"])
             stop.wait(5)
             continue
+        except Exception as e:  # noqa: BLE001
+            POLL["error"] = _err(e)
+            log.warning("telegram poll: %s", POLL["error"])
+            stop.wait(5)
+            continue
+        POLL["updates"] += len(ups)
         for u in ups:
             offset = max(offset, u["update_id"] + 1)
             dispatch(u)
+
+
+def check(bot_name: str, polling: bool) -> dict:
+    """Проверка бота для администратора: токен (getMe), вебхук (getWebhookInfo), опрос — и что из этого следует, понятными кодами."""
+    import time
+    out: dict = {"ok": False, "problems": []}
+    if not token():
+        out["problems"].append("no_token")
+        return out
+    try:
+        me = call("getMe") or {}
+    except Exception as e:  # noqa: BLE001
+        out.update(error=_err(e))
+        out["problems"].append("bad_token" if "401" in out["error"] or "404" in out["error"] else "unreachable")
+        return out
+    out["username"] = me.get("username")
+    if bot_name and me.get("username") and bot_name.lstrip("@").lower() != me["username"].lower():
+        out["problems"].append("name_mismatch")
+    try:
+        wh = call("getWebhookInfo") or {}
+    except Exception as e:  # noqa: BLE001
+        wh = {"last_error_message": _err(e)}
+    out["webhook"] = {"url": wh.get("url") or "", "pending": wh.get("pending_update_count", 0), "error": wh.get("last_error_message") or ""}
+    if polling:
+        fresh = POLL["ok_at"] and time.time() - POLL["ok_at"] < 90
+        out["poll"] = {"ok": bool(fresh), "error": POLL["error"], "updates": POLL["updates"]}
+        if not fresh:
+            out["problems"].append("poll_failing" if POLL["error"] else "poll_starting")
+    elif not out["webhook"]["url"]:
+        out["problems"].append("nothing_receives")
+    elif out["webhook"]["error"]:
+        out["problems"].append("webhook_error")
+    out["ok"] = not out["problems"]
+    return out

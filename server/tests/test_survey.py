@@ -386,3 +386,49 @@ def test_neural_voice_prepares_every_phrase_and_greets_without_names(admin):
         assert not any(first in h for h in hello)
     finally:
         ov.srv.shutdown()
+
+
+def test_bot_check_explains_why_the_bot_is_silent(admin, monkeypatch):
+    """«Botni tekshirish»: режим «Webhook yoki oʻchiq» без вебхука — бот не получает сообщений; неверный токен; опрос с вебхуком."""
+    import io
+    import urllib.error
+    from dmd.modules.cabinet import telegram as tg
+    state = {"webhook": "", "token_ok": True, "deleted": 0}
+
+    def fake(method, data=None, files=None, timeout=15):
+        if not state["token_ok"]:
+            raise urllib.error.HTTPError("u", 401, "Unauthorized", {}, io.BytesIO(b'{"ok":false,"description":"Unauthorized"}'))
+        if method == "getMe":
+            return {"username": "dmedprototipbot"}
+        if method == "getWebhookInfo":
+            return {"url": state["webhook"], "pending_update_count": 4}
+        if method == "getUpdates":
+            if state["webhook"]:
+                raise urllib.error.HTTPError("u", 409, "Conflict", {}, io.BytesIO(b'{"ok":false,"description":"Conflict: can\'t use getUpdates method while webhook is active"}'))
+            return []
+        if method == "deleteWebhook":
+            state["webhook"], state["deleted"] = "", state["deleted"] + 1
+            return True
+        return None
+    monkeypatch.setattr(tg, "call", fake)
+    assert admin.post("/api/care/voice/tg-check")["problems"] == ["no_token"]
+    admin.put("/api/care/voice/settings", telegram={"token": "123:abc", "bot_name": "dmedprototipbot", "polling": False})
+    r = admin.post("/api/care/voice/tg-check")
+    assert r["problems"] == ["nothing_receives"] and r["username"] == "dmedprototipbot", "как на скриншоте: ни опроса, ни вебхука"
+    admin.put("/api/care/voice/settings", telegram={"bot_name": "@other"})
+    assert "name_mismatch" in admin.post("/api/care/voice/tg-check")["problems"]
+    state["token_ok"] = False
+    r = admin.post("/api/care/voice/tg-check")
+    assert r["problems"] == ["bad_token"] and "Unauthorized" in r["error"]
+    state.update(token_ok=True, webhook="https://old.example/hook")
+    import threading
+    stop = threading.Event()
+    tg.POLL.update(ok_at=None, error="")
+    th = threading.Thread(target=tg.poll_forever, args=(stop,), daemon=True)
+    th.start()
+    for _ in range(100):
+        if state["deleted"] and tg.POLL["ok_at"]:
+            break
+        stop.wait(0.1)
+    stop.set()
+    assert state["deleted"] == 1 and tg.POLL["ok_at"], "выбрали опрос, а у бота старый вебхук — снят, опрос пошёл"

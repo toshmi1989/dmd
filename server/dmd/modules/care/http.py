@@ -365,6 +365,17 @@ def voice_prepare_status(p: Principal = Depends(auth), db: Session = Depends(get
     return speech.prepare_status()
 
 
+@router.post("/voice/tg-check")
+def voice_tg_check(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """«Botni tekshirish»: токен, вебхук, опрос — почему бот молчит, понятным кодом причины."""
+    require(db, p, VOICE_MANAGE, None)
+    from dmd.modules.cabinet import contract as cabinet
+
+    from . import voice_config
+    tg = voice_config.get(db)["telegram"]
+    return cabinet.bot_check(tg["bot_name"], bool(tg["polling"]))
+
+
 @router.get("/voice/engines")
 def voice_engines(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Какие модели есть у подключённого сервиса речи (Ovoz) — для выбора на экране настроек. Не Ovoz или недоступен — ok=false."""

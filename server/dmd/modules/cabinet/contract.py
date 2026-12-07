@@ -70,4 +70,4 @@ def link_chat(db, patient: dict, chat_id: str) -> bool:
 
 
 # Бот Telegram для других модулей (опрос скрининга в care): отправка, приём обновлений, токен.
-from .telegram import HANDLERS as bot_handlers, Bot, dispatch as bot_dispatch, token as bot_token, set_token_source as set_bot_token_source, poll_forever as bot_poll  # noqa: E402,F401
+from .telegram import HANDLERS as bot_handlers, Bot, dispatch as bot_dispatch, token as bot_token, set_token_source as set_bot_token_source, poll_forever as bot_poll, check as bot_check  # noqa: E402,F401
