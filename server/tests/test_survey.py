@@ -359,7 +359,7 @@ def test_neural_voice_prepares_every_phrase_and_greets_without_names(admin):
         sent = next(x for x in ov.got if x["path"] == "/prepare")
         assert sent["engine"] == "chatterbox"
         uz = [i["text"] for i in sent["items"] if i["language"] == "uz"]
-        assert any("Chekasizmi?" in t for t in uz) and any(t.startswith("Kechirasiz, tushunmadim") for t in uz)
+        assert any("Chekasizmi?" in t for t in uz) and "Kechirasiz, tushunmadim. Iltimos, yana bir bor javob bering:" in uz
         assert "Assalomu alaykum!" in uz and any(t.startswith("Bu ") and "qoʻngʻiroq" in t for t in uz), "приветствие на каждое учреждение"
         assert not any("Assalomu alaykum," in t for t in uz) and len(uz) == len(set(uz))
         assert any(i["language"] == "ru" for i in sent["items"])

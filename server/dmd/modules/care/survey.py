@@ -176,13 +176,12 @@ def call_phrases(db: Session, s: RemoteSurvey) -> list[str]:
 
 
 def _static_phrases(lang: str) -> list[str]:
-    out = [_t(k, lang) for k in ("yes_no", "declined", "call_later", "hung_up", "call_hi_plain")]
+    out = [_t(k, lang) for k in ("yes_no", "declined", "call_later", "hung_up", "call_hi_plain", "again", "skip")]
     return out + [_t("thanks", lang) + " " + _t("bye", lang), _t("thanks", lang) + "\n\n" + _t("alarm", lang) + " " + _t("bye", lang)]
 
 
 def _field_phrases(f: dict, lang: str) -> list[str]:
-    q = question(f, lang, spoken=True)
-    return [q, f"{_t('again', lang)} {q}", f"{_t('skip', lang)} {q}"]
+    return [question(f, lang, spoken=True)]
 
 
 def all_phrases(db: Session) -> dict[str, list[str]]:
@@ -223,8 +222,10 @@ def _ask(db: Session, s: RemoteSurvey, pat: dict, prefix: str = "") -> None:
     form, f = nxt
     s.pos = {"form": form["code"], "field": f["code"], "tries": s.pos.get("tries", 0) if s.pos.get("field") == f["code"] else 0}
     q = question(f, s.lang, spoken=s.channel == SIM)
-    if s.channel == SIM:
-        voiced = _say(s, " ".join(x for x in (prefix, q) if x), kind="ask")
+    if s.channel == SIM:                  # вступление — отдельной репликой: вопрос озвучен заранее один раз, без вариантов с приставками
+        if prefix:
+            _say(s, prefix, kind="ask")
+        voiced = _say(s, q, kind="ask")
     else:
         tail = _t("num", s.lang) if f["type"] == "number" else (_t("voice_or_button", s.lang) if speech.enabled()["stt"] else "")
         voiced = _say(s, "\n".join(x for x in (prefix, q, tail) if x), _buttons(f, s.lang), kind="ask")
@@ -435,7 +436,8 @@ def respond(db: Session, s: RemoteSurvey, *, data: str | None = None, text: str 
             s.pos = {**s.pos, "tries": tries}
             q = question(field, s.lang, spoken=s.channel == SIM)
             if s.channel == SIM:
-                _say(s, f"{_t('again', s.lang)} {q}", kind="again")
+                _say(s, _t("again", s.lang), kind="again")
+                _say(s, q, kind="again")
             else:
                 _say(s, f"{_t('again', s.lang)}\n{q}" + (f"\n{_t('num', s.lang)}" if field["type"] == "number" else ""), _buttons(field, s.lang), kind="again")
         return
