@@ -22,7 +22,7 @@ const MODES = (): { v: Mode; l: string }[] => [{ v: 'browser', l: t('voice.mode.
 const num = /^\d*[.,]?\d*$/;
 
 /* Ovoz xizmati modellari: nomi va izohi — shu yerda (xizmat matnlari ruscha), mavjudligi — xizmatdan. */
-const engName = (e: Engine): string => ({ mms: t('voice.eng.mms'), vosk: t('voice.eng.vosk'), nemo: t('voice.eng.nemo'), cosyvoice: t('voice.eng.cosyvoice'), dummy: t('voice.eng.dummy') } as Record<string, string>)[e.id] ?? e.title;
+const engName = (e: Engine): string => ({ mms: t('voice.eng.mms'), mms_female: t('voice.eng.mmsFemale'), vosk: t('voice.eng.vosk'), nemo: t('voice.eng.nemo'), cosyvoice: t('voice.eng.cosyvoice'), dummy: t('voice.eng.dummy') } as Record<string, string>)[e.id] ?? e.title;
 const engWhy = (e: Engine, cuda: boolean): string => (e.gpu === 'required' && !cuda ? t('voice.eng.needGpu') : t('voice.eng.notInstalled'));
 
 function EnginePick({ kind, value, onChange, cat, id }: { kind: 'tts' | 'stt'; value: string; onChange: (v: string) => void; cat: Engines; id: string }) {

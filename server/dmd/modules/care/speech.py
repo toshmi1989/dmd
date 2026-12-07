@@ -15,6 +15,7 @@ import hashlib
 import json
 import logging
 import re
+import threading
 import urllib.request
 import uuid
 
@@ -81,7 +82,24 @@ def enabled() -> dict:
     return {"stt": bool(_env("DMD_STT_URL")), "tts": bool(_env("DMD_TTS_URL"))}
 
 
-LAST: dict = {}       # последняя ошибка сервиса по виду — для проверки на экране администратора
+LAST: dict = {}
+_inflight: dict[str, threading.Lock] = {}
+_inflight_lock = threading.Lock()
+
+
+def warm(texts: list[str], lang: str, delay: float = 2.0) -> threading.Thread | None:
+    """Озвучить фразы заранее в фоне (кеш платформы и диск сервиса). Пауза — чтобы первая реплика звонка не ждала очереди."""
+    if not _env("DMD_TTS_URL") or not texts:
+        return None
+
+    def run():
+        import time
+        time.sleep(delay)
+        for t in texts:
+            tts(t, lang)
+    th = threading.Thread(target=run, name="tts-warm", daemon=True)
+    th.start()
+    return th       # последняя ошибка сервиса по виду — для проверки на экране администратора
 
 
 def _why(e: Exception) -> str:
@@ -104,6 +122,15 @@ def tts(text: str, lang: str, fresh: bool = False) -> tuple[bytes, str] | None:
     key = hashlib.sha1(f"{engine}:{lang}:{text}".encode()).hexdigest()       # сменили модель — старый звук не годится
     if key in _tts_cache and not fresh:
         return _tts_cache[key]
+    with _inflight_lock:
+        lock = _inflight.setdefault(key, threading.Lock())
+    with lock:                                  # ту же фразу уже синтезирует озвучка заранее — дождаться её, а не синтезировать дважды
+        if key in _tts_cache and not fresh:
+            return _tts_cache[key]
+        return _tts_fetch(url, text, lang, engine, key)
+
+
+def _tts_fetch(url: str, text: str, lang: str, engine: str, key: str) -> tuple[bytes, str] | None:
     try:
         payload = {_env("DMD_TTS_TEXT_FIELD", "text"): text, _env("DMD_TTS_LANG_FIELD", "language"): lang}
         if engine:

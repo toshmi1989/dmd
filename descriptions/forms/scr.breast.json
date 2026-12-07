@@ -1,6 +1,6 @@
 {
   "code": "scr.breast",
-  "version": 4,
+  "version": 5,
   "title": {
     "ru": "Риск заболеваний молочной железы",
     "uz": "Sut bezi saratoni xavfi"
@@ -32,7 +32,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У вас был мастит, то есть воспаление груди?",
+        "uz": "Qachondir mastit, yaʼni koʻkrak yalligʻlanishi boʻlganmi?"
+      }
     },
     {
       "code": "b2",
@@ -47,7 +51,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вам делали операцию на груди?",
+        "uz": "Koʻkrakda qachondir operatsiya boʻlganmi?"
+      }
     },
     {
       "code": "b3",
@@ -62,7 +70,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Была ли у вас травма груди, например удар?",
+        "uz": "Koʻkrak qachondir shikastlanganmi, masalan, zarb yeganmi?"
+      }
     },
     {
       "code": "b4",
@@ -77,7 +89,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вам ставили диагноз мастопатия?",
+        "uz": "Sizga qachondir mastopatiya tashxisi qoʻyilganmi?"
+      }
     },
     {
       "code": "b5",
@@ -89,7 +105,11 @@
       "normal": "no",
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Есть ли под мышкой увеличенные или болезненные узелки?",
+        "uz": "Qoʻltiq ostida kattalashgan yoki ogʻriqli bezlar bormi?"
+      }
     },
     {
       "code": "b6",
@@ -101,7 +121,11 @@
       "normal": "no",
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Замечали изменения в груди? Например, покраснение, кожу как лимонная корка, выделения из соска или уплотнение.",
+        "uz": "Koʻkragingizda oʻzgarish sezganmisiz? Masalan, qizarish, terining limon poʻstiday boʻlishi, soʻrgʻichdan suyuqlik yoki qattiq tugun."
+      }
     },
     {
       "code": "b7",
@@ -116,7 +140,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вы лечились от женских болезней?",
+        "uz": "Qachondir ayollar kasalligi bilan davolanganmisiz?"
+      }
     },
     {
       "code": "b8",
@@ -131,7 +159,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Болит ли грудь перед месячными?",
+        "uz": "Hayzdan oldin koʻkragingiz ogʻriydimi?"
+      }
     },
     {
       "code": "b9",
@@ -146,7 +178,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Была ли у вас болезнь щитовидной железы, например зоб?",
+        "uz": "Qalqonsimon bez kasalligi, yaʼni buqoq boʻlganmi?"
+      }
     },
     {
       "code": "b10",
@@ -161,7 +197,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Был ли рак груди у ваших родственниц? Бабушка, мама, тётя или сестра.",
+        "uz": "Qarindoshlaringizdan kimdadir koʻkrak saratoni boʻlganmi? Buvi, ona, xola, amma yoki opa-singil."
+      }
     }
   ],
   "result": [

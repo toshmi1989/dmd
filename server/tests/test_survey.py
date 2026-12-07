@@ -9,6 +9,18 @@ from dmd.modules.care.understand import UNKNOWN, choice, number, understand, yes
 pytestmark = pytest.mark.real_descriptions
 
 
+def test_spoken_questions_are_plain_and_options_understood_by_their_spoken_words():
+    """По телефону — разговорная формулировка вопроса и вариантов; ответ узнаётся и по ней, и по подписи."""
+    f = {"type": "choice", "label": {"uz": "Hozir chekasizmi (sigaret, kalyan, elektron)?", "ru": "Курите?"}, "say": {"uz": "Chekasizmi?", "ru": "Вы курите?"},
+         "options": [{"code": "daily", "label": {"uz": "har kuni", "ru": "ежедневно"}, "say": {"uz": "har kuni", "ru": "каждый день"}},
+                     {"code": "no", "label": {"uz": "yoʻq", "ru": "нет"}, "say": {"uz": "chekmayman", "ru": "не курю"}}]}
+    q = survey.question(f, "uz", spoken=True)
+    assert q == "Chekasizmi? Variantlar: har kuni yoki chekmayman." and "(" not in q
+    assert choice("chekmayman", f["options"])[0] == "no" and choice("каждый день", f["options"], "ru")[0] == "daily"
+    n = {"type": "number", "label": {"uz": "Boʻy", "ru": "Рост"}, "say": {"uz": "Boʻyingiz necha santimetr?", "ru": "Ваш рост?"}}
+    assert survey.question(n, "uz", spoken=True) == "Boʻyingiz necha santimetr? Raqam bilan ayting."
+
+
 def test_understanding_yes_no_numbers_and_options():
     assert yesno("Ha")[0] == "yes" and yesno("xa, bor")[0] == "yes" and yesno("yoʻq")[0] == "no" and yesno("Yo'q")[0] == "no"
     assert yesno("йўқ")[0] == "no" and yesno("ҳа")[0] == "yes" and yesno("Да, конечно")[0] == "yes" and yesno("нет")[0] == "no"
@@ -171,11 +183,12 @@ def test_simulated_call_by_contingent_group(admin):
     assert st["tts"] in ("browser", "http", "off") and st["lang"] == "uz"
 
     c = doc.post(f"/api/care/screening/calls/{g['members'][0]['id']}", 201)
-    assert c["survey"]["via"] == "sim_call" and c["said"][0]["kind"] == "hello" and "qoʻngʻiroq" in c["said"][0]["text"]
+    assert c["survey"]["via"] == "sim_call" and [x["kind"] for x in c["said"]] == ["hello", "hello"], "обращение по имени — отдельной короткой репликой"
+    assert c["said"][0]["text"].startswith("Assalomu alaykum") and "qoʻngʻiroq" in c["said"][1]["text"]
     sid = c["survey"]["id"]
     say = lambda text, via="voice": doc.post(f"/api/care/screening/calls/s/{sid}/answer", text=text, via=via)
     c = say("ruscha")
-    assert "Здравствуйте" in c["said"][0]["text"]
+    assert "Здравствуйте" in c["said"][0]["text"] and "звонят" in c["said"][1]["text"]
     c = say("узбекский")
     c = say("havo yaxshi")                              # не да и не нет — просит ответить «ha» или «yoʻq»
     assert c["said"][0]["kind"] == "again" and c["survey"]["state"] == "consent"
@@ -297,10 +310,18 @@ def test_admin_picks_ovoz_model_and_answers_get_hints(admin):
         assert ov.got[-1] == {"path": "/tts", "text": "Salom", "language": "uz", "engine": "mms"}
 
         g = doc.get("/api/care/screening/calls?who=doctor")["groups"][0]
+        n0 = len(ov.got)
         c = doc.post(f"/api/care/screening/calls/{g['members'][0]['id']}", 201)
+        import time
+        for _ in range(60):                       # вопросы звонка озвучиваются заранее в фоне, пока идёт приветствие
+            if sum(1 for x in ov.got[n0:] if x["path"] == "/tts" and x["text"].endswith("?")) >= 2:
+                break
+            time.sleep(0.25)
+        warmed = [x["text"] for x in ov.got[n0:] if x["path"] == "/tts"]
+        assert sum(t.endswith("?") for t in warmed) >= 2 and not any("Assalomu alaykum" in t for t in warmed), "заранее — без обращения по имени"
         r = doc.c.post(f"/api/care/screening/calls/s/{c['survey']['id']}/audio", content=b"\x1aE\xdf\xa3webm", headers={"Content-Type": "audio/webm;codecs=opus"})
         assert r.status_code == 200, r.text
-        stt = ov.got[-1]
+        stt = [x for x in ov.got if x["path"] == "/stt"][-1]        # фоновая озвучка продолжает слать /tts
         assert stt["path"] == "/stt" and stt["engine"] == "vosk" and stt["language"] == "uz" and "Ha" in stt["hints"] and "Yoʻq" in stt["hints"]
         assert r.json()["survey"]["state"] == "active", "«ha» с уверенностью 0,93 — согласие"
         hints = survey.HINTS

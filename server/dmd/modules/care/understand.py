@@ -88,7 +88,7 @@ def choice(text: str, options: list[dict], lang: str = "uz") -> tuple[str | None
         return None, 0.0
     best, score, second = None, 0.0, 0.0
     for o in options:
-        label = " ".join(str(v) for v in o["label"].values())
+        label = " ".join(str(v) for v in list(o["label"].values()) + list((o.get("say") or {}).values()))   # и подпись, и как вариант звучит по телефону
         lw = {w for w in words(label) if len(w) > 2 or w.isdigit()}
         hit = len(ws & lw) / max(1, min(len(ws), len(lw)))
         if o["code"] in ("no", "never") and ws & NO:

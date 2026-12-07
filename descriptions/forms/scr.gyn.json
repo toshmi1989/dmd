@@ -1,6 +1,6 @@
 {
   "code": "scr.gyn",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Гинекологический опрос (скрининг шейки матки)",
     "uz": "Ginekologik soʻrovnoma (bachadon boʻyni skriningi)"
@@ -34,7 +34,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У вас полностью прекратились месячные?",
+        "uz": "Hayzingiz butunlay toʻxtaganmi?"
+      }
     },
     {
       "code": "g1",
@@ -50,6 +54,10 @@
           "label": {
             "ru": "Регулярный",
             "uz": "Muntazam"
+          },
+          "say": {
+            "ru": "регулярно",
+            "uz": "muntazam"
           }
         },
         {
@@ -57,6 +65,10 @@
           "label": {
             "ru": "Нерегулярный",
             "uz": "Nomuntazam"
+          },
+          "say": {
+            "ru": "нерегулярно",
+            "uz": "nomuntazam"
           }
         }
       ],
@@ -71,7 +83,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Месячные приходят регулярно?",
+        "uz": "Hayzingiz muntazam keladimi?"
+      }
     },
     {
       "code": "g_lmp",
@@ -103,7 +119,11 @@
       },
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вы живёте половой жизнью?",
+        "uz": "Jinsiy hayot kechirasizmi?"
+      }
     },
     {
       "code": "g4",
@@ -123,7 +143,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вы сейчас беременны?",
+        "uz": "Hozir homiladormisiz?"
+      }
     },
     {
       "code": "g4n",
@@ -140,7 +164,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Сколько всего у вас было беременностей, включая аборты и выкидыши?",
+        "uz": "Jami necha marta homilador boʻlgansiz? Abort va bola tashlashlar ham hisobga olinadi."
+      }
     },
     {
       "code": "g5n",
@@ -157,7 +185,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Сколько у вас было родов?",
+        "uz": "Necha marta tugʻgansiz?"
+      }
     },
     {
       "code": "g6",
@@ -168,7 +200,11 @@
       },
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У вас был аборт?",
+        "uz": "Qachondir abort qildirganmisiz?"
+      }
     },
     {
       "code": "g7",
@@ -179,7 +215,11 @@
       },
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вы пользуетесь средствами от беременности? Например, таблетками или спиралью.",
+        "uz": "Homiladorlikdan saqlanish vositalarini ishlatasizmi? Masalan, tabletka yoki spiral."
+      }
     },
     {
       "code": "g8",
@@ -190,7 +230,11 @@
       },
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У вас были гинекологические операции?",
+        "uz": "Qachondir ginekologik operatsiya boʻlganmi?"
+      }
     },
     {
       "code": "g9",
@@ -202,7 +246,11 @@
       "normal": "no",
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вы когда-нибудь лечились химиотерапией или облучением?",
+        "uz": "Qachondir kimyoterapiya yoki nur bilan davolanganmisiz?"
+      }
     },
     {
       "code": "g10",
@@ -213,7 +261,11 @@
       },
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вы принимаете или принимали гормональные препараты?",
+        "uz": "Gormonal dori ichasizmi yoki ichganmisiz?"
+      }
     },
     {
       "code": "g11",
@@ -225,7 +277,11 @@
       "normal": "no",
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вам когда-нибудь лечили шейку матки?",
+        "uz": "Bachadon boʻyni qachondir davolanganmi?"
+      }
     },
     {
       "code": "g12",
@@ -244,7 +300,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Бывают ли кровянистые выделения после полового контакта или осмотра у гинеколога?",
+        "uz": "Jinsiy aloqadan yoki ginekolog koʻrigidan keyin qonli ajralma boʻladimi?"
+      }
     },
     {
       "code": "g_dt",

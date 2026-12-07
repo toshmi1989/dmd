@@ -31,7 +31,7 @@ FIELD = {
         "unit": {"type": "string"}, "min": {"type": "number"}, "max": {"type": "number"},
         # У варианта — постоянный код; правила сравнивают код, не текст (ТЗ 3.3).
         "options": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "label"], "additionalProperties": False,
-                                                              "properties": {"code": {"type": "string"}, "label": TEXT, "level": {"enum": ["warn", "danger"]}}}},
+                                                              "properties": {"code": {"type": "string"}, "label": TEXT, "say": TEXT, "level": {"enum": ["warn", "danger"]}}}},
         "show_if": {"$ref": "condition"}, "require_if": {"$ref": "condition"}, "formula": {"type": "string"},
         # «Не спрашивать дважды»: значение берётся из ответа другой формы этого визита (map — перевод вариантов; below — порог для числа).
         "from": {"type": "object", "additionalProperties": False, "properties": {"form": {"type": "string"}, "field": {"type": "string"}, "orders": {"type": "string"}, "value": {"type": "string"},

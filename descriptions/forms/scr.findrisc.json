@@ -1,6 +1,6 @@
 {
   "code": "scr.findrisc",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Риск сахарного диабета 2 типа (FINDRISC)",
     "uz": "2-tur qandli diabet xavfi (FINDRISC)"
@@ -175,7 +175,11 @@
       "points": {
         "no": 2
       },
-      "normal": "yes"
+      "normal": "yes",
+      "say": {
+        "ru": "Вы каждый день двигаетесь хотя бы полчаса? Например, ходите пешком или работаете физически.",
+        "uz": "Har kuni kamida yarim soat harakat qilasizmi? Masalan, piyoda yurish yoki jismoniy ish."
+      }
     },
     {
       "code": "veg",
@@ -187,7 +191,11 @@
       "points": {
         "no": 1
       },
-      "normal": "yes"
+      "normal": "yes",
+      "say": {
+        "ru": "Вы каждый день едите овощи или фрукты?",
+        "uz": "Har kuni meva yoki sabzavot yeysizmi?"
+      }
     },
     {
       "code": "bpmed",
@@ -199,7 +207,11 @@
       "points": {
         "yes": 2
       },
-      "normal": "no"
+      "normal": "no",
+      "say": {
+        "ru": "Вы когда-нибудь постоянно принимали лекарства от давления?",
+        "uz": "Qon bosimi uchun qachondir doimiy dori ichganmisiz?"
+      }
     },
     {
       "code": "glu",
@@ -211,7 +223,11 @@
       "points": {
         "yes": 5
       },
-      "normal": "no"
+      "normal": "no",
+      "say": {
+        "ru": "У вас когда-нибудь находили повышенный сахар в крови? Например, в анализе, во время болезни или беременности.",
+        "uz": "Qachondir qoningizda qand yuqori chiqqanmi? Masalan, tahlilda, kasal boʻlganda yoki homiladorlikda."
+      }
     },
     {
       "code": "family",
@@ -226,6 +242,10 @@
           "label": {
             "ru": "нет",
             "uz": "yoʻq"
+          },
+          "say": {
+            "ru": "нет",
+            "uz": "yoʻq"
           }
         },
         {
@@ -233,6 +253,10 @@
           "label": {
             "ru": "да: дедушка, бабушка, тётя, дядя, двоюродные",
             "uz": "ha: buva, buvi, xola, amma, togʻa, amaki, ularning farzandlari"
+          },
+          "say": {
+            "ru": "да, у бабушки, дедушки, тёти или дяди",
+            "uz": "ha, buvi, buva, xola, amma, togʻa yoki amakida"
           }
         },
         {
@@ -240,6 +264,10 @@
           "label": {
             "ru": "да: родители, брат, сестра, дети",
             "uz": "ha: ota-ona, aka-uka, opa-singil, farzandlar"
+          },
+          "say": {
+            "ru": "да, у родителей, братьев, сестёр или детей",
+            "uz": "ha, ota-onada, aka-ukada, opa-singilda yoki farzandda"
           }
         }
       ],
@@ -248,7 +276,11 @@
         "second": 3,
         "first": 5
       },
-      "normal": "no"
+      "normal": "no",
+      "say": {
+        "ru": "Есть ли у кого-то из ваших родственников сахарный диабет?",
+        "uz": "Qarindoshlaringizdan kimdadir qandli diabet bormi?"
+      }
     },
     {
       "code": "score",

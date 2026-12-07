@@ -49,12 +49,28 @@ export function voiceName(lang: string): string | null {
 
 let current: { stop: () => void } | null = null;
 
+const audioOf = new Map<string, Promise<Blob | null>>();
+const AUDIO_KEEP = 60;
+
+/** Xizmat ovozini oldindan soʻraydi (keyingi gaplar oldingisi aytilayotganda tayyorlanadi). */
+export function prefetch(text: string, lang: string): Promise<Blob | null> {
+  const key = `${lang}:${text}`;
+  let p = audioOf.get(key);
+  if (!p) {
+    p = fetch('/api/care/voice/tts', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'dmd' }, body: JSON.stringify({ text, lang }) })
+      .then(r => (r.status === 200 ? r.blob() : null)).catch(() => null);
+    p.then(b => { if (!b) audioOf.delete(key); }, () => audioOf.delete(key));
+    audioOf.set(key, p);
+    if (audioOf.size > AUDIO_KEEP) audioOf.delete(audioOf.keys().next().value as string);
+  }
+  return p;
+}
+
 /** Gapni aytadi; tugaganda resolve. stopSpeaking() — toʻxtatadi. */
 export async function speak(text: string, lang: string, mode: Mode): Promise<void> {
   stopSpeaking();
   if (mode === 'http') {
-    const blob = await fetch('/api/care/voice/tts', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'dmd' }, body: JSON.stringify({ text, lang }) })
-      .then(r => (r.status === 200 ? r.blob() : null)).catch(() => null);
+    const blob = await prefetch(text, lang);
     if (blob) {
       await playBlob(blob);
       return;

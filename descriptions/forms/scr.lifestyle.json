@@ -1,6 +1,6 @@
 {
   "code": "scr.lifestyle",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Образ жизни: питание, активность, вредные привычки",
     "uz": "Turmush tarzi: ovqatlanish, faollik, zararli odatlar"
@@ -31,11 +31,19 @@
           "label": {
             "ru": "каждый день",
             "uz": "har kuni"
+          },
+          "say": {
+            "ru": "каждый день",
+            "uz": "har kuni"
           }
         },
         {
           "code": "some",
           "label": {
+            "ru": "иногда",
+            "uz": "baʼzan"
+          },
+          "say": {
             "ru": "иногда",
             "uz": "baʼzan"
           }
@@ -45,10 +53,18 @@
           "label": {
             "ru": "нет",
             "uz": "yoʻq"
+          },
+          "say": {
+            "ru": "не курю",
+            "uz": "chekmayman"
           }
         }
       ],
-      "normal": "no"
+      "normal": "no",
+      "say": {
+        "ru": "Вы курите? Сигареты, кальян или электронные сигареты.",
+        "uz": "Chekasizmi? Sigaret, kalyan yoki elektron sigaret."
+      }
     },
     {
       "code": "nos",
@@ -57,7 +73,11 @@
         "ru": "Употребляете ли насвай или другой бездымный табак?",
         "uz": "Nos (nosvoy) yoki boshqa tutunsiz tamaki ishlatasizmi?"
       },
-      "normal": "no"
+      "normal": "no",
+      "say": {
+        "ru": "Вы употребляете насвай?",
+        "uz": "Nos otasizmi?"
+      }
     },
     {
       "code": "alc30",
@@ -66,7 +86,11 @@
         "ru": "Пили ли вы алкоголь за последние 30 дней?",
         "uz": "Oxirgi 30 kunda spirtli ichimlik ichdingizmi?"
       },
-      "normal": "no"
+      "normal": "no",
+      "say": {
+        "ru": "За последний месяц вы пили алкоголь?",
+        "uz": "Oxirgi bir oyda spirtli ichimlik ichdingizmi?"
+      }
     },
     {
       "code": "alc_heavy",
@@ -83,7 +107,11 @@
         "field": "alc30",
         "eq": "yes"
       },
-      "normal": "no"
+      "normal": "no",
+      "say": {
+        "ru": "За последний месяц был день, когда вы много выпили за один раз? Для мужчин это шесть рюмок и больше, для женщин — четыре.",
+        "uz": "Oxirgi bir oyda bir oʻtirishda koʻp ichgan kuningiz boʻldimi? Erkaklar uchun bu olti qadah va undan koʻp, ayollar uchun toʻrt qadah."
+      }
     },
     {
       "code": "fv",
@@ -98,6 +126,10 @@
       "hint": {
         "ru": "порция: одно яблоко, банан или полстакана нарезанных овощей",
         "uz": "ulush: bitta olma, banan yoki yarim stakan toʻgʻralgan sabzavot"
+      },
+      "say": {
+        "ru": "Сколько раз в обычный день вы едите овощи или фрукты? Одно яблоко или тарелка салата — это один раз.",
+        "uz": "Oddiy kunda necha marta meva yoki sabzavot yeysiz? Bitta olma yoki bir kosa salat bir marta hisoblanadi."
       }
     },
     {
@@ -113,11 +145,19 @@
           "label": {
             "ru": "всегда",
             "uz": "doim"
+          },
+          "say": {
+            "ru": "всегда",
+            "uz": "doim"
           }
         },
         {
           "code": "often",
           "label": {
+            "ru": "часто",
+            "uz": "tez-tez"
+          },
+          "say": {
             "ru": "часто",
             "uz": "tez-tez"
           }
@@ -127,6 +167,10 @@
           "label": {
             "ru": "иногда или редко",
             "uz": "baʼzan yoki kamdan-kam"
+          },
+          "say": {
+            "ru": "иногда",
+            "uz": "baʼzan"
           }
         },
         {
@@ -134,9 +178,17 @@
           "label": {
             "ru": "никогда",
             "uz": "hech qachon"
+          },
+          "say": {
+            "ru": "никогда",
+            "uz": "hech qachon"
           }
         }
-      ]
+      ],
+      "say": {
+        "ru": "Вы досаливаете еду за столом?",
+        "uz": "Ovqatga dasturxonda qoʻshimcha tuz solasizmi?"
+      }
     },
     {
       "code": "pa_days",
@@ -147,6 +199,10 @@
       "label": {
         "ru": "Сколько дней в неделю у вас не меньше 30 минут активности (быстрая ходьба, работа, спорт)?",
         "uz": "Haftada necha kun kamida 30 daqiqa faollik boʻladi (tez yurish, ish, sport)?"
+      },
+      "say": {
+        "ru": "Сколько дней в неделю вы активно двигаетесь хотя бы полчаса? Например, быстрая ходьба, физическая работа или спорт.",
+        "uz": "Haftada necha kun kamida yarim soat faol harakat qilasiz? Masalan, tez yurish, jismoniy ish yoki sport."
       }
     },
     {
@@ -157,6 +213,10 @@
       "label": {
         "ru": "Сколько часов в день вы обычно сидите или лежите (кроме сна)?",
         "uz": "Kuniga odatda necha soat oʻtirasiz yoki yotasiz (uyqudan tashqari)?"
+      },
+      "say": {
+        "ru": "Сколько часов в день вы сидите или лежите, не считая сна?",
+        "uz": "Kuniga necha soat oʻtirib yoki yotib oʻtkazasiz? Uyqu hisobga olinmaydi."
       }
     }
   ],

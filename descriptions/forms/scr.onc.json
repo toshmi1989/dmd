@@ -1,6 +1,6 @@
 {
   "code": "scr.onc",
-  "version": 5,
+  "version": 6,
   "title": {
     "ru": "Раннее выявление онкогематологических заболеваний",
     "uz": "Onkogematologik kasalliklarni erta aniqlash"
@@ -49,7 +49,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "За последние полгода ребёнок похудел без причины?",
+        "uz": "Oxirgi olti oyda farzandingiz sababsiz ozib ketdimi?"
+      }
     },
     {
       "code": "o2",
@@ -64,7 +68,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У ребёнка болят кости или суставы, он хромает?",
+        "uz": "Farzandingizning tanasi yoki boʻgʻimlari ogʻriydimi, oqsoqlanadimi?"
+      }
     },
     {
       "code": "o3",
@@ -79,7 +87,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Бывают ли у ребёнка кровотечения из носа, рта, дёсен или уха без причины?",
+        "uz": "Farzandingizning burni, ogʻzi, milki yoki qulogʻidan oʻz-oʻzidan qon ketadimi?"
+      }
     },
     {
       "code": "o4",
@@ -94,7 +106,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Ребёнок вялый или сильно потеет ночью?",
+        "uz": "Farzandingiz holsizmi yoki kechasi koʻp terlaydimi?"
+      }
     },
     {
       "code": "o5",
@@ -109,7 +125,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У ребёнка иногда поднимается температура без причины?",
+        "uz": "Farzandingizning harorati vaqti-vaqti bilan sababsiz koʻtariladimi?"
+      }
     },
     {
       "code": "o6",
@@ -124,7 +144,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У ребёнка болит голова без причины, особенно по утрам?",
+        "uz": "Farzandingizning boshi sababsiz ogʻriydimi, ayniqsa ertalab?"
+      }
     },
     {
       "code": "o7",
@@ -139,7 +163,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Появляются ли у ребёнка синяки или сыпь без причины?",
+        "uz": "Farzandingiz tanasida sababsiz koʻkarish yoki toshma paydo boʻladimi?"
+      }
     },
     {
       "code": "o8",
@@ -154,7 +182,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Ребёнка часто тошнит, бывает рвота с кровью?",
+        "uz": "Farzandingizning koʻngli tez-tez aynib, qon aralash qusadimi?"
+      }
     },
     {
       "code": "o9",
@@ -169,7 +201,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Бывало ли у ребёнка внезапное головокружение и потемнение в глазах?",
+        "uz": "Farzandingizning toʻsatdan boshi aylanib, koʻzi tinganmi?"
+      }
     },
     {
       "code": "o10",
@@ -184,7 +220,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Ребёнку трудно мочиться или в моче есть кровь?",
+        "uz": "Farzandingiz qiynalib siyadimi yoki siydigida qon bormi?"
+      }
     },
     {
       "code": "e1",

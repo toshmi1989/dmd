@@ -1,6 +1,6 @@
 {
   "code": "scr.helminth",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Дети: опрос на гельминтозы",
     "uz": "Bolalar: gelmintozga shubha soʻrovnomasi"
@@ -31,7 +31,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "За последние полгода были у ребёнка признаки глистов?",
+        "uz": "Oxirgi olti oyda farzandingizda gijja belgilari boʻldimi?"
+      }
     },
     {
       "code": "h2",
@@ -46,7 +50,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Жалуется ли ребёнок на зуд возле заднего прохода?",
+        "uz": "Farzandingiz orqa teshik atrofi qichishidan shikoyat qiladimi?"
+      }
     },
     {
       "code": "h3",
@@ -61,7 +69,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Ребёнок быстро устаёт или вялый?",
+        "uz": "Farzandingiz tez charchaydimi yoki holsizmi?"
+      }
     },
     {
       "code": "h4",
@@ -76,7 +88,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Ребёнок беспокойно спит?",
+        "uz": "Farzandingiz bezovta uxlaydimi?"
+      }
     },
     {
       "code": "h5",
@@ -91,7 +107,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Ребёнок скрипит зубами во сне?",
+        "uz": "Farzandingiz uyquda tishini gʻijirlatadimi?"
+      }
     },
     {
       "code": "h6",
@@ -106,7 +126,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У ребёнка болит живот без причины?",
+        "uz": "Farzandingizning qorni sababsiz ogʻriydimi?"
+      }
     },
     {
       "code": "h7",
@@ -121,7 +145,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У ребёнка снизился или, наоборот, вырос аппетит?",
+        "uz": "Farzandingizning ishtahasi pasayganmi yoki aksincha oshganmi?"
+      }
     },
     {
       "code": "h8",
@@ -136,7 +164,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Есть ли у ребёнка белые пятна на коже или он побледнел?",
+        "uz": "Farzandingizning terisida oq dogʻlar bormi yoki rangi oqarganmi?"
+      }
     },
     {
       "code": "h9",
@@ -151,7 +183,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Ребёнок похудел без причины?",
+        "uz": "Farzandingiz sababsiz ozganmi?"
+      }
     }
   ],
   "result": [

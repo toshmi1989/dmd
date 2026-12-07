@@ -396,7 +396,10 @@ def screening_call(patient_id: str, request: Request, body: CallIn | None = None
     from . import remote, survey
     pat = _patient_here(db, p, patient_id)
     due = next((i["programs"] for i in remote.build(db, [patients.panel_row(db, patient_id)])["items"]), [])
-    return _call_out(survey.start(db, actor(request, p), pat["id"], due, channel=survey.SIM, lang=body.lang if body else None))
+    from . import speech
+    s = survey.start(db, actor(request, p), pat["id"], due, channel=survey.SIM, lang=body.lang if body else None)
+    speech.warm(survey.call_phrases(db, s), s.lang)       # вопросы звучат без паузы на синтез: озвучиваются, пока идёт приветствие
+    return _call_out(s)
 
 
 def _my_call(db: Session, p: Principal, survey_id: str):

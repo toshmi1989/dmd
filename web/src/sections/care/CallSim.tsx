@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loc, t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
 import type { Text } from '../../lib/forms';
-import { canHear, canRecord, listenBrowser, record, sayText, sendAudio, speak, stopSpeaking, voiceName, type Mode } from '../../lib/voice';
+import { canHear, canRecord, listenBrowser, record, sayText, sendAudio, speak, stopSpeaking, voiceName, type Mode, prefetch } from '../../lib/voice';
 import { Icon } from '../../ui/Icon';
 import { Btn, Note, Status, Tag } from '../../ui/kit';
 
@@ -133,6 +133,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
   const push = (l: Line) => setLines(x => [...x, l]);
 
   async function play(said: Said[]) {
+    if (st.tts === 'http') said.forEach(s => void prefetch(s.text, s.lang));      // hammasi birdan soʻraladi — gaplar orasida pauza yoʻq
     for (const s of said) {
       if (abort.current.stop) return;
       lang.current = s.lang;

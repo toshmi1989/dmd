@@ -1,6 +1,6 @@
 {
   "code": "scr.cvd",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Факторы риска сердечно-сосудистых заболеваний",
     "uz": "Yurak-qon tomir kasalliklari xavf omillari"
@@ -38,6 +38,10 @@
           "label": {
             "ru": "Нет",
             "uz": "Yoʻq"
+          },
+          "say": {
+            "ru": "нет",
+            "uz": "yoʻq"
           }
         },
         {
@@ -45,6 +49,10 @@
           "label": {
             "ru": "Да, мерцательная аритмия",
             "uz": "Ha, titroq aritmiya"
+          },
+          "say": {
+            "ru": "да, нарушение ритма",
+            "uz": "ha, ritm buzilishi"
           }
         },
         {
@@ -52,6 +60,10 @@
           "label": {
             "ru": "Да, другие болезни сердца (ишемия, инфаркт, пороки)",
             "uz": "Ha, boshqa yurak kasalliklari (ishemiya, infarkt, nuqsonlar)"
+          },
+          "say": {
+            "ru": "да, другая болезнь сердца",
+            "uz": "ha, boshqa yurak kasalligi"
           }
         },
         {
@@ -59,6 +71,10 @@
           "label": {
             "ru": "Не знаю",
             "uz": "Bilmayman"
+          },
+          "say": {
+            "ru": "не знаю",
+            "uz": "bilmayman"
           }
         }
       ],
@@ -67,7 +83,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У вас есть болезни сердца? Например, нарушение ритма, инфаркт или порок сердца.",
+        "uz": "Sizda yurak kasalligi bormi? Masalan, yurak ritmi buzilishi, infarkt yoki yurak nuqsoni."
+      }
     },
     {
       "code": "c2",
@@ -83,6 +103,10 @@
           "label": {
             "ru": "Нет",
             "uz": "Yoʻq"
+          },
+          "say": {
+            "ru": "нет",
+            "uz": "yoʻq"
           }
         },
         {
@@ -90,6 +114,10 @@
           "label": {
             "ru": "Да, установлен диабет",
             "uz": "Ha, diabet aniqlangan"
+          },
+          "say": {
+            "ru": "да, диабет",
+            "uz": "ha, diabet bor"
           }
         },
         {
@@ -97,6 +125,10 @@
           "label": {
             "ru": "Да, предиабет",
             "uz": "Ha, prediabet"
+          },
+          "say": {
+            "ru": "сахар немного повышен",
+            "uz": "qand biroz oshgan"
           }
         },
         {
@@ -104,6 +136,10 @@
           "label": {
             "ru": "Не знаю / не обследовался в течение года",
             "uz": "Bilmayman / oxirgi yilda tekshirilmagan"
+          },
+          "say": {
+            "ru": "не знаю",
+            "uz": "bilmayman"
           }
         }
       ],
@@ -112,7 +148,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У вас есть сахарный диабет или повышенный сахар?",
+        "uz": "Sizda qandli diabet bormi yoki qandingiz oshganmi?"
+      }
     },
     {
       "code": "c3",
@@ -128,6 +168,10 @@
           "label": {
             "ru": "Нет",
             "uz": "Yoʻq"
+          },
+          "say": {
+            "ru": "нет",
+            "uz": "yoʻq"
           }
         },
         {
@@ -135,6 +179,10 @@
           "label": {
             "ru": "Да, общий холестерин > 5,2 ммоль/л",
             "uz": "Ha, umumiy xolesterin > 5,2 mmol/l"
+          },
+          "say": {
+            "ru": "да, холестерин повышен",
+            "uz": "ha, xolesterin oshgan"
           }
         },
         {
@@ -142,6 +190,10 @@
           "label": {
             "ru": "Да, принимаю статины",
             "uz": "Ha, statin ichaman"
+          },
+          "say": {
+            "ru": "да, пью лекарства",
+            "uz": "ha, dori ichaman"
           }
         },
         {
@@ -149,6 +201,10 @@
           "label": {
             "ru": "Не знаю / не проверял(а) в течение года",
             "uz": "Bilmayman / oxirgi yilda tekshirmaganman"
+          },
+          "say": {
+            "ru": "не знаю",
+            "uz": "bilmayman"
           }
         }
       ],
@@ -157,7 +213,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "У вас повышен холестерин или вы пьёте лекарства от холестерина?",
+        "uz": "Xolesterinigiz oshganmi yoki xolesterin uchun dori ichasizmi?"
+      }
     },
     {
       "code": "c4",
@@ -173,6 +233,10 @@
           "label": {
             "ru": "Нет",
             "uz": "Yoʻq"
+          },
+          "say": {
+            "ru": "нет",
+            "uz": "yoʻq"
           }
         },
         {
@@ -180,6 +244,10 @@
           "label": {
             "ru": "Регулярное употребление алкоголя в больших количествах",
             "uz": "Alkogolni muntazam koʻp ichish"
+          },
+          "say": {
+            "ru": "много пью",
+            "uz": "koʻp ichaman"
           }
         },
         {
@@ -187,6 +255,10 @@
           "label": {
             "ru": "Постоянный высокий уровень стресса",
             "uz": "Doimiy yuqori stress"
+          },
+          "say": {
+            "ru": "постоянный стресс",
+            "uz": "doim stressdaman"
           }
         },
         {
@@ -194,6 +266,10 @@
           "label": {
             "ru": "Присутствуют оба фактора",
             "uz": "Ikkala omil ham bor"
+          },
+          "say": {
+            "ru": "и то и другое",
+            "uz": "ikkalasi ham"
           }
         }
       ],
@@ -202,7 +278,11 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "say": {
+        "ru": "Вы часто много пьёте алкоголь или постоянно в сильном стрессе?",
+        "uz": "Spirtli ichimlikni tez-tez koʻp ichasizmi yoki doim kuchli stressdamisiz?"
+      }
     }
   ]
 }

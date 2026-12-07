@@ -65,9 +65,10 @@ S = {
     "linked": {"uz": "Telegram {name} kartasiga ulandi. Endi poliklinika sizga skrining savollarini shu yerda yuborishi mumkin.",
                "ru": "Telegram привязан к карте пациента {name}. Теперь поликлиника может присылать сюда вопросы скрининга."},
     "bad_code": {"uz": "Havola eskirgan yoki notoʻgʻri. Hamshiradan yangisini soʻrang.", "ru": "Ссылка устарела или неверна. Попросите у медсестры новую."},
-    "call_hello": {"uz": "Assalomu alaykum, {name}! Bu {clinic}dan qoʻngʻiroq. Oilaviy shifokoringiz — {doctor}. Rejali skrining uchun {n} ta qisqa savol bermoqchimiz, "
+    "call_hi": {"uz": "Assalomu alaykum, {name}!", "ru": "Здравствуйте, {name}!"},
+    "call_hello": {"uz": "Bu {clinic}dan qoʻngʻiroq. Oilaviy shifokoringiz — {doctor}. Rejali skrining uchun {n} ta qisqa savol bermoqchimiz, "
                          "taxminan {min} daqiqa. Javoblaringizni faqat shifokoringiz koʻradi. Davom etamizmi? Ha yoki yoʻq deb ayting. Rus tilida gaplashish uchun «ruscha» deng.",
-                   "ru": "Здравствуйте, {name}! Вам звонят из {clinic}. Ваш семейный врач — {doctor}. Для планового скрининга хотим задать {n} коротких вопросов, "
+                   "ru": "Вам звонят из {clinic}. Ваш семейный врач — {doctor}. Для планового скрининга хотим задать {n} коротких вопросов, "
                          "около {min} минут. Ответы увидит только ваш врач. Продолжим? Скажите «да» или «нет». Чтобы говорить по-узбекски, скажите «узбекский»."},
     "options": {"uz": "Variantlar: {opts}.", "ru": "Варианты: {opts}."},
     "or": {"uz": "yoki", "ru": "или"},
@@ -150,8 +151,25 @@ def hints(db: Session, s: RemoteSurvey) -> list[str]:
     if f["type"] == "yesno":
         return HINTS["yesno"][lang]
     if f["type"] == "choice":
-        return [_label(o["label"], lang) for o in f["options"]][:40] + HINTS["dk"][lang]
+        return [_label(o.get("say") or o["label"], lang) for o in f["options"]][:40] + HINTS["dk"][lang]
     return []
+
+
+def call_phrases(db: Session, s: RemoteSurvey) -> list[str]:
+    """Что робот скажет в этом звонке, кроме обращения по имени: вопросы, переспросы, ответы. Сервис синтеза озвучивает их заранее,
+    пока идёт приветствие, — тогда вопрос звучит сразу, без паузы на синтез."""
+    lang = s.lang
+    pat = patients.info(db, s.patient_id)
+    out: list[str] = []
+    for form in _forms(db, s):
+        visible = set(forms.run(form, s.answers.get(form["code"], {}), pat)["visible"]) | {f["code"] for f in form["fields"]}
+        for f in form["fields"]:
+            if f["code"] in visible and f["type"] in ASKED and f.get("remote", True) and not f.get("retired"):
+                q = question(f, lang, spoken=True)
+                out += [q, f"{_t('again', lang)} {q}", f"{_t('skip', lang)} {q}"]
+    out += [_t(k, lang) for k in ("yes_no", "declined", "call_later", "hung_up")]
+    out += [_t("thanks", lang) + " " + _t("bye", lang), _t("thanks", lang) + "\n\n" + _t("alarm", lang) + " " + _t("bye", lang)]
+    return list(dict.fromkeys(out))
 
 
 def _count(db: Session, survey_forms: list[dict], pat: dict) -> int:
@@ -192,11 +210,13 @@ def question(f: dict, lang: str, spoken: bool = False) -> str:
         return q + (f" ({_label(f['hint'], lang)})" if f.get("hint") else "")
     q = _label(f.get("say") or f["label"], lang).rstrip()
     if f["type"] == "choice":
-        labels = [_label(o["label"], lang) for o in f["options"]]
+        labels = [_label(o.get("say") or o["label"], lang) for o in f["options"]]
         opts = ", ".join(labels[:-1]) + f" {_t('or', lang)} " + labels[-1] if len(labels) > 1 else labels[0]
         return f"{q} {_t('options', lang, opts=opts)}"
-    if f["type"] == "number" and not f.get("say"):
-        return (q if q.endswith("?") else f"{q}{(', ' + f['unit']) if f.get('unit') else ''}?") + f" {_t('say_num', lang)}"
+    if f["type"] == "number":
+        if not f.get("say"):
+            q = q if q.endswith("?") else f"{q}{(', ' + f['unit']) if f.get('unit') else ''}?"
+        return f"{q} {_t('say_num', lang)}"
     return q
 
 
@@ -260,6 +280,13 @@ def _hello(db: Session, s: RemoteSurvey, pat: dict) -> None:
     doc = identity.account_labels(db, [pat["doctor_id"]]).get(pat["doctor_id"], {}).get("display_name") if pat.get("doctor_id") else None
     first = pat["full_name"].split()[1] if len(pat["full_name"].split()) > 1 else pat["full_name"]
     text = _t("call_hello" if s.channel == SIM else "hello", s.lang, name=first, clinic=org.node_info(db, s.node_id)["name"], doctor=doc or "—", n=n, min=max(1, round(n * 20 / 60)))
+    if s.channel == SIM:
+        hi = _t("call_hi", s.lang, name=first)
+        _say(s, hi, kind="hello")
+        text = f"{hi} {text}"
+        voiced = _say(s, text[len(hi) + 1:], kind="hello")
+        s.log = s.log + [{"at": clock.now().isoformat(), "kind": "hello", "text": text, "voice": voiced}]
+        return
     voiced = _say(s, text, [[(_t("yes", s.lang), "c:yes"), (_t("later", s.lang), "c:later"), (_t("no", s.lang), "c:no")], [(_t("other_lang", s.lang), "c:lang")]], kind="hello")
     s.log = s.log + [{"at": clock.now().isoformat(), "kind": "hello", "text": text, "voice": voiced}]
 
