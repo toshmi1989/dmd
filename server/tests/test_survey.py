@@ -54,7 +54,7 @@ NUM = {"height": "boʻyim 168", "weight": "92", "fv": "uch", "pa_days": "2", "si
 def test_bot_links_asks_understands_and_scores(admin, monkeypatch):
     bot = FakeBot()
     monkeypatch.setattr(survey, "BOT", bot)
-    monkeypatch.setattr(speech, "stt", lambda audio, mime, lang: ("ha, ichganman", 0.93))     # распознавание голоса — двойник
+    monkeypatch.setattr(speech, "stt", lambda audio, mime, lang, hints=None: ("ha, ichganman", 0.93))     # распознавание голоса — двойник
     admin.post("/api/demo/load")
     admin.put("/api/care/voice/settings", telegram={"webhook_secret": "s3cret"}, assistant={"threshold": 0.6, "tries": 2})
     items = Api().get("/api/auth/test-roles")["items"]
@@ -214,3 +214,86 @@ def test_simulated_call_by_contingent_group(admin):
     assert c["survey"]["state"] == "abandoned" and not c["open"]
     lst = doc.get("/api/care/screening/surveys?who=doctor")
     assert {x["via"] for x in lst} >= {"sim_call"}
+
+
+class _FakeOvoz:
+    """Сервис речи Ovoz в миниатюре: каталог моделей, синтез и распознавание; запоминает, что прислала платформа."""
+
+    def __init__(self):
+        import http.server
+        import threading
+        self.got: list[dict] = []
+        me = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _send(self, code, body, ctype="application/json"):
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                import json
+                if self.headers.get("X-Api-Key") != "k-123456789":
+                    return self._send(401, b"{}")
+                self._send(200, json.dumps({"device": "cpu", "cuda": False, "default": {"tts": {"uz": "mms"}, "stt": {"uz": "vosk"}}, "engines": [
+                    {"id": "mms", "kind": "tts", "title": "MMS", "gpu": "no", "usable": True, "langs": ["uz", "ru"]},
+                    {"id": "vosk", "kind": "stt", "title": "Vosk", "gpu": "no", "usable": True, "langs": ["uz", "ru"]},
+                    {"id": "cosyvoice", "kind": "tts", "title": "CV", "gpu": "required", "usable": False, "langs": ["uz"]}]}).encode())
+
+            def do_POST(self):
+                import email.parser
+                import json
+                raw = self.rfile.read(int(self.headers["Content-Length"]))
+                if self.path == "/tts":
+                    me.got.append({"path": "/tts", **json.loads(raw)})
+                    return self._send(200, b"RIFF....WAVEfake", "audio/wav")
+                msg = email.parser.BytesParser().parsebytes(b"Content-Type: " + self.headers["Content-Type"].encode() + b"\r\n\r\n" + raw)
+                form = {p.get_param("name", header="content-disposition"): p.get_payload(decode=True) for p in msg.get_payload()}
+                me.got.append({"path": "/stt", "language": form["language"].decode(), "engine": form.get("engine", b"").decode(),
+                               "hints": json.loads(form["hints"]) if "hints" in form else None, "audio": len(form["audio"])})
+                self._send(200, json.dumps({"text": "ha", "confidence": 0.93}).encode())
+
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.srv.server_address[1]}"
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+
+def test_admin_picks_ovoz_model_and_answers_get_hints(admin):
+    """Модель сервиса Ovoz выбирает администратор из списка, который отдаёт сам сервис; модель уходит в каждом запросе,
+    а распознаванию — варианты ответа на текущую реплику (маленькие модели без них путают «ha» и «yoʻq»)."""
+    ov = _FakeOvoz()
+    try:
+        assert admin.get("/api/care/voice/engines")["error"] == "no_url"
+        out = admin.put("/api/care/voice/settings", speech={"tts": "http", "tts_url": ov.url + "/tts", "stt": "http", "stt_url": ov.url + "/stt",
+                                                            "auth": "X-Api-Key: k-123456789"})
+        assert out["speech"]["stt_conf_key"] == "confidence" and out["speech"]["hints"] is True and out["speech"]["tts_engine"] == ""
+        cat = admin.get("/api/care/voice/engines")
+        assert cat["ok"] and cat["device"] == "cpu" and {e["id"] for e in cat["engines"]} == {"mms", "vosk", "cosyvoice"}
+        assert not next(e for e in cat["engines"] if e["id"] == "cosyvoice")["usable"]
+        admin.put("/api/care/voice/settings", 400, speech={"tts_engine": "MMS; rm"})
+        admin.put("/api/care/voice/settings", speech={"tts_engine": "mms", "stt_engine": "vosk"}, assistant={"lang": "uz"})
+
+        r = admin.c.post("/api/care/voice/tts", json={"text": "Sinov", "lang": "uz"})
+        assert r.status_code == 200 and ov.got[-1]["engine"] == "mms", "кнопка «Robot ovozini sinash» у администратора"
+        admin.post("/api/demo/load")
+        doc = _enter(Api().get("/api/auth/test-roles")["items"], "role.family_doctor")
+        assert doc.get("/api/care/voice/engines", 403)
+        r = doc.c.post("/api/care/voice/tts", json={"text": "Salom", "lang": "uz"})
+        assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
+        assert ov.got[-1] == {"path": "/tts", "text": "Salom", "language": "uz", "engine": "mms"}
+
+        g = doc.get("/api/care/screening/calls?who=doctor")["groups"][0]
+        c = doc.post(f"/api/care/screening/calls/{g['members'][0]['id']}", 201)
+        r = doc.c.post(f"/api/care/screening/calls/s/{c['survey']['id']}/audio", content=b"\x1aE\xdf\xa3webm", headers={"Content-Type": "audio/webm;codecs=opus"})
+        assert r.status_code == 200, r.text
+        stt = ov.got[-1]
+        assert stt["path"] == "/stt" and stt["engine"] == "vosk" and stt["language"] == "uz" and "Ha" in stt["hints"] and "Yoʻq" in stt["hints"]
+        assert r.json()["survey"]["state"] == "active", "«ha» с уверенностью 0,93 — согласие"
+        hints = survey.HINTS
+        assert all(h in hints["consent"]["uz"] for h in ("Ha", "Ruscha"))
+    finally:
+        ov.srv.shutdown()

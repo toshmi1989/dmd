@@ -130,6 +130,30 @@ def _next(db: Session, s: RemoteSurvey, pat: dict) -> tuple[dict, dict] | None:
     return None
 
 
+HINTS = {"consent": {"uz": ["Ha", "Ha mayli", "Yoʻq", "Keyinroq", "Hozir bandman", "Ruscha"], "ru": ["Да", "Да конечно", "Нет", "Позже", "Я занят", "По-узбекски"]},
+         "yesno": {"uz": ["Ha", "Yoʻq", "Albatta", "Hech qachon", "Bilmayman"], "ru": ["Да", "Нет", "Конечно", "Никогда", "Не знаю"]},
+         "dk": {"uz": ["Bilmayman", "Bilmadim"], "ru": ["Не знаю", "Не помню"]}}
+
+
+def hints(db: Session, s: RemoteSurvey) -> list[str]:
+    """Что пациент, скорее всего, ответит сейчас — подсказка распознаванию (сервис Ovoz сначала ищет среди них).
+    Числа и свободные ответы — без подсказок: их распознают целиком."""
+    lang = s.lang if s.lang in ("uz", "ru") else "uz"
+    if s.state == "consent":
+        return HINTS["consent"][lang]
+    if s.state != "active":
+        return []
+    nxt = _next(db, s, patients.info(db, s.patient_id))
+    if not nxt:
+        return []
+    f = nxt[1]
+    if f["type"] == "yesno":
+        return HINTS["yesno"][lang]
+    if f["type"] == "choice":
+        return [_label(o["label"], lang) for o in f["options"]][:40] + HINTS["dk"][lang]
+    return []
+
+
 def _count(db: Session, survey_forms: list[dict], pat: dict) -> int:
     return sum(1 for form in survey_forms for f in form["fields"]
                if f["type"] in ASKED and f.get("remote", True) and not f.get("retired") and f["code"] in forms.run(form, {}, pat)["visible"])
@@ -256,7 +280,7 @@ def handle(db: Session, chat_id: str, *, data: str | None = None, text: str | No
     heard = None
     if voice:
         audio = BOT.file(voice["file_id"])
-        heard = speech.stt(audio, voice.get("mime_type") or "audio/ogg", s.lang) if audio else None
+        heard = speech.stt(audio, voice.get("mime_type") or "audio/ogg", s.lang, hints(db, s)) if audio else None
         if not heard:
             respond(db, s, failed_voice=voice["file_id"])
             return

@@ -14,6 +14,7 @@
 import hashlib
 import json
 import logging
+import re
 import urllib.request
 import uuid
 
@@ -59,6 +60,23 @@ def _dig(obj, path: str):
     return obj
 
 
+def engines() -> dict:
+    """Каталог моделей сервиса речи (Ovoz: GET <адрес>/engines) — для выбора в настройках администратора. Без сервиса — пусто."""
+    c = _cfg()
+    base = next((re.sub(r"/(tts|stt)/?$", "", str(c.get(k) or "").strip()) for k in ("tts_url", "stt_url") if str(c.get(k) or "").strip()), "")
+    if not base:
+        return {"ok": False, "error": "no_url", "engines": []}
+    try:
+        req = urllib.request.Request(base.rstrip("/") + "/engines", headers=_headers())
+        with urllib.request.urlopen(req, timeout=5) as r:      # noqa: S310 — адрес из настроек администратора
+            j = json.loads(r.read())
+        return {"ok": True, "base": base, "device": j.get("device"), "cuda": j.get("cuda"), "default": j.get("default") or {},
+                "engines": [e for e in j.get("engines") or [] if isinstance(e, dict) and e.get("id")]}
+    except Exception as e:  # noqa: BLE001 — не Ovoz или недоступен: админ вводит имя модели вручную
+        log.info("engines: %s", e)
+        return {"ok": False, "error": "unreachable", "base": base, "engines": []}
+
+
 def enabled() -> dict:
     return {"stt": bool(_env("DMD_STT_URL")), "tts": bool(_env("DMD_TTS_URL"))}
 
@@ -68,11 +86,15 @@ def tts(text: str, lang: str) -> tuple[bytes, str] | None:
     url = _env("DMD_TTS_URL")
     if not url or not text:
         return None
-    key = hashlib.sha1(f"{lang}:{text}".encode()).hexdigest()
+    engine = str(_cfg().get("tts_engine") or "")
+    key = hashlib.sha1(f"{engine}:{lang}:{text}".encode()).hexdigest()       # сменили модель — старый звук не годится
     if key in _tts_cache:
         return _tts_cache[key]
     try:
-        body = json.dumps({_env("DMD_TTS_TEXT_FIELD", "text"): text, _env("DMD_TTS_LANG_FIELD", "language"): lang}).encode()
+        payload = {_env("DMD_TTS_TEXT_FIELD", "text"): text, _env("DMD_TTS_LANG_FIELD", "language"): lang}
+        if engine:
+            payload["engine"] = engine
+        body = json.dumps(payload).encode()
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", **_headers()})
         with urllib.request.urlopen(req, timeout=30) as r:      # noqa: S310 — адрес из настроек администратора
             ctype, raw = r.headers.get("Content-Type", ""), r.read()
@@ -91,15 +113,26 @@ def tts(text: str, lang: str) -> tuple[bytes, str] | None:
         return None
 
 
-def stt(audio: bytes, mime: str, lang: str) -> tuple[str, float | None] | None:
-    """Текст голосового ответа и уверенность сервиса (если есть). Сбой — None: бот попросит ответить кнопкой."""
+def _field(b: str, name: str, value: str) -> bytes:
+    return f'--{b}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
+
+
+def stt(audio: bytes, mime: str, lang: str, hints: list[str] | None = None) -> tuple[str, float | None] | None:
+    """Текст голосового ответа и уверенность сервиса (если есть). Сбой — None: бот попросит ответить кнопкой.
+    hints — ожидаемые ответы на текущий вопрос (сервис Ovoz сначала ищет среди них)."""
     url = _env("DMD_STT_URL")
     if not url or not audio:
         return None
     try:
         b = uuid.uuid4().hex
         field, lf = _env("DMD_STT_FIELD", "audio"), _env("DMD_STT_LANG_FIELD", "language")
-        body = (f'--{b}\r\nContent-Disposition: form-data; name="{lf}"\r\n\r\n{lang}\r\n'.encode()
+        c = _cfg()
+        body = _field(b, lf, lang)
+        if c.get("stt_engine"):
+            body += _field(b, "engine", str(c["stt_engine"]))
+        if hints and c.get("hints", True):
+            body += _field(b, "hints", json.dumps(hints, ensure_ascii=False))
+        body = (body
                 + f'--{b}\r\nContent-Disposition: form-data; name="{field}"; filename="answer.ogg"\r\nContent-Type: {mime}\r\n\r\n'.encode()
                 + audio + f"\r\n--{b}--\r\n".encode())
         req = urllib.request.Request(url, data=body, headers={"Content-Type": f"multipart/form-data; boundary={b}", **_headers()})

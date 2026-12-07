@@ -5,10 +5,13 @@ DMD_TTS_*, DMD_SPEECH_AUTH) — так старые установки не ло
 оставляет прежний секрет.
 
 Речь: «browser» — синтез и распознавание в браузере того, кто проводит имитацию звонка (Web Speech API; голос и качество зависят от браузера),
-«http» — свой сервис по адресу (узбекская речь: Muxlisa, Aisha или сервер в Узбекистане — ТЗ 9.1), «off» — без речи (только текст).
+«http» — свой сервис по адресу (свой сервис Ovoz на ПК, Muxlisa, Aisha или сервер в Узбекистане — ТЗ 9.1), «off» — без речи (только текст).
+У сервиса Ovoz модель выбирается здесь же: tts_engine / stt_engine уходят в каждом запросе полем «engine» (пусто — модель сервиса по умолчанию),
+а распознаванию — подсказки «hints» (варианты ответа на текущий вопрос): маленькие модели без них путают «ha» и «yoʻq».
 """
 import copy
 import os
+import re
 import threading
 import time
 
@@ -19,8 +22,9 @@ from dmd.core import clock
 DEFAULTS: dict = {
     "telegram": {"token": "", "bot_name": "", "polling": False, "webhook_secret": "", "voice": False},
     "speech": {"tts": "browser", "stt": "browser",
-               "stt_url": "", "stt_field": "audio", "stt_lang_field": "language", "stt_text_key": "text", "stt_conf_key": "",
-               "tts_url": "", "tts_text_field": "text", "tts_lang_field": "language", "tts_audio_key": "audio_url", "auth": ""},
+               "stt_url": "", "stt_field": "audio", "stt_lang_field": "language", "stt_text_key": "text", "stt_conf_key": "confidence",
+               "tts_url": "", "tts_text_field": "text", "tts_lang_field": "language", "tts_audio_key": "audio_url", "auth": "",
+               "tts_engine": "", "stt_engine": "", "hints": True},
     "assistant": {"lang": "uz", "threshold": 0.6, "tries": 2, "pause": 3, "idle_hours": 24},
 }
 SECRETS = {("telegram", "token"), ("telegram", "webhook_secret"), ("speech", "auth")}
@@ -147,6 +151,8 @@ def save(db: Session, account_id: str | None, body: dict) -> dict:
                     v = v.lstrip("@")
                 if (g, k) in CHOICES and v not in CHOICES[(g, k)]:
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: одно из {', '.join(CHOICES[(g, k)])}")
+                if k.endswith("_engine") and v and not re.fullmatch(r"[a-z0-9_-]{1,32}", v):
+                    raise DomainError("care.voice_bad_value", f"{g}.{k}: имя движка — латиница и цифры")
                 if k.endswith("_url") and v and not v.startswith(("https://", "http://")):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: адрес начинается с https://")
             new[g][k] = v

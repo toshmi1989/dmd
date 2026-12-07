@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { errorText, get, put } from '../lib/api';
 import { speak, voiceName, type Mode } from '../lib/voice';
-import { Btn, ErrorNote, Field, Note, Seg, Skeleton, Status } from '../ui/kit';
+import { Btn, ErrorNote, Field, Note, Seg, Select, Skeleton, Status } from '../ui/kit';
 import { useToast } from '../ui/toast';
 
 /* Administrator: ovozli yordamchi va Telegram boti sozlamalari (TZ 7.3, 4-qadam). Ilgari — server muhitida (DMD_TG_*, DMD_STT_*, DMD_TTS_*);
@@ -11,12 +11,35 @@ import { useToast } from '../ui/toast';
 
 type Tg = { token: string; token_set: boolean; token_mask: string; bot_name: string; polling: boolean; webhook_secret: string; webhook_secret_set: boolean; webhook_secret_mask: string; voice: boolean };
 type Speech = { tts: Mode; stt: Mode; stt_url: string; stt_field: string; stt_lang_field: string; stt_text_key: string; stt_conf_key: string;
-  tts_url: string; tts_text_field: string; tts_lang_field: string; tts_audio_key: string; auth: string; auth_set: boolean; auth_mask: string };
+  tts_url: string; tts_text_field: string; tts_lang_field: string; tts_audio_key: string; auth: string; auth_set: boolean; auth_mask: string;
+  tts_engine: string; stt_engine: string; hints: boolean };
+type Engine = { id: string; kind: 'tts' | 'stt' | 'both'; title: string; gpu: 'no' | 'preferred' | 'required'; usable: boolean; langs: string[] };
+type Engines = { ok: boolean; error?: string; device?: string; cuda?: boolean; default?: { tts?: Record<string, string>; stt?: Record<string, string> }; engines: Engine[] };
 type Assistant = { lang: 'uz' | 'ru'; threshold: number; tries: number; pause: number; idle_hours: number };
 type Settings = { telegram: Tg; speech: Speech; assistant: Assistant; source: 'db' | 'env'; status: { telegram: boolean; telegram_link: boolean; polling: boolean; tts: Mode; stt: Mode } };
 
 const MODES = (): { v: Mode; l: string }[] => [{ v: 'browser', l: t('voice.mode.browser') }, { v: 'http', l: t('voice.mode.http') }, { v: 'off', l: t('voice.mode.off') }];
 const num = /^\d*[.,]?\d*$/;
+
+/* Ovoz xizmati modellari: nomi va izohi — shu yerda (xizmat matnlari ruscha), mavjudligi — xizmatdan. */
+const engName = (e: Engine): string => ({ mms: t('voice.eng.mms'), vosk: t('voice.eng.vosk'), nemo: t('voice.eng.nemo'), cosyvoice: t('voice.eng.cosyvoice'), dummy: t('voice.eng.dummy') } as Record<string, string>)[e.id] ?? e.title;
+const engWhy = (e: Engine, cuda: boolean): string => (e.gpu === 'required' && !cuda ? t('voice.eng.needGpu') : t('voice.eng.notInstalled'));
+
+function EnginePick({ kind, value, onChange, cat, id }: { kind: 'tts' | 'stt'; value: string; onChange: (v: string) => void; cat: Engines; id: string }) {
+  const list = cat.engines.filter(e => e.kind === kind || e.kind === 'both');
+  const def = cat.default?.[kind]?.uz ?? '';
+  const opts = [{ v: '', l: t('voice.eng.default', { m: def }) },
+    ...list.map(e => ({ v: e.id, l: e.usable ? `${engName(e)}${e.gpu === 'preferred' && !cat.cuda ? ` · ${t('voice.eng.slowCpu')}` : ''}` : `${engName(e)} · ${engWhy(e, !!cat.cuda)}` }))];
+  const cur = list.find(e => e.id === value);
+  if (value && !cur) opts.push({ v: value, l: value });
+  return (
+    <div className="stack stack--tight">
+      <Select label={t(kind === 'tts' ? 'voice.eng.tts' : 'voice.eng.stt')} value={value} onChange={onChange} options={opts} id={id} />
+      {cur && !cur.usable && <Note kind="warn" title={engWhy(cur, !!cat.cuda)} />}
+      {cur?.id === 'mms' && <span className="small muted">{t('voice.eng.mmsLicence')}</span>}
+    </div>
+  );
+}
 
 export function VoiceSettings() {
   const qc = useQueryClient();
@@ -30,8 +53,10 @@ export function VoiceSettings() {
       telegram: { token: x.telegram.token, bot_name: x.telegram.bot_name, polling: x.telegram.polling, webhook_secret: x.telegram.webhook_secret, voice: x.telegram.voice },
       speech: { ...x.speech }, assistant: { ...x.assistant }, clear,
     }),
-    onSuccess: r => { qc.setQueryData(['voice-settings'], r); void qc.invalidateQueries({ queryKey: ['voice-status'] }); toast(t('voice.saved')); },
+    onSuccess: r => { qc.setQueryData(['voice-settings'], r); void qc.invalidateQueries({ queryKey: ['voice-status'] }); void qc.invalidateQueries({ queryKey: ['voice-engines'] }); toast(t('voice.saved')); },
   });
+  const savedHttp = !!q.data && ((q.data.speech.tts === 'http' && !!q.data.speech.tts_url) || (q.data.speech.stt === 'http' && !!q.data.speech.stt_url));
+  const eng = useQuery({ queryKey: ['voice-engines'], queryFn: () => get<Engines>('/api/care/voice/engines'), enabled: savedHttp, staleTime: 0 });
   const test = useMutation({ mutationFn: () => speak(t('voice.testText'), d?.assistant.lang ?? 'uz', d?.speech.tts ?? 'browser') });
 
   if (q.isPending) return <><h1>{t('screen.voice')}</h1><Skeleton rows={6} /></>;
@@ -94,6 +119,25 @@ export function VoiceSettings() {
             <Field label={t('voice.sttConf')} value={d.speech.stt_conf_key} onChange={x => sp({ stt_conf_key: x })} mono />
           </div></>}
         {(d.speech.tts === 'http' || d.speech.stt === 'http') && <>
+          <div className="stack stack--tight" data-engines>
+            <h3>{t('voice.eng.title')}</h3>
+            {!savedHttp ? <Note kind="info" title={t('voice.eng.saveFirst')} />
+              : eng.isPending ? <Skeleton rows={2} />
+              : eng.data?.ok ? <>
+                <span className="small muted" data-engines-device>{t(eng.data.cuda ? 'voice.eng.gpu' : 'voice.eng.cpu')}</span>
+                {d.speech.tts === 'http' && <EnginePick kind="tts" value={d.speech.tts_engine} onChange={x => sp({ tts_engine: x })} cat={eng.data} id="v-tts-engine" />}
+                {d.speech.stt === 'http' && <EnginePick kind="stt" value={d.speech.stt_engine} onChange={x => sp({ stt_engine: x })} cat={eng.data} id="v-stt-engine" />}
+              </> : <>
+                <Note kind="warn" title={t('voice.eng.noList')} />
+                <div className="row">
+                  <Field label={t('voice.eng.tts')} value={d.speech.tts_engine} onChange={x => sp({ tts_engine: x })} mono id="v-tts-engine" />
+                  <Field label={t('voice.eng.stt')} value={d.speech.stt_engine} onChange={x => sp({ stt_engine: x })} mono id="v-stt-engine" />
+                </div></>}
+            {savedHttp && <span><Btn level="text" icon="refresh" busy={eng.isFetching} onClick={() => void eng.refetch()}>{t('voice.eng.refresh')}</Btn></span>}
+            {d.speech.stt === 'http' && <div className="stack stack--tight"><span className="field__label">{t('voice.eng.hints')}</span>
+              <Seg name="v-hints" label={t('voice.eng.hints')} value={d.speech.hints ? 'on' : 'off'} onChange={x => sp({ hints: x === 'on' })}
+                options={[{ v: 'on', l: t('voice.eng.hints.on') }, { v: 'off', l: t('voice.eng.hints.off') }]} /></div>}
+          </div>
           <Field label={t('voice.auth')} type="password" value={d.speech.auth} onChange={x => sp({ auth: x })} mono id="v-auth" />
           {secret('speech.auth', d.speech.auth_set, d.speech.auth_mask)}</>}
         <span><Btn level="secondary" icon="message" busy={test.isPending} onClick={() => test.mutate()}>{t('voice.test')}</Btn></span>

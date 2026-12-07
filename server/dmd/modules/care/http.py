@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from dmd.core.db import get_db
 from dmd.core.errors import NotFound
-from dmd.modules.identity.contract import Principal, actor, auth, require, scope_nodes
+from dmd.modules.identity.contract import Principal, actor, auth, can, require, scope_nodes
 from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 
@@ -332,6 +332,14 @@ def voice_settings_save(body: dict[str, Any], request: Request, p: Principal = D
     return voice_config.public(d, True)
 
 
+@router.get("/voice/engines")
+def voice_engines(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Какие модели есть у подключённого сервиса речи (Ovoz) — для выбора на экране настроек. Не Ovoz или недоступен — ok=false."""
+    require(db, p, VOICE_MANAGE, None)
+    from . import speech
+    return speech.engines()
+
+
 @router.get("/voice/status")
 def voice_status(p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Что умеет помощник сейчас — для экрана звонка: где синтез и распознавание (браузер / сервис / нет), язык, пауза между звонками."""
@@ -351,8 +359,8 @@ def voice_tts(body: TtsIn, p: Principal = Depends(auth), db: Session = Depends(g
     from fastapi import Response
 
     from . import speech
-    if not scope_nodes(db, p, WORK) and scope_nodes(db, p, WORK) is not None:
-        require(db, p, WORK, None)
+    if not can(db, p, VOICE_MANAGE, None) and not scope_nodes(db, p, WORK) and scope_nodes(db, p, WORK) is not None:
+        require(db, p, WORK, None)          # администратор проверяет голос сервиса на экране настроек — ему тоже можно
     got = speech.tts(body.text[:1000], body.lang if body.lang in ("uz", "ru") else "uz")
     return Response(status_code=204) if not got else Response(content=got[0], media_type=got[1])
 
@@ -422,7 +430,7 @@ async def screening_call_audio(survey_id: str, request: Request, p: Principal = 
     audio = await request.body()
     mime = request.headers.get("content-type", "audio/webm").split(";")[0]
     if s.state in survey.OPEN:
-        heard = await run_in_threadpool(speech.stt, audio[:5_000_000], mime, s.lang) if audio else None
+        heard = await run_in_threadpool(speech.stt, audio[:5_000_000], mime, s.lang, survey.hints(db, s)) if audio else None
         if heard:
             survey.respond(db, s, heard=heard)
         else:
