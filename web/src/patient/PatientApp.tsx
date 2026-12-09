@@ -25,7 +25,10 @@ const STATE: Record<string, Key> = { waiting: 'm.book.waiting', taken: 'm.book.t
 const RX: Record<string, Key> = { issued: 'ph.rx.state.issued', partial: 'ph.rx.state.partial', dispensed: 'ph.rx.state.dispensed' };
 
 type TgWebApp = { initData: string; ready: () => void; expand: () => void };
-const insideTelegram = () => /Telegram/i.test(navigator.userAgent) || /tgWebAppData/.test(window.location.hash);
+const savedHash = () => (window as unknown as { __tgHash?: string }).__tgHash ?? '';
+const insideTelegram = () => /Telegram/i.test(navigator.userAgent) || /tgWebAppData/.test(window.location.hash + savedHash());
+/** Telegram skripti hashdan oʻqiy olmagan boʻlsa (manzil #/m ga oʻtkazilgan) — saqlangan hashdan. */
+const savedInitData = () => new URLSearchParams(savedHash().replace(/^#/, '')).get('tgWebAppData') ?? '';
 let tgApp: Promise<TgWebApp | null> | null = null;
 
 /** Telegram WebApp skripti — bir marta yuklanadi; Telegramdan tashqarida — null. */
@@ -37,7 +40,7 @@ function telegramApp(): Promise<TgWebApp | null> {
     s.onload = () => {
       const w = (window as unknown as { Telegram?: { WebApp?: TgWebApp } }).Telegram?.WebApp ?? null;
       if (w) { w.ready(); w.expand(); }
-      done(w);
+      done(w && !w.initData && savedInitData() ? { ...w, ready: w.ready, expand: w.expand, initData: savedInitData() } : w);
     };
     s.onerror = () => done(null);
     document.head.appendChild(s);

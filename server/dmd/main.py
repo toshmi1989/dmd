@@ -109,4 +109,12 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 _dist = Path(__file__).resolve().parents[2] / "web" / "dist"
 if _dist.is_dir():
+    from fastapi.responses import FileResponse  # noqa: E402
+
+    @app.get("/m", include_in_schema=False)
+    @app.get("/m/{rest:path}", include_in_schema=False)
+    def patient_cabinet(rest: str = ""):
+        """Кабинет пациента по адресу /m (кнопка бота Telegram): тот же клиент; маршрут #/m клиент ставит сам."""
+        return FileResponse(_dist / "index.html", headers={"Cache-Control": "no-cache"})
+
     app.mount("/", StaticFiles(directory=_dist, html=True), name="web")

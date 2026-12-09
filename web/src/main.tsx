@@ -11,6 +11,16 @@ import { App } from './App';
 import { AuthProvider } from './auth/AuthContext';
 import { ApiError } from './lib/api';
 
+/* Kabinet /m manzilidan ochildi (Telegram tugmasi): Telegram oʻz maʼlumotini (#tgWebAppData=…) hashga qoʻyadi, ilova esa hash-marshrutda.
+   Maʼlumot saqlanadi (PatientApp oʻqiydi), manzil #/m ga oʻtkaziladi. */
+if (window.location.pathname === '/m' || window.location.pathname.startsWith('/m/')) {
+  if (/tgWebAppData=/.test(window.location.hash)) (window as unknown as { __tgHash?: string }).__tgHash = window.location.hash;
+  window.history.replaceState(null, '', `/${window.location.search}#${window.location.pathname}`);
+} else if (/tgWebAppData=/.test(window.location.hash)) {
+  (window as unknown as { __tgHash?: string }).__tgHash = window.location.hash;
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/m`);
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
