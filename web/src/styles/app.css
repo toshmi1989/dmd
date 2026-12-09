@@ -456,6 +456,7 @@ button.dash-legend__item[aria-pressed="true"] { background: var(--color-accent-s
 .rx-check { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-sm); font-size: var(--text-sm); line-height: var(--leading-normal); }
 .rx-check .icon { flex: none; margin-top: calc(var(--sp-1) / 2); }
 .rx-check--danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.card.card--blocked { border-color: var(--color-danger); box-shadow: 0 0 0 1px var(--color-danger); }
 .rx-check--warn { background: var(--color-warn-soft); color: var(--color-warn); }
 .rx-check--info { background: var(--color-info-soft); color: var(--color-info); }
 

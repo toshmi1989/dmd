@@ -1082,6 +1082,12 @@ def rx_out(db: Session, visit_id: str) -> list[dict]:
              "checks": ([c for c in _rx_check(inn[r.code], pat, vals, r.dose, r.freq) if c["kind"] != "allergy"] if r.code in inn else []) + ix.get(r.code, [])} for r in rows]
 
 
+def rx_blocked(db: Session, visit_id: str) -> list[str]:
+    """Препараты, с которыми визит не подписать: проверка уровня «опасно» (беременность, СКФ, взаимодействие).
+    Аллергия сюда не входит: у неё свой путь — аптека не отпустит без письменной причины (совпадение по тексту аллергии бывает ложным)."""
+    return [r["code"] for r in rx_out(db, visit_id) if any(c["level"] == "danger" for c in r["checks"])]
+
+
 def rx_catalog(db: Session) -> dict:
     d = registry.published(db, "dict.inn")
     return {"items": d["items"], "forms": d.get("forms", []), "freq_options": d.get("freq_options", []), "days_options": d.get("days_options", []),
@@ -1176,6 +1182,9 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     missing = (["visit.kind"] if needs_kind else []) + ([] if dxs or not needs_dx else ["visit.dx"])
     if todo or missing:
         raise DomainError("visits.not_ready", "Визит не готов к подписи: заполните недостающее.", steps=todo, missing=missing)
+    blocked = rx_blocked(db, v.id)
+    if blocked:
+        raise DomainError("visits.rx_danger", "В рецептах есть опасное назначение: замените или уберите препарат.", rx=blocked)
     pat = patients.info(db, v.patient_id)
     rows = _rows(db, v.id)
     # Порядок разделов записи — порядок карточек визита: сначала медсестра, затем врач.

@@ -665,12 +665,24 @@ async function main() {
         const search = step.locator('#rx-search');
         await search.fill('Diroton');
         await step.locator('#rx-found [data-rx=lisin] [data-rx-trade]').filter({ hasText: 'ДИРОТОН' }).waitFor();
-        await search.fill('levofloks');
-        const outside = step.locator('#rx-found [data-rx-unlisted=J01MA12]');
+        await search.fill('мельдон');
+        const outside = step.locator('#rx-found [data-rx-unlisted=C01EB22]');
         await outside.waitFor();
         assert(await outside.getByRole('button').count() === 0, 'reyestrdagi, lekin maʼlumotnomada yoʻq dori retseptga qoʻshilmaydi');
         assert((await step.locator('[data-rx-registry]').innerText()).includes('2026-12-07'), 'reyestr sanasi koʻrsatilgan');
         await shot('20c-doctor-rx-registry');
+        // Xavfli tayinlov (iAPF + sartan) bilan keyingi bosqichga oʻtilmaydi: kartochka belgilanadi, sabab yoziladi; olib tashlansa — oʻtadi.
+        await search.fill('Losartan');
+        await step.locator('#rx-found [data-rx=losar]').getByRole('button', { name: 'Retseptga qoʻshish' }).click();
+        const losar = step.locator('section[data-rx=losar][data-rx-blocked]');
+        await losar.waitFor();
+        await step.locator('#primary').click();
+        await step.locator('section[data-rx=losar].card--blocked').waitFor();
+        assert((await step.locator('.note, [role=alert], [role=status]').filter({ hasText: 'keyingi bosqichga oʻtib boʻlmaydi' }).count()) > 0, 'xavfli dori sababi aytilgan');
+        assert(await step.locator('section[data-rx=enal]').count() === 1, 'bosqich almashmadi');
+        await shot('20d-doctor-rx-blocked');
+        await losar.getByRole('button', { name: 'Olib tashlash' }).click();
+        await step.locator('section[data-rx=losar]').waitFor({ state: 'detached' });
         await search.fill('');
         await onePrimary();
         assert((await text('#primary')).trim() === 'Retseptlarni saqlash: 1 ta', 'asosiy tugma retseptlar sonini aytadi');

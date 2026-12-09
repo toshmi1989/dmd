@@ -1461,6 +1461,8 @@ export const UZ = {
   'rx.none': "Hali dori yozilmagan. Retsept kerak bo'lmasa, shu holicha davom eting.", 'rx.noneSum': 'Retsept yozilmadi',
   'rx.dose': 'Doza', 'rx.freqLabel': 'Kuniga', 'rx.daysLabel': 'Muddat',
   'rx.freq': '{n} marta', 'rx.freq.asNeeded': "talab bo'yicha", 'rx.days': '{n} kun', 'rx.days.long': 'uzoq muddat',
+  'rx.blocked': "Xavfli tayinlov bor: {names}. Dorini almashtiring yoki olib tashlang — keyingi bosqichga oʻtib boʻlmaydi.",
+  'err.visits.rx_danger': "Retseptlarda xavfli tayinlov bor: dorini almashtiring yoki olib tashlang.",
   'rx.save': 'Retseptlarni saqlash: {n} ta', 'rx.skip': 'Retseptsiz davom etish',
   'unit.years': 'yil', 'unit.minWeek': 'daq/hafta', 'unit.bpm': 'zarba/daq',
   'hist.summary': 'Karta boʻyicha qisqacha', 'hist.pick': 'Bu kartani ochish (yangi karta yigʻiladi)', 'hist.edge': 'Yangi karta — davom ettirish', 'hist.grip': 'Kartani yigʻish: bosing yoki oʻngga torting', 'hist.who': 'Kim koʻrgan', 'hist.org': 'Muassasa', 'hist.complaints': 'Shikoyatlar',

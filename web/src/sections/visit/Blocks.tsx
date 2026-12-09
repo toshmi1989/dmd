@@ -544,6 +544,7 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
   const id = card.visit.id;
   const catalog = useQuery({ queryKey: ['visits', id, 'rx', 'catalog'], queryFn: () => get<RxCatalog>(`/api/visits/${id}/rx/catalog`), staleTime: Infinity });
   const [q, setQ] = useState('');
+  const [nudge, setNudge] = useState(0);
   const qc = useQueryClient();
   const save = useMutation({ mutationFn: (items: RxItem[]) => put<Rx[]>(`/api/visits/${id}/rx`, { items }), onSuccess: list => { setRx(list); void qc.invalidateQueries({ queryKey: ['visits', id, 'suggestions'] }); } });
   // Tavsiya: qoidalar taklif qilgan dorilar — doza va sxema bilan, sababi va protokol sahifasi bilan; har biri alohida qoʻshiladi.
@@ -556,6 +557,20 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
   const take = (x: Suggestion) => {
     const why = x.reasons[0];
     save.mutate([...plain(rx), { code: x.code, dose: x.dose ?? '', freq: x.freq ?? 1, days: x.days ?? 0, reason: why ? { text: why.text, source: why.source, refs: why.refs ?? [] } : null }]);
+  };
+  // «Xavfli» tekshiruvli dori (homiladorlik, KFT, oʻzaro taʼsir) bilan keyingi bosqichga oʻtilmaydi: kartochka silkinadi va koʻrinadigan joyga keladi.
+  // Allergiyaning oʻz yoʻli bor: dorixona yozma sababsiz bermaydi (server ham xuddi shunday tekshiradi).
+  const blocked = rx.filter(r => (r.checks ?? []).some(c => c.level === 'danger'));
+  const finish = () => {
+    if (!blocked.length) return onDone();
+    setNudge(n => n + 1);
+    const cards = blocked.map(r => document.querySelector<HTMLElement>(`section[data-rx="${CSS.escape(r.code)}"]`)).filter((x): x is HTMLElement => !!x);
+    cards[0]?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    for (const el of cards) {
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.animate([0, -10, 10, -8, 8, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 500, easing: 'ease-in-out' });
+      }
+    }
   };
   const change = (code: string, patch: Partial<RxItem>) => save.mutate(plain(rx).map(r => (r.code === code ? { ...r, ...patch } : r)));
   const query = q.trim().toLowerCase();
@@ -642,7 +657,7 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
         const item = items.find(i => i.code === r.code);
         const opts = (list: number[], cur: number, text: (n: number) => string) => [...new Set([...list, cur])].map(n => ({ v: String(n), l: text(n) }));
         return (
-          <section key={r.code} className="card stack" data-rx={r.code} aria-label={item?.latin ?? r.code}>
+          <section key={r.code} className={`card stack${nudge && blocked.includes(r) ? ' card--blocked' : ''}`} data-rx={r.code} data-rx-blocked={blocked.includes(r) || undefined} aria-label={item?.latin ?? r.code}>
             <div className="row row--between">
               <h3><span lang="la">{item?.latin ?? r.code}</span> <span className="muted small">· {locAny(item?.title)}</span></h3>
               <Btn level="text" icon="close" busy={save.isPending} onClick={() => save.mutate(plain(rx).filter(x => x.code !== r.code))}>{t('common.remove')}</Btn>
@@ -658,7 +673,8 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
         );
       })}
       {save.isError && <Note kind="danger" title={errorText(save.error)} />}
-      <div className="row row--top"><Btn level="primary" id="primary" icon="check" busy={save.isPending} onClick={onDone}>{rx.length ? t('rx.save', { n: rx.length }) : t('rx.skip')}</Btn></div>
+      {nudge > 0 && blocked.length > 0 && <Note kind="danger" title={t('rx.blocked', { names: blocked.map(r => items.find(i => i.code === r.code)?.latin ?? r.code).join(', ') })} />}
+      <div className="row row--top"><Btn level="primary" id="primary" icon="check" busy={save.isPending} onClick={finish}>{rx.length ? t('rx.save', { n: rx.length }) : t('rx.skip')}</Btn></div>
     </div>
   );
 }

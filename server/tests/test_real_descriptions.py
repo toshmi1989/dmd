@@ -270,9 +270,9 @@ def test_prescription_in_pharmaceutical_latin_and_visit_record_text(clinic):  # 
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
     cat = doctor.get(f"/api/visits/{v['id']}/rx/catalog")
     assert len(cat["items"]) > 40 and "enal" in [i["code"] for i in cat["items"]]
-    rx = doctor.put(f"/api/visits/{v['id']}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 30}, {"code": "lisin"}])
+    rx = doctor.put(f"/api/visits/{v['id']}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 30}, {"code": "amlo"}])
     assert rx[0]["line"] == "Rp.: Tab. Enalaprili 0,01 N. 60 D.S." and rx[0]["signa"] == {"ru": "По 1 табл. 2 раз в день, 30 дн.", "uz": "1 tabl.dan kuniga 2 marta, 30 kun"}
-    assert rx[1]["line"] == "Rp.: Tab. Lisinoprili 0,005 N. 30 D.S." and rx[1]["signa"]["ru"].endswith("длительно")       # схема по умолчанию из справочника
+    assert rx[1]["line"] == "Rp.: Tab. Amlodipini 0,005 N. 30 D.S." and rx[1]["signa"]["ru"].endswith("длительно")       # схема по умолчанию из справочника
     assert doctor.put(f"/api/visits/{v['id']}/rx", 400, items=[{"code": "enal", "dose": "7 mg"}])["code"] == "visits.rx_bad_dose"
     assert doctor.put(f"/api/visits/{v['id']}/rx", 400, items=[{"code": "aspirin-cardio"}])["code"] == "visits.rx_unknown"   # только МНН из справочника
     nurse.put(f"/api/visits/{v['id']}/rx", 403, items=[])
@@ -438,6 +438,21 @@ def test_rx_catalog_carries_the_state_registry(clinic):
     assert any(u["ru"] == "левофлоксацин" for u in cat["unlisted"])
     rx = d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal"}])
     assert not [c for c in rx[0]["checks"] if c["kind"] == "registry"]
+
+
+def test_visit_is_not_signed_with_a_dangerous_prescription(clinic):
+    """Опасное назначение (здесь — иАПФ вместе с сартаном) не даёт подписать визит; убрали препарат — подпись проходит."""
+    d = clinic["doctor"]
+    p = patient(clinic, name="Xavfli Retsept", sex="m", birth="1962-02-02", chronic=["I10"])
+    vid = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 150, "dia": 95}})
+    d.post(f"/api/visits/{vid}/dx", 201, code="I10")
+    d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal"}, {"code": "losar"}])
+    doctor_fill(clinic, vid, {})
+    d.put(f"/api/visits/{vid}/kind", value="first")
+    err = d.post(f"/api/visits/{vid}/sign", 400)
+    assert err["code"] == "visits.rx_danger" and set(err["details"]["rx"]) == {"losar"}, err
+    d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal"}])
+    d.post(f"/api/visits/{vid}/sign")
 
 
 def test_frequent_registry_inn_prescribe_with_their_rules(clinic):
