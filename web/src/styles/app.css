@@ -282,6 +282,34 @@ a.list-row { cursor: pointer; }
 .pg-add:hover { background: var(--color-accent-soft); }
 .pg-add:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .pg-placeholder { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-6); border: var(--border-w) dashed var(--color-border-strong); border-radius: var(--radius-md); color: var(--color-text-muted); }
+.pg-add--big { align-self: stretch; justify-content: center; padding: var(--sp-3); font-size: var(--text-md); }
+/* Konstruktor «lego»: «+» oynasi va gʻisht plitkalari */
+.cn-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--w-col-label) * 0.85)), 1fr)); gap: var(--sp-3); }
+.cn-group { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.cn-group:hover { border-color: var(--color-border-strong); }
+.cn-group:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.cn-group[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background: var(--color-accent-soft); }
+#cn-sub { margin-top: var(--sp-3); }
+.cn-tab { margin-top: var(--sp-4); }
+.pg-roles__other { min-width: min(100%, var(--w-col-label)); }
+.pg-roles__other .field { margin: 0; }
+.lg-dlg { width: min(var(--w-wide), calc(100vw - 2 * var(--sp-4))); max-height: calc(100vh - 2 * var(--sp-4)); padding: 0; border: 0; border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-pop); overflow: hidden; }
+.lg-dlg[open] { display: flex; flex-direction: column; }
+.lg-dlg::backdrop { background: var(--color-scrim); }
+.lg-dlg__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); padding: var(--pad-card); border-bottom: var(--border-w) solid var(--color-border); }
+.lg-dlg__body { display: flex; flex-direction: column; gap: var(--sp-6); padding: var(--pad-card); overflow-y: auto; min-height: 0; }
+.lg-dlg__foot { padding: var(--sp-3) var(--pad-card); border-top: var(--border-w) solid var(--color-border); background: var(--color-surface-2); }
+.lg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--w-col-label) * 0.9)), 1fr)); gap: var(--sp-3); }
+.lg-tile { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: var(--border-w) solid var(--color-border-strong); border-left: var(--border-w-strong) solid var(--color-accent); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; text-align: left; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.lg-tile:hover { box-shadow: var(--shadow-pop); transform: translateY(-1px); background: var(--color-accent-soft); }
+.lg-tile:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.lg-tile[aria-disabled="true"] { cursor: not-allowed; opacity: .55; border-left-color: var(--color-border-strong); transform: none; box-shadow: none; background: var(--color-surface-2); }
+.lg-tile__icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); border-radius: var(--radius-sm); background: var(--color-accent-soft); color: var(--color-accent); }
+.lg-tile__body { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.lg-tile__note { color: var(--color-accent); font-weight: var(--weight-strong); }
+.lg-tile[aria-disabled="true"] .lg-tile__note { color: var(--color-text-muted); }
+.lg-look { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-1); }
+@media (prefers-reduced-motion: reduce) { .lg-tile, .lg-tile:hover { transition: none; transform: none; } }
 .pg-step-head { padding: var(--sp-2) var(--sp-3); }
 .pg-form { padding: var(--sp-3); border: var(--border-w) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
 .pg-form__title { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1); }

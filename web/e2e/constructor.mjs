@@ -14,6 +14,12 @@ const ADMIN = { login: 'admin', password: 'Admin-parol-2026' };
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'index.html');
 const assert = (c, m) => { if (!c) throw new Error(`KUTILGAN: ${m}`); };
 const ok = m => console.log(`  ✓ ${m}`);
+// Konstruktor boʻlimlari toʻrt guruhga yigʻilgan; ichki boʻlim guruh ostidagi chipda.
+const GROUP = { pages: 'screens', rules: 'logic', fd: 'logic', bank: 'access', overrides: 'access', history: 'more', tech: 'more' };
+async function openTab(page, tab) {
+  await page.locator(`#cn-tabs [data-group=${GROUP[tab]}]`).click();
+  if (tab !== 'pages') await page.locator(`#cn-sub [data-tab=${tab}]`).click();
+}
 
 async function main() {
   if (!existsSync(DIST)) throw new Error('web/dist yoʻq: avval npm run build');
@@ -37,7 +43,7 @@ async function main() {
     await page.locator('#auth-primary').click();
     await page.locator('#workplace-title').filter({ hasText: 'Platforma administratori' }).waitFor();
     await page.locator('nav.side__nav a', { hasText: 'Konstruktor: sahifalar va savolnomalar' }).click();
-    await page.locator('#cn-tabs [data-tab=history]').click();
+    await openTab(page, 'history');
     await page.locator('#cn-title').fill('Epid savol matni');
     await page.locator('#cn-create').click();
     await page.locator('[data-package][data-state=draft]').waitFor();
@@ -73,9 +79,9 @@ async function main() {
 
     console.log('5. Savollar banki va bogʻlanishlar paneli ochiladi');
     await page.locator('nav.side__nav a', { hasText: 'Konstruktor: sahifalar va savolnomalar' }).click();
-    await page.locator('#cn-tabs [data-tab=bank]').click();
+    await openTab(page, 'bank');
     await page.locator('#bank-table tbody tr').first().waitFor();
-    await page.locator('#cn-tabs [data-tab=tech]').click();
+    await openTab(page, 'tech');
     await page.locator('[data-tech=links]').click();
     await page.locator('#links-summary').waitFor();
     ok('bank va panel ishlaydi');
@@ -84,7 +90,7 @@ async function main() {
     await page.locator('#acts-table tbody tr').first().waitFor();
     assert(await page.locator('#acts-summary').innerText().then(x => /Bajarilmagan: \d+/.test(x)), 'qamrov hisoboti: bajarilmagan talablar soni');
     await page.locator('nav.side__nav a', { hasText: 'Konstruktor: sahifalar va savolnomalar' }).click();
-    await page.locator('#cn-tabs [data-tab=history]').click();
+    await openTab(page, 'history');
     await page.locator('#cn-title').fill('Rejalashtirilgan');
     await page.locator('#cn-create').click();
     await page.locator('[data-package][data-state=draft]').waitFor();
@@ -108,7 +114,7 @@ async function main() {
     ok('asos muharriri, qamrov hisoboti, belgilangan eʼlon va ogohlantirish');
     console.log('7. Marshrut muharriri: grafik, zanjir rejimi, muddatni oʻzgartirib eʼlon qilish');
     await page.locator('nav.side__nav a', { hasText: 'Konstruktor: sahifalar va savolnomalar' }).click();
-    await page.locator('#cn-tabs [data-tab=history]').click();
+    await openTab(page, 'history');
     await page.getByRole('button', { name: 'Paketlar roʻyxati' }).click().catch(() => undefined);
     await page.locator('#cn-title').fill('Marshrut muddati');
     await page.locator('#cn-create').click();
@@ -229,7 +235,7 @@ async function main() {
     ok('CSV import: bir yozuv yangilandi, bir yozuv qoʻshildi, eʼlon qilindi');
     console.log('13. Sahifalar: lavozim ekranining nusxasi — bosib tahrirlash, savol qoʻshish, eʼlon');
     await page.locator('nav.side__nav a', { hasText: 'Konstruktor: sahifalar va savolnomalar' }).click();
-    await page.locator('#cn-tabs [data-tab=pages]').click();
+    await openTab(page, 'pages');
     await page.locator('#pages').waitFor();
     await page.locator('[data-role-pick="role.nurse"]').click();
     await page.locator('#pg-sec-0').click();
@@ -242,12 +248,13 @@ async function main() {
     await page.locator('[data-pg-step="1"] .pick').click();
     await page.locator('[data-pg-form="form.nurse.vitals"] .pg-field').first().click();
     await page.locator('[data-pg-edit=field]').waitFor();
+    // «+ Savol» avval savol turini soʻraydi: tanlangan tur maydonni tayyor variantlar bilan ochadi.
     await page.locator('[data-pg-add-field="form.nurse.vitals"]').click();
+    await page.locator('#lg-field[open] [data-lg-type=choice]').click();
     await page.locator('[data-pg-edit=newField]').waitFor();
+    assert(await page.locator('#pg-type').inputValue() === 'choice', 'tanlangan tur maydonga oʻtadi');
     await page.locator('#pg-label-uz').fill('Oyoqlarda shish bormi?');
-    await page.locator('#pg-type').selectOption('choice');
     await page.locator('#pg-opt-0-uz').fill('Yoʻq');
-    await page.locator('#pg-opt-add').click();
     await page.locator('#pg-opt-1-uz').fill('Bor');
     await page.locator('#pg-opt-1-level').selectOption('warn');
     await page.locator('#pg-save').click();
@@ -256,8 +263,8 @@ async function main() {
     await page.locator('#pg-bar[data-changes="2"]').waitFor();
     // Shartli savol: «Shish qayerda?» faqat «Oyoqlarda shish bormi?» = Bor boʻlsa chiqadi.
     await page.locator('[data-pg-add-field="form.nurse.vitals"]').click();
+    await page.locator('#lg-field[open] [data-lg-type=text]').click();
     await page.locator('#pg-label-uz').fill('Shish qayerda?');
-    await page.locator('#pg-type').selectOption('text');
     await page.locator('#cond-if').check();
     await page.locator('#cond-0-what').selectOption({ label: 'Oyoqlarda shish bormi?' });
     await page.locator('#cond-0-val').selectOption({ label: 'Bor' });
@@ -275,8 +282,18 @@ async function main() {
     const cond = vit.content.fields.find(f => f.label.uz === 'Shish qayerda?');
     assert(cond && cond.show_if?.field === added.code && cond.show_if?.eq === added.options[1].code && Object.keys(cond.show_if).length === 2, `shartli savol: ${JSON.stringify(cond?.show_if)}`);
     ok('ekran nusxasidan tahrir qilindi, savol qoʻshildi, shart berildi va eʼlon qilindi');
+    // «+ Bosqich» gʻishtlar oynasini ochadi: kartada bor gʻisht oʻchiq, tanlangani oʻz joyiga qoʻshiladi.
+    await page.locator('#pg-add-step').click();
+    await page.locator('#lg-step[open] [data-lg="set-nurse"][aria-disabled="true"]').waitFor();
+    await page.locator('#lg-step[open]').locator(['attention', 'advice', 'education', 'dx', 'plan', 'rx', 'sign'].map(k => `[data-lg=${k}]:not([aria-disabled])`).join(', ')).first().click();
+    await page.locator('#lg-step').waitFor({ state: 'hidden' });
+    await page.locator('#pg-bar[data-changes="1"]').waitFor();
+    await page.locator('[data-pg-edit=step]').waitFor();
+    await page.locator('#pg-discard').click();
+    await page.locator('#pg-bar[data-changes="0"]').waitFor();
+    ok('bosqich gʻishtlar oynasidan qoʻshildi va bekor qilindi');
     console.log('14. Tavsiya qoidalari: qoida soʻzlar bilan oʻqiladi, yangi qoida yaratiladi va eʼlon qilinadi');
-    await page.locator('#cn-tabs [data-tab=rules]').click();
+    await openTab(page, 'rules');
     const ag = page.locator('[data-rule="rule.tv.ag.start"]');
     await ag.waitFor();
     assert((await ag.innerText()).includes('Agar:') && (await ag.innerText()).includes('Enalaprilum'), 'qoida soʻzlar bilan: shart va dori');
@@ -307,7 +324,7 @@ async function main() {
     assert(rule.content.when.field === 'ctx.dx' && rule.content.when.prefix[0] === 'J45' && rule.content.then[0].suggest[0].rx.code === 'salb', `yangi qoida eʼlon qilindi: ${JSON.stringify(rule.content.then)}`);
     ok('qoidalar roʻyxati, misollar tekshiruvi, yangi qoida va eʼlon');
     console.log('15. Diagnostika bayonnomalari: ExoKG savoli, referens, yangi savol, koʻrinish, eʼlon');
-    await page.locator('#cn-tabs [data-tab=fd]').click();
+    await openTab(page, 'fd');
     await page.locator('[data-fp-def="dict.fd.proto.echo"]').waitFor();
     await page.locator('[data-fp-block="1"] .pick').first().click();
     await page.locator('[data-fp-field=lvedd]').click();

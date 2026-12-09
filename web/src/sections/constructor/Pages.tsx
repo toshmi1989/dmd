@@ -7,6 +7,7 @@ import type { Field as FieldDesc, FieldType, FormDesc, Option, Text } from '../.
 import { Icon } from '../../ui/Icon';
 import { Btn, ErrorNote, Field, Note, Select, Skeleton, Status, Tag } from '../../ui/kit';
 import { CondEdit, condText, fieldSources, patientSources } from './CondEdit';
+import { FieldPicker, FormPicker, StepPicker } from './Bricks';
 
 /* Konstruktor — «sahifalar»: tanlangan lavozim ekranining nusxasi. Menyu, sahifa nomlari, bemor kartasining bosqichlari, savolnomalar
    va savollar xuddi ish joyidagidek koʻrinadi; istalgan joyni bossangiz — oʻng tomonda oʻsha narsani tahrirlash ochiladi
@@ -21,11 +22,13 @@ type Sel =
   | { kind: 'newSection' }
   | { kind: 'card'; card: string }
   | { kind: 'step'; card: string; i: number }
-  | { kind: 'newStep'; card: string }
+  | { kind: 'newStep'; card: string; at?: number }
   | { kind: 'form'; card: string; step: number; form: string }
-  | { kind: 'newForm'; card: string; step: number }
+  | { kind: 'newForm'; card: string; step: number; mode?: 'existing' | 'new' }
   | { kind: 'field'; form: string; code: string }
-  | { kind: 'newField'; form: string; after: number };
+  | { kind: 'newField'; form: string; after: number; type?: FieldType };
+/** «+» bosilganda ochiladigan oyna: nima qoʻshamiz. */
+type Dlg = { kind: 'step'; card: string } | { kind: 'form'; card: string; step: number } | { kind: 'field'; form: string; after: number; name?: string } | null;
 type View = { kind: 'section'; i: number } | { kind: 'card'; card: string };
 
 const TYPES: { v: FieldType; l: Key }[] = [
@@ -89,6 +92,7 @@ export function Pages({ working, ensure, openHistory }: { working: string | null
   const [roleCode, setRoleCode] = useState('role.nurse');
   const [view, setView] = useState<View>({ kind: 'section', i: 0 });
   const [sel, setSel] = useState<Sel | null>(null);
+  const [dlg, setDlg] = useState<Dlg>(null);
   const { run, busy, err } = useEdit(ensure);
 
   const roles = map.data?.roles ?? [];
@@ -109,6 +113,7 @@ export function Pages({ working, ensure, openHistory }: { working: string | null
   const other = data.roles.filter(r => !clinical.includes(r));
   const shared = role?.workplace ? (data.workplace_users[role.workplace.code] ?? []).filter(x => x !== role.code) : [];
   const sortRoles = (rs: MapRole[]) => [...rs].sort((a, b) => loc(a.title).localeCompare(loc(b.title)));
+  const changed = (r: MapRole) => r.draft || !!r.workplace?.draft || r.stages.some(s => s.draft);
 
   return (
     <div className="stack" id="pages">
@@ -116,14 +121,17 @@ export function Pages({ working, ensure, openHistory }: { working: string | null
       {err && <Note kind="danger" title={err} />}
       <section className="stack stack--tight" aria-label={t('pg.roles')} id="pg-roles">
         <p className="label-caps">{t('pg.roles')}</p>
-        {([['pg.roles.clinical', clinical], ['pg.roles.other', other]] as const).map(([label, rs]) => (
-          <div key={label} className="pg-roles">
-            <span className="small muted pg-roles__label">{t(label)}</span>
-            {sortRoles(rs).map(r => (
-              <button key={r.code} type="button" className="chip" aria-pressed={r.code === role?.code} data-role-pick={r.code} onClick={() => pickRole(r.code)}>
-                {loc(r.title)}{(r.draft || r.workplace?.draft || r.stages.some(s => s.draft)) && <span className="chip__dot" aria-label={t('map.changed')} />}
-              </button>))}
-          </div>))}
+        {/* Bemor bilan ishlaydiganlar — tugmalar (koʻp sozlanadi); qolganlari — bitta roʻyxatda. */}
+        <div className="pg-roles" aria-label={t('pg.roles.clinical')}>
+          {sortRoles(clinical).map(r => (
+            <button key={r.code} type="button" className="chip" aria-pressed={r.code === role?.code} data-role-pick={r.code} onClick={() => pickRole(r.code)}>
+              {loc(r.title)}{changed(r) && <span className="chip__dot" aria-label={t('map.changed')} />}
+            </button>))}
+          <span className="pg-roles__other">
+            <Select id="pg-role-other" label={t('pg.roles.other')} value={other.some(r => r.code === role?.code) ? role!.code : ''} onChange={v => v && pickRole(v)}
+              options={[{ v: '', l: t('pg.roles.pick') }, ...sortRoles(other).map(r => ({ v: r.code, l: loc(r.title) + (changed(r) ? ' •' : '') }))]} />
+          </span>
+        </div>
       </section>
       {role && (
         <div className="pg" data-role={role.code}>
@@ -149,7 +157,7 @@ export function Pages({ working, ensure, openHistory }: { working: string | null
               <div className="pg-main">
                 {view.kind === 'section'
                   ? <SectionPreview s={sections[view.i]} i={view.i} sel={sel} setSel={setSel} />
-                  : <CardPreview stage={cards.find(c => c.card === view.card)} content={contents[view.card]} working={working} sel={sel} setSel={setSel} />}
+                  : <CardPreview stage={cards.find(c => c.card === view.card)} content={contents[view.card]} working={working} sel={sel} setSel={setSel} setDlg={setDlg} />}
               </div>
             </div>
           </div>
@@ -158,6 +166,7 @@ export function Pages({ working, ensure, openHistory }: { working: string | null
             <EditPanel sel={sel} setSel={setSel} setView={setView} run={run} busy={busy} role={role} sections={sections} wpCode={wpCode}
               allSections={allSections} cards={cards} contents={contents} working={working} forms={data.forms} />
           </aside>
+          <Pickers dlg={dlg} setDlg={setDlg} setSel={setSel} run={run} contents={contents} forms={data.forms} />
         </div>)}
     </div>
   );
@@ -187,7 +196,7 @@ function SectionPreview({ s, i, sel, setSel }: { s?: { code: string; title?: Tex
   );
 }
 
-function CardPreview({ stage, content, working, sel, setSel }: { stage?: MapStage; content?: Json; working: string | null; sel: Sel | null; setSel: (s: Sel) => void }) {
+function CardPreview({ stage, content, working, sel, setSel, setDlg }: { stage?: MapStage; content?: Json; working: string | null; sel: Sel | null; setSel: (s: Sel) => void; setDlg: (d: Dlg) => void }) {
   const [open, setOpen] = useState<Record<number, boolean>>({ 0: true });
   const formCodes = [...new Set((stage?.steps ?? []).flatMap(s => s.forms.map(f => f.code)))];
   const forms = useContents(formCodes, working);
@@ -215,18 +224,18 @@ function CardPreview({ stage, content, working, sel, setSel }: { stage?: MapStag
             {isOpen && (
               <div className="step__body">
                 {block && BLOCKS.has(block) && !codes.length && <div className="pg-placeholder"><Icon name="lock" /><span>{t('pg.blockText')}</span></div>}
-                {codes.map(fc => <FormPreview key={fc} code={fc} form={forms[fc] as FormDesc | undefined} card={stage.card} step={i} sel={sel} setSel={setSel} />)}
-                {!block && !st['select'] && <button type="button" className="pg-add" data-pg-add-form={i} onClick={() => setSel({ kind: 'newForm', card: stage.card, step: i })}><Icon name="plus" sm />{t('pg.addForm')}</button>}
+                {codes.map(fc => <FormPreview key={fc} code={fc} form={forms[fc] as FormDesc | undefined} card={stage.card} step={i} sel={sel} setSel={setSel} setDlg={setDlg} />)}
+                {!block && !st['select'] && <button type="button" className="pg-add" data-pg-add-form={i} onClick={() => setDlg({ kind: 'form', card: stage.card, step: i })}><Icon name="plus" sm />{t('pg.addForm')}</button>}
                 {Boolean(st['select']) && <p className="small muted">{t('pg.selectStep')}</p>}
               </div>)}
           </section>);
       })}
-      <button type="button" className="pg-add" id="pg-add-step" onClick={() => setSel({ kind: 'newStep', card: stage.card })}><Icon name="plus" sm />{t('pg.addStep')}</button>
+      <button type="button" className="pg-add pg-add--big" id="pg-add-step" onClick={() => setDlg({ kind: 'step', card: stage.card })}><Icon name="plus" sm />{t('pg.addStep')}</button>
     </div>
   );
 }
 
-function FormPreview({ code, form, card, step, sel, setSel }: { code: string; form?: FormDesc; card: string; step: number; sel: Sel | null; setSel: (s: Sel) => void }) {
+function FormPreview({ code, form, card, step, sel, setSel, setDlg }: { code: string; form?: FormDesc; card: string; step: number; sel: Sel | null; setSel: (s: Sel) => void; setDlg: (d: Dlg) => void }) {
   const [all, setAll] = useState(false);
   if (!form) return <Skeleton rows={2} />;
   const fields = form.fields.filter(f => !f.retired);
@@ -243,11 +252,11 @@ function FormPreview({ code, form, card, step, sel, setSel }: { code: string; fo
           <Pick key={f.code} on={sel?.kind === 'field' && sel.form === code && sel.code === f.code} onPick={() => setSel({ kind: 'field', form: code, code: f.code })} className={f.show_if ? 'pg-field pg-field--cond' : 'pg-field'}>
             <FieldLook f={f} />
             {f.show_if && <span className="small muted pg-cond-text" data-cond-of={f.code}>↳ {t('cond.shownIf', { text: condText(f.show_if, [...fieldSources(form.fields), ...patientSources()]) })}</span>}
-            <span className="pg-field__add" role="presentation" onClick={e => { e.stopPropagation(); setSel({ kind: 'newField', form: code, after: idx }); }} title={t('pg.addFieldHere')}><Icon name="plus" sm /></span>
+            <span className="pg-field__add" role="presentation" onClick={e => { e.stopPropagation(); setDlg({ kind: 'field', form: code, after: idx, name: locAny(f.label) }); }} title={t('pg.addFieldHere')}><Icon name="plus" sm /></span>
           </Pick>);
       })}
       {big && <Btn level="text" onClick={() => setAll(!all)}>{all ? t('pg.fewer') : t('pg.more', { n: fields.length - 25 })}</Btn>}
-      <button type="button" className="pg-add" data-pg-add-field={code} onClick={() => setSel({ kind: 'newField', form: code, after: form.fields.length - 1 })}><Icon name="plus" sm />{t('pg.addField')}</button>
+      <button type="button" className="pg-add" data-pg-add-field={code} onClick={() => setDlg({ kind: 'field', form: code, after: form.fields.length - 1 })}><Icon name="plus" sm />{t('pg.addField')}</button>
     </div>
   );
 }
@@ -285,11 +294,11 @@ function EditPanel(p: PanelProps) {
     case 'newSection': return <NewSection {...p} />;
     case 'card': return <CardEdit key={sel.card} {...p} card={sel.card} />;
     case 'step': return <StepEdit key={`${sel.card}${sel.i}`} {...p} card={sel.card} i={sel.i} />;
-    case 'newStep': return <NewStep key={sel.card} {...p} card={sel.card} />;
+    case 'newStep': return <NewStep key={`${sel.card}${sel.at}`} {...p} card={sel.card} at={sel.at} />;
     case 'form': return <FormEdit key={`${sel.form}${sel.step}`} {...p} card={sel.card} step={sel.step} form={sel.form} />;
-    case 'newForm': return <NewForm key={`${sel.card}${sel.step}`} {...p} card={sel.card} step={sel.step} />;
+    case 'newForm': return <NewForm key={`${sel.card}${sel.step}${sel.mode}`} {...p} card={sel.card} step={sel.step} start={sel.mode} />;
     case 'field': return <FieldEdit key={`${sel.form}:${sel.code}`} {...p} form={sel.form} code={sel.code} />;
-    case 'newField': return <NewField key={`${sel.form}:${sel.after}`} {...p} form={sel.form} after={sel.after} />;
+    case 'newField': return <NewField key={`${sel.form}:${sel.after}:${sel.type}`} {...p} form={sel.form} after={sel.after} type={sel.type} />;
   }
 }
 
@@ -400,10 +409,10 @@ function StepEdit({ card, i, contents, run, busy, setSel }: PanelProps & { card:
   );
 }
 
-function NewStep({ card, contents, run, busy, setSel }: PanelProps & { card: string }) {
+function NewStep({ card, contents, run, busy, setSel, at: given }: PanelProps & { card: string; at?: number }) {
   const steps = (contents[card]?.['steps'] as Json[] | undefined) ?? [];
   const [title, setTitle] = useState<Text>({});
-  const [pos, setPos] = useState(String(steps.findIndex(s => s['block'] === 'sign') >= 0 ? steps.findIndex(s => s['block'] === 'sign') : steps.length));
+  const [pos, setPos] = useState(String(given ?? (steps.findIndex(s => s['block'] === 'sign') >= 0 ? steps.findIndex(s => s['block'] === 'sign') : steps.length)));
   return (
     <div className="stack" data-pg-edit="newStep">
       <Head kind={'pg.k.newStep'} title={t('pg.addStep')} />
@@ -437,10 +446,10 @@ function FormEdit({ card, step, form, contents, cards, run, busy, setSel, workin
   );
 }
 
-function NewForm({ card, step, forms, contents, run, busy, setSel, role }: PanelProps & { card: string; step: number }) {
+function NewForm({ card, step, forms, contents, run, busy, setSel, role, start }: PanelProps & { card: string; step: number; start?: 'existing' | 'new' }) {
   const st = ((contents[card]?.['steps'] as Json[] | undefined) ?? [])[step];
   const have = (st?.['forms'] as string[] | undefined) ?? [];
-  const [mode, setMode] = useState<'existing' | 'new'>('existing');
+  const [mode, setMode] = useState<'existing' | 'new'>(start ?? 'existing');
   const [pick, setPick] = useState('');
   const [title, setTitle] = useState<Text>({});
   const addTo = (code: string) => run(card, c => { const s = (c['steps'] as Json[])[step]!; s['forms'] = [...((s['forms'] as string[] | undefined) ?? []), code]; });
@@ -546,9 +555,9 @@ function FieldEdit({ form, code, working, run, busy, setSel }: PanelProps & { fo
   );
 }
 
-function NewField({ form, after, working, run, busy, setSel }: PanelProps & { form: string; after: number }) {
+function NewField({ form, after, working, run, busy, setSel, type }: PanelProps & { form: string; after: number; type?: FieldType }) {
   const content = useContents([form], working)[form] as FormDesc | undefined;
-  const [f, setF] = useState<FieldDesc>({ code: '', type: 'yesno', label: { uz: '', ru: '' } });
+  const [f, setF] = useState<FieldDesc>({ code: '', type: type ?? 'yesno', label: { uz: '', ru: '' }, ...(type === 'choice' || type === 'multi' ? { options: [{ code: 'v1', label: { uz: '', ru: '' } }, { code: 'v2', label: { uz: '', ru: '' } }] } : {}) });
   if (!content) return <Skeleton rows={3} />;
   const prev = content.fields[after];
   return (
@@ -561,6 +570,40 @@ function NewField({ form, after, working, run, busy, setSel }: PanelProps & { fo
         void run(form, c => { (c['fields'] as Json[]).splice(after + 1, 0, cleanField({ ...f, code }) as unknown as Json); }).then(() => setSel({ kind: 'field', form, code }));
       }} />
     </div>
+  );
+}
+
+/* ───────── «+» oynalari: bosqich, savolnoma, savol ───────── */
+
+function Pickers({ dlg, setDlg, setSel, run, contents, forms }: { dlg: Dlg; setDlg: (d: Dlg) => void; setSel: (s: Sel | null) => void; run: PanelProps['run']; contents: Record<string, Json | undefined>; forms: RoleMapData['forms'] }) {
+  const close = () => setDlg(null);
+  const steps = dlg && dlg.kind !== 'field' ? ((contents[dlg.card]?.['steps'] as Json[] | undefined) ?? []) : [];
+  return (
+    <>
+      <StepPicker open={dlg?.kind === 'step'} onClose={close} steps={steps} forms={forms}
+        onName={at => { if (dlg?.kind !== 'step') return; setSel({ kind: 'newStep', card: dlg.card, at }); close(); }}
+        onAdd={parts => {
+          if (dlg?.kind !== 'step' || !parts.length) return;
+          const card = dlg.card;
+          // Bir nechta qism bir joyga tushsa — toʻplamdagi tartibida.
+          const order = parts.map((p, k) => ({ p, k })).sort((a, b) => a.p[1] - b.p[1] || a.k - b.k);
+          let first = Infinity;
+          void run(card, c => { const a = c['steps'] as Json[]; order.forEach(({ p: [st, at] }, k) => { a.splice(at + k, 0, st); first = Math.min(first, at + k); }); })
+            .then(() => setSel({ kind: 'step', card, i: first === Infinity ? 0 : first }));
+          close();
+        }} />
+      <FormPicker open={dlg?.kind === 'form'} onClose={close} forms={forms}
+        have={dlg?.kind === 'form' ? (((steps[dlg.step]?.['forms']) as string[] | undefined) ?? []) : []}
+        onNew={() => { if (dlg?.kind !== 'form') return; setSel({ kind: 'newForm', card: dlg.card, step: dlg.step, mode: 'new' }); close(); }}
+        onPick={code => {
+          if (dlg?.kind !== 'form') return;
+          const { card, step } = dlg;
+          void run(card, c => { const s = (c['steps'] as Json[])[step]!; s['forms'] = [...((s['forms'] as string[] | undefined) ?? []), code]; }).then(() => setSel({ kind: 'form', card, step, form: code }));
+          close();
+        }} />
+      <FieldPicker open={dlg?.kind === 'field'} onClose={close} after={dlg?.kind === 'field' ? dlg.name : undefined}
+        onPick={type => { if (dlg?.kind !== 'field') return; setSel({ kind: 'newField', form: dlg.form, after: dlg.after, type }); close(); }} />
+    </>
   );
 }
 

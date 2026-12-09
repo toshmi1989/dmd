@@ -292,7 +292,8 @@ async function main() {
     await shot('12-audit');
     await page.locator('#audit-table').getByText('org.node.created').first().waitFor({ state: 'detached' });   // jurnal tur boshlanishi boʻyicha filtrlanadi
     await nav('Konstruktor: sahifalar va savolnomalar');
-    await page.locator('#cn-tabs [data-tab=tech]').click();
+    await page.locator('#cn-tabs [data-group=more]').click();
+    await page.locator('#cn-sub [data-tab=tech]').click();
     await page.locator('#descriptions-table').getByRole('button', { name: 'wp.family_doctor' }).click();
     await page.locator('#description-content').getByText('"visit"').first().waitFor();
     await shot('13-descriptions');

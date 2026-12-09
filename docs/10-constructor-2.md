@@ -25,3 +25,23 @@
 
 ## Не сделано
 Конфликты правил («противоположное действие»: пока правила только подсказывают, запрещающих нет); импорт/экспорт справочников таблицей; расписание рассылки отчётов; источники отчётов кроме визитов (Д-учёт, охват скринингом, очереди и сроки) и регламентные формы МЗ; доставка по SMS; время отправки уведомления; печать листа результатов и выписного эпикриза; карта платформы (6.2.9).
+
+## «Lego»: gʻishtlar va tayyor toʻplamlar (09.12.2026)
+
+Konstruktor yorliqlari 4 guruhga yigʻildi: **Ekranlar** (sahifalar), **Tibbiy mantiq** (tavsiya qoidalari, diagnostika bayonnomalari),
+**Kim nimani koʻradi** (savollar banki, muassasa sozlamalari), **Tarix va texnik**. Ichki boʻlim guruh ostidagi chipda tanlanadi.
+
+«+ Bosqich», «+ Savolnoma» va «+ Savol» endi avval **nima qoʻshamiz** deb soʻraydi — oynada gʻishtlar vazifasi bilan:
+
+| Guruh | Gʻishtlar |
+|---|---|
+| Tayyor toʻplamlar | Shikoyat va anamnez · Koʻrik · Hamshira oʻlchovlari · Profilaktika · Shifokor qarori |
+| Savollar | Tayyor savolnoma (kutubxonadan) · Yangi savolnoma · Skrining |
+| Koʻrish va eslatma | Eʼtibor bering · Boshqa xodim maʼlumotlari · Dinamika (faqat takroriy tashrif) |
+| Qaror | Maslahat · Taʼlim · Tashxis · Reja · Retsept |
+| Yakun | Imzo |
+
+- Kartada bor gʻisht oʻchiq turadi («Kartada bor»); toʻplam faqat yetishmaganini qoʻshadi.
+- Joy oʻzi tanlanadi (tartib: eʼtibor → koʻrish/dinamika → savolnomalar → skrining → maslahat → taʼlim → tashxis → reja → retsept → imzo); oynaning pastida qoʻlda tanlash mumkin.
+- Savol turi oynasi (matn, raqam, ha/yoʻq, bitta/bir nechta tanlov, sana…) tanlangan turdagi maydonni tayyor variantlar bilan ochadi.
+- Kod: `web/src/sections/constructor/Bricks.tsx`; e2e: `web/e2e/constructor.mjs` 13-qadam.

@@ -6,6 +6,7 @@ import type { CnDraft, CnPackage, CnPackageFull, CnReport } from '../../lib/cons
 import { fmtDateTime } from '../../lib/format';
 import type { DescriptionRow, Workplace } from '../../lib/types';
 import { Btn, Empty, ErrorNote, Field, Note, Seg, Select, Skeleton, Status, Tag } from '../../ui/kit';
+import { Icon, type IconName } from '../../ui/Icon';
 import { ReportEditor } from './ReportEditor';
 import { DocEditor } from './DocEditor';
 import { NoticeEditor } from './NoticeEditor';
@@ -161,6 +162,13 @@ function Packages({ open, setOpen }: { open: string | null; setOpen: (id: string
 /* Konstruktor — platformani sozlashning yagona joyi (buyurtmachi qarori 01.12.2026). Asosiysi — «Sahifalar»: lavozim ekranining nusxasi,
    istalgan joyini bosib tahrirlanadi. Qolgan yorliqlar — savollar kimga, muassasaning oʻz sozlamalari, oʻzgarishlar tarixi va texnik roʻyxatlar. */
 const TABS: { v: string; l: Key }[] = [{ v: 'pages', l: 'cn.tab.pages' }, { v: 'rules', l: 'cn.tab.rules' }, { v: 'fd', l: 'cn.tab.fd' }, { v: 'bank', l: 'cn.tab.bank' }, { v: 'overrides', l: 'cn.tab.overrides' }, { v: 'history', l: 'cn.tab.history' }, { v: 'tech', l: 'cn.tab.tech' }];
+/* Yorliqlar 4 guruhda: nima ish qilinadi — ekranlarni yigʻish, tibbiy mantiq, kim nimani koʻradi, tarix va texnik. */
+const GROUPS: { v: string; l: Key; lead: Key; icon: IconName; tabs: string[] }[] = [
+  { v: 'screens', l: 'cn.g.screens', lead: 'cn.g.screens.lead', icon: 'edit', tabs: ['pages'] },
+  { v: 'logic', l: 'cn.g.logic', lead: 'cn.g.logic.lead', icon: 'bulb', tabs: ['rules', 'fd'] },
+  { v: 'access', l: 'cn.g.access', lead: 'cn.g.access.lead', icon: 'users', tabs: ['bank', 'overrides'] },
+  { v: 'more', l: 'cn.g.more', lead: 'cn.g.more.lead', icon: 'list', tabs: ['history', 'tech'] },
+];
 const TECH: { v: string; l: Key }[] = [{ v: 'descriptions', l: 'screen.descriptions' }, { v: 'links', l: 'screen.links' }, { v: 'acts', l: 'screen.acts' }];
 
 export function Constructor({ wp }: { wp: Workplace }) {
@@ -171,6 +179,7 @@ export function Constructor({ wp }: { wp: Workplace }) {
   const [working, setWorkingRaw] = useState<string | null>(() => recall('cn.working'));
   const setWorking = (id: string | null) => { setWorkingRaw(id); if (id) remember('cn.working', id); else forget('cn.working'); };
   const go = (v: string) => { setTab(v); remember('cn.tab', v); };
+  const group = GROUPS.find(g => g.tabs.includes(tab)) ?? GROUPS[0]!;
   /* Ishchi paket: birinchi oʻzgarishda oʻzi ochiladi, keyingilari shu paketga tushadi; eʼlon qilingan boʻlsa yangisi ochiladi. */
   const ensure = async (): Promise<string> => {
     if (working) { try { const p = await get<CnPackageFull>(`/api/constructor/packages/${working}`); if (p.state === 'draft' && !p.scheduled_at) return working; } catch { /* paket yoʻq */ } }
@@ -182,9 +191,15 @@ export function Constructor({ wp }: { wp: Workplace }) {
   return (
     <>
       <h1>{t('screen.constructor')}</h1>
-      <div className="tabs" role="tablist" aria-label={t('screen.constructor')} id="cn-tabs">
-        {TABS.map(x => <button key={x.v} type="button" role="tab" className="tab" aria-selected={tab === x.v} data-tab={x.v} onClick={() => go(x.v)}>{t(x.l)}</button>)}
+      <div className="cn-groups" role="tablist" aria-label={t('screen.constructor')} id="cn-tabs">
+        {GROUPS.map(g => (
+          <button key={g.v} type="button" role="tab" className="cn-group" aria-selected={group.v === g.v} data-group={g.v} onClick={() => go(g.tabs.includes(tab) ? tab : g.tabs[0]!)}>
+            <span className="lg-tile__icon"><Icon name={g.icon} /></span><span className="stack stack--tight"><span className="strong">{t(g.l)}</span><span className="small muted">{t(g.lead)}</span></span>
+          </button>))}
       </div>
+      {group.tabs.length > 1 && <div className="row" role="tablist" aria-label={t(group.l)} id="cn-sub">
+        {group.tabs.map(v => <button key={v} type="button" role="tab" className="chip" aria-pressed={tab === v} data-tab={v} onClick={() => go(v)}>{t(TABS.find(x => x.v === v)!.l)}</button>)}
+      </div>}
       <div className="cn-tab">
         {tab === 'pages' ? <Pages working={working} ensure={ensure} openHistory={() => { setOpen(working); go('history'); }} />
           : tab === 'rules' ? <Rules working={working} ensure={ensure} openHistory={() => { setOpen(working); go('history'); }} />
