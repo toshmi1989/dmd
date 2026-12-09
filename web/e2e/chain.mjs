@@ -661,6 +661,17 @@ async function main() {
         await drug.locator('[data-rx-line] [lang=la]').filter({ hasText: 'Rp.: Tab. Enalaprili 0,01 N. 60 D.S.' }).waitFor();
         await drug.getByText('1 tabl.dan kuniga 2 marta, 30 kun').waitFor();
         await shot('20b-doctor-rx');
+        // Qidiruv savdo nomi boʻyicha (reyestrda kirillda, lotincha yozilsa ham topiladi) → XPN; reyestrda bor, maʼlumotnomada yoʻq — qoʻshib boʻlmaydi.
+        const search = step.locator('#rx-search');
+        await search.fill('Diroton');
+        await step.locator('#rx-found [data-rx=lisin] [data-rx-trade]').filter({ hasText: 'ДИРОТОН' }).waitFor();
+        await search.fill('levofloks');
+        const outside = step.locator('#rx-found [data-rx-unlisted=J01MA12]');
+        await outside.waitFor();
+        assert(await outside.getByRole('button').count() === 0, 'reyestrdagi, lekin maʼlumotnomada yoʻq dori retseptga qoʻshilmaydi');
+        assert((await step.locator('[data-rx-registry]').innerText()).includes('2026-12-07'), 'reyestr sanasi koʻrsatilgan');
+        await shot('20c-doctor-rx-registry');
+        await search.fill('');
         await onePrimary();
         assert((await text('#primary')).trim() === 'Retseptlarni saqlash: 1 ta', 'asosiy tugma retseptlar sonini aytadi');
         await step.locator('#primary').click();

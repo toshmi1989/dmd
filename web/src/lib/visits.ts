@@ -29,7 +29,7 @@ export type Dx = { code: string; title: Text; kind?: 'main' | 'concomitant' };
 /* Tavsiya manbasi: protokol hujjati va sahifasi (PDF #page=N bilan ochiladi). */
 export type Ref = { src: string; title: Text; page?: number | null; url?: string | null; order?: Text | null };
 export type Reason = { kind: 'form' | 'rule' | 'screening' | 'chronic' | 'therapy'; source: string; text: Text | string | null; basis?: { act?: string; ref?: string; state?: string } | null; sex?: Sex; age?: number; refs?: Ref[]; grounds?: Text[] };
-export type RxCheck = { kind: 'allergy' | 'pregnancy' | 'egfr' | 'interaction'; level: 'danger' | 'warn' | 'info'; text: Text; adjusted?: boolean;
+export type RxCheck = { kind: 'allergy' | 'pregnancy' | 'egfr' | 'interaction' | 'registry'; level: 'danger' | 'warn' | 'info'; text: Text; adjusted?: boolean;
   with?: string; current?: boolean; rule?: string; basis?: string };   // interaction: bilan oʻzaro taʼsir — qaysi dori, allaqachon qabul qilyaptimi, manba
 export type Protocol = { code: string; title: Text; specialty?: Text | null; protocol_url?: string | null; standard_url?: string | null; note?: Text | null; order?: Text | null };
 export type SpecBooking = { doctor: { id: string; name: Text }; room: string; date: string; time: string };
@@ -67,7 +67,11 @@ export type CatalogItem = { kind: string; code: string; title: Text };
 export const PLAN_KINDS: readonly string[] = ['lab', 'fd', 'referral'];
 /* Retseptlar: faqat XPN (xalqaro patentlanmagan nom) boʻyicha; lotincha qatorni server tuzadi. */
 export type Rx = { allergy?: string | null; checks?: RxCheck[]; code: string; dose: string; freq: number; days: number; line: string; signa: Text; reason?: { text?: Text | string | null; source?: string; refs?: Ref[] } | null };
-export type RxCatalog = { items: { code: string; title: Text; latin: string; form?: string; doses: string[]; freq_per_day?: number; days?: number }[]; freq_options: number[]; days_options: number[] };
+export type RxReg = { n: number; until: string | null; trade: string[] };
+export type RxCatalog = {
+  items: { code: string; title: Text; latin: string; form?: string; doses: string[]; freq_per_day?: number; days?: number; reg?: RxReg }[]; freq_options: number[]; days_options: number[];
+  registry?: { title: string; url: string; date: string; records: number } | null; unlisted?: { ru: string; atc: string; n: number; trade: string[] }[];
+};
 export type RecordSection = { title: string; lines: string[] };
 export type RiskGroup = {
   proposed: number; reasons: { group: number; text: Text }[]; groups: { number: number; title: Text }[];

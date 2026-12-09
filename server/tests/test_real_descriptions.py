@@ -424,6 +424,22 @@ def test_rx_interactions_with_the_visit_and_with_current_therapy(clinic):
     assert not [c for c in rx[0]["checks"] if c["kind"] == "interaction"]
 
 
+def test_rx_catalog_carries_the_state_registry(clinic):
+    """Справочник МНН сверен с госреестром ЛС: у каждого МНН — действующие свидетельства и торговые названия для поиска;
+    МНН реестра вне справочника видны, но выписать их нельзя (нет латыни и дозировок)."""
+    d = clinic["doctor"]
+    p = patient(clinic, name="Reyestr Tekshiruv", sex="m", birth="1970-03-03")
+    vid = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 120, "dia": 80}})
+    cat = d.get(f"/api/visits/{vid}/rx/catalog")
+    assert cat["registry"]["records"] > 7000 and cat["registry"]["url"].startswith("https://uzpharm-control.uz")
+    enal = next(i for i in cat["items"] if i["code"] == "enal")
+    assert enal["reg"]["n"] > 0 and "ЭНАП" in enal["reg"]["trade"]
+    assert all(i["reg"]["n"] > 0 for i in cat["items"])                                    # все МНН справочника зарегистрированы
+    assert any(u["ru"] == "левофлоксацин" for u in cat["unlisted"])
+    rx = d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal"}])
+    assert not [c for c in rx[0]["checks"] if c["kind"] == "registry"]
+
+
 def test_crb65_and_centor_in_the_doctor_prognosis_with_their_rules(clinic):
     """Шкалы тяжести пневмонии и стрептококкового фарингита: карточка в «Прогнозе», предупреждение и что предлагается в план."""
     d = clinic["doctor"]

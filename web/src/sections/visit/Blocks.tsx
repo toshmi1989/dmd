@@ -532,6 +532,10 @@ export function EducationBlock({ card, orders, setOrders, onDone }: { card: Card
 }
 
 /* ───────── Shifokor: retseptlar (XPN boʻyicha) ───────── */
+// Qidiruv kirill va lotin yozuvida bir xil ishlaydi: ikkalasi ham lotinga oʻgiriladi (реестрда savdo nomlari kirillda).
+const TRANSLIT: Record<string, string> = Object.fromEntries(
+  'а:a б:b в:v г:g д:d е:e ё:e ж:j з:z и:i й:i к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:h ц:ts ч:ch ш:sh щ:sh ъ: ы:i ь: э:e ю:yu я:ya ў:o ғ:g қ:q ҳ:h'.split(' ').map(p => p.split(':') as [string, string]),
+);
 type RxItem = { code: string; dose: string; freq: number; days: number; reason?: Rx['reason'] };
 
 /** Retsept: dori XPN boʻyicha tanlanadi, keyin ketma-ket — doza → kuniga necha marta → necha kun (katalogdagi odatiy qiymatlar belgilangan).
@@ -555,7 +559,12 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
   };
   const change = (code: string, patch: Partial<RxItem>) => save.mutate(plain(rx).map(r => (r.code === code ? { ...r, ...patch } : r)));
   const query = q.trim().toLowerCase();
-  const found = query ? items.filter(i => !rx.some(r => r.code === i.code) && (i.latin.toLowerCase().includes(query) || locAny(i.title).toLowerCase().includes(query))).slice(0, 8) : [];
+  // Поиск: латинское и русское МНН, а также торговые названия из госреестра — выписывается всё равно МНН.
+  const norm = (s: string) => [...s.toLowerCase()].map(c => TRANSLIT[c] ?? c).join('').replace(/[^a-z0-9]/g, '');
+  const nq = norm(query);
+  const tradeHit = (names: string[] = []) => names.find(n => norm(n).includes(nq));
+  const found = query ? items.filter(i => !rx.some(r => r.code === i.code) && (norm(i.latin).includes(nq) || norm(locAny(i.title)).includes(nq) || tradeHit(i.reg?.trade))).slice(0, 8) : [];
+  const outside = query.length >= 3 && found.length < 8 ? (catalog.data.unlisted ?? []).filter(u => norm(u.ru).includes(nq) || tradeHit(u.trade)).slice(0, 8 - found.length) : [];
   const freqText = (n: number) => (n ? t('rx.freq', { n }) : t('rx.freq.asNeeded'));
   const daysText = (n: number) => (n ? t('rx.days', { n }) : t('rx.days.long'));
   const seg = (code: string, part: string, label: string, value: string, options: { v: string; l: string }[], pick: (v: string) => void) => (
@@ -601,17 +610,33 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
         <span className="search search--full"><Icon name="search" /><input className="input" id="rx-search" type="search" autoComplete="off" placeholder={t('rx.search.ph')} value={q} onChange={e => setQ(e.target.value)} /></span>
         <span className="field__hint">{t('rx.search.hint')}</span>
       </label>
-      {query && !found.length && <p className="muted">{t('rx.notFound')}</p>}
-      {found.length > 0 && (
+      {query && !found.length && !outside.length && <p className="muted">{t('rx.notFound')}</p>}
+      {(found.length > 0 || outside.length > 0) && (
         <ul className="plain-list card card--list" id="rx-found">
-          {found.map(i => (
+          {found.map(i => {
+            const trade = !norm(i.latin).includes(nq) && !norm(locAny(i.title)).includes(nq) ? tradeHit(i.reg?.trade) : undefined;
+            return (
             <li key={i.code} className="list-row" data-rx={i.code}>
-              <span className="grow"><span className="strong" lang="la">{i.latin}</span> <span className="muted">· {locAny(i.title)}</span></span>
+              <span className="grow stack stack--tight">
+                <span><span className="strong" lang="la">{i.latin}</span> <span className="muted">· {locAny(i.title)}</span></span>
+                {trade && <span className="small muted" data-rx-trade>{t('rx.trade', { name: trade })}</span>}
+              </span>
               <Btn level="secondary" icon="plus" busy={save.isPending} onClick={() => { setQ(''); save.mutate([...plain(rx), { code: i.code, dose: i.doses[0] ?? '', freq: i.freq_per_day ?? 1, days: i.days ?? 0 }]); }}>{t('rx.add')}</Btn>
+            </li>
+            );
+          })}
+          {outside.map(u => (
+            <li key={`${u.atc}-${u.ru}`} className="list-row" data-rx-unlisted={u.atc}>
+              <span className="grow stack stack--tight">
+                <span><span className="strong">{u.ru}</span> <span className="muted small mono">{u.atc}</span></span>
+                <span className="small muted">{t('rx.unlisted', { n: u.n })}{tradeHit(u.trade) ? ` · ${t('rx.trade', { name: tradeHit(u.trade)! })}` : ''}</span>
+              </span>
+              <Tag icon="info">{t('rx.unlisted.tag')}</Tag>
             </li>
           ))}
         </ul>
       )}
+      {catalog.data.registry && <p className="small muted" data-rx-registry>{t('rx.registry', { date: catalog.data.registry.date, n: catalog.data.registry.records })}</p>}
       {!rx.length && <p className="muted">{t('rx.none')}</p>}
       {rx.map(r => {
         const item = items.find(i => i.code === r.code);

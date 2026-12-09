@@ -1273,6 +1273,8 @@ export const UZ = {
   'queue.openVisit': "Ko'rikni ochish", 'queue.openName': "Ko'rikni ochish: {name}", 'queue.why.empty': "navbatda hech kim yo'q.",
   'queue.empty.title': "Navbat bo'sh", 'queue.empty.text': "Kutayotgan bemor yo'q. Yangi bemor qabulga yozilganda shu yerda ko'rinadi.",
   'rx.basis': "Manba: {src}",
+  'rx.trade': 'savdo nomi: {name}', 'rx.unlisted': "Davlat reyestrida bor ({n} ta guvohnoma), retsept ma'lumotnomasida yo'q", 'rx.unlisted.tag': "Ma'lumotnomada yo'q",
+  'rx.registry': "Savdo nomlari va roʻyxatdan oʻtish — Davlat dori vositalari reyestridan, {date} holatiga ({n} ta guvohnoma).",
   'visit.backToQueue': 'Navbatga qaytish', 'visit.finishStep': '«{step}» qadamini yakunlash', 'visit.closeStep': 'Qadamni yopish', 'visit.more': 'va yana {n} ta',
   'visit.noForms': "Bu qadamda bemorga tegishli shakl yo'q.", 'visit.allDone': 'hamma qadam tayyor', 'visit.closeOpenStep': 'ochiq qadamni yakunlang',
   'visit.normal': "Me'yorda", 'visit.nothingEntered': 'Kiritilmagan', 'visit.result': 'Natija',
@@ -1454,7 +1456,7 @@ export const UZ = {
   'err.visits.rx_unknown': "XPN ma'lumotnomasida bunday dori yo'q.", 'err.visits.rx_duplicate': 'Bu dori shu qabulda allaqachon yozilgan.',
   'err.visits.rx_bad_dose': "Dorining bunday dozasi yo'q. Ro'yxatdan tanlang.", 'err.visits.rx_bad_scheme': 'Qabul qilish sonini va kunlar sonini tekshiring.',
   /* Retseptlar va to'liq yozuv */
-  'rx.search': 'Dorini qidiring (XPN)', 'rx.search.ph': 'Lotincha yoki ruscha nomi, masalan: Enalaprilum', 'rx.search.hint': "Faqat xalqaro patentlanmagan nom bo'yicha — savdo nomi yozilmaydi.",
+  'rx.search': 'Dorini qidiring (XPN)', 'rx.search.ph': 'XPN yoki savdo nomi, masalan: Enalaprilum, Enap', 'rx.search.hint': "Savdo nomi boʻyicha ham topiladi, lekin retseptga XPN yoziladi.",
   'rx.notFound': "XPN ma'lumotnomasida bunday dori topilmadi. Nomning boshqa qismini yozib ko'ring.", 'rx.add': 'Retseptga qo\'shish',
   'rx.none': "Hali dori yozilmagan. Retsept kerak bo'lmasa, shu holicha davom eting.", 'rx.noneSum': 'Retsept yozilmadi',
   'rx.dose': 'Doza', 'rx.freqLabel': 'Kuniga', 'rx.daysLabel': 'Muddat',

@@ -17,6 +17,9 @@ def main() -> None:
     sub.add_parser("init-db", help="создать или обновить схему базы (миграции)")
     sub.add_parser("load-descriptions", help="опубликовать описания из каталога descriptions/")
     sub.add_parser("load-demo", help="загрузить демонстрационные данные: структуру, штат, роли, пациентов, очередь и историю карт")
+    reg = sub.add_parser("import-drug-registry", help="сопоставить выгрузку госреестра ЛС (uzpharm-control.uz, JSON) со справочником МНН и записать новую версию dict.inn")
+    reg.add_argument("file", help="JSON: список свидетельств (results API drug-registration-certificates)")
+    reg.add_argument("--date", help="дата реестра (ГГГГ-ММ-ДД); по умолчанию — самая поздняя дата свидетельства")
     adm = sub.add_parser("create-admin", help="создать первого администратора Платформы")
     adm.add_argument("login")
     adm.add_argument("--name", default="Администратор Платформы")
@@ -47,6 +50,23 @@ def main() -> None:
         with session_scope() as db:
             out = demo.load(db)
         print("Загружено:", out)
+    elif args.cmd == "import-drug-registry":
+        import json
+        from dmd.modules.visits import drug_registry
+        records = json.loads(open(args.file, encoding="utf-8").read())
+        records = records.get("results", records) if isinstance(records, dict) else records
+        path = settings.descriptions_dir / "dict" / "dict.inn.json"
+        inn = json.loads(path.read_text(encoding="utf-8"))
+        date = args.date or max((r.get("certificate_date") or "") for r in records)
+        src = {"title": "Dori vositalari reyestri (Davlat reyestri)", "url": "https://uzpharm-control.uz/registry/drug-certificates",
+               "date": date, "records": len(records)}
+        out, rep = drug_registry.enrich(inn, records, src)
+        path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"dict.inn v{out['version']}: записей {rep['records']}, без ATC {rep['no_atc']}, без МНН {rep['no_inn']}; "
+              f"МНН справочника с регистрацией {len(rep['matched'])}, без регистрации {len(rep['not_registered'])}; МНН реестра вне справочника {rep['unlisted']}.")
+        for x in rep["not_registered"]:
+            print(f"НЕТ РЕГИСТРАЦИИ: {x['code']} {x['ru']} ({x['atc']})")
+        print("Опубликовать: python -m dmd.cli load-descriptions")
     elif args.cmd == "create-admin":
         password = getpass.getpass("Пароль: ")   # пароль не передаётся аргументом и не попадает в историю команд
         with session_scope() as db:

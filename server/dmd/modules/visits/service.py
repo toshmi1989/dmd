@@ -21,7 +21,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from . import bookings, interactions, record, renal, specialists
+from . import bookings, drug_registry, interactions, record, renal, specialists
 from .models import Booking, Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
@@ -345,6 +345,7 @@ def _rx_check(drug: dict, pat: dict, vals: dict, dose: str | None = None, freq: 
     dose = dose or drug["doses"][0]
     freq = drug.get("freq_per_day", 1) if freq is None else freq
     out += renal.checks(drug, vals, pat, dose, freq, adjusted_from)
+    out += drug_registry.check(drug, clock.now().date().isoformat())
     return out
 
 
@@ -1083,7 +1084,8 @@ def rx_out(db: Session, visit_id: str) -> list[dict]:
 
 def rx_catalog(db: Session) -> dict:
     d = registry.published(db, "dict.inn")
-    return {"items": d["items"], "forms": d.get("forms", []), "freq_options": d.get("freq_options", []), "days_options": d.get("days_options", [])}
+    return {"items": d["items"], "forms": d.get("forms", []), "freq_options": d.get("freq_options", []), "days_options": d.get("days_options", []),
+            "registry": d.get("registry"), "unlisted": d.get("unlisted", [])}
 
 
 def set_rx(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> list[dict]:
