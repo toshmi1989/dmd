@@ -405,6 +405,17 @@ async function main() {
           await mine.locator('[data-block] #primary').click();
         }
         await page.locator(`#steps .step[data-key="${key}"][data-state=done]:visible`).waitFor();
+        // Keyingi ochilgan qadam — boshidan koʻrinadi: sarlavhasi ekran tepasida (yoki qadam butunlay ekranda — sahifa oxiri)
+        await page.waitForFunction(() => {
+          const e = [...document.querySelectorAll('#steps .step[data-state=open]')].find(x => x.offsetParent);
+          if (!e) return true;
+          const r = e.getBoundingClientRect();
+          return (r.top >= -2 && r.top < 160) || (r.top >= 0 && r.bottom <= window.innerHeight);
+        }, null, { timeout: 3000 }).catch(async () => {
+          const d = await page.evaluate(() => { const e = [...document.querySelectorAll('#steps .step[data-state=open]')].find(x => x.offsetParent); const r = e?.getBoundingClientRect();
+            return { key: e?.dataset.key, top: r?.top, bottom: r?.bottom, h: window.innerHeight, sy: window.scrollY, sh: document.documentElement.scrollHeight, active: document.activeElement?.outerHTML.slice(0, 120) }; });
+          throw new Error('ochilgan qadam ekran tepasida emas: ' + JSON.stringify(d));
+        });
       }
       throw new Error('qadamlar tugamadi');
     }

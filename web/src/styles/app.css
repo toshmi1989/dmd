@@ -491,3 +491,6 @@ button.dash-legend__item[aria-pressed="true"] { background: var(--color-accent-s
 .call-log__line { display: flex; flex-direction: column; gap: var(--sp-1); max-width: 85%; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-md); background: var(--color-surface-2); }
 .call-log__line--me { align-self: flex-end; margin-left: auto; background: var(--color-accent-soft); }
 .call-log__note--bad { color: var(--color-danger); }
+
+/* Tashrif kartasi: ochilgan qadamga oʻtganda sarlavhasi ekran chetiga yopishmaydi. */
+.step { scroll-margin-top: var(--sp-4); }

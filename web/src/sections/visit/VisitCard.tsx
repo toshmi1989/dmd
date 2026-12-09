@@ -169,10 +169,34 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
 
   const box = useRef<HTMLDivElement>(null);
   useFlip(box, `${open}|${steps.map(s => (stepDone(s) ? 1 : 0)).join('')}`);
+  /* Ochilgan qadam — boshidan: sarlavhasi ekran tepasida, toʻldirish shu yerdan boshlanadi (oldingi qadam yopilib, joy oʻzgargandan keyin). */
+  const toStep = useCallback((code: string) => {
+    // Karta saqlangandan keyin qayta chiziladi (yuqoridagi qadamlar qisqaradi) — joy bir necha marta oʻzgaradi:
+    // birinchi aylantirishdan keyin 1 soniya davomida qadam boshi tepada ushlab turiladi; foydalanuvchi oʻzi aylantirsa — toʻxtaydi.
+    let stopped = false;
+    const stop = () => { stopped = true; };
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+    events.forEach(e => window.addEventListener(e, stop, { passive: true, once: true }));
+    const place = () => {
+      const el = document.getElementById(`step-${code}`);
+      if (!el || stopped) return;
+      const gap = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      if (Math.abs(el.getBoundingClientRect().top - gap) > 4) el.scrollIntoView({ block: 'start' });
+    };
+    window.requestAnimationFrame(() => window.requestAnimationFrame(place));
+    for (const ms of [150, 350, 700, 1100]) window.setTimeout(place, ms);
+    window.setTimeout(() => events.forEach(e => window.removeEventListener(e, stop)), 1200);
+  }, []);
   const goStep = useCallback((code: string | null) => {
     setOpen(code);
-    if (code) window.requestAnimationFrame(() => document.getElementById(`step-${code}`)?.scrollIntoView({ block: 'nearest' }));
-  }, []);
+    if (code) toStep(code);
+  }, [toStep]);
+  const opened = useRef(false);
+  useEffect(() => {                       // karta ochildi: navbatdagi toʻldiriladigan qadamga (birinchisi boʻlmasa)
+    if (opened.current || !firstTodo) return;
+    opened.current = true;
+    if (steps[0]?.code !== firstTodo) toStep(firstTodo);
+  }, [firstTodo, steps, toStep]);
   const focusField = (form: string, field: string) => {
     const el = document.getElementById(fieldId(form, field)) ?? document.getElementById(`${fieldId(form, field)}-0`);
     el?.scrollIntoView({ block: 'center' });
