@@ -440,6 +440,21 @@ def test_rx_catalog_carries_the_state_registry(clinic):
     assert not [c for c in rx[0]["checks"] if c["kind"] == "registry"]
 
 
+def test_frequent_registry_inn_prescribe_with_their_rules(clinic):
+    """Частые МНН из госреестра: строка рецепта по-латыни, правила взаимодействий по новым группам ATC."""
+    d = clinic["doctor"]
+    p = patient(clinic, name="Yangi Dorilar", sex="m", birth="1960-04-04")
+    vid = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 130, "dia": 80}})
+    rx = {r["code"]: r for r in d.put(f"/api/visits/{vid}/rx", items=[{"code": "inn_rivar"}, {"code": "inn_melox"}, {"code": "inn_ursod"}, {"code": "inn_tams"}])}
+    assert rx["inn_ursod"]["line"] == "Rp.: Caps. Acidi ursodeoxycholici 0,25 N. 60 D.S."
+    assert rx["inn_tams"]["line"] == "Rp.: Caps. Tamsulosini 0,0004 N. 30 D.S."
+    rules = lambda r: {(c.get("rule"), c["level"]) for c in r["checks"] if c["kind"] == "interaction"}
+    assert ("doac_nsaid", "warn") in rules(rx["inn_melox"]) | rules(rx["inn_rivar"])                # антикоагулянт + НПВП
+    rx = {r["code"]: r for r in d.put(f"/api/visits/{vid}/rx", items=[{"code": "inn_ticag"}, {"code": "inn_clar"}, {"code": "glic"}, {"code": "inn_glim"}])}
+    every = set().union(*(rules(r) for r in rx.values()))
+    assert ("clar_ticag", "danger") in every and ("same_su", "danger") in every and ("sulf_hypo", "warn") in every
+
+
 def test_crb65_and_centor_in_the_doctor_prognosis_with_their_rules(clinic):
     """Шкалы тяжести пневмонии и стрептококкового фарингита: карточка в «Прогнозе», предупреждение и что предлагается в план."""
     d = clinic["doctor"]
