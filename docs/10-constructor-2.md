@@ -26,22 +26,22 @@
 ## Не сделано
 Конфликты правил («противоположное действие»: пока правила только подсказывают, запрещающих нет); импорт/экспорт справочников таблицей; расписание рассылки отчётов; источники отчётов кроме визитов (Д-учёт, охват скринингом, очереди и сроки) и регламентные формы МЗ; доставка по SMS; время отправки уведомления; печать листа результатов и выписного эпикриза; карта платформы (6.2.9).
 
-## «Lego»: gʻishtlar va tayyor toʻplamlar (09.12.2026)
+## «Лего»: кирпичи и готовые наборы (09.12.2026)
 
-Konstruktor yorliqlari 4 guruhga yigʻildi: **Ekranlar** (sahifalar), **Tibbiy mantiq** (tavsiya qoidalari, diagnostika bayonnomalari),
-**Kim nimani koʻradi** (savollar banki, muassasa sozlamalari), **Tarix va texnik**. Ichki boʻlim guruh ostidagi chipda tanlanadi.
+Вкладки конструктора собраны в 4 группы: **Экраны** (страницы), **Медицинская логика** (правила рекомендаций, протоколы диагностики),
+**Кто что видит** (банк вопросов, настройки учреждения), **История и техника**. Подраздел выбирается чипом под группой.
 
-«+ Bosqich», «+ Savolnoma» va «+ Savol» endi avval **nima qoʻshamiz** deb soʻraydi — oynada gʻishtlar vazifasi bilan:
+«+ Этап», «+ Анкета» и «+ Вопрос» сначала спрашивают, **что добавляем**: окно с кирпичами и их назначением.
 
-| Guruh | Gʻishtlar |
+| Группа | Кирпичи |
 |---|---|
-| Tayyor toʻplamlar | Shikoyat va anamnez · Koʻrik · Hamshira oʻlchovlari · Profilaktika · Shifokor qarori |
-| Savollar | Tayyor savolnoma (kutubxonadan) · Yangi savolnoma · Skrining |
-| Koʻrish va eslatma | Eʼtibor bering · Boshqa xodim maʼlumotlari · Dinamika (faqat takroriy tashrif) |
-| Qaror | Maslahat · Taʼlim · Tashxis · Reja · Retsept |
-| Yakun | Imzo |
+| Готовые наборы | Жалобы и анамнез · Осмотр · Измерения медсестры · Профилактика · Решение врача |
+| Вопросы | Готовая анкета (из библиотеки) · Новая анкета · Скрининг |
+| Просмотр и напоминание | Обратите внимание · Данные другого сотрудника · Динамика (только повторный визит) |
+| Решение | Совет · Обучение · Диагноз · План · Рецепт |
+| Завершение | Подпись |
 
-- Kartada bor gʻisht oʻchiq turadi («Kartada bor»); toʻplam faqat yetishmaganini qoʻshadi.
-- Joy oʻzi tanlanadi (tartib: eʼtibor → koʻrish/dinamika → savolnomalar → skrining → maslahat → taʼlim → tashxis → reja → retsept → imzo); oynaning pastida qoʻlda tanlash mumkin.
-- Savol turi oynasi (matn, raqam, ha/yoʻq, bitta/bir nechta tanlov, sana…) tanlangan turdagi maydonni tayyor variantlar bilan ochadi.
-- Kod: `web/src/sections/constructor/Bricks.tsx`; e2e: `web/e2e/constructor.mjs` 13-qadam.
+- Кирпич, который уже есть на карте, неактивен («Kartada bor»). Набор добавляет только недостающее.
+- Место выбирается само: внимание → просмотр/динамика → анкеты → скрининг → совет → обучение → диагноз → план → рецепт → подпись. Внизу окна можно выбрать вручную.
+- Окно типа вопроса (текст, число, да/нет, один/несколько вариантов, дата…) открывает поле выбранного типа с заготовкой вариантов.
+- Код: `web/src/sections/constructor/Bricks.tsx`. e2e: `web/e2e/constructor.mjs`, шаг 13.
