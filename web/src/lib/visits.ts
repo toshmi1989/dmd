@@ -29,7 +29,8 @@ export type Dx = { code: string; title: Text; kind?: 'main' | 'concomitant' };
 /* Tavsiya manbasi: protokol hujjati va sahifasi (PDF #page=N bilan ochiladi). */
 export type Ref = { src: string; title: Text; page?: number | null; url?: string | null; order?: Text | null };
 export type Reason = { kind: 'form' | 'rule' | 'screening' | 'chronic' | 'therapy'; source: string; text: Text | string | null; basis?: { act?: string; ref?: string; state?: string } | null; sex?: Sex; age?: number; refs?: Ref[]; grounds?: Text[] };
-export type RxCheck = { kind: 'allergy' | 'pregnancy' | 'egfr'; level: 'danger' | 'warn' | 'info'; text: Text; adjusted?: boolean };
+export type RxCheck = { kind: 'allergy' | 'pregnancy' | 'egfr' | 'interaction'; level: 'danger' | 'warn' | 'info'; text: Text; adjusted?: boolean;
+  with?: string; current?: boolean; rule?: string; basis?: string };   // interaction: bilan oʻzaro taʼsir — qaysi dori, allaqachon qabul qilyaptimi, manba
 export type Protocol = { code: string; title: Text; specialty?: Text | null; protocol_url?: string | null; standard_url?: string | null; note?: Text | null; order?: Text | null };
 export type SpecBooking = { doctor: { id: string; name: Text }; room: string; date: string; time: string };
 export type SpecSlot = SpecBooking & { id: string };

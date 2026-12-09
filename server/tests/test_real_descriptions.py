@@ -397,6 +397,33 @@ def test_tavsiya_checks_allergy(clinic):
 
 
 
+def test_rx_interactions_with_the_visit_and_with_current_therapy(clinic):
+    """Взаимодействия: выписываемые друг с другом и с тем, что пациент уже принимает (длительная терапия прошлого визита);
+    предложение «продолжить» тоже проверяется против нового назначения. Только префиксы ATC из правил справочника."""
+    d = clinic["doctor"]
+    p = patient(clinic, name="Qodirov Bahrom", sex="m", birth="1958-05-02", chronic=["I10"])
+    vid = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 150, "dia": 95}})
+    d.post(f"/api/visits/{vid}/dx", 201, code="I10")
+    rx = d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 0}, {"code": "para"}])
+    assert all(not [c for c in r["checks"] if c["kind"] == "interaction"] for r in rx)          # эналаприл + парацетамол — без предупреждений
+    doctor_fill(clinic, vid, {})
+    d.put(f"/api/visits/{vid}/kind", value="first")
+    d.post(f"/api/visits/{vid}/sign")
+
+    vid2 = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 148, "dia": 92}})
+    rx = {r["code"]: r for r in d.put(f"/api/visits/{vid2}/rx", items=[{"code": "losar"}, {"code": "ibu"}, {"code": "inn_napro"}])}
+    ix = lambda code: {(c["rule"], c["with"], c["level"], c["current"]) for c in rx[code]["checks"] if c["kind"] == "interaction"}
+    assert ("raas_dual", "enal", "danger", True) in ix("losar")                                 # уже принимает эналаприл
+    assert ("same_nsaid", "ibu", "danger", False) in ix("inn_napro")                            # два НПВП в одном визите
+    assert ("nsaid_raas", "enal", "warn", True) in ix("ibu") and ("nsaid_raas", "losar", "warn", False) in ix("ibu")
+    text = next(c for c in rx["losar"]["checks"] if c.get("rule") == "raas_dual")["text"]
+    assert text["ru"].startswith("Losartanum + Enalaprilum (уже принимает): ИАПФ вместе с сартаном") and "allaqachon" in text["uz"]
+    enal = sugg(clinic, vid2)[("rx", "enal")]                                                     # «продолжить» эналаприл — против нового лозартана
+    assert enal["mode"] == "continue" and ("raas_dual", "danger") in {(c.get("rule"), c["level"]) for c in enal["checks"]}
+    rx = d.put(f"/api/visits/{vid2}/rx", items=[{"code": "amlo"}])                             # продолжение без конфликтов — тихо
+    assert not [c for c in rx[0]["checks"] if c["kind"] == "interaction"]
+
+
 def test_crb65_and_centor_in_the_doctor_prognosis_with_their_rules(clinic):
     """Шкалы тяжести пневмонии и стрептококкового фарингита: карточка в «Прогнозе», предупреждение и что предлагается в план."""
     d = clinic["doctor"]

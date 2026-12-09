@@ -21,7 +21,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from . import bookings, record, renal, specialists
+from . import bookings, interactions, record, renal, specialists
 from .models import Booking, Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
@@ -345,6 +345,44 @@ def _rx_check(drug: dict, pat: dict, vals: dict, dose: str | None = None, freq: 
     dose = dose or drug["doses"][0]
     freq = drug.get("freq_per_day", 1) if freq is None else freq
     out += renal.checks(drug, vals, pat, dose, freq, adjusted_from)
+    return out
+
+
+def _taking(db: Session, patient_id: str, visit_id: str) -> list[str]:
+    """Что пациент уже принимает: рецепты подписанных визитов за год — длительные (days = 0) и курсы, которые ещё не закончились."""
+    since = clock.now() - timedelta(days=365)
+    rows = db.execute(select(VisitRx.code, VisitRx.days, Visit.created_at).join(Visit, Visit.id == VisitRx.visit_id)
+                      .where(VisitRx.patient_id == patient_id, Visit.id != visit_id, Visit.document_id.is_not(None), Visit.created_at >= since)).all()
+    now = clock.now()
+    return sorted({c for c, days, at in rows if days == 0 or at + timedelta(days=days) >= now})
+
+
+def _ix_checks(db: Session, inn: dict, new: list[str], patient_id: str, visit_id: str, extra: list[str] | None = None) -> dict[str, list[dict]]:
+    """Взаимодействия (interactions.py) — проверки к каждому препарату: new — выписываемые в визите по порядку; extra — проверяемые
+    отдельно (предложения: каждое против выписанного и принимаемого, не друг против друга)."""
+    rules = registry.published(db, "dict.inn").get("interactions", [])
+    if not rules:
+        return {}
+    taking = [c for c in _taking(db, patient_id, visit_id) if c in inn and c not in new]
+    name = lambda c: inn[c]["latin"]
+    out: dict[str, list[dict]] = {}
+
+    def check(drugs: list[dict], only: str | None = None) -> None:
+        for p in interactions.pairs(rules, drugs):
+            if only and only not in (p["a"], p["b"]):
+                continue
+            target = only or (p["a"] if p["b"] in taking else p["b"])      # к выписываемому: к позднему из двух или к тому, что вместе с текущей терапией
+            other = p["a"] if target == p["b"] else p["b"]
+            cur = other in taking
+            pre = {"ru": f"{name(other)} (уже принимает)" if cur else name(other), "uz": f"{name(other)} (allaqachon qabul qilmoqda)" if cur else name(other)}
+            out.setdefault(target, []).append({"kind": "interaction", "level": p["level"], "with": other, "current": cur, "rule": p["rule"], "basis": p["basis"],
+                                               "text": {lang: f"{name(target)} + {pre[lang]}: {p['text'].get(lang) or p['text'].get('ru')}" for lang in ("ru", "uz")}})
+
+    base = [{"code": c, "atc": inn[c].get("atc", ""), "current": False} for c in new if c in inn] + [{"code": c, "atc": inn[c].get("atc", ""), "current": True} for c in taking]
+    check(base)
+    for c in extra or []:
+        if c in inn and c not in new:                 # продолжение текущей терапии — только против нового, не против другой текущей
+            check([{"code": c, "atc": inn[c].get("atc", ""), "current": c in taking}] + [b for b in base if b["code"] != c], only=c)
     return out
 
 
@@ -837,6 +875,12 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
             if sex and sex != pat["sex"]:
                 continue                                  # диагноз не по полу не подсказывается
         out.append(s)
+    offers = [s["code"] for s in out if s["kind"] == "rx"]
+    if offers:                                            # предложенный препарат — против выписанного и уже принимаемого
+        ix = _ix_checks(db, inn, [r.code for r in rx_list(db, v.id)], v.patient_id, v.id, extra=offers)
+        for s in out:
+            if s["kind"] == "rx":
+                s["checks"] = s["checks"] + ix.get(s["code"], [])
     if db.scalar(select(VisitOrder.id).where(VisitOrder.visit_id == v.id, VisitOrder.kind == "referral")):
         # Есть направление — повторный приём назначает специалист: врач его не выбирает, а получает дату из записи.
         out.append({"kind": "followup", "code": "spec", "title": {"ru": "Повторный приём — по назначению специалиста", "uz": "Takroriy qabul — mutaxassis tayinlashi boʻyicha"},
@@ -1031,9 +1075,10 @@ def rx_out(db: Session, visit_id: str) -> list[dict]:
     inn = {i["code"]: i for i in registry.published(db, "dict.inn")["items"]}
     pat = patients.info(db, rows[0].patient_id)
     vals = lab_orders.lab_facts(db, rows[0].patient_id)
+    ix = _ix_checks(db, inn, [r.code for r in rows], rows[0].patient_id, visit_id)
     return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa, "reason": r.reason,
              "allergy": patients.allergy_hit(pat["allergies"], inn.get(r.code, {})),
-             "checks": [c for c in _rx_check(inn[r.code], pat, vals, r.dose, r.freq) if c["kind"] != "allergy"] if r.code in inn else []} for r in rows]
+             "checks": ([c for c in _rx_check(inn[r.code], pat, vals, r.dose, r.freq) if c["kind"] != "allergy"] if r.code in inn else []) + ix.get(r.code, [])} for r in rows]
 
 
 def rx_catalog(db: Session) -> dict:

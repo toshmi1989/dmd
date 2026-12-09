@@ -1,13 +1,13 @@
 {
   "code": "dict.inn",
-  "version": 4,
+  "version": 5,
   "title": {
     "ru": "МНН для рецепта",
     "uz": "Retsept uchun XPN"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Содержание — из Прототипа (99-zcare.js: INNT, FORM, FREQ, DAYS). Основание в dmed/norms не выписано. Названия — латинское (именительный падеж) и русское; узбекских в Прототипе нет. freq_per_day = 0 — «по потребности», days = 0 — «длительно» (как в Прототипе). Форма по умолчанию — Tab. ATC — из реестра препаратов Прототипа (index.html, REG: самый частый код для МНН). groups — группы по ATC для правил («сколько антигипертензивных уже принимает»). pregnancy (contra — противопоказан, caution — с осторожностью) — общая фармакология, ждёт проверки клинициста. renal — полосы СКФ (мл/мин/1,73 м², CKD-EPI): avoid — не назначать; adjust — максимум в сутки (max_daily_mg), допустимые дозировки (doses), кратность (max_freq); caution — назначать с контролем. Значения — по инструкциям (SmPC) и BNF, клиренс креатинина приравнен к СКФ; ждут проверки клинициста. Для осельтамивира добавлена дозировка 30 мг, для периндоприла — 2 мг: без них коррекция невозможна."
+    "note": "Содержание — из Прототипа (99-zcare.js: INNT, FORM, FREQ, DAYS). Основание в dmed/norms не выписано. Названия — латинское (именительный падеж) и русское; узбекских в Прототипе нет. freq_per_day = 0 — «по потребности», days = 0 — «длительно» (как в Прототипе). Форма по умолчанию — Tab. ATC — из реестра препаратов Прототипа (index.html, REG: самый частый код для МНН). groups — группы по ATC для правил («сколько антигипертензивных уже принимает»). pregnancy (contra — противопоказан, caution — с осторожностью) — общая фармакология, ждёт проверки клинициста. renal — полосы СКФ (мл/мин/1,73 м², CKD-EPI): avoid — не назначать; adjust — максимум в сутки (max_daily_mg), допустимые дозировки (doses), кратность (max_freq); caution — назначать с контролем. Значения — по инструкциям (SmPC) и BNF, клиренс креатинина приравнен к СКФ; ждут проверки клинициста. Для осельтамивира добавлена дозировка 30 мг, для периндоприла — 2 мг: без них коррекция невозможна. interactions — пары препаратов (по префиксу ATC: a × b, или same — любые два разных препарата из списка групп; same_atc — один и тот же код ATC у двух позиций); level danger — не назначать вместе, warn — можно с мерами. Проверяются выписываемые в визите и уже принимаемые (длительные и незавершённые курсы за последний год). Источники — в basis каждого правила (инструкции SmPC 4.5, EMA/FDA, ONC High-priority DDI, CredibleMeds); ждут проверки клинициста. Полнота не гарантирована: отсутствие предупреждения не означает отсутствия взаимодействия."
   },
   "forms": [
     {
@@ -1367,6 +1367,409 @@
       "atc": [
         "A10"
       ]
+    }
+  ],
+  "interactions": [
+    {
+      "code": "same_drug",
+      "same_atc": true,
+      "level": "danger",
+      "text": {
+        "ru": "Одно и то же действующее вещество дважды (тот же код ATC)",
+        "uz": "Bitta taʼsir etuvchi modda ikki marta (ATC kodi bir xil)"
+      },
+      "basis": "Дублирование МНН"
+    },
+    {
+      "code": "raas_dual",
+      "a": [
+        "C09AA"
+      ],
+      "b": [
+        "C09CA"
+      ],
+      "level": "danger",
+      "text": {
+        "ru": "ИАПФ вместе с сартаном (двойная блокада РААС): гиперкалиемия, гипотензия, острое повреждение почек — не назначать",
+        "uz": "AAF ingibitori va sartan birga (RAAT ikki tomonlama blokadasi): giperkaliyemiya, gipotenziya, buyrakning oʻtkir shikastlanishi — tayinlanmaydi"
+      },
+      "basis": "ESC/ESH 2023 (артериальная гипертензия); инструкции эналаприла, лозартана, валсартана (SmPC 4.3/4.5)"
+    },
+    {
+      "code": "same_acei",
+      "same": [
+        "C09AA"
+      ],
+      "level": "danger",
+      "text": {
+        "ru": "Два ИАПФ одновременно — дублирование: гипотензия, гиперкалиемия",
+        "uz": "Ikki AAF ingibitori bir vaqtda — takroriy tayinlov: gipotenziya, giperkaliyemiya"
+      },
+      "basis": "Общая фармакология: дублирование терапевтической группы"
+    },
+    {
+      "code": "same_arb",
+      "same": [
+        "C09CA"
+      ],
+      "level": "danger",
+      "text": {
+        "ru": "Два сартана одновременно — дублирование: гипотензия, гиперкалиемия",
+        "uz": "Ikki sartan bir vaqtda — takroriy tayinlov: gipotenziya, giperkaliyemiya"
+      },
+      "basis": "Общая фармакология: дублирование терапевтической группы"
+    },
+    {
+      "code": "same_nsaid",
+      "same": [
+        "M01A"
+      ],
+      "level": "danger",
+      "text": {
+        "ru": "Два НПВП одновременно: кровотечение из ЖКТ и поражение почек без выигрыша в обезболивании",
+        "uz": "Ikki NYQV bir vaqtda: oshqozon-ichakdan qon ketish va buyrak shikastlanishi, ogʻriqsizlantirish kuchaymaydi"
+      },
+      "basis": "Инструкции ибупрофена, диклофенака, напроксена (SmPC 4.4/4.5); BNF, NSAIDs"
+    },
+    {
+      "code": "same_statin",
+      "same": [
+        "C10AA"
+      ],
+      "level": "danger",
+      "text": {
+        "ru": "Два статина одновременно — дублирование, риск миопатии",
+        "uz": "Ikki statin bir vaqtda — takroriy tayinlov, miopatiya xavfi"
+      },
+      "basis": "Общая фармакология"
+    },
+    {
+      "code": "same_ccb",
+      "same": [
+        "C08CA"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Два дигидропиридиновых антагониста кальция — дублирование, гипотензия, отёки",
+        "uz": "Ikki digidropiridin kalsiy antagonisti — takroriy tayinlov, gipotenziya, shishlar"
+      },
+      "basis": "Общая фармакология"
+    },
+    {
+      "code": "same_acid",
+      "same": [
+        "A02BC",
+        "A02BA"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Два препарата, снижающие кислотность (ИПП / H2-блокатор) — дублирование",
+        "uz": "Kislotalikni pasaytiruvchi ikki dori (PNI / H2-bloker) — takroriy tayinlov"
+      },
+      "basis": "Общая фармакология"
+    },
+    {
+      "code": "same_antihist",
+      "same": [
+        "R06A"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Два антигистаминных препарата — дублирование, сонливость",
+        "uz": "Ikki antigistamin dori — takroriy tayinlov, uyquchanlik"
+      },
+      "basis": "Общая фармакология"
+    },
+    {
+      "code": "k_spiro_raas",
+      "a": [
+        "C03DA"
+      ],
+      "b": [
+        "C09AA",
+        "C09CA"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Спиронолактон с ИАПФ/сартаном: гиперкалиемия — калий и креатинин через 1 неделю и далее регулярно; при СКФ < 30 не сочетать",
+        "uz": "Spironolakton AAF ingibitori/sartan bilan: giperkaliyemiya — kaliy va kreatinin 1 haftadan soʻng va muntazam; KFT < 30 da birga tayinlanmaydi"
+      },
+      "basis": "Инструкция спиронолактона (SmPC 4.4/4.5); ESC 2021 (сердечная недостаточность)"
+    },
+    {
+      "code": "nsaid_raas",
+      "a": [
+        "M01A"
+      ],
+      "b": [
+        "C09AA",
+        "C09CA"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "НПВП с ИАПФ/сартаном: слабее снижают давление, риск острого повреждения почек; вместе с диуретиком («тройной удар») — особенно опасно у пожилых",
+        "uz": "NYQV AAF ingibitori/sartan bilan: bosim kamroq pasayadi, buyrakning oʻtkir shikastlanishi xavfi; diuretik bilan birga («uchlik zarba») — ayniqsa keksalarda xavfli"
+      },
+      "basis": "Инструкции НПВП и ИАПФ/сартанов (SmPC 4.5); MHRA Drug Safety Update (triple whammy)"
+    },
+    {
+      "code": "nsaid_diur",
+      "a": [
+        "M01A"
+      ],
+      "b": [
+        "C03"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "НПВП с диуретиком: слабее действие диуретика, риск поражения почек",
+        "uz": "NYQV diuretik bilan: diuretik taʼsiri susayadi, buyrak shikastlanishi xavfi"
+      },
+      "basis": "Инструкции НПВП (SmPC 4.5)"
+    },
+    {
+      "code": "nsaid_asa",
+      "a": [
+        "M01A"
+      ],
+      "b": [
+        "B01AC06"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "НПВП с ацетилсалициловой кислотой: кровотечение из ЖКТ; ибупрофен ослабляет антиагрегантное действие аспирина (аспирин — за 30 мин до ибупрофена)",
+        "uz": "NYQV atsetilsalitsil kislota bilan: oshqozon-ichakdan qon ketish; ibuprofen aspirinning antiagregant taʼsirini susaytiradi (aspirin — ibuprofendan 30 daqiqa oldin)"
+      },
+      "basis": "FDA (2006) ибупрофен и аспирин в низкой дозе; инструкции НПВП (SmPC 4.5)"
+    },
+    {
+      "code": "nsaid_clop",
+      "a": [
+        "M01A"
+      ],
+      "b": [
+        "B01AC04"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "НПВП с клопидогрелом: риск кровотечения — короткий курс, защита желудка (пантопразол)",
+        "uz": "NYQV klopidogrel bilan: qon ketish xavfi — qisqa kurs, oshqozon himoyasi (pantoprazol)"
+      },
+      "basis": "Инструкция клопидогрела (SmPC 4.5)"
+    },
+    {
+      "code": "nsaid_steroid",
+      "a": [
+        "M01A"
+      ],
+      "b": [
+        "H02AB"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "НПВП с преднизолоном: язвы и кровотечение из ЖКТ — нужна защита желудка",
+        "uz": "NYQV prednizolon bilan: oshqozon-ichak yarasi va qon ketish — oshqozon himoyasi kerak"
+      },
+      "basis": "Инструкции НПВП и преднизолона (SmPC 4.5)"
+    },
+    {
+      "code": "ssri_bleed",
+      "a": [
+        "N06AB06"
+      ],
+      "b": [
+        "M01A",
+        "B01AC"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Сертралин с НПВП/антиагрегантом: риск кровотечения",
+        "uz": "Sertralin NYQV/antiagregant bilan: qon ketish xavfi"
+      },
+      "basis": "Инструкция сертралина (SmPC 4.4/4.5)"
+    },
+    {
+      "code": "clop_ppi",
+      "a": [
+        "B01AC04"
+      ],
+      "b": [
+        "A02BC01"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Клопидогрел с омепразолом: омепразол ослабляет действие клопидогрела — если нужна защита желудка, пантопразол",
+        "uz": "Klopidogrel omeprazol bilan: omeprazol klopidogrel taʼsirini susaytiradi — oshqozon himoyasi kerak boʻlsa, pantoprazol"
+      },
+      "basis": "EMA (2010), FDA; инструкция клопидогрела (SmPC 4.5)"
+    },
+    {
+      "code": "clar_statin",
+      "a": [
+        "J01FA09"
+      ],
+      "b": [
+        "C10AA05"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Кларитромицин с аторвастатином: риск миопатии и рабдомиолиза — аторвастатин не больше 20 мг в сутки или пауза на время курса",
+        "uz": "Klaritromitsin atorvastatin bilan: miopatiya va rabdomioliz xavfi — atorvastatin sutkasiga 20 mg dan oshmasin yoki kurs davomida toʻxtatiladi"
+      },
+      "basis": "Инструкции аторвастатина и кларитромицина (SmPC 4.5)"
+    },
+    {
+      "code": "flu_statin",
+      "a": [
+        "J02AC01"
+      ],
+      "b": [
+        "C10AA05"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Флуконазол с аторвастатином: риск миопатии — контроль мышечных болей",
+        "uz": "Flukonazol atorvastatin bilan: miopatiya xavfi — mushak ogʻriqlarini kuzatish"
+      },
+      "basis": "Инструкция флуконазола (SmPC 4.5)"
+    },
+    {
+      "code": "clar_ccb",
+      "a": [
+        "J01FA09"
+      ],
+      "b": [
+        "C08CA"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Кларитромицин с амлодипином/нифедипином: усиление гипотензии и отёков",
+        "uz": "Klaritromitsin amlodipin/nifedipin bilan: gipotenziya va shishlar kuchayadi"
+      },
+      "basis": "Инструкция кларитромицина (SmPC 4.5)"
+    },
+    {
+      "code": "sulf_hypo",
+      "a": [
+        "A10BB09"
+      ],
+      "b": [
+        "J01FA09",
+        "J02AC01"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "С гликлазидом: риск гипогликемии — контроль глюкозы",
+        "uz": "Gliklazid bilan: gipoglikemiya xavfi — glyukoza nazorati"
+      },
+      "basis": "Инструкция гликлазида (SmPC 4.5)"
+    },
+    {
+      "code": "qt_two",
+      "same": [
+        "J01FA09",
+        "J01FA10",
+        "J01MA02",
+        "J02AC01",
+        "A04AA01"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Два препарата, удлиняющие интервал QT (макролид, фторхинолон, флуконазол, ондансетрон): риск аритмии — ЭКГ, калий и магний; по возможности заменить один",
+        "uz": "QT oraligʻini uzaytiruvchi ikki dori (makrolid, ftorxinolon, flukonazol, ondansetron): aritmiya xavfi — EKG, kaliy va magniy; iloji boʻlsa bittasini almashtirish"
+      },
+      "basis": "CredibleMeds (Known risk of TdP); ONC High-priority DDI (Phansalkar 2012)"
+    },
+    {
+      "code": "ssri_ondan",
+      "a": [
+        "N06AB06"
+      ],
+      "b": [
+        "A04AA01"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Сертралин с ондансетроном: риск серотонинового синдрома и удлинения QT",
+        "uz": "Sertralin ondansetron bilan: serotonin sindromi va QT uzayishi xavfi"
+      },
+      "basis": "FDA; инструкция ондансетрона (SmPC 4.4)"
+    },
+    {
+      "code": "levo_abs",
+      "a": [
+        "H03AA01"
+      ],
+      "b": [
+        "B03AA",
+        "A02BC"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Левотироксин с железом или ИПП: хуже всасывается — железо через 4 часа после левотироксина, ТТГ через 6–8 недель",
+        "uz": "Levotiroksin temir yoki PNI bilan: yomon soʻriladi — temir levotiroksindan 4 soat keyin, TTG 6–8 haftadan soʻng"
+      },
+      "basis": "Инструкция левотироксина (SmPC 4.5)"
+    },
+    {
+      "code": "cipro_iron",
+      "a": [
+        "J01MA02"
+      ],
+      "b": [
+        "B03AA"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Ципрофлоксацин с железом: хуже всасывается — ципрофлоксацин за 2 часа до или через 6 часов после железа",
+        "uz": "Siprofloksatsin temir bilan: yomon soʻriladi — siprofloksatsin temirdan 2 soat oldin yoki 6 soat keyin"
+      },
+      "basis": "Инструкция ципрофлоксацина (SmPC 4.2/4.5)"
+    },
+    {
+      "code": "cipro_steroid",
+      "a": [
+        "J01MA02"
+      ],
+      "b": [
+        "H02AB"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Ципрофлоксацин с преднизолоном: риск разрыва сухожилий, особенно после 60 лет",
+        "uz": "Siprofloksatsin prednizolon bilan: pay uzilishi xavfi, ayniqsa 60 yoshdan keyin"
+      },
+      "basis": "EMA (2018) фторхинолоны; инструкция ципрофлоксацина (SmPC 4.4)"
+    },
+    {
+      "code": "sglt2_loop",
+      "a": [
+        "A10BK03"
+      ],
+      "b": [
+        "C03CA"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Эмпаглифлозин с фуросемидом: обезвоживание и гипотензия — оценить объём жидкости, возможно снизить дозу фуросемида",
+        "uz": "Empagliflozin furosemid bilan: suvsizlanish va gipotenziya — suyuqlik hajmini baholash, furosemid dozasini kamaytirish mumkin"
+      },
+      "basis": "Инструкция эмпаглифлозина (SmPC 4.4/4.5)"
+    },
+    {
+      "code": "steroid_glu",
+      "a": [
+        "H02AB"
+      ],
+      "b": [
+        "A10"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Преднизолон повышает глюкозу: при сахароснижающей терапии — чаще контроль глюкозы",
+        "uz": "Prednizolon glyukozani oshiradi: qand tushiruvchi davo fonida — glyukozani tez-tez nazorat qilish"
+      },
+      "basis": "Инструкция преднизолона (SmPC 4.5)"
     }
   ]
 }

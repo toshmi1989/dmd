@@ -382,7 +382,8 @@ export function AdviceList({ id, version }: { id: string; version: number }) {
 
 /** Dori tekshiruvi qatori: xavfli — qizil, ehtiyot — sariq, maʼlumot yoʻq — koʻk. */
 function CheckLine({ c }: { c: RxCheck }) {
-  return <p className={`rx-check rx-check--${c.level}`} data-rx-check={c.kind} data-level={c.level}><Icon name={c.level === 'info' ? 'info' : 'alert'} sm /><span>{locAny(c.text)}</span></p>;
+  return <p className={`rx-check rx-check--${c.level}`} data-rx-check={c.kind} data-level={c.level} data-rule={c.rule}><Icon name={c.level === 'info' ? 'info' : 'alert'} sm />
+    <span>{locAny(c.text)}{c.basis && <span className="small muted" data-rx-basis> · {t('rx.basis', { src: c.basis })}</span>}</span></p>;
 }
 
 /** Xavf shkalasi: natija (yoki oraliq), toifa, 175-son buyruq boʻyicha harakat va hisob tarkibi — shifokor nimaga tayanganini koʻradi. */

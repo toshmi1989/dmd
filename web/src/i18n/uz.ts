@@ -1272,6 +1272,7 @@ export const UZ = {
   'links.takes': 'Oladi', 'links.usedBy': 'Ishlatadi', 'links.filter': 'Holat', 'links.all': 'Hammasi', 'links.basis': 'Normativ asos hisoboti', 'links.basis.total': 'Jami tavsiflar: {n}', 'links.basis.none': 'Asosi aniqlanmagan: {n}',
   'queue.openVisit': "Ko'rikni ochish", 'queue.openName': "Ko'rikni ochish: {name}", 'queue.why.empty': "navbatda hech kim yo'q.",
   'queue.empty.title': "Navbat bo'sh", 'queue.empty.text': "Kutayotgan bemor yo'q. Yangi bemor qabulga yozilganda shu yerda ko'rinadi.",
+  'rx.basis': "Manba: {src}",
   'visit.backToQueue': 'Navbatga qaytish', 'visit.finishStep': '«{step}» qadamini yakunlash', 'visit.closeStep': 'Qadamni yopish', 'visit.more': 'va yana {n} ta',
   'visit.noForms': "Bu qadamda bemorga tegishli shakl yo'q.", 'visit.allDone': 'hamma qadam tayyor', 'visit.closeOpenStep': 'ochiq qadamni yakunlang',
   'visit.normal': "Me'yorda", 'visit.nothingEntered': 'Kiritilmagan', 'visit.result': 'Natija',
