@@ -489,6 +489,9 @@ def districts(db: Session) -> dict:
                     g = sc["preg"]
                     with clock.override(_at(today - timedelta(days=g["ago"]))):
                         care.register_pregnancy(db, doc, p.id, edd=None, weeks=g["weeks"], risk=g["risk"], factors=g["factors"])
+                # История приёмов — до взятия на учёт в коде (по времени она позже): подписанный хронический приём закрывает
+                # плановый Д-осмотр, и у «overdue» не осталось бы пропущенного. Какие осмотры прошли — решает _close_past ниже.
+                out["visits_signed"] += _history(db, team["actors"], p, days_ago, dx, today, skip_scr=sc.get("scr_gap", False))
                 # Д-учёт: взят год назад (или раньше первого визита); прошедшие осмотры проведены, у «overdue» — последний пропущен
                 for code in sc.get("disp", []):
                     start = today - timedelta(days=max(days_ago) + 10)
@@ -515,7 +518,6 @@ def districts(db: Session) -> dict:
                                        reaction="", reason="Oʻtkir respirator kasallik", review_on=today + timedelta(days=6), consent=False)
                 if (today - born).days < 18 * 365:
                     out["vaccinations"] += _vaccine_history(db, p, by, today, sc.get("vac_gap", ()))
-                out["visits_signed"] += _history(db, team["actors"], p, days_ago, dx, today, skip_scr=sc.get("scr_gap", False))
     db.flush()
     return out
 
