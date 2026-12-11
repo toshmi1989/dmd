@@ -6,7 +6,7 @@ import { ApiError, errorCode, errorText, get, post } from '../../lib/api';
 import { fmtDate, fmtDateTime } from '../../lib/format';
 import { useFlip } from '../../lib/motion';
 import type { Workplace } from '../../lib/types';
-import { QUEUE_POLL_SECONDS, type Card, type History, type HistoryItem, type QueueItem, type VisitSummary } from '../../lib/visits';
+import { QUEUE_POLL_SECONDS, type Card, type History, type HistoryItem, type QueueItem, type Track, type VisitSummary } from '../../lib/visits';
 import { Icon } from '../../ui/Icon';
 import { Btn, Count, Empty, ErrorNote, Note, Skeleton, Status, Tag } from '../../ui/kit';
 import { attentionText, lookupIn } from './Blocks';
@@ -19,6 +19,7 @@ import { VisitCard } from './VisitCard';
 /* Rol ish joyining birinchi sahifasi — navbat: kim kutmoqda, qancha, nima shoshilinch. Qatordan koʻrik ochiladi.
    Hamshira: karta darhol. Shifokor: avval ambulator kartalar tarixi (TZ 7.1 A), yangi karta — tarix ustidagi oynada. */
 
+const Q_TRACK: Record<Track, Key> = { acute: 'track.acute', chronic: 'track.chronic', prevent: 'track.prevent' };
 const PRIO: Record<string, Key> = { disabled: 'queue.prio.disabled', limited_mobility: 'queue.prio.limited_mobility', elderly: 'queue.prio.elderly', pregnant: 'queue.prio.pregnant', digital_help: 'queue.prio.digital_help' };
 
 export function Visits(_: { wp: Workplace }) {
@@ -77,7 +78,7 @@ function Queue({ open, doctor }: { open: (id: string) => void; doctor: boolean }
                 <li key={x.id} className={`q-row${x.urgent ? ' q-row--urgent' : ''}${fresh.has(x.id) ? ' enter' : ''}`} data-key={x.id} data-patient={x.patient.full_name}>
                   <span className="q-row__pos" aria-hidden="true">{i + 1}</span>
                   <div className="stack stack--tight">
-                    <div className="row"><span className="strong">{x.patient.full_name}</span><span className="muted">{t('patient.ageValue', { n: x.patient.age })}</span>{x.urgent && <Status kind="danger">{t('queue.urgent')}</Status>}{(x.priority ?? []).map(c => <Tag key={c} kind="info" icon="users">{t(PRIO[c] ?? 'queue.prio.other')}</Tag>)}{x.wait_exceeded && <Status kind="warn">{t('queue.waitExceeded', { n: x.sla_minutes ?? 0 })}</Status>}{x.can_take && <Tag kind="info" icon="clock">{t('queue.atNurse')}</Tag>}{x.booked === 'online' && <Tag kind="info" icon="calendar">{t('queue.online')}{x.time ? ` · ${t('queue.bookedAt', { time: x.time })}` : ''}</Tag>}</div>
+                    <div className="row"><span className="strong">{x.patient.full_name}</span><span className="muted">{t('patient.ageValue', { n: x.patient.age })}</span>{x.urgent && <Status kind="danger">{t('queue.urgent')}</Status>}{(x.priority ?? []).map(c => <Tag key={c} kind="info" icon="users">{t(PRIO[c] ?? 'queue.prio.other')}</Tag>)}{x.wait_exceeded && <Status kind="warn">{t('queue.waitExceeded', { n: x.sla_minutes ?? 0 })}</Status>}{x.track && <span data-q-track={x.track}><Tag kind="info" icon="bulb">{x.track_set ? t(Q_TRACK[x.track]) : t('queue.trackSuggested', { track: t(Q_TRACK[x.track]) })}</Tag></span>}{x.can_take && <Tag kind="info" icon="clock">{t('queue.atNurse')}</Tag>}{x.booked === 'online' && <Tag kind="info" icon="calendar">{t('queue.online')}{x.time ? ` · ${t('queue.bookedAt', { time: x.time })}` : ''}</Tag>}</div>
                     <span className="small muted">{t('queue.purpose')}: {x.purpose || t('queue.noPurpose')}</span>
                   </div>
                   <span className="q-row__wait"><Icon name="clock" sm />{t('queue.waitMin', { n: x.wait_minutes })}</span>

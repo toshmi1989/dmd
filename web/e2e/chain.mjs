@@ -569,6 +569,7 @@ async function main() {
     await login(doctor.login, NEW_PASSWORD);
     await workplace('Oilaviy shifokor');
     await page.locator(`#waiting [data-patient="${PATIENT}"]`).waitFor();
+    assert((await text(`#waiting [data-patient="${PATIENT}"] [data-q-track=acute]`)).trim() === 'Oʻtkir', 'navbatda murojaat turi: hamshira tanlagan «Oʻtkir»');
     const t0 = Date.now();
     await page.locator('#primary').click();
     await page.locator('#win [data-visit-card="card.doctor"]').waitFor();

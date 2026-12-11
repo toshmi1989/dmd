@@ -786,7 +786,7 @@ def queue(db: Session, node_ids: list[str] | None, roles: list[str], *, with_nur
         wait = int((now - v.stage_since).total_seconds() // 60)
         sla = min((t["sla_minutes"] for t in route_of(db, v)["transitions"] if t["from"] == v.stage and t.get("sla_minutes")), default=None)
         out.append({"id": v.id, "can_take": takeable, "stage": v.stage, "urgent": v.urgent, "purpose": v.purpose, "wait_minutes": wait, "sla_minutes": sla, "wait_exceeded": bool(sla and wait > sla),
-                    "priority": _priority(db, pat),
+                    "priority": _priority(db, pat), "track": track_of(db, v), "track_set": v.track is not None,     # тип обращения: врач видит его ещё в очереди
                     "booked": (bookings.of_visit(db, v) or {}).get("source"), "time": (bookings.of_visit(db, v) or {}).get("time"),
                     "patient": {k: pat[k] for k in ("id", "full_name", "sex", "age", "allergies", "risk_group")}})
     if any(r in CARD_ROLES(db) for r in roles) and not everyone:     # онлайн-записи на сегодня: пациента ещё не приняли, но ждут и медсестра, и врач

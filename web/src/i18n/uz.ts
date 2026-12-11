@@ -1291,6 +1291,7 @@ export const UZ = {
   'visit.repeat': 'Oʻtgan safardagidek ({date})', 'visit.repeatHint': 'Oʻtgan kartadagi javoblar qoralama boʻlib keladi — tekshirib, oʻzgarganini tuzating.',
   'visit.repeated': '{date} dagi kartadan olindi', 'visit.repeatedText': 'Har bir javobni bemor bilan tekshiring va oʻzgarganini tuzating. Yozuvda «tekshirildi va tasdiqlandi» deb koʻrsatiladi.',
   'err.visits.no_last': 'Oʻtgan imzolangan kartada bu shakl yoʻq.',
+  'queue.trackSuggested': '{track} (taklif)',
   'track.title': 'Murojaat turi', 'track.acute': 'Oʻtkir', 'track.chronic': 'Surunkali — kuzatuv', 'track.prevent': 'Profilaktika', 'track.unknown': 'Aniqlanmagan',
   'track.suggested': 'Taklif: {track} — {why}', 'track.why.purpose': 'tashrif maqsadi boʻyicha', 'track.why.complaints': 'shikoyatlar boʻyicha', 'track.why.dispensary': 'dispanser hisobida: {icd}',
   'track.hint.acute': 'Qisqa yoʻl: shikoyatlar hamshira belgilagan tizimlar boʻyicha, hayot anamnezi soʻralmaydi. Xavfli belgilar, skrining va koʻrik — har doim.',
