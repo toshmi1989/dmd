@@ -59,7 +59,11 @@ export type Card = {
 export type CheckItem = { group: 'measure' | 'screen' | 'test' | 'vaccine'; code: string; title: Text; state: 'done' | 'fresh' | 'ordered' | 'refused' | 'due' | 'overdue' | 'soon'; date?: string | null; program?: Text; label?: string };
 export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null; n?: number; scope?: 'mine' | 'clinic' };
 export type Signature = { provider: string; trial: boolean; signer_name?: string; note?: Text };
-export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string; visit_id?: string; text?: { uz?: RecordSection[]; ru?: RecordSection[] } };
+export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string; visit_id?: string; text?: { uz?: RecordSection[]; ru?: RecordSection[] };
+  /** Bemorga eslatma (dorilar, keyingi nazorat, xavfli belgilar) va qayerga ketgani: telegram / cabinet / null — kabineti yoʻq. */
+  memo?: { uz: string; ru: string } | null; memo_to?: 'telegram' | 'cabinet' | null };
+/** Dispanser hisobidagi bemor: keyingi nazorat — tizim taklif qiladi, shifokor muddat va vaqtni tanlaydi. */
+export type NextControl = { suggested: number; why: 'changed' | 'plan'; regular: number; days: number; options: number[]; icd: string[]; day: string; times: string[]; booked: { id: string; day: string; time: string } | null };
 export type HistoryItem = {
   id: string; signed_at: string; group: string; full: boolean; intact: boolean; signature: Signature; org?: string | null;
   content: { visit?: { purpose?: string; kind?: string | null; track?: Track | null }; dx?: Dx[]; orders?: Order[]; attention?: Attention[]; rx?: Rx[]; text?: { uz?: RecordSection[]; ru?: RecordSection[] }; forms?: { code: string; form?: FormDesc }[] };

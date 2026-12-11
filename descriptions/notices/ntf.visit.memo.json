@@ -1,0 +1,25 @@
+{
+  "code": "ntf.visit.memo",
+  "version": 1,
+  "title": {
+    "ru": "Памятка после приёма",
+    "uz": "Qabuldan keyingi eslatma"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Памятка пациенту после подписанного приёма: лекарства, следующий контроль, тревожные признаки (ТЗ 6.2.7 — уведомления как данные). Текст собирает приём; учреждение может изменить обрамление."
+  },
+  "event": "visits.memo",
+  "kind": "visit",
+  "channels": [
+    "cabinet",
+    "telegram"
+  ],
+  "text": {
+    "ru": "Памятка после приёма.\n{ru}",
+    "uz": "Qabuldan keyingi eslatma.\n{uz}"
+  },
+  "overridable": [
+    "text"
+  ]
+}

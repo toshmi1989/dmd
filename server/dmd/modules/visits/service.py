@@ -666,6 +666,97 @@ def prevent_checklist(db: Session, v: Visit, card: dict) -> list[dict]:
     return out
 
 
+# ── Хроника: следующий контроль и памятка пациенту ──
+FOLLOW_DAYS = (14, 30, 90, 180, 365)
+CHANGED_DAYS = 30       # лечение начато или изменено — оценить эффект и переносимость раньше планового срока
+
+
+def _future_booking(db: Session, patient_id: str) -> Booking | None:
+    return db.scalar(select(Booking).where(Booking.patient_id == patient_id, Booking.state == "waiting", Booking.day > bookings.today()).order_by(Booking.day, Booking.time))
+
+
+def next_control(db: Session, v: Visit, days: int | None = None) -> dict | None:
+    """Когда пациенту на диспансерном учёте прийти снова: система предлагает, врач выбирает срок и время, запись создаётся одной кнопкой.
+
+    По приказу у нозологии — минимальная частота (АГ — не реже раза в год), поэтому плановый срок — по самой частой нозологии;
+    если в этом визите лечение начато или изменено (рецепт не «продолжить»), предлагается контроль через месяц. Решение — за врачом.
+    """
+    disp = care.dispensary_of(db, v.patient_id)
+    if not disp:
+        return None
+    regular = max(1, 365 // max(d["per_year"] for d in disp))
+    changed = any((r.reason or {}).get("kind") != "therapy" for r in rx_list(db, v.id))
+    suggested = CHANGED_DAYS if changed else regular
+    days = days if days in (*FOLLOW_DAYS, regular) else suggested
+    want = bookings.today() + timedelta(days=days)
+    day, times = want, []
+    for i in range(15):                          # первый день с этой даты, где есть свободное время
+        d = want + timedelta(days=i)
+        times = [x["time"] for x in bookings.slots(db, v.node_id, d) if x["free"]]
+        if times:
+            day = d
+            break
+    b = _future_booking(db, v.patient_id)
+    return {"suggested": suggested, "why": "changed" if changed else "plan", "regular": regular, "days": days, "options": sorted({*FOLLOW_DAYS, regular}),
+            "icd": [d["icd"] for d in disp], "day": day.isoformat(), "times": times[:8],
+            "booked": {"id": b.id, "day": b.day.isoformat(), "time": b.time} if b else None}
+
+
+def book_next(db: Session, actor: events.Actor, v: Visit, day: str, time: str) -> dict:
+    """Запись на следующий контроль из приёма: обычная запись регистратуры (уведомление пациенту уходит как у любой записи)."""
+    from datetime import date as _date
+    if not care.dispensary_of(db, v.patient_id):
+        raise DomainError("visits.no_dispensary", "Пациент не состоит на диспансерном учёте — запишите его через регистратуру.")
+    if _future_booking(db, v.patient_id):
+        raise Conflict("visits.next_booked", "Пациент уже записан на следующий приём.")
+    try:
+        when = _date.fromisoformat(day)
+    except ValueError:
+        raise DomainError("bookings.bad_time", "Это время недоступно: выберите время из предложенных.") from None
+    dx = ", ".join(d["icd"] for d in care.dispensary_of(db, v.patient_id))
+    b = bookings.create(db, actor, patient_id=v.patient_id, day=when, time=time, source="registry", application={"problem": f"Dispanser nazorati ({dx})"})
+    return {"id": b.id, "day": b.day.isoformat(), "time": b.time}
+
+
+def memo(db: Session, v: Visit) -> dict | None:
+    """Памятка пациенту после приёма, простыми словами: как принимать лекарства, когда прийти, с чем обращаться сразу.
+
+    Тревожные признаки — из справочника dict.memo.warnings по диагнозам визита. Пустая памятка не отправляется.
+    """
+    inn = {i["code"]: i for i in registry.published(db, "dict.inn")["items"]} if registry.exists(db, "dict.inn") else {}
+    warn = registry.published(db, "dict.memo.warnings")["items"] if registry.exists(db, "dict.memo.warnings") else []
+    codes = [d.code for d in dx_list(db, v.id)]
+    b = _future_booking(db, v.patient_id)
+    out = {}
+    for lang in ("uz", "ru"):
+        L = {"uz": ("Dorilar", "Keyingi nazorat", "Darhol murojaat qiling", "soat"), "ru": ("Лекарства", "Следующий контроль", "Обращайтесь сразу", "в")}[lang]
+        lines = []
+        rx = rx_list(db, v.id)
+        if rx:
+            lines.append(f"{L[0]}:")
+            for r in rx:
+                drug = inn.get(r.code, {})
+                name = (drug.get("title") or {}).get(lang) if lang == "ru" else None
+                sig = (r.signa.get(lang) or r.signa.get("ru") or "") if isinstance(r.signa, dict) else str(r.signa or "")
+                lines.append(f"• {name or drug.get('latin') or r.code} {r.dose} — {sig}".rstrip(" —"))
+        if b:
+            lines.append(f"{L[1]}: {b.day.strftime('%d.%m.%Y')}, {L[3]} {b.time}")
+        for w in warn:
+            if any(c.startswith(tuple(w["icd"])) for c in codes):
+                lines.append(f"{L[2]}: {w['text'][lang]}")
+        if not lines:
+            return None
+        out[lang] = "\n".join(lines)
+    return out
+
+
+def memo_channel(db: Session, patient_id: str) -> str | None:
+    """Куда ушла памятка: telegram / cabinet; None — у пациента нет кабинета (памятку врач отдаёт распечаткой или на словах)."""
+    from dmd.modules.cabinet import contract as cabinet
+    ch = cabinet.channels(db, [patient_id]).get(patient_id)
+    return None if not ch else "telegram" if ch["telegram"] else "cabinet"
+
+
 def set_kind(db: Session, v: Visit, value: str) -> dict:
     _editable(v)
     if value not in ("first", "repeated"):
@@ -1447,6 +1538,12 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
                                         v.node_id, f"visit:{v.id}"), actor)
     if v.risk_group:
         patients.set_risk_group(db, v.patient_id, v.risk_group)      # подтверждённая группа становится группой пациента
+    if track_of(db, v) == "chronic":     # хронический приём — это и есть диспансерный осмотр: плановый контакт закрывается
+        care.control_done(db, actor, v.patient_id, v.id)
+    note = memo(db, v)
+    if note:                              # памятка пациенту: кабинет и Telegram (описание ntf.visit.memo)
+        events.publish(db, events.Event("visits.memo", {"patient_id": v.patient_id, "ru": note["ru"], "uz": note["uz"]}, v.node_id, f"visit:{v.id}"), actor)
+    doc["memo"] = note
     db.flush()
     final = next(t["to"] for t in route_of(db, v)["transitions"] if t["from"] == v.stage and role in t["who"])
     move(db, actor, v, role, final)

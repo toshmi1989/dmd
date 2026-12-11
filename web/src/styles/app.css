@@ -525,3 +525,6 @@ button.dash-legend__item[aria-pressed="true"] { background: var(--color-accent-s
 
 /* Tashrif kartasi: ochilgan qadamga oʻtganda sarlavhasi ekran chetiga yopishmaydi. */
 .step { scroll-margin-top: var(--sp-4); }
+
+/* Bemorga eslatma: server qatorlarni \n bilan beradi */
+.memo-text{white-space:pre-line}

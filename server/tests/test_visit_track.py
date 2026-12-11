@@ -160,3 +160,36 @@ def test_prevention_checklist_shows_child_vaccines(clinic):  # noqa: F811
     vid, ncard = nurse_to_doctor(clinic, p, {"purpose": ["prof"]})
     vac = [i for i in ncard["checklist"] if i["group"] == "vaccine"]
     assert vac and all(i["state"] in ("overdue", "soon") for i in vac)
+
+
+def test_chronic_control_next_booking_closes_the_plan_and_sends_a_memo(clinic):  # noqa: F811
+    from datetime import date, timedelta
+    p = patient(clinic, name="Yusupov Rustam", sex="m", birth="1962-08-08")
+    started = (date.today() - timedelta(days=200)).isoformat()
+    clinic["doctor"].post(f"/api/care/patient/{p['id']}/dispensary", 201, nosology="fd1", basis="АГ 2 степени", started_on=started)
+    vid, _ = nurse_to_doctor(clinic, p, {"purpose": ["disp"]})
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    d = clinic["doctor"]
+    nc = d.get(f"/api/visits/{vid}/next-control")
+    assert nc["why"] == "plan" and nc["suggested"] == 365 and nc["regular"] == 365 and nc["times"]       # АГ по приказу — не реже раза в год
+    d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 0, "reason": {"kind": "rule", "source": "doctor", "text": "старт"}}])
+    nc = d.get(f"/api/visits/{vid}/next-control")
+    assert nc["why"] == "changed" and nc["days"] == 30                                                   # лечение начато — контроль через месяц
+    nc90 = d.get(f"/api/visits/{vid}/next-control?days=90")
+    assert nc90["days"] == 90 and nc90["day"] > nc["day"]
+    booked = d.post(f"/api/visits/{vid}/next-control", 201, day=nc["day"], time=nc["times"][0])
+    assert d.post(f"/api/visits/{vid}/next-control", 409, day=nc["day"], time=nc["times"][1])["code"] == "visits.next_booked"
+    assert d.get(f"/api/visits/{vid}/next-control")["booked"]["id"] == booked["id"]
+    done = sign_simple(clinic, vid)
+    m = done["memo"]
+    assert "Enalaprilum 10 mg" in m["uz"] and "Keyingi nazorat:" in m["uz"] and "103" in m["uz"]       # лекарства, дата, когда звонить 103
+    assert "Следующий контроль:" in m["ru"] and done["memo_to"] is None                                 # кабинета нет — памятку врач отдаёт сам
+    evs = [e for e in clinic["doctor"].get(f"/api/care/patient/{p['id']}")["events"] if e["kind"] == "dispensary"]
+    assert any(e["state"] == "done" for e in evs) and any(e["state"] == "planned" for e in evs)          # осмотр закрыт, следующий — в плане
+
+
+def test_no_next_control_without_dispensary(clinic):  # noqa: F811
+    p = patient(clinic, name="Olimov Sherzod", sex="m", birth="1995-01-01")
+    vid, _ = nurse_to_doctor(clinic, p, {"purpose": ["acute"]})
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    assert clinic["doctor"].get(f"/api/visits/{vid}/next-control") is None

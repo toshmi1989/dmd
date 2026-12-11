@@ -196,6 +196,26 @@ def repeat_form(visit_id: str, form_code: str, request: Request, p: Principal = 
     return service.repeat_last(db, actor(request, p), v, _role(db, p, v), form_code)
 
 
+@router.get("/{visit_id}/next-control")
+def next_control(visit_id: str, days: int | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Пациент на диспансерном учёте: когда прийти снова (предложение системы) и свободное время в этот день."""
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    return service.next_control(db, v, days)
+
+
+class NextIn(BaseModel):
+    day: str
+    time: str
+
+
+@router.post("/{visit_id}/next-control", status_code=201)
+def book_next(visit_id: str, body: NextIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    return service.book_next(db, actor(request, p), v, body.day, body.time)
+
+
 class MoveIn(BaseModel):
     to: str
 
@@ -356,4 +376,5 @@ def sign(visit_id: str, request: Request, body: SignIn | None = None, p: Princip
     if body and body.risk_group is not None:
         service.confirm_risk_group(db, actor(request, p), v, body.risk_group)
     doc = service.sign(db, actor(request, p), v, role, p.account.display_name)
-    return {"document_id": doc["id"], "sha256": doc["sha256"], "signature": doc["signature"], "signed_at": doc["signed_at"], "stage": v.stage, "visit_id": v.id, "text": doc["content"].get("text")}
+    return {"document_id": doc["id"], "sha256": doc["sha256"], "signature": doc["signature"], "signed_at": doc["signed_at"], "stage": v.stage, "visit_id": v.id, "text": doc["content"].get("text"),
+            "memo": doc.get("memo"), "memo_to": service.memo_channel(db, v.patient_id) if doc.get("memo") else None}

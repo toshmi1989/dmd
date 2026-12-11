@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDate, fmtDateTime } from '../../lib/format';
-import { PLAN_KINDS, type RiskGroup, type Rx, type RxCheck, type Score, type RxCatalog, type Advice, type Attention, type Dynamics, type Fresh, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion } from '../../lib/visits';
+import { PLAN_KINDS, type RiskGroup, type Rx, type RxCheck, type Score, type RxCatalog, type Advice, type Attention, type Dynamics, type Fresh, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion, type NextControl } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { RefLinks, Why } from './Why';
@@ -339,11 +339,62 @@ export function SignBlock({ card, dx, orders, rx, orderTitle, findings, blockers
           )}
         </section>}
       </div>
+      {hasDx && <NextControlBox visitId={id} rx={rx} />}
       {sign.isError && <Note kind="danger" title={errorText(sign.error)} />}
       {!hasDx && <Note kind="danger" title={t('emergency.title')} text={t('emergency.note')} />}
       <Confirm level="primary" id="primary" icon="lock" label={t(hasDx ? 'confirm.sign' : 'emergency.close')} question={`${t('confirm.ask')} ${t(hasDx ? 'confirm.askText' : 'emergency.closeAsk')}`} yes={t(hasDx ? 'confirm.yes' : 'emergency.yes')} busy={sign.isPending}
         whyLinks={blockers} why={risk.isPending ? [t('risk.loading')] : []} whyLead={t('common.missing')} onYes={() => sign.mutate()} />
     </div>
+  );
+}
+
+const FOLLOW: [number, Key][] = [[14, 'next.d14'], [30, 'next.d30'], [90, 'next.d90'], [91, 'next.d90'], [180, 'next.d180'], [182, 'next.d180'], [365, 'next.d365']];
+const followLabel = (d: number) => { const k = FOLLOW.find(([n]) => n === d)?.[1]; return k ? t(k) : t('next.days', { n: d }); };
+
+/** Keyingi nazorat (dispanser hisobidagi bemor): tizim muddatni taklif qiladi — davolash oʻzgargan boʻlsa 1 oy, aks holda dispanser rejasi;
+    shifokor muddatni tanlaydi va vaqtni bosadi — yozuv shu yerda yaratiladi. Majburiy emas. */
+function NextControlBox({ visitId, rx }: { visitId: string; rx: Rx[] }) {
+  const qc = useQueryClient();
+  const [days, setDays] = useState<number | null>(null);
+  const key = ['visits', visitId, 'next-control', days, rx.map(r => r.code).join()];
+  const q = useQuery({ queryKey: key, queryFn: () => get<NextControl | null>(`/api/visits/${visitId}/next-control${days ? `?days=${days}` : ''}`), gcTime: 0 });
+  const book = useMutation({
+    mutationFn: (time: string) => post(`/api/visits/${visitId}/next-control`, { day: q.data?.day, time }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['visits', visitId, 'next-control'] }),
+  });
+  if (q.isPending) return <Skeleton rows={1} />;
+  if (q.isError) return <ErrorNote error={q.error} retry={() => void q.refetch()} />;
+  const n = q.data;
+  if (!n) return null;
+  return (
+    <section className="card stack stack--tight" aria-labelledby="h-next" data-next-control data-next-why={n.why}>
+      <h3 id="h-next">{t('next.title')}</h3>
+      {n.booked
+        ? <Tick>{t('next.booked', { date: fmtDate(n.booked.day), time: n.booked.time })}</Tick>
+        : <>
+            <p className="small muted">{n.why === 'changed' ? t('next.why.changed') : t('next.why.plan', { icd: n.icd.join(', '), every: followLabel(n.regular) })}</p>
+            <Seg name="next-days" label={t('next.title')} value={String(n.days)} onChange={v => setDays(Number(v))} options={n.options.map(o => ({ v: String(o), l: followLabel(o) }))} />
+            {n.times.length
+              ? <div className="stack stack--tight"><p className="small">{t('next.day', { date: fmtDate(n.day) })}</p>
+                  <div className="row">{n.times.map(tm => <button key={tm} type="button" className="chip" data-next-time={tm} disabled={book.isPending} onClick={() => book.mutate(tm)}>{tm}</button>)}</div></div>
+              : <p className="muted">{t('next.noTimes')}</p>}
+            {book.isError && <Note kind="danger" title={errorText(book.error)} />}
+            <p className="small muted">{t('next.optional')}</p>
+          </>}
+    </section>
+  );
+}
+
+/** Bemorga eslatma: imzodan keyin avtomatik yuboriladi (kabinet, Telegram); kabineti yoʻq bemorga — chop etish yoki ogʻzaki. */
+function MemoBox({ signed }: { signed: Signed }) {
+  if (!signed.memo) return null;
+  return (
+    <section className="card stack stack--tight" aria-labelledby="h-memo" data-memo={signed.memo_to ?? 'none'}>
+      <div className="row row--between"><h3 id="h-memo">{t('memo.title')}</h3>
+        {signed.memo_to === 'telegram' ? <Status kind="ok">{t('memo.sent.telegram')}</Status> : signed.memo_to === 'cabinet' ? <Status kind="ok">{t('memo.sent.cabinet')}</Status> : <Status kind="warn">{t('memo.noChannel')}</Status>}</div>
+      <p className="memo-text">{signed.memo.uz}</p>
+      {!signed.memo_to && <p className="small muted">{t('memo.noChannelHint')}</p>}
+    </section>
   );
 }
 
@@ -358,6 +409,7 @@ export function SignedView({ signed, onLeave }: { signed: Signed; onLeave: () =>
           <p className="small muted">{t('confirm.hash')} <code className="mono wrap">{signed.sha256}</code></p>
         </div>
       </div>
+      <MemoBox signed={signed} />
       <TransferBox signed={signed} />
       {signed.visit_id && <PrintBox visitId={signed.visit_id} />}
       {signed.visit_id && <ReferBox visitId={signed.visit_id} />}

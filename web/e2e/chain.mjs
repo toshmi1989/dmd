@@ -655,6 +655,13 @@ async function main() {
         await step.locator('#dx-search').fill('I10');
         await step.locator('#dx-found [data-dx=I10]').getByRole('button', { name: 'Qoʻshish' }).click();
         await step.locator('#dx-chosen [data-dx=I10]').waitFor();
+        // Shifokor bemorni dispanser hisobiga oladi (AG) — imzo qadamida «Keyingi nazorat» chiqadi.
+        const enrolled = await page.evaluate(async name => {
+          const found = await (await fetch(`/api/patients?q=${encodeURIComponent(name)}`)).json();
+          const r = await fetch(`/api/care/patient/${found.items[0].id}/dispensary`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'dmd' }, body: JSON.stringify({ nosology: 'fd1', basis: 'AG 2 daraja, shifokor qarori' }) });
+          return r.status;
+        }, PATIENT);
+        assert(enrolled === 201, `dispanser hisobiga olindi: ${enrolled}`);
         await onePrimary();
         await step.locator('#primary').click();
       },
@@ -737,6 +744,12 @@ async function main() {
         await step.locator('#risk').getByText('Taklif: 2-guruh').waitFor();
         await step.locator('#risk').getByText('Ortiqcha vazn (TVI ≥ 25)').waitFor();
         assert(await step.locator('#risk input:checked + label').innerText() === '2-guruh', 'taklif qilingan guruh belgilangan');
+        // Keyingi nazorat: davolash boshlandi (enalapril) — tizim 1 oyni taklif qiladi; shifokor vaqtni bosadi.
+        const next = step.locator('[data-next-control][data-next-why=changed]');
+        await next.getByText('Davolash boshlandi yoki oʻzgardi').waitFor();
+        assert(await next.locator('input[name=next-days]:checked + label').innerText() === '1 oy', 'taklif: 1 oydan keyin');
+        await next.locator('[data-next-time]').first().click();
+        await next.getByText(/^Yozildi: /).waitFor();
         await onePrimary();
         await shot('21-doctor-sign');
         await step.locator('#primary').click();
@@ -747,6 +760,10 @@ async function main() {
     });
     await page.locator('#signed').getByText('Koʻrik imzolandi').waitFor();
     await page.locator('#signed').getByText('Sinov imzosi — yuridik kuchga ega emas').waitFor();
+    // Bemorga eslatma: dorilar, keyingi nazorat sanasi, qachon 103 — kabineti yoʻq bemorga shifokor oʻzi aytadi.
+    const memo = await text('#signed [data-memo=none]');
+    assert(memo.includes('Enalaprilum') && memo.includes('Keyingi nazorat:') && memo.includes('103'), `eslatma toʻliq: ${memo}`);
+    if (process.env.E2E_SHOTS) await page.locator('#signed [data-memo]').screenshot({ path: join(process.env.E2E_SHOTS, '21a-memo.png') });
     await page.locator('#transfer-text').waitFor();
     assert((await text('#transfer-text')).length > 50, 'koʻchirish uchun tayyor matn bor');
     assert(!(await text('#transfer-text')).includes('SAB: '), 'yozuv shifokor uslubida: «AB 140/90», «SAB: 140» emas');
