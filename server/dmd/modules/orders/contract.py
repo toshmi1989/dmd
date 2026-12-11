@@ -70,3 +70,29 @@ def fresh_lab(db, patient_id: str, exclude_visit: str | None = None) -> dict:
         elif o.state in ("ordered", "collected", "sent", "received", "resulted"):
             out[o.code] = {"state": "pending", "date": o.ordered_at.date().isoformat()}
     return out
+
+
+def lab_series(db, patient_id: str, keys: list[str], n: int = 3) -> list[dict]:
+    """Паспорт пациента: динамика ключевых анализов. По каждому ключу «<исследование>.<показатель>» — последние n результатов
+    (от новых к старым) с отметкой выхода за референс и датой; название и единица — из каталога анализов."""
+    from . import service
+    by = {i["code"]: i for i in service._catalog(db)["items"]}
+    out: dict[str, list] = {k: [] for k in keys}
+    for o in service.of_patient(db, patient_id):         # от новых к старым
+        res, at = o.result or {}, o.resulted_at
+        if not at or o.state not in ("resulted", "confirmed", "reviewed"):
+            continue
+        for key in keys:
+            test, _, code = key.partition(".")
+            val = (res.get("calc") or {}).get(test, {}).get(code)
+            if val is None:
+                val = (res.get("values") or {}).get(test, {}).get(code)
+            if isinstance(val, (int, float)) and not isinstance(val, bool) and len(out[key]) < n:
+                out[key].append({"value": val, "flag": (res.get("flags") or {}).get(test, {}).get(code), "date": at.date().isoformat()})
+    rows = []
+    for key in keys:
+        test, _, code = key.partition(".")
+        param = next((p for p in by.get(test, {}).get("params", []) if p["code"] == code), None)
+        if out[key] and param:
+            rows.append({"key": key, "title": param["title"], "unit": param.get("unit") or "", "values": out[key]})
+    return rows

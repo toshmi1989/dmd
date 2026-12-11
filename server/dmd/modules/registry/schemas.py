@@ -122,6 +122,11 @@ SCHEMAS["card"] = {"type": "object", "required": ["code", "version", "title", "r
     "track_choice": {"type": "boolean"},
     # Профилактический приём: измерения, которые входят в чек-лист (анкеты скрининга, программы и прививки добавляются сами).
     "checklist": {"type": "array", "items": {"type": "string"}},
+    # Паспорт пациента над визитом: какие измерения (поля формы, по визитам) и анализы («исследование.показатель») показывать в динамике.
+    "passport": {"type": "object", "additionalProperties": False, "properties": {
+      "measures": {"type": "array", "items": {"type": "object", "required": ["key", "title", "form", "fields"], "additionalProperties": False, "properties": {
+        "key": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT, "form": {"type": "string"}, "fields": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "unit": {"type": "string"}}}},
+      "labs": {"type": "array", "items": {"type": "string", "pattern": r"^[a-z0-9_]+\.[a-z0-9_]+$"}}}},
     "steps": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False,
       # Безопасность не зависит от типа обращения: шаги-блоки (внимание, диагноз, план, рецепты, подпись), «только просмотр» и скрининги «tracks» не принимают.
       "if": {"anyOf": [{"required": ["block"]}, {"required": ["readonly"]}, {"required": ["select"]}]}, "then": {"not": {"anyOf": [{"required": ["tracks"]}, {"required": ["repeat"]}]}}, "properties": {

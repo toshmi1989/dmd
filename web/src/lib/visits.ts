@@ -55,6 +55,18 @@ export type Card = {
   visit: VisitSummary; card: { code: string; title: Text; role: string }; steps: Step[]; attention: Attention[]; danger: Danger[]; flags?: Flag[]; dx: Dx[]; orders: Order[]; todo: TodoStep[]; rx?: Rx[]; next?: { to: string; require: string[] }[];
   /** Profilaktik qabul: jinsi va yoshiga koʻra nima kerak va nima bajarildi. */
   checklist?: CheckItem[] | null;
+  /** Bemor pasporti: hisob, doimiy dorilar, koʻrsatkichlar dinamikasi, muddati oʻtganlar. Maʼlumot yoʻq — null. */
+  passport?: Passport | null;
+};
+export type Passport = {
+  dispensary: { id: string; icd: string; nosology: string; title: Text | null; per_year: number; since: string; last: string | null; next: string | null; overdue: number; overdue_since: string | null }[];
+  chronic: { code: string; title: Text | null }[];
+  recent: { code: string; title: Text | null; last: string; n: number }[];
+  therapy: { code: string; title: Text | null; latin: string | null; dose: string; freq: number; since: string }[];
+  measures: { key: string; title: Text; unit: string; series: { values: number[]; date: string }[] }[];
+  labs: { key: string; title: Text; unit: string; values: { value: number; flag: string | null; date: string }[] }[];
+  overdue: { kind: 'dispensary' | 'screening' | 'vaccine'; code: string; title: Text | null | string; date?: string | null; n?: number; program?: Text; label?: string }[];
+  pregnant: boolean; visits_year: number; last_visit: string | null;
 };
 export type CheckItem = { group: 'measure' | 'screen' | 'test' | 'vaccine'; code: string; title: Text; state: 'done' | 'fresh' | 'ordered' | 'refused' | 'due' | 'overdue' | 'soon'; date?: string | null; program?: Text; label?: string };
 export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null; n?: number; scope?: 'mine' | 'clinic' };

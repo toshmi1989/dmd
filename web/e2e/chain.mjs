@@ -828,6 +828,13 @@ async function main() {
     assert(await page.locator('#hist-full .hsheet').first().isHidden() && await page.locator('#hist-full .hsum').first().isVisible(), 'karta ochiq: chapda faqat qisqacha, varaqlar yashirin');
     await page.waitForFunction(() => document.querySelector('#win').getAnimations().length === 0);
     await shot('22c-history-drawer');
+    // Bemor pasporti: hisob (birinchi tashrifda olingan), QB dinamikasi ikki tashrif boʻyicha, muddati oʻtgan skrining.
+    const pass = page.locator('#win [data-passport]');
+    await pass.waitFor();
+    assert((await pass.locator('[data-passport-disp]').first().innerText()).includes('I10'), 'pasport: dispanser hisobi');
+    assert((await pass.locator('[data-passport-measure=bp]').innerText()).includes('←'), 'pasport: QB oldingi tashrif bilan');
+    assert(await pass.locator('[data-passport-over=screening]').count() >= 1, 'pasport: muddati oʻtgan skrining');
+    if (process.env.E2E_SHOTS) await pass.screenshot({ path: join(process.env.E2E_SHOTS, '22c1-passport.png') });
     // Profilaktika: jinsi va yoshiga koʻra roʻyxat (ayol, 58): oʻlchovlar bajarilgan, mammografiya — kerak.
     await page.locator('#win [data-track-choice] label').filter({ hasText: 'Profilaktika' }).click();
     await page.locator('#win [data-checklist]').waitFor();

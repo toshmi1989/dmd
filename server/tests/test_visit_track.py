@@ -193,3 +193,37 @@ def test_no_next_control_without_dispensary(clinic):  # noqa: F811
     vid, _ = nurse_to_doctor(clinic, p, {"purpose": ["acute"]})
     clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
     assert clinic["doctor"].get(f"/api/visits/{vid}/next-control") is None
+
+
+def test_passport_gathers_the_longitudinal_picture(clinic):  # noqa: F811
+    """Паспорт пациента: учёт, длительная терапия, динамика давления — из прошлых визитов, без перелистывания карт."""
+    young = patient(clinic, name="Tursunov Bekzod", sex="m", birth="2004-05-05")
+    v0 = clinic["reg"].post("/api/visits", 201, patient_id=young["id"], purpose="")
+    assert clinic["nurse"].get(f"/api/visits/{v0['id']}/card")["passport"] is None                  # первое обращение — показывать нечего
+    from datetime import date, timedelta
+    p = patient(clinic, name="Karimova Dilnoza", sex="f", birth="1962-04-04")
+    started = (date.today() - timedelta(days=200)).isoformat()
+    clinic["doctor"].post(f"/api/care/patient/{p['id']}/dispensary", 201, nosology="fd1", basis="АГ 2 степени", started_on=started)
+    vid, first = nurse_to_doctor(clinic, p, {})
+    assert first["passport"]["dispensary"][0]["overdue"] == 1                                       # срок первого осмотра прошёл
+    assert first["passport"]["overdue"][0]["kind"] == "dispensary"
+    clinic["nurse"].put(f"/api/visits/{vid}/forms/form.nurse.vitals", answers={"sys": 152, "dia": 96, "hr": 80, "rr": 16, "temp": 36.6, "tmeth": "axillary", "spo2": 97}, finish=True)
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    d = clinic["doctor"]
+    d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 0, "reason": {"kind": "rule", "source": "doctor", "text": "старт"}}])
+    assert sign_simple(clinic, vid)["stage"] == "done"
+    vid2, ncard = nurse_to_doctor(clinic, p, {"purpose": ["disp"]})
+    clinic["nurse"].put(f"/api/visits/{vid2}/forms/form.nurse.vitals", answers={"sys": 134, "dia": 84, "hr": 72, "rr": 16, "temp": 36.6, "tmeth": "axillary", "spo2": 98}, finish=True)
+    assert ncard["passport"] is not None                                                           # медсестре — тоже
+    clinic["nurse"].post(f"/api/visits/{vid2}/move", to="doctor")
+    d.post(f"/api/visits/{vid2}/history/seen")
+    pp = d.get(f"/api/visits/{vid2}/card")["passport"]
+    disp = pp["dispensary"][0]
+    assert disp["icd"] == "I10–I15" and disp["since"] and disp["next"] and disp["overdue"] == 0 and disp["title"]["ru"]
+    assert disp["last"]                                                                            # хронический приём подписан — осмотр состоялся
+    assert [t["code"] for t in pp["therapy"]] == ["enal"] and pp["therapy"][0]["dose"] == "10 mg"
+    bp = next(m for m in pp["measures"] if m["key"] == "bp")
+    assert [s["values"] for s in bp["series"]][:2] == [[134, 84], [152, 96]]                       # сегодня — первым
+    assert pp["visits_year"] == 1 and pp["last_visit"]
+    assert not any(c["code"] == "I10" for c in pp["chronic"] + pp["recent"])                     # учёт не повторяется в списке диагнозов
+    assert any(o["kind"] == "screening" for o in pp["overdue"])                                    # 64 года: программы скрининга по возрасту

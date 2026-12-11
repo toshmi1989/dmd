@@ -528,3 +528,10 @@ button.dash-legend__item[aria-pressed="true"] { background: var(--color-accent-s
 
 /* Bemorga eslatma: server qatorlarni \n bilan beradi */
 .memo-text{white-space:pre-line}
+
+/* Bemor pasporti: yorliq ustuni chapda, qiymatlar oʻngda; tor ekranda — ustma-ust */
+.passport > summary { cursor: pointer; list-style: none; }
+.passport > summary::-webkit-details-marker { display: none; }
+.passport__row { align-items: flex-start; }
+.passport__label { flex: none; width: 11rem; padding-top: 2px; }
+@media (max-width: 640px) { .passport__row { flex-direction: column; gap: var(--sp-1); } .passport__label { width: auto; } }

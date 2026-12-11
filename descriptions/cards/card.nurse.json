@@ -1,6 +1,6 @@
 {
   "code": "card.nurse",
-  "version": 7,
+  "version": 8,
   "title": {
     "ru": "Доврачебный осмотр",
     "uz": "Shifokorgacha koʻrik"
@@ -116,5 +116,67 @@
     "form.nurse.anthropometry",
     "form.nurse.glucose",
     "form.nurse.risk"
-  ]
+  ],
+  "passport": {
+    "measures": [
+      {
+        "key": "bp",
+        "title": {
+          "ru": "Давление",
+          "uz": "Qon bosimi"
+        },
+        "form": "form.nurse.vitals",
+        "fields": [
+          "sys",
+          "dia"
+        ],
+        "unit": "mm Hg"
+      },
+      {
+        "key": "weight",
+        "title": {
+          "ru": "Вес",
+          "uz": "Vazn"
+        },
+        "form": "form.nurse.anthropometry",
+        "fields": [
+          "weight"
+        ],
+        "unit": "kg"
+      },
+      {
+        "key": "bmi",
+        "title": {
+          "ru": "ИМТ",
+          "uz": "TVI"
+        },
+        "form": "form.nurse.anthropometry",
+        "fields": [
+          "bmi"
+        ],
+        "unit": "kg/m²"
+      },
+      {
+        "key": "glu",
+        "title": {
+          "ru": "Глюкоза (глюкометр)",
+          "uz": "Glyukoza (glyukometr)"
+        },
+        "form": "form.nurse.glucose",
+        "fields": [
+          "glu"
+        ],
+        "unit": "mmol/L"
+      }
+    ],
+    "labs": [
+      "glu.glu",
+      "hba1c.a1c",
+      "chol.tc",
+      "lipid.ldl",
+      "crea.cr",
+      "egfr.gfr",
+      "cbc.hb"
+    ]
+  }
 }

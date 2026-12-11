@@ -174,7 +174,7 @@ def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_
             "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
             "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title, "kind": d.kind} for d in service.dx_list(db, v.id)],
             "orders": service.orders_out(db, v.id), "rx": service.rx_out(db, v.id), "next": service.next_moves(db, v, role),
-            "todo": service.incomplete_steps(db, v), "checklist": checklist}
+            "todo": service.incomplete_steps(db, v), "checklist": checklist, "passport": service.passport(db, v, c) if c.get("passport") else None}
 
 
 class FormIn(BaseModel):

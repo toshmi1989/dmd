@@ -14,6 +14,7 @@ import { useToast } from '../../ui/toast';
 import { AdviceBlock, AdviceList, AttentionList, DxBlock, DynamicsBlock, EducationBlock, lookupIn, PlanBlock, RxBlock, SignBlock, SignedView } from './Blocks';
 import { BasisInfo } from './BasisInfo';
 import { answerLevel, answerText, fieldId, FormRead, FormView, type FieldFlag, type SetAnswer } from './FormView';
+import { PassportBox } from './Passport';
 import { PatientHead } from './PatientHead';
 
 /* Koʻrik kartasi (hamshira va shifokor uchun bitta): qadamlar — kartadan (steps[]), shakllar — tavsifdan.
@@ -471,6 +472,7 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
   return (
     <div className="stack stack--loose" data-visit-card={card.card.code} data-run-mismatch={mismatch}>
       <PatientHead patient={card.visit.patient} stage={card.visit.stage} urgent={card.visit.urgent} />
+      {card.passport && <PassportBox p={card.passport} />}
       {card.visit.track && <TrackChoice id={id} track={card.visit.track} reload={reload} />}
       {card.checklist && card.checklist.length > 0 && <PreventList items={card.checklist} steps={card.steps} goStep={goStep} />}
       {hasSign && card.visit.kind && <KindChoice id={id} kind={card.visit.kind} reload={reload} />}

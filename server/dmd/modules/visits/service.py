@@ -7,7 +7,7 @@ import json
 import re
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from dmd.core import clock, events
@@ -646,23 +646,108 @@ def prevent_checklist(db: Session, v: Visit, card: dict) -> list[dict]:
             out.append(form_item("measure", registry.published(db, code)))
     for f in sorted((f for f in registry.published_by_prefix(db, "scr.") if not f.get("remote_only") and forms.applies(f, pat)), key=lambda f: f["code"]):
         out.append(form_item("screen", f))
-    if registry.exists(db, "dict.screening.programs"):
-        titles, now = _order_titles(db), clock.now()
-        kinds = {code: kind for kind, code in titles}
-        here = {o.code for o in db.scalars(select(VisitOrder).where(VisitOrder.visit_id == v.id))}
-        for prog in registry.published(db, "dict.screening.programs")["items"]:
-            if not _program_applies(prog, pat):
-                continue
-            for oc in prog.get("orders", []):
-                if oc not in kinds:
-                    continue
-                months = prog.get("period_months")
-                last = db.scalar(select(VisitOrder.created_at).where(VisitOrder.patient_id == v.patient_id, VisitOrder.code == oc, VisitOrder.visit_id != v.id).order_by(VisitOrder.created_at.desc()))
-                fresh = bool(months and last and last >= now - timedelta(days=months * 30.44))
-                out.append({"group": "test", "code": oc, "title": titles[(kinds[oc], oc)], "program": prog["title"], "state": "ordered" if oc in here else "fresh" if fresh else "due",
-                            "date": last.isoformat() if last and fresh else None})
+    out += _program_tests(db, v, pat)
     for d in care.vaccines_due(db, v.patient_id):
         out.append({"group": "vaccine", "code": f"{d['vaccine']}.{d['dose_no']}", "title": d["title"], "label": d["label"], "state": d["state"], "date": d["due"]})
+    return out
+
+
+def _program_tests(db: Session, v: Visit, pat: dict) -> list[dict]:
+    """Исследования программ скрининга, положенные по полу и возрасту: назначено в этом визите / ещё действительно / пора."""
+    if not registry.exists(db, "dict.screening.programs"):
+        return []
+    titles, now, out = _order_titles(db), clock.now(), []
+    kinds = {code: kind for kind, code in titles}
+    here = {o.code for o in db.scalars(select(VisitOrder).where(VisitOrder.visit_id == v.id))}
+    for prog in registry.published(db, "dict.screening.programs")["items"]:
+        if not _program_applies(prog, pat):
+            continue
+        for oc in prog.get("orders", []):
+            if oc not in kinds:
+                continue
+            months = prog.get("period_months")
+            last = db.scalar(select(VisitOrder.created_at).where(VisitOrder.patient_id == v.patient_id, VisitOrder.code == oc, VisitOrder.visit_id != v.id).order_by(VisitOrder.created_at.desc()))
+            fresh = bool(months and last and last >= now - timedelta(days=months * 30.44))
+            out.append({"group": "test", "code": oc, "title": titles[(kinds[oc], oc)], "program": prog["title"], "state": "ordered" if oc in here else "fresh" if fresh else "due",
+                        "date": last.isoformat() if last and fresh else None})
+    return out
+
+
+# ── Паспорт пациента: продольная сводка над визитом ──
+PASSPORT_N = 4          # сколько последних значений показателя показать в динамике
+
+
+def _measure_series(db: Session, v: Visit, m: dict) -> list[dict]:
+    """Последние значения показателя из форм медсестры по всем визитам пациента (от новых к старым).
+    Перенесённые из прошлого визита ответы (carried) не считаются: это то же измерение, а не новое."""
+    rows = db.execute(select(VisitForm.answers, Visit.created_at).join(Visit, Visit.id == VisitForm.visit_id)
+                      .where(VisitForm.patient_id == v.patient_id, VisitForm.form_code == m["form"], VisitForm.state == "done")
+                      .order_by((Visit.id == v.id).desc(), Visit.created_at.desc())).all()          # сегодняшнее измерение — первым
+    out = []
+    for answers, at in rows:
+        vals = [answers.get(f) for f in m["fields"]]
+        if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in vals):
+            out.append({"values": vals, "date": at.date().isoformat()})
+        if len(out) >= PASSPORT_N:
+            break
+    return out
+
+
+def _icd_covered(code: str, ranges: list[str]) -> bool:
+    """Код МКБ входит в учётную группу: «I10–I15» — по трём знакам рубрики, «J45» — по префиксу."""
+    head = code[:3]
+    for r in ranges:
+        lo, _, hi = r.replace("-", "–").partition("–")
+        if (hi and lo[:3] <= head <= hi[:3]) or (not hi and code.startswith(lo)):
+            return True
+    return False
+
+
+def passport(db: Session, v: Visit, card: dict) -> dict | None:
+    """Паспорт пациента — то, что врач иначе собирает из старых карт: учёт и хронические диагнозы, длительная терапия,
+    динамика давления, ИМТ, глюкозы и ключевых анализов, что просрочено. Что показывать из измерений и анализов — описание (card.passport).
+
+    Не повторяет шапку (аллергия, группа риска) и блок непросмотренных результатов. Ничего не решает: только сводит.
+    Нет никаких данных (первое обращение) — None, блок не показывается.
+    """
+    cfg = card.get("passport") or {}
+    pat = patients.info(db, v.patient_id)
+    icd = {it["code"]: it["title"] for it in registry.published(db, "dict.icd10")["items"]} if registry.exists(db, "dict.icd10") else {}
+    disp = care.dispensary_plan(db, v.patient_id)
+    on_disp = [d["icd"] for d in disp]
+    chronic = [{"code": c, "title": icd.get(c)} for c in pat.get("chronic") or [] if not _icd_covered(c, on_disp)]
+    # Диагнозы прошлых подписанных визитов за год (кроме хронических) — последний раз и сколько раз.
+    since = clock.now() - timedelta(days=365)
+    prev = select(Visit.id).where(Visit.patient_id == v.patient_id, Visit.id != v.id, Visit.document_id.is_not(None), Visit.created_at >= since)
+    seen: dict[str, dict] = {}
+    for code, at in db.execute(select(VisitDx.code, Visit.created_at).join(Visit, Visit.id == VisitDx.visit_id).where(VisitDx.visit_id.in_(prev)).order_by(Visit.created_at.desc())).all():
+        if _icd_covered(code, on_disp) or code in (pat.get("chronic") or []):
+            continue
+        r = seen.setdefault(code, {"code": code, "title": icd.get(code), "last": at.date().isoformat(), "n": 0})
+        r["n"] += 1
+    recent = list(seen.values())[:5]
+    # Длительная терапия: выписанное «длительно» за год, по МНН — последнее назначение.
+    inn = {i["code"]: i for i in registry.published(db, "dict.inn")["items"]} if registry.exists(db, "dict.inn") else {}
+    therapy: dict[str, dict] = {}
+    for r, at in db.execute(select(VisitRx, Visit.created_at).join(Visit, Visit.id == VisitRx.visit_id).where(VisitRx.visit_id.in_(prev), VisitRx.days == 0).order_by(Visit.created_at.desc(), VisitRx.position)).all():
+        if r.code not in therapy:
+            d = inn.get(r.code, {})
+            therapy[r.code] = {"code": r.code, "title": d.get("title"), "latin": d.get("latin"), "dose": r.dose, "freq": r.freq, "since": at.date().isoformat()}
+    measures = []
+    for m in cfg.get("measures", []):
+        series = _measure_series(db, v, m)
+        if series:
+            measures.append({"key": m["key"], "title": m["title"], "unit": m.get("unit", ""), "series": series})
+    labs = lab_orders.lab_series(db, v.patient_id, cfg.get("labs", []), n=3)
+    overdue = [{"kind": "dispensary", "code": d["icd"], "title": d["title"], "date": d["overdue_since"], "n": d["overdue"]} for d in disp if d["overdue"]]
+    overdue += [{"kind": "screening", "code": t["code"], "title": t["title"], "program": t["program"]} for t in _program_tests(db, v, pat) if t["state"] == "due"]
+    overdue += [{"kind": "vaccine", "code": f"{d['vaccine']}.{d['dose_no']}", "title": d["title"], "label": d["label"], "date": d["due"]} for d in care.vaccines_due(db, v.patient_id) if d["state"] == "overdue"]
+    visits_year = db.scalar(select(func.count()).select_from(prev.subquery())) or 0
+    last = db.scalar(select(Visit.created_at).where(Visit.patient_id == v.patient_id, Visit.id != v.id, Visit.document_id.is_not(None)).order_by(Visit.created_at.desc()))
+    out = {"dispensary": disp, "chronic": chronic, "recent": recent, "therapy": list(therapy.values()), "measures": measures, "labs": labs,
+           "overdue": overdue, "pregnant": bool(pat.get("pregnant")), "visits_year": visits_year, "last_visit": last.date().isoformat() if last else None}
+    if not any(out[k] for k in ("dispensary", "chronic", "recent", "therapy", "measures", "labs", "overdue", "pregnant", "last_visit")):
+        return None
     return out
 
 
