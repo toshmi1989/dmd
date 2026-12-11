@@ -440,7 +440,20 @@ async function main() {
       const keys = await page.locator('#steps .step').evaluateAll(els => els.map(e => e.dataset.key));
       assert(keys.join() === 'purpose,vitals,anthropometry,triage,glucose,risk,screening,advice,education,route', `hamshira kartasi qadamlari: ${keys.join()}`);
       await passSteps({
+        purpose: async step => {
+          if (!first) return;
+          // Murojaat turi: hamshira maqsad va shikoyatni belgilaydi — tizim turini taklif qiladi (qadam yopilgach).
+          await step.locator('[data-field=purpose] label').filter({ hasText: 'Oʻtkir kasallik' }).click();
+          await step.locator('[data-field=complaints] label').filter({ hasText: 'Harorat' }).click();
+        },
         vitals: async step => {
+          if (first) {
+            await page.locator('[data-track-choice]').getByText('Taklif: Oʻtkir — tashrif maqsadi boʻyicha').waitFor();
+            await page.locator('[data-track-choice] label').filter({ hasText: 'Oʻtkir' }).click();
+            await page.locator('[data-track-choice][data-track=acute] input:checked').waitFor({ state: 'attached' });
+            assert((await text('[data-track-choice]')).includes('hayot anamnezi soʻralmaydi'), 'tur nimani qisqartirishini aytadi');
+            await shot('17a-nurse-track');
+          }
           for (const [code, v] of [['sys', '162'], ['dia', '98'], ['hr', '80']]) await step.locator(`[data-field=${code}] input`).fill(v);
           assert(await step.locator('[data-field=sys] input').inputValue() === '162', 'son maydoni qiymatni qabul qildi');
           await step.locator('[data-field=sys] input').fill('999');     // eng katta qiymatdan ortigʻi kiritilmaydi
@@ -567,7 +580,9 @@ async function main() {
     assert((await text('#attention')).replace(/\s+/g, ' ').includes('162'), 'eʼtibor bering: hamshira oʻlchovi (QB 162) roʻyxat boshida');
     await page.locator('#prognosis').getByText('2-tur qandli diabet xavfi oshgan').waitFor();     // prognoz — «Eʼtibor bering» ostida
     const dkeys = await page.locator('#steps .step').evaluateAll(els => els.map(e => e.dataset.key));
-    assert(dkeys.join() === 'triage,complaints,morbi,vitae,epid,measure,screening,objective,physical,dx,plan,rx,outcome,sign', `shifokor kartasi qadamlari: ${dkeys.join()}`);
+    // Oʻtkir murojaat — qisqa yoʻl: hayot anamnezi yoʻq; xavfli belgilar, skrining, koʻrik, tashxis, retsept — joyida.
+    assert(dkeys.join() === 'triage,complaints,morbi,epid,measure,screening,objective,physical,dx,plan,rx,outcome,sign', `shifokor kartasi qadamlari: ${dkeys.join()}`);
+    assert(await page.locator('[data-track-choice][data-track=acute] input:checked').count() === 1, 'shifokor hamshira tanlagan turni koʻradi');
     assert((await openStep().getAttribute('data-key')) === 'complaints', 'hamshira qadamlari tayyor holda keladi; birinchi ochiq qadam — shikoyatlar');
     assert((await text('[data-kind-choice]')).includes('Taklif: Birlamchi'), 'tizim faqat taklif qiladi: birinchi qabul — «Birlamchi»');
     await page.locator('[data-kind-choice] label', { hasText: 'Birlamchi' }).click();
@@ -586,6 +601,11 @@ async function main() {
       await frame();
       out.render = performance.now() - t;
       if (!q('#win [data-form="form.doctor.complaints"]')) throw new Error('shikoyatlar shakli chizilmadi');
+      // Oʻtkir: hamshira belgilagan «Harorat» tizimlari ochiq va birinchi; qolganlari bitta yopiq qatorda.
+      out.focus = [...document.querySelectorAll('#win [data-section]')].map(e => e.dataset.section + (e.querySelector('[aria-expanded=true]') ? '+' : '')).join();
+      out.others = !!q('#win [data-form="form.doctor.complaints"] [data-others]');
+      for (const c of ['sec_gen', 'sec_resp']) q(`#win [data-section=${c}] button.list-row`).click();
+      await frame();
       out.fieldsCollapsed = document.querySelectorAll('#win [data-form="form.doctor.complaints"] [data-field]').length;
       t = performance.now();
       q('#win [data-section=sec_gen] button.list-row').click();
@@ -604,6 +624,7 @@ async function main() {
     console.log(`     shikoyatlar shakli (384 maydon): karta ochilishi (soʻrov bilan) ${openMs} ms; qadamni qayta chizish ${ms(perf.render)} ms; boʻlimni ochish ${ms(perf.section)} ms; javobni bosish ${ms(perf.click)} ms; chizilgan maydonlar: yopiq holda ${perf.fieldsCollapsed}, bitta boʻlim ochiq — ${perf.fieldsOpen}`);
     assert(perf.render < 300 && perf.section < 300 && perf.click < 300, `shikoyatlar shakli sekin: ${JSON.stringify(perf)}`);
     assert(perf.fieldsCollapsed < 20, 'yopiq boʻlimlarning maydonlari chizilmaydi');
+    assert(perf.focus === 'sec_gen+,sec_resp+' && perf.others, `oʻtkir: faqat shikoyat tizimlari ochiq, qolganlari yigʻilgan: ${perf.focus}`);
     await page.locator('#win [data-section=sec_gen]').getByText('1 ta belgilangan').waitFor();
     const search = page.locator('#win [data-form="form.doctor.complaints"] input[type=search]');
     await search.fill('yoʻtal');
@@ -619,6 +640,10 @@ async function main() {
     assert(await page.locator('#win [data-section=sec_gen] [data-field=fever] input:checked + label').innerText() === 'Yoʻq', 'qolganlari — yoʻq');
     await page.locator('#autosave').getByText('Qoralama saqlandi').waitFor();
     await shot('19-doctor-complaints');
+    const others = page.locator('#win [data-form="form.doctor.complaints"] [data-others]');
+    assert((await others.innerText()).includes('Boshqa tizimlar (11)'), `qolgan tizimlar soni: ${await others.innerText()}`);
+    await others.click();
+    await page.locator('#win [data-section=sec_cv]').waitFor();          // kerak boʻlsa — bir bosishda hammasi
 
     await passSteps({
       dx: async step => {
@@ -774,6 +799,7 @@ async function main() {
     await record.locator('[data-record=Retseptlar] [lang=la]').filter({ hasText: 'Rp.: Tab. Enalaprili 0,01 N. 60 D.S.' }).waitFor();
     await record.locator('[data-record=Retseptlar]').getByText('Amlodipinum tayinlanmadi: bosqichma-bosqich boshlash').waitFor();     // asos oʻziga zid emas
     await record.locator('[data-record=Tashxis]').getByText('I10 Essensial (birlamchi) gipertenziya').waitFor();     // tashxis nomi oʻzbekcha
+    await record.locator('[data-record="Murojaat turi"]').getByText('oʻtkir kasallik').waitFor();          // murojaat turi yozuvda
     await shot('22b-history-full');
     await onePrimary();
     await page.locator('#dock #primary').click();

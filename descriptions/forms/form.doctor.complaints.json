@@ -1,13 +1,13 @@
 {
   "code": "form.doctor.complaints",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Жалобы",
     "uz": "Shikoyatlar"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Содержание — из Прототипа (осн. скрипт: CSYS, FACETS, CFACETS, F_COMMON, NO_COMMON, cardBody(compl); 90-exam.js: customComplHtml). Текст формы в dmed/norms не выписан; основание не определено."
+    "note": "Содержание — из Прототипа (осн. скрипт: CSYS, FACETS, CFACETS, F_COMMON, NO_COMMON, cardBody(compl); 90-exam.js: customComplHtml). Текст формы в dmed/norms не выписан; основание не определено. «focus» у раздела — какие жалобы медсестры (form.nurse.purpose, поле complaints) открывают раздел первым при остром обращении; соответствие — предложение разработчика."
   },
   "fields": [
     {
@@ -28,7 +28,11 @@
       "label": {
         "ru": "Общие",
         "uz": "Umumiy"
-      }
+      },
+      "focus": [
+        "fever",
+        "weak"
+      ]
     },
     {
       "code": "weak",
@@ -1268,7 +1272,11 @@
       "label": {
         "ru": "Сердечно-сосудистые",
         "uz": "Yurak-qon tomir"
-      }
+      },
+      "focus": [
+        "bp",
+        "dizzy"
+      ]
     },
     {
       "code": "chest",
@@ -2540,7 +2548,11 @@
       "label": {
         "ru": "Дыхание",
         "uz": "Nafas"
-      }
+      },
+      "focus": [
+        "cough",
+        "fever"
+      ]
     },
     {
       "code": "cough",
@@ -3546,7 +3558,11 @@
       "label": {
         "ru": "Нервная система",
         "uz": "Asab tizimi"
-      }
+      },
+      "focus": [
+        "head",
+        "dizzy"
+      ]
     },
     {
       "code": "headache",
@@ -4878,7 +4894,10 @@
       "label": {
         "ru": "Пищеварение",
         "uz": "Hazm"
-      }
+      },
+      "focus": [
+        "abd"
+      ]
     },
     {
       "code": "abd",
@@ -6576,7 +6595,10 @@
       "label": {
         "ru": "Мочевыделение",
         "uz": "Siydik ajratish"
-      }
+      },
+      "focus": [
+        "urin"
+      ]
     },
     {
       "code": "dysur",
@@ -8391,7 +8413,10 @@
       "label": {
         "ru": "Опорно-двигательные",
         "uz": "Tayanch-harakat"
-      }
+      },
+      "focus": [
+        "back"
+      ]
     },
     {
       "code": "joint",
@@ -9442,7 +9467,10 @@
       "label": {
         "ru": "Кожа",
         "uz": "Teri"
-      }
+      },
+      "focus": [
+        "rash"
+      ]
     },
     {
       "code": "rash",
@@ -10154,7 +10182,12 @@
       "label": {
         "ru": "ЛОР",
         "uz": "LOR"
-      }
+      },
+      "focus": [
+        "throat",
+        "nose",
+        "cough"
+      ]
     },
     {
       "code": "throat",
@@ -12509,7 +12542,10 @@
       "show_if": {
         "patient": "sex",
         "eq": "f"
-      }
+      },
+      "focus": [
+        "abd"
+      ]
     },
     {
       "code": "cycle",

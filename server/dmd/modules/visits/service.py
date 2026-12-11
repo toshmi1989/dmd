@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from dmd.core import clock, events
 from dmd.core.db import new_id
 from dmd.core.errors import Conflict, DomainError, Forbidden, NotFound
+from dmd.modules.care import contract as care
 from dmd.modules.documents import contract as documents
 from dmd.modules.forms import contract as forms
 from dmd.modules.orders import contract as lab_orders
@@ -95,8 +96,12 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
     pat = patients.info(db, v.patient_id)
     rows, out, now = _rows(db, v.id), [], clock.now()
     ctx = _context(db, v)    # ответы других форм визита — для условий, которые на них ссылаются
+    track = track_of(db, v)
+    said = nurse_complaints(rows) if track == "acute" else set()
     for step in card["steps"]:
         if step.get("kind") and step["kind"] != v.kind:      # шаг «Динамика» — только при повторном визите
+            continue
+        if step.get("tracks") and track and track not in step["tracks"]:      # короткий путь по типу обращения; тип не определён — путь полный
             continue
         if "took" in step and step["took"] != bool(v.took):  # «Доврачебный осмотр» врача — только если он принял пациента сам
             continue
@@ -147,7 +152,8 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
                           "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run,
                           "source": row.source if row else None, "as_role": step.get("as_role"), "derived": derived, "period_months": months,
                           "valid_until": (row.carried_from + timedelta(days=months * 30.44)).isoformat() if row and row.state == "carried" and row.carried_from and months else None, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None,
-                          "hint": hint, "context": {"ctx.vitals": ctx["ctx.vitals"]} if hint else None})
+                          "hint": hint, "context": {"ctx.vitals": ctx["ctx.vitals"]} if hint else None,
+                          "focus": [f["code"] for f in form["fields"] if f["type"] == "section" and said & set(f.get("focus") or [])] or None})
         done = bool(step.get("readonly") or step.get("block")) or all(_item_done(i) for i in items)
         out.append({"code": step["code"], "title": step["title"], "readonly": bool(step.get("readonly")), "block": step.get("block"), "forms": items, "complete": done})
     return out
@@ -490,7 +496,7 @@ def state_data(db: Session, v: Visit) -> dict:
             "visit.danger": "yes" if danger(db, v) else "no", "visit.dx": "yes" if dx_list(db, v.id) else None, "visit.signed": "yes" if v.document_id else None, "visit.kind": v.kind}
 
 
-def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purpose: str, booking: Booking | None = None, took: bool = False) -> Visit:
+def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purpose: str, booking: Booking | None = None, took: bool = False, track: str | None = None) -> Visit:
     """Приём пациента: визит создаётся на первом этапе маршрута и сразу передаётся дальше, если роль это может.
 
     Пациента, записавшегося онлайн, регистратура не принимает (booked_online); его принимает медсестра — визит сразу на её этапе, с заявкой пациента.
@@ -500,12 +506,14 @@ def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purp
         raise Conflict("visits.already_open", "У пациента уже есть незавершённый визит. Откройте его в очереди.")
     if booking is None and bookings.waiting_online_today(db, patient_id):
         raise Conflict("visits.booked_online", "Пациент записался онлайн на сегодня: его принимает медсестра, регистратура не нужна.")
+    if track is not None and track not in TRACKS:
+        raise DomainError("visits.bad_track", "Выберите тип обращения: острое, хроническое или профилактика.")
     route = registry.published(db, ROUTE)
     online = booking is not None and booking.source == "online"
     now = clock.now()
     v = Visit(id=new_id(), patient_id=patient_id, node_id=pat["node_id"], route_code=ROUTE, route_version=route["version"], stage=route["stages"][2 if took else 1 if online else 0], stage_since=now, took=took,
               purpose=purpose.strip()[:500], created_at=now, created_by=actor.account_id, booking_id=booking.id if booking else None,
-              application=booking.application if online else None, urgent=bool(booking and booking.urgent))
+              application=booking.application if online else None, urgent=bool(booking and booking.urgent), track=track)
     db.add(v)
     db.flush()
     events.publish(db, events.Event("visits.created", {"stage": v.stage, "patient_id": v.patient_id}, v.node_id, f"visit:{v.id}"), actor)
@@ -523,6 +531,56 @@ def create(db: Session, actor: events.Actor, role: str, *, patient_id: str, purp
 def kind_out(db: Session, v: Visit) -> dict:
     """Первичный или повторный: выбирает врач, система только предлагает (по наличию прошлых подписанных карт)."""
     return {"options": ["first", "repeated"], "value": v.kind, "suggested": "repeated" if documents.of_patient(db, v.patient_id) else "first"}
+
+
+# ── Тип обращения: острое / хроническое / профилактика ──
+# Определяется у медсестры (система предлагает по цели визита, жалобам и диспансерному учёту), врач может изменить.
+# Тип меняет только глубину опроса (шаги с «tracks» в карточке); тревожные признаки, скрининги, диагноз, план и подпись
+# от типа не зависят — схема карточки не позволяет пометить их «tracks».
+TRACKS = ("acute", "chronic", "prevent")
+PURPOSE_TRACK = (("acute", {"acute", "exac", "doc"}), ("chronic", {"disp", "ctrl", "res", "rx"}), ("prevent", {"prof"}))
+
+
+def track_suggest(db: Session, v: Visit, rows: dict[str, VisitForm] | None = None) -> tuple[str | None, str | None]:
+    """Подсказка системы и её основание: цель визита у медсестры → жалобы → диспансерный учёт. Острое важнее: при «обострение + контроль» опрос полнее."""
+    row = (rows if rows is not None else _rows(db, v.id)).get(bookings.PROBLEM_FORM)
+    a = row.answers if row is not None and row.state != "refused" else {}
+    purposes = set(a.get("purpose") or [])
+    for track, codes in PURPOSE_TRACK:
+        if purposes & codes:
+            return track, "purpose"
+    if a.get("complaints"):
+        return "acute", "complaints"
+    if care.dispensary_of(db, v.patient_id):
+        return "chronic", "dispensary"
+    return None, None
+
+
+def track_of(db: Session, v: Visit) -> str | None:
+    """Действующий тип: выбранный, иначе подсказка системы; None — путь полный."""
+    return v.track or track_suggest(db, v)[0]
+
+
+def track_out(db: Session, v: Visit) -> dict:
+    suggested, why = track_suggest(db, v)
+    return {"options": list(TRACKS), "value": v.track, "suggested": suggested, "why": why, "dispensary": [d["icd"] for d in care.dispensary_of(db, v.patient_id)]}
+
+
+def set_track(db: Session, v: Visit, value: str | None) -> dict:
+    _editable(v)
+    if value is not None and value not in TRACKS:
+        raise DomainError("visits.bad_track", "Выберите тип обращения: острое, хроническое или профилактика.")
+    v.track = value
+    if value == "chronic" and v.kind is None and documents.of_patient(db, v.patient_id):
+        v.kind = "repeated"         # хроника на контроле с прошлыми картами — повторный визит: сразу появляется «Динамика»
+    db.flush()
+    return track_out(db, v)
+
+
+def nurse_complaints(rows: dict[str, VisitForm]) -> set[str]:
+    """Жалобы, отмеченные медсестрой. При остром обращении разделы большой анкеты жалоб с этими кодами в «focus» открываются первыми."""
+    row = rows.get(bookings.PROBLEM_FORM)
+    return set((row.answers.get("complaints") or []) if row is not None and row.state != "refused" else [])
 
 
 def set_kind(db: Session, v: Visit, value: str) -> dict:
@@ -1222,6 +1280,8 @@ def record_text(content: dict, lang: str) -> list[dict]:
     L = {"ru": {"dx": "Диагноз", "orders": "Назначения", "rx": "Рецепты", "edu": "Обучение пациента", "refused": "пациент отказался отвечать", "purpose": "Цель визита", "why": "обоснование"},
          "uz": {"dx": "Tashxis", "orders": "Tayinlovlar", "rx": "Retseptlar", "edu": "Bemorni oʻqitish", "refused": "bemor javob berishdan bosh tortdi", "purpose": "Tashrif maqsadi", "why": "asos"}}[lang]
     out = []
+    if content["visit"].get("track"):
+        out.append({"title": record.TRACK_TITLE[lang], "lines": [record.TRACK_NAME[content["visit"]["track"]][lang]]})
     if content["visit"].get("purpose"):
         out.append({"title": L["purpose"], "lines": [content["visit"]["purpose"]]})
     for f in sorted(content["forms"], key=lambda f: record.doctor_rank(f["code"])):   # стабильная: внутри группы — порядок карточек
@@ -1279,7 +1339,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     ordered = sorted(rows.items(), key=lambda kv: (order.index(kv[0]) if kv[0] in order else len(order), kv[0]))
     content = {
         "patient": {k: pat[k] for k in ("id", "full_name", "sex", "birth_date", "age", "allergies")},
-        "visit": {"id": v.id, "node_id": v.node_id, "purpose": v.purpose, "kind": v.kind, "created_at": v.created_at.isoformat(), "route": {"code": v.route_code, "version": v.route_version}},
+        "visit": {"id": v.id, "node_id": v.node_id, "purpose": v.purpose, "kind": v.kind, "track": track_of(db, v), "created_at": v.created_at.isoformat(), "route": {"code": v.route_code, "version": v.route_version}},
         # Снимок формы той версии, по которой она заполнена: правка формы не меняет старые карты (ТЗ, принцип 4).
         "forms": [{"code": c, "version": r.form_version, "state": r.state, "role": r.role_code, "answers": r.answers,
                    "calc": forms.calc_fields(registry.version(db, c, r.form_version), r.answers, pat),

@@ -40,6 +40,7 @@ function Book({ patient, nodeId, onDone }: { patient: Patient; nodeId: string; o
   const toast = useToast();
   const qc = useQueryClient();
   const [purpose, setPurpose] = useState('');
+  const [track, setTrack] = useState('');      // ixtiyoriy: hamshira baribir tasdiqlaydi yoki oʻzgartiradi
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [date, setDate] = useState(today());
   const [time, setTime] = useState('');
@@ -48,7 +49,7 @@ function Book({ patient, nodeId, onDone }: { patient: Patient; nodeId: string; o
   const slots = useQuery({ queryKey: ['bookings', 'slots', nodeId, date], enabled: when === 'later' && !!date, queryFn: () => get<Slot[]>(`/api/bookings/slots?date=${date}&node_id=${nodeId}`) });
   const book = useMutation<unknown>({
     mutationFn: () => when === 'now'
-      ? post<VisitSummary>('/api/visits', { patient_id: patient.id, purpose: purpose.trim() })
+      ? post<VisitSummary>('/api/visits', { patient_id: patient.id, purpose: purpose.trim(), track: track || null })
       : post<Booking>('/api/bookings', { patient_id: patient.id, date, time, source: online ? 'online' : 'registry', application: online ? app : { problem: purpose.trim() } }),
     onSuccess: () => {
       toast(when === 'now' ? t('reg.booked', { name: patient.full_name }) : t('reg.bookedLater', { name: patient.full_name, date: fmtDate(date), time }));
@@ -76,6 +77,11 @@ function Book({ patient, nodeId, onDone }: { patient: Patient; nodeId: string; o
         </div>
       )}
       {!(when === 'later' && online) && <Field id="book-purpose" label={t('queue.purpose')} hint={t('common.optional')} value={purpose} onChange={setPurpose} autoFocus />}
+      {when === 'now' && (
+        <div className="field"><span className="field__label">{t('track.title')} <span className="muted small">· {t('common.optional')}</span></span>
+          <Seg name="book-track" label={t('track.title')} value={track} onChange={setTrack}
+            options={[{ v: '', l: t('track.unknown') }, { v: 'acute', l: t('track.acute') }, { v: 'chronic', l: t('track.chronic') }, { v: 'prevent', l: t('track.prevent') }]} /></div>
+      )}
       {book.isError && <Note kind="danger" title={errorText(book.error)} />}
       <div className="row row--top">
         <Btn level="primary" id="primary" icon="check" submit busy={book.isPending} why={why} whyLead={t('common.because')}>{t('reg.book')}</Btn>

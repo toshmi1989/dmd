@@ -634,7 +634,7 @@ def role_map(db: Session, p: Package | None) -> dict:
         fs = list(s.get("forms", []))
         if s.get("select"):
             fs = sorted(c for c in forms if c.startswith(s["select"]["prefix"]) and not forms[c].get("remote_only"))
-        return {"code": s.get("code"), "title": s.get("title"), "block": s.get("block"), "forms": [form_ref(c) for c in fs], "selected": bool(s.get("select")), "period_dict": s.get("period_dict")}
+        return {"code": s.get("code"), "title": s.get("title"), "block": s.get("block"), "forms": [form_ref(c) for c in fs], "selected": bool(s.get("select")), "period_dict": s.get("period_dict"), "tracks": s.get("tracks")}
 
     out = []
     for code, r in sorted(ov.items()):

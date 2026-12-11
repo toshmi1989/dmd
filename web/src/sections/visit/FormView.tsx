@@ -143,9 +143,9 @@ function RestBtn({ form, rest, set }: { form: string; rest: [string, string][]; 
   );
 }
 
-type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag>; calc?: Record<string, number>; own?: string[] | null };
+type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag>; calc?: Record<string, number>; own?: string[] | null; focus?: string[] | null };
 
-export function FormView({ item, answers, run, set, flags, calc, own }: Props) {
+export function FormView({ item, answers, run, set, flags, calc, own, focus }: Props) {
   // Boshqa rol soʻraydigan savollar: javob boʻlsa — faqat koʻrsatiladi (oʻzgartirib boʻlmaydi), boʻlmasa — koʻrsatilmaydi.
   const mine = useMemo(() => (own ? new Set(own) : null), [own]);
   // Hisoblangan qiymat: server javobi kelgan boʻlsa — oʻshaniki, boʻlmasa mijoz hisobi (formulalar bir xil).
@@ -165,12 +165,14 @@ export function FormView({ item, answers, run, set, flags, calc, own }: Props) {
     const rest = restNormal(fields, answers, mine);
     return <div className="stack form" data-form={item.code}>{fields.map(row)}{rest.length >= 2 && <div className="row"><RestBtn form={item.code} rest={rest} set={set} /></div>}</div>;
   }
-  return <Sectioned item={item} fields={fields} answers={answers} run={run} row={row} set={set} mine={mine} />;
+  return <Sectioned item={item} fields={fields} answers={answers} run={run} row={row} set={set} mine={mine} focus={focus} />;
 }
 
 /** Katta shakl: maydonlar boʻlimlarga yigʻilgan (yopiq holda), har birida «meʼyordan tashqari» javoblar soni; savollar boʻyicha qidiruv. */
-function Sectioned({ item, fields, answers, run, row, set, mine }: { item: Props['item']; fields: Field[]; answers: Values; run: Run; row: (f: Field) => JSX.Element | null; set: SetAnswer; mine: Set<string> | null }) {
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+function Sectioned({ item, fields, answers, run, row, set, mine, focus }: { item: Props['item']; fields: Field[]; answers: Values; run: Run; row: (f: Field) => JSX.Element | null; set: SetAnswer; mine: Set<string> | null; focus?: string[] | null }) {
+  // Oʻtkir murojaat: hamshira belgilagan shikoyatlarga tegishli boʻlimlar ochiq va birinchi; qolgan tizimlar — bitta yopiq qatorda.
+  const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries((focus ?? []).map(c => [c, true])));
+  const [others, setOthers] = useState(false);
   const [q, setQ] = useState('');
   const query = q.trim().toLowerCase();
   const abnormal = useMemo(() => new Set(run.abnormal), [run.abnormal]);
@@ -186,8 +188,12 @@ function Sectioned({ item, fields, answers, run, row, set, mine }: { item: Props
     return out;
   }, [fields]);
   const match = (f: Field) => !query || loc(f.label).toLowerCase().includes(query) || root(f.code).includes(query);
-  const shown = groups.map(g => ({ ...g, rows: g.rows.filter(match) })).filter(g => !g.head || g.rows.length > 0 || !query);
-  const found = shown.reduce((n, g) => n + g.rows.length, 0);
+  const inFocus = (g: { head: Field | null }) => !!g.head && !!focus?.includes(g.head.code);
+  const all = groups.map(g => ({ ...g, rows: g.rows.filter(match) })).filter(g => !g.head || g.rows.length > 0 || !query);
+  const focused = !!focus?.length && !query;
+  const shown = focused ? [...all.filter(g => !g.head || inFocus(g)), ...(others ? all.filter(g => g.head && !inFocus(g)) : [])] : all;
+  const hidden = focused ? all.filter(g => g.head && !inFocus(g)) : [];
+  const found = all.reduce((n, g) => n + g.rows.length, 0);
   return (
     <div className="stack form" data-form={item.code} data-sectioned>
       <div className="search search--full">
@@ -214,6 +220,13 @@ function Sectioned({ item, fields, answers, run, row, set, mine }: { item: Props
           </section>
         );
       })}
+      {hidden.length > 0 && (
+        <button type="button" className="list-row" id={fid(item.code, 'others')} data-others aria-expanded={others} onClick={() => setOthers(o => !o)}>
+          <Icon name={others ? 'down' : 'right'} sm />
+          <span className="grow">{t('form.others', { n: hidden.length })}</span>
+          {!others && <span className="small muted">{t('form.othersHint')}</span>}
+        </button>
+      )}
     </div>
   );
 }

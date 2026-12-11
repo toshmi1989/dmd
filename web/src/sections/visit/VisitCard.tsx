@@ -7,7 +7,7 @@ import type { Json, Values } from '../../lib/conditions';
 import { fmtDate } from '../../lib/format';
 import { crossRefs, run as runForm, type Run, type Text } from '../../lib/forms';
 import { dur, useFlip } from '../../lib/motion';
-import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type RoutingHint, type Rx, type SaveOut, type Signed, type Step, type VisitSummary } from '../../lib/visits';
+import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type RoutingHint, type Rx, type SaveOut, type Signed, type Step, type Track, type VisitSummary, type VisitTrack } from '../../lib/visits';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Btn, Confirm, ErrorNote, Note, Seg, Status, Tag, Tick } from '../../ui/kit';
 import { useToast } from '../../ui/toast';
@@ -40,6 +40,28 @@ function KindChoice({ id, kind, reload }: { id: string; kind: NonNullable<VisitS
       <div className="row row--between"><h3>{t('kind.title')}</h3>{!value && <Tag kind="info" icon="bulb">{t('kind.suggested', { kind: labels[kind.suggested] })}</Tag>}</div>
       <div className="row"><Seg name="kind" label={t('kind.title')} value={value} onChange={pick} options={kind.options.map(o => ({ v: o, l: labels[o] }))} /></div>
       <p className="small muted">{t('kind.hint')}</p>
+      {error ? <ErrorNote error={error} /> : null}
+    </section>
+  );
+}
+
+const TRACK: Record<Track, Key> = { acute: 'track.acute', chronic: 'track.chronic', prevent: 'track.prevent' };
+const TRACK_HINT: Record<Track, Key> = { acute: 'track.hint.acute', chronic: 'track.hint.chronic', prevent: 'track.hint.prevent' };
+
+/** Murojaat turi: hamshira belgilaydi (tizim maqsad, shikoyat va dispanser hisobidan taklif qiladi), shifokor oʻzgartira oladi.
+    Tur soʻrov chuqurligini oʻzgartiradi; xavfli belgilar, skrining, tashxis va retseptlar — har doim. */
+function TrackChoice({ id, track, reload }: { id: string; track: VisitTrack; reload: () => void }) {
+  const [error, setError] = useState<unknown>(null);
+  const [value, setValue] = useState<string>(track.value ?? '');
+  const pick = (v: string) => { setValue(v); put(`/api/visits/${id}/track`, { value: v }).then(() => reload()).catch(e => { setError(e); setValue(track.value ?? ''); }); };
+  const now = (value || track.suggested) as Track | '';
+  const why = track.why === 'purpose' ? t('track.why.purpose') : track.why === 'complaints' ? t('track.why.complaints') : track.why === 'dispensary' ? t('track.why.dispensary', { icd: track.dispensary.join(', ') }) : '';
+  return (
+    <section className="card stack stack--tight" aria-label={t('track.title')} data-track-choice data-track={now || 'none'}>
+      <div className="row row--between"><h3>{t('track.title')}</h3>
+        {!value && track.suggested && <Tag kind="info" icon="bulb">{t('track.suggested', { track: t(TRACK[track.suggested]), why })}</Tag>}</div>
+      <div className="row"><Seg name="track" label={t('track.title')} value={value} onChange={pick} options={track.options.map(o => ({ v: o, l: t(TRACK[o]) }))} /></div>
+      <p className="small muted">{now ? t(TRACK_HINT[now]) : t('track.none')}</p>
       {error ? <ErrorNote error={error} /> : null}
     </section>
   );
@@ -289,7 +311,7 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
           const lv = answerLevel(fl, v);
           if (lv === 'danger') flag = 'danger'; else if (!flag) flag = 'warn';
         } else if (fl.normal !== undefined) anyNormal = true;
-        else if (plain.length < 4 && (fl.type === 'number' || fl.type === 'text' || fl.type === 'choice')) plain.push(`${loc(fl.label)} ${answerText(fl, v)}`);
+        else if (plain.length < 4 && (fl.type === 'number' || fl.type === 'text' || fl.type === 'choice' || fl.type === 'multi')) plain.push(`${loc(fl.label)} ${answerText(fl, v)}`);
       }
       for (const res of r.results) if (res.level !== 'ok') { parts.push(locAny(res.text)); if (res.level === 'bad') flag = 'danger'; else if (!flag) flag = 'warn'; }
     }
@@ -372,7 +394,7 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
                     )}
                     {f.hint?.suggest && <RoutingNote hint={f.hint} />}
                     <BasisInfo form={f.form} />
-                    <FormView item={f} answers={e.answers} run={r} own={f.own} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
+                    <FormView item={f} answers={e.answers} run={r} own={f.own} focus={f.focus} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
                     {(r.complete || r.waiting) && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : res.level === 'wait' ? 'info' : 'warn'} title={locAny(res.text)} />)}
                     {screening && <div className="row"><Btn level="text" busy={busy} onClick={() => void refuse(f.code)}>{t('visit.refuse')}</Btn></div>}
                   </>}
@@ -393,6 +415,7 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
   return (
     <div className="stack stack--loose" data-visit-card={card.card.code} data-run-mismatch={mismatch}>
       <PatientHead patient={card.visit.patient} stage={card.visit.stage} urgent={card.visit.urgent} />
+      {card.visit.track && <TrackChoice id={id} track={card.visit.track} reload={reload} />}
       {hasSign && card.visit.kind && <KindChoice id={id} kind={card.visit.kind} reload={reload} />}
       {hasSign && <PatientResults patientId={card.visit.patient.id} />}
       {danger.length > 0 && <Note kind="danger" title={t('visit.danger.title', { list: danger.join('; ') })} text={t(hasSign ? 'visit.danger.textDoctor' : 'visit.danger.text')} />}

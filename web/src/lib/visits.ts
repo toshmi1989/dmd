@@ -8,7 +8,7 @@ export const QUEUE_POLL_SECONDS = 15;
 
 export type Sex = 'f' | 'm';
 export type Patient = { id: string; full_name: string; sex: Sex; birth_date: string; node_id: string; allergies: string[]; risk_group: number | null; age: number; age_months: number; pregnant: boolean; chronic: string[] };
-export type VisitSummary = { id: string; stage: string; urgent: boolean; purpose: string; signed: boolean; document_id: string | null; patient: Patient; booking: { time: string; source: string } | null; kind?: VisitKind };
+export type VisitSummary = { id: string; stage: string; urgent: boolean; purpose: string; signed: boolean; document_id: string | null; patient: Patient; booking: { time: string; source: string } | null; kind?: VisitKind; track?: VisitTrack | null };
 export type QueueItem = { id: string; stage: string; urgent: boolean; purpose: string; wait_minutes: number; sla_minutes?: number | null; wait_exceeded?: boolean; priority?: string[]; booked: string | null; time: string | null; booking_id?: string; can_take?: boolean; patient: Pick<Patient, 'id' | 'full_name' | 'sex' | 'age' | 'allergies' | 'risk_group'> };
 
 export type FormState = 'empty' | 'draft' | 'done' | 'refused' | 'carried' | 'prefilled';
@@ -16,8 +16,13 @@ export const FILLED: readonly FormState[] = ['done', 'refused', 'carried'];
 /** readonly — roʻlga bu shakl faqat koʻrish uchun; own — shu rol soʻraydigan maydonlar (null — hammasi): boshqasining javobi oʻzgartirilmaydi. */
 export type FormItem = { code: string; version: number; form: FormDesc; answers: Values; state: FormState; carried_from: string | null; role: string | null; run: Run; readonly: boolean; own: string[] | null; period_months?: number | null; valid_until?: string | null; source: string | null; info: Record<string, string> | null;
   /** Marshrutlash shakli: oʻlchovlar va xavfli belgilar boʻyicha taklif; context — shart uchun ctx.vitals. */
-  hint?: RoutingHint | null; context?: Values | null };
+  hint?: RoutingHint | null; context?: Values | null;
+  /** Oʻtkir murojaat: hamshira belgilagan shikoyatlarga tegishli boʻlimlar — birinchi va ochiq. */
+  focus?: string[] | null };
 export type RoutingHint = { level: 'danger' | 'warn' | null; suggest: 'emergency' | 'urgent' | null; flags: { label: Text; value: Text | number | string; level: 'danger' | 'warn'; norm?: string | null }[] };
+/** Murojaat turi: oʻtkir / surunkali / profilaktika — soʻrov chuqurligi shunga qarab; xavfli belgilar va skrining har doim. */
+export type Track = 'acute' | 'chronic' | 'prevent';
+export type VisitTrack = { options: Track[]; value: Track | null; suggested: Track | null; why: 'purpose' | 'complaints' | 'dispensary' | null; dispensary: string[] };
 export type VisitKind = { options: ('first' | 'repeated')[]; value: 'first' | 'repeated' | null; suggested: 'first' | 'repeated' };
 export type Dynamics = { signed_at: string; dx: Dx[]; orders: Order[]; rx: Rx[]; complaints: { answers: Record<string, unknown>; form: FormDesc } | null } | null;
 export type Block = 'dynamics' | 'attention' | 'dx' | 'plan' | 'sign' | 'advice' | 'education' | 'rx';
@@ -52,7 +57,7 @@ export type Signature = { provider: string; trial: boolean; signer_name?: string
 export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string; visit_id?: string; text?: { uz?: RecordSection[]; ru?: RecordSection[] } };
 export type HistoryItem = {
   id: string; signed_at: string; group: string; full: boolean; intact: boolean; signature: Signature; org?: string | null;
-  content: { visit?: { purpose?: string; kind?: string | null }; dx?: Dx[]; orders?: Order[]; attention?: Attention[]; rx?: Rx[]; text?: { uz?: RecordSection[]; ru?: RecordSection[] }; forms?: { code: string; form?: FormDesc }[] };
+  content: { visit?: { purpose?: string; kind?: string | null; track?: Track | null }; dx?: Dx[]; orders?: Order[]; attention?: Attention[]; rx?: Rx[]; text?: { uz?: RecordSection[]; ru?: RecordSection[] }; forms?: { code: string; form?: FormDesc }[] };
 };
 export type History = { items: HistoryItem[]; full: number; required: boolean; seen: boolean; can_open: boolean };
 export type SaveOut = { state: FormState; run: Run };

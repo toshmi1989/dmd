@@ -37,6 +37,7 @@ def _summary(db: Session, v) -> dict:
 class VisitIn(BaseModel):
     patient_id: str
     purpose: str = ""
+    track: str | None = None      # регистратура может сразу отметить тип обращения; медсестра его подтверждает или меняет
 
 
 @router.post("", status_code=201)
@@ -48,7 +49,7 @@ def create(body: VisitIn, request: Request, p: Principal = Depends(auth), db: Se
     role = next((r for r in mine if any(r in t["who"] for t in route["transitions"] if t["from"] == route["stages"][0])), "")
     # Врач без регистратуры и медсестры: принимает пациента сам, визит сразу на его этапе, доврачебный осмотр заполняет он.
     doctor = not role and (card := service.card_of_stage(db, route, route["stages"][2])) is not None and card["role"] in mine
-    return _summary(db, service.create(db, actor(request, p), role, patient_id=body.patient_id, purpose=body.purpose, took=doctor))
+    return _summary(db, service.create(db, actor(request, p), role, patient_id=body.patient_id, purpose=body.purpose, took=doctor, track=body.track))
 
 
 @router.post("/{visit_id}/no-show")
@@ -88,6 +89,20 @@ def set_kind(visit_id: str, body: KindIn, p: Principal = Depends(auth), db: Sess
     v = _visit(db, p, visit_id)
     _role(db, p, v)
     return service.set_kind(db, v, body.value)
+
+
+class TrackIn(BaseModel):
+    value: str | None = None
+
+
+@router.put("/{visit_id}/track")
+def set_track(visit_id: str, body: TrackIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Тип обращения (острое / хроническое / профилактика) — медсестра или врач на своём этапе; null — вернуть подсказку системы."""
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    if not (service.card_of(db, v) or {}).get("track_choice"):
+        raise Forbidden("visits.no_track_here", "На этом этапе тип обращения не выбирается.")
+    return service.set_track(db, v, body.value)
 
 
 @router.get("/{visit_id}/dynamics")
@@ -153,6 +168,7 @@ def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_
     summary = _summary(db, v)
     if not any(st.get("kind") for st in c["steps"]):        # выбор «первичный / повторный» есть только у карточки, где он что-то меняет
         summary["kind"] = None
+    summary["track"] = service.track_out(db, v) if c.get("track_choice") else None
     return {"visit": summary, "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
             "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
             "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title, "kind": d.kind} for d in service.dx_list(db, v.id)],

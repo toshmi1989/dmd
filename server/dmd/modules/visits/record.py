@@ -313,3 +313,10 @@ def form_lines(code: str, form: dict, answers: dict, calc: dict, lang: str) -> l
     if code == "form.nurse.triage":
         return triage(form, answers, calc, lang)
     return generic(form, answers, calc, lang)
+
+
+# Тип обращения в записи визита: острое / хроническое (диспансерное наблюдение, контроль) / профилактика.
+TRACK_TITLE = {"ru": "Тип обращения", "uz": "Murojaat turi"}
+TRACK_NAME = {"acute": {"ru": "острое заболевание", "uz": "oʻtkir kasallik"},
+              "chronic": {"ru": "хроническое заболевание — наблюдение", "uz": "surunkali kasallik — kuzatuv"},
+              "prevent": {"ru": "профилактика", "uz": "profilaktika"}}

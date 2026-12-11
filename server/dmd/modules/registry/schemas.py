@@ -37,6 +37,8 @@ FIELD = {
         "from": {"type": "object", "additionalProperties": False, "properties": {"form": {"type": "string"}, "field": {"type": "string"}, "orders": {"type": "string"}, "value": {"type": "string"},
                  "map": {"type": "object"}, "below": {"type": "object", "required": ["lt", "then", "else"], "properties": {"lt": {"type": "number"}, "then": {"type": "string"}, "else": {"type": "string"}}}}},
         "asks": {"type": "array", "items": {"type": "string"}}, "sees": {"type": "array", "items": {"type": "string"}},
+        # У раздела: коды жалоб медсестры, при которых раздел открывается первым (острое обращение — короткий путь).
+        "focus": {"type": "array", "items": {"type": "string"}},
         # false — вопрос требует осмотра (бледность, лимфоузлы): в дистанционном опросе не задаётся (ТЗ 7.3).
         "remote": {"type": "boolean"},
         # Как задать вопрос вслух (голосовой помощник), если подпись поля короткая: «Boʻy» → «Boʻyingiz necha santimetr?».
@@ -116,10 +118,16 @@ SCHEMAS["card"] = {"type": "object", "required": ["code", "version", "title", "r
     **HEAD, "role": {"type": "string"}, "stage": {"type": "string"},
     # История карт перед визитом (ТЗ 7.1 А): требовать ли просмотр и сколько последних карт показывать целиком.
     "history": {"type": "object", "additionalProperties": False, "properties": {"require_seen": {"type": "boolean"}, "full": {"type": "integer", "minimum": 1}}},
-    "steps": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False, "properties": {
+    # На этой карточке выбирается тип обращения (острое / хроническое / профилактика).
+    "track_choice": {"type": "boolean"},
+    "steps": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False,
+      # Безопасность не зависит от типа обращения: шаги-блоки (внимание, диагноз, план, рецепты, подпись), «только просмотр» и скрининги «tracks» не принимают.
+      "if": {"anyOf": [{"required": ["block"]}, {"required": ["readonly"]}, {"required": ["select"]}]}, "then": {"not": {"required": ["tracks"]}}, "properties": {
         "code": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT,
         "forms": {"type": "array", "items": {"type": "string"}}, "select": {"type": "object", "required": ["prefix"], "additionalProperties": False, "properties": {"prefix": {"type": "string"}}},
-        "readonly": {"type": "boolean"}, "mixed": {"type": "boolean"}, "period_dict": {"type": "string"}, "block": {"enum": ["dx", "plan", "rx", "sign", "attention", "advice", "education", "dynamics"]}, "kind": {"enum": ["first", "repeated"]}, "took": {"type": "boolean"}, "as_role": {"type": "string"}}}}}}
+        "readonly": {"type": "boolean"}, "mixed": {"type": "boolean"}, "period_dict": {"type": "string"}, "block": {"enum": ["dx", "plan", "rx", "sign", "attention", "advice", "education", "dynamics"]}, "kind": {"enum": ["first", "repeated"]}, "took": {"type": "boolean"}, "as_role": {"type": "string"},
+        # Короткий путь: шаг показывается только при этих типах обращения (тип не определён — показывается всегда).
+        "tracks": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"enum": ["acute", "chronic", "prevent"]}}}}}}}
 NUM = {"type": "number", "minimum": 0}
 NORM_RULE = {"type": "object", "required": ["type"], "additionalProperties": False, "properties": {
     "type": {"enum": ["per_institution", "per_population", "fixed", "per_equipped_room", "per_beds", "per_area", "per_10000", "by_doctor_rate", "round_the_clock", "manual"]},
