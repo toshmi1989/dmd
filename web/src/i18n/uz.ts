@@ -40,6 +40,7 @@ export const UZ = {
   'err.title': 'Amal bajarilmadi', 'err.deniedTitle': "Ruxsat yo'q",
   'err.unknown': "Kutilmagan xato. Qayta urinib ko'ring; takrorlansa, administratorga shu kodni ayting: {code}",
   'err.forbidden': "Bu amal uchun huquqingiz yetmaydi. Kerak bo'lsa, rahbaringizga murojaat qiling. Kod: {code}",
+  'err.net.timeout': 'Server 30 soniyada javob bermadi. Birozdan keyin qayta urinib koʻring; takrorlansa — «Izoh qoldirish» orqali xabar bering.',
   'err.net.offline': "Server bilan aloqa yo'q. Internetni tekshirib, qayta urinib ko'ring.",
   'err.client.unexpected': "Ilovada xato yuz berdi. Sahifani yangilab, qayta urinib ko'ring.",
   'err.http.404': "So'ralgan narsa topilmadi. Sahifani yangilang.",

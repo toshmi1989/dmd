@@ -72,6 +72,23 @@ def _run_due() -> None:
 
 
 app = FastAPI(title="Platforma", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
+
+
+_slow = __import__("logging").getLogger("dmd.slow")
+
+
+@app.middleware("http")
+async def _slow_log(request: Request, call_next):
+    """Sekin soʻrov jurnali: 3 soniyadan uzoq javob — yoʻl, holat va vaqt (qotib qolgan ekranni topish uchun)."""
+    import time
+    t, status = time.monotonic(), "error"
+    try:
+        r = await call_next(request)
+        status = r.status_code
+        return r
+    finally:
+        if (took := time.monotonic() - t) > 3:
+            _slow.warning("SLOW %s %s %.1fs status=%s", request.method, request.url.path, took, status)
 for m in (demo_http, identity_http, access_http, org_http, staff_http, audit_http, registry_http, forms_http, routes_http, patients_http, bookings_http, visits_http):
     app.include_router(m.router)
 app.include_router(orders_http.lab)
