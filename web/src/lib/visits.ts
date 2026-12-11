@@ -35,14 +35,19 @@ export type Protocol = { code: string; title: Text; specialty?: Text | null; pro
 export type SpecBooking = { doctor: { id: string; name: Text }; room: string; date: string; time: string };
 export type SpecSlot = SpecBooking & { id: string };
 export type Order = { kind: string; code: string; reason: Reason | null; title?: Text | null; booking?: SpecBooking | null };
+export type Fresh = { state: 'valid'; date: string; until: string } | { state: 'pending'; date: string };
 export type Suggestion = { kind: string; code: string; title: Text; reasons: Reason[];
+  /* faqat tahlil: shu tahlil yaqinda topshirilgan va hali amal qiladi yoki allaqachon tayinlangan — qayta tayinlash shart emas */
+  fresh?: Fresh;
+  /* faqat dori: shu qoida bilan birga tavsiya etilgan dorilar (masalan, AG: iAPF + KK) */
+  together?: string[];
   /* faqat dori (kind: rx): doza va sxema qoidadan, tekshiruvlar — allergiya, homiladorlik, KFT */
   latin?: string; dose?: string; freq?: number; days?: number; line?: string; signa?: Text; mode?: 'start' | 'add' | 'continue'; checks?: RxCheck[] };
 export type TodoStep = { step: string; title: Text; forms: { code: string; missing: string[]; confirm: string | null }[] };
 export type Card = {
   visit: VisitSummary; card: { code: string; title: Text; role: string }; steps: Step[]; attention: Attention[]; danger: Danger[]; flags?: Flag[]; dx: Dx[]; orders: Order[]; todo: TodoStep[]; rx?: Rx[]; next?: { to: string; require: string[] }[];
 };
-export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null };
+export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null; n?: number; scope?: 'mine' | 'clinic' };
 export type Signature = { provider: string; trial: boolean; signer_name?: string; note?: Text };
 export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string; visit_id?: string; text?: { uz?: RecordSection[]; ru?: RecordSection[] } };
 export type HistoryItem = {
@@ -66,7 +71,10 @@ export type CatalogItem = { kind: string; code: string; title: Text };
 /** Shifokor rejasiga kiradigan tayinlov turlari; oʻqitish mavzulari (education) alohida saqlanadi. */
 export const PLAN_KINDS: readonly string[] = ['lab', 'fd', 'referral'];
 /* Retseptlar: faqat XPN (xalqaro patentlanmagan nom) boʻyicha; lotincha qatorni server tuzadi. */
-export type Rx = { allergy?: string | null; checks?: RxCheck[]; code: string; dose: string; freq: number; days: number; line: string; signa: Text; reason?: { text?: Text | string | null; source?: string; refs?: Ref[] } | null };
+export type Rx = { mates_missing?: { code: string; latin: string }[]; allergy?: string | null; checks?: RxCheck[]; code: string; dose: string; freq: number; days: number; line: string; signa: Text; reason?: { text?: Text | string | null; source?: string; refs?: Ref[]; skip?: RxSkip } | null };
+/** Tavsiya etilgan kombinatsiyaning ikkinchi dorisi tayinlanmadi — sababi bir bosishda (server: record.SKIP_WHY). */
+export type RxSkip = { codes: string[]; why: string; names?: string[] };
+
 export type RxReg = { n: number; until: string | null; trade: string[] };
 export type RxCatalog = {
   items: { code: string; title: Text; latin: string; form?: string; doses: string[]; freq_per_day?: number; days?: number; reg?: RxReg }[]; freq_options: number[]; days_options: number[];

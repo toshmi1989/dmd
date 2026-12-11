@@ -1,2581 +1,3009 @@
 {
   "code": "dict.icd10",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "МКБ-10: рабочее подмножество Прототипа",
     "uz": "XKT-10: Prototipning ishchi toʻplami"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Осн. скрипт: ICDTXT. Не полный классификатор: рабочее подмножество. Названия только на русском — узбекских в Прототипе нет. Записи с \"amb\": true — амбулаторные формулировки (AMB), которых нет в ICDTXT: у них есть и узбекское название; на их коды ссылаются подсказки диагноза."
+    "note": "Осн. скрипт: ICDTXT. Не полный классификатор: рабочее подмножество. Названия только на русском — узбекских в Прототипе нет. Записи с \"amb\": true — амбулаторные формулировки (AMB), которых нет в ICDTXT: у них есть и узбекское название; на их коды ссылаются подсказки диагноза. Узбекские названия остальных кодов (428) добавлены 11.12.2026 переводом с русского по терминологии узбекской медицинской литературы; не сверены с официальным узбекским изданием МКБ-10 (XKT-10) — нужна вычитка врачом."
   },
   "items": [
     {
       "code": "A00",
       "title": {
-        "ru": "Холера"
+        "ru": "Холера",
+        "uz": "Vabo (xolera)"
       }
     },
     {
       "code": "A02",
       "title": {
-        "ru": "Другие сальмонеллёзные инфекции"
+        "ru": "Другие сальмонеллёзные инфекции",
+        "uz": "Boshqa salmonellyoz infeksiyalar"
       }
     },
     {
       "code": "A03",
       "title": {
-        "ru": "Шигеллёз"
+        "ru": "Шигеллёз",
+        "uz": "Shigellyoz"
       }
     },
     {
       "code": "A04",
       "title": {
-        "ru": "Другие бактериальные кишечные инфекции"
+        "ru": "Другие бактериальные кишечные инфекции",
+        "uz": "Boshqa bakterial ichak infeksiyalari"
       }
     },
     {
       "code": "A05",
       "title": {
-        "ru": "Другие бактериальные пищевые отравления"
+        "ru": "Другие бактериальные пищевые отравления",
+        "uz": "Boshqa bakterial ovqatdan zaharlanishlar"
       }
     },
     {
       "code": "A08",
       "title": {
-        "ru": "Вирусные и другие уточнённые кишечные инфекции"
+        "ru": "Вирусные и другие уточнённые кишечные инфекции",
+        "uz": "Virusli va boshqa aniqlangan ichak infeksiyalari"
       }
     },
     {
       "code": "A09",
       "title": {
-        "ru": "Диарея и гастроэнтерит предположительно инфекционного происхождения"
+        "ru": "Диарея и гастроэнтерит предположительно инфекционного происхождения",
+        "uz": "Taxminan infeksion kelib chiqishli diareya va gastroenterit"
       }
     },
     {
       "code": "A15",
       "title": {
-        "ru": "Туберкулёз органов дыхания, подтверждённый бактериологически и гистологически"
+        "ru": "Туберкулёз органов дыхания, подтверждённый бактериологически и гистологически",
+        "uz": "Bakteriologik va gistologik tasdiqlangan nafas aʼzolari tuberkulyozi"
       }
     },
     {
       "code": "A16",
       "title": {
-        "ru": "Туберкулёз органов дыхания, не подтверждённый бактериологически или гистологически"
+        "ru": "Туберкулёз органов дыхания, не подтверждённый бактериологически или гистологически",
+        "uz": "Bakteriologik yoki gistologik tasdiqlanmagan nafas aʼzolari tuberkulyozi"
       }
     },
     {
       "code": "A18",
       "title": {
-        "ru": "Туберкулёз других органов"
+        "ru": "Туберкулёз других органов",
+        "uz": "Boshqa aʼzolar tuberkulyozi"
       }
     },
     {
       "code": "A37",
       "title": {
-        "ru": "Коклюш"
+        "ru": "Коклюш",
+        "uz": "Koʻkyoʻtal"
       }
     },
     {
       "code": "A38",
       "title": {
-        "ru": "Скарлатина"
+        "ru": "Скарлатина",
+        "uz": "Skarlatina"
       }
     },
     {
       "code": "A39",
       "title": {
-        "ru": "Менингококковая инфекция"
+        "ru": "Менингококковая инфекция",
+        "uz": "Meningokokk infeksiyasi"
       }
     },
     {
       "code": "A46",
       "title": {
-        "ru": "Рожа"
+        "ru": "Рожа",
+        "uz": "Saramas (roja)"
       }
     },
     {
       "code": "A49",
       "title": {
-        "ru": "Бактериальная инфекция неуточнённой локализации"
+        "ru": "Бактериальная инфекция неуточнённой локализации",
+        "uz": "Joylashuvi aniqlanmagan bakterial infeksiya"
       }
     },
     {
       "code": "A54",
       "title": {
-        "ru": "Гонококковая инфекция"
+        "ru": "Гонококковая инфекция",
+        "uz": "Gonokokk infeksiyasi"
       }
     },
     {
       "code": "A56",
       "title": {
-        "ru": "Другие хламидийные болезни, передаваемые половым путём"
+        "ru": "Другие хламидийные болезни, передаваемые половым путём",
+        "uz": "Jinsiy yoʻl bilan yuqadigan boshqa xlamidiyali kasalliklar"
       }
     },
     {
       "code": "A60",
       "title": {
-        "ru": "Аногенитальная герпетическая вирусная инфекция"
+        "ru": "Аногенитальная герпетическая вирусная инфекция",
+        "uz": "Anogenital gerpetik virusli infeksiya"
       }
     },
     {
       "code": "A69",
       "title": {
-        "ru": "Другие спирохетозы"
+        "ru": "Другие спирохетозы",
+        "uz": "Boshqa spiroxetozlar"
       }
     },
     {
       "code": "A77",
       "title": {
-        "ru": "Пятнистая лихорадка [клещевые риккетсиозы]"
+        "ru": "Пятнистая лихорадка [клещевые риккетсиозы]",
+        "uz": "Dogʻli isitma [kana rikketsiozlari]"
       }
     },
     {
       "code": "A82",
       "title": {
-        "ru": "Бешенство"
+        "ru": "Бешенство",
+        "uz": "Quturish"
       }
     },
     {
       "code": "B00",
       "title": {
-        "ru": "Герпетические вирусные инфекции"
+        "ru": "Герпетические вирусные инфекции",
+        "uz": "Gerpetik virusli infeksiyalar"
       }
     },
     {
       "code": "B01",
       "title": {
-        "ru": "Ветряная оспа"
+        "ru": "Ветряная оспа",
+        "uz": "Suvchechak"
       }
     },
     {
       "code": "B02",
       "title": {
-        "ru": "Опоясывающий лишай"
+        "ru": "Опоясывающий лишай",
+        "uz": "Oʻrab oluvchi temiratki"
       }
     },
     {
       "code": "B05",
       "title": {
-        "ru": "Корь"
+        "ru": "Корь",
+        "uz": "Qizamiq"
       }
     },
     {
       "code": "B06",
       "title": {
-        "ru": "Краснуха"
+        "ru": "Краснуха",
+        "uz": "Qizilcha"
       }
     },
     {
       "code": "B15",
       "title": {
-        "ru": "Острый гепатит A"
+        "ru": "Острый гепатит A",
+        "uz": "Oʻtkir gepatit A"
       }
     },
     {
       "code": "B16",
       "title": {
-        "ru": "Острый гепатит B"
+        "ru": "Острый гепатит B",
+        "uz": "Oʻtkir gepatit B"
       }
     },
     {
       "code": "B17",
       "title": {
-        "ru": "Другие острые вирусные гепатиты"
+        "ru": "Другие острые вирусные гепатиты",
+        "uz": "Boshqa oʻtkir virusli gepatitlar"
       }
     },
     {
       "code": "B18",
       "title": {
-        "ru": "Хронический вирусный гепатит"
+        "ru": "Хронический вирусный гепатит",
+        "uz": "Surunkali virusli gepatit"
       }
     },
     {
       "code": "B19",
       "title": {
-        "ru": "Неуточнённый вирусный гепатит"
+        "ru": "Неуточнённый вирусный гепатит",
+        "uz": "Aniqlanmagan virusli gepatit"
       }
     },
     {
       "code": "B24",
       "title": {
-        "ru": "Болезнь, вызванная ВИЧ, неуточнённая"
+        "ru": "Болезнь, вызванная ВИЧ, неуточнённая",
+        "uz": "OIV keltirib chiqargan kasallik, aniqlanmagan"
       }
     },
     {
       "code": "B26",
       "title": {
-        "ru": "Эпидемический паротит"
+        "ru": "Эпидемический паротит",
+        "uz": "Epidemik parotit"
       }
     },
     {
       "code": "B34",
       "title": {
-        "ru": "Вирусная инфекция неуточнённой локализации"
+        "ru": "Вирусная инфекция неуточнённой локализации",
+        "uz": "Joylashuvi aniqlanmagan virusli infeksiya"
       }
     },
     {
       "code": "B35",
       "title": {
-        "ru": "Дерматофития"
+        "ru": "Дерматофития",
+        "uz": "Dermatofitiya"
       }
     },
     {
       "code": "B36",
       "title": {
-        "ru": "Другие поверхностные микозы"
+        "ru": "Другие поверхностные микозы",
+        "uz": "Boshqa yuza mikozlar"
       }
     },
     {
       "code": "B37",
       "title": {
-        "ru": "Кандидоз"
+        "ru": "Кандидоз",
+        "uz": "Kandidoz"
       }
     },
     {
       "code": "B50",
       "title": {
-        "ru": "Малярия, вызванная Plasmodium falciparum"
+        "ru": "Малярия, вызванная Plasmodium falciparum",
+        "uz": "Plasmodium falciparum keltirib chiqargan bezgak"
       }
     },
     {
       "code": "B67",
       "title": {
-        "ru": "Эхинококкоз"
+        "ru": "Эхинококкоз",
+        "uz": "Exinokokkoz"
       }
     },
     {
       "code": "B76",
       "title": {
-        "ru": "Анкилостомидозы"
+        "ru": "Анкилостомидозы",
+        "uz": "Ankilostomidozlar"
       }
     },
     {
       "code": "B77",
       "title": {
-        "ru": "Аскаридоз"
+        "ru": "Аскаридоз",
+        "uz": "Askaridoz"
       }
     },
     {
       "code": "B80",
       "title": {
-        "ru": "Энтеробиоз"
+        "ru": "Энтеробиоз",
+        "uz": "Enterobioz"
       }
     },
     {
       "code": "B82",
       "title": {
-        "ru": "Неуточнённые кишечные паразитарные болезни"
+        "ru": "Неуточнённые кишечные паразитарные болезни",
+        "uz": "Aniqlanmagan ichak parazitar kasalliklari"
       }
     },
     {
       "code": "B85",
       "title": {
-        "ru": "Педикулёз и фтириаз"
+        "ru": "Педикулёз и фтириаз",
+        "uz": "Pedikulyoz va ftiriaz"
       }
     },
     {
       "code": "B86",
       "title": {
-        "ru": "Чесотка"
+        "ru": "Чесотка",
+        "uz": "Qoʻtir"
       }
     },
     {
       "code": "B99",
       "title": {
-        "ru": "Другие и неуточнённые инфекционные болезни"
+        "ru": "Другие и неуточнённые инфекционные болезни",
+        "uz": "Boshqa va aniqlanmagan infeksion kasalliklar"
       }
     },
     {
       "code": "C16",
       "title": {
-        "ru": "Злокачественное новообразование желудка"
+        "ru": "Злокачественное новообразование желудка",
+        "uz": "Oshqozonning xavfli oʻsmasi"
       }
     },
     {
       "code": "C18",
       "title": {
-        "ru": "Злокачественное новообразование ободочной кишки"
+        "ru": "Злокачественное новообразование ободочной кишки",
+        "uz": "Chambar ichakning xavfli oʻsmasi"
       }
     },
     {
       "code": "C20",
       "title": {
-        "ru": "Злокачественное новообразование прямой кишки"
+        "ru": "Злокачественное новообразование прямой кишки",
+        "uz": "Toʻgʻri ichakning xavfli oʻsmasi"
       }
     },
     {
       "code": "C22",
       "title": {
-        "ru": "Злокачественное новообразование печени и внутрипечёночных желчных протоков"
+        "ru": "Злокачественное новообразование печени и внутрипечёночных желчных протоков",
+        "uz": "Jigar va jigar ichi oʻt yoʻllarining xavfli oʻsmasi"
       }
     },
     {
       "code": "C25",
       "title": {
-        "ru": "Злокачественное новообразование поджелудочной железы"
+        "ru": "Злокачественное новообразование поджелудочной железы",
+        "uz": "Meʼda osti bezining xavfli oʻsmasi"
       }
     },
     {
       "code": "C34",
       "title": {
-        "ru": "Злокачественное новообразование бронхов и лёгкого"
+        "ru": "Злокачественное новообразование бронхов и лёгкого",
+        "uz": "Bronxlar va oʻpkaning xavfli oʻsmasi"
       }
     },
     {
       "code": "C43",
       "title": {
-        "ru": "Злокачественная меланома кожи"
+        "ru": "Злокачественная меланома кожи",
+        "uz": "Terining xavfli melanomasi"
       }
     },
     {
       "code": "C44",
       "title": {
-        "ru": "Другие злокачественные новообразования кожи"
+        "ru": "Другие злокачественные новообразования кожи",
+        "uz": "Terining boshqa xavfli oʻsmalari"
       }
     },
     {
       "code": "C50",
       "title": {
-        "ru": "Злокачественное новообразование молочной железы"
+        "ru": "Злокачественное новообразование молочной железы",
+        "uz": "Sut bezining xavfli oʻsmasi"
       }
     },
     {
       "code": "C53",
       "title": {
-        "ru": "Злокачественное новообразование шейки матки"
+        "ru": "Злокачественное новообразование шейки матки",
+        "uz": "Bachadon boʻynining xavfli oʻsmasi"
       }
     },
     {
       "code": "C54",
       "title": {
-        "ru": "Злокачественное новообразование тела матки"
+        "ru": "Злокачественное новообразование тела матки",
+        "uz": "Bachadon tanasining xavfli oʻsmasi"
       }
     },
     {
       "code": "C56",
       "title": {
-        "ru": "Злокачественное новообразование яичника"
+        "ru": "Злокачественное новообразование яичника",
+        "uz": "Tuxumdonning xavfli oʻsmasi"
       }
     },
     {
       "code": "C61",
       "title": {
-        "ru": "Злокачественное новообразование предстательной железы"
+        "ru": "Злокачественное новообразование предстательной железы",
+        "uz": "Prostata bezining xavfli oʻsmasi"
       }
     },
     {
       "code": "C64",
       "title": {
-        "ru": "Злокачественное новообразование почки, кроме почечной лоханки"
+        "ru": "Злокачественное новообразование почки, кроме почечной лоханки",
+        "uz": "Buyrakning xavfli oʻsmasi (buyrak jomidan tashqari)"
       }
     },
     {
       "code": "C67",
       "title": {
-        "ru": "Злокачественное новообразование мочевого пузыря"
+        "ru": "Злокачественное новообразование мочевого пузыря",
+        "uz": "Siydik pufagining xavfli oʻsmasi"
       }
     },
     {
       "code": "C73",
       "title": {
-        "ru": "Злокачественное новообразование щитовидной железы"
+        "ru": "Злокачественное новообразование щитовидной железы",
+        "uz": "Qalqonsimon bezning xavfli oʻsmasi"
       }
     },
     {
       "code": "C91",
       "title": {
-        "ru": "Лимфоидный лейкоз"
+        "ru": "Лимфоидный лейкоз",
+        "uz": "Limfoid leykoz"
       }
     },
     {
       "code": "C92",
       "title": {
-        "ru": "Миелоидный лейкоз"
+        "ru": "Миелоидный лейкоз",
+        "uz": "Mieloid leykoz"
       }
     },
     {
       "code": "D12",
       "title": {
-        "ru": "Доброкачественное новообразование ободочной кишки, прямой кишки, заднего прохода"
+        "ru": "Доброкачественное новообразование ободочной кишки, прямой кишки, заднего прохода",
+        "uz": "Chambar ichak, toʻgʻri ichak va orqa chiqaruv teshigining xavfsiz oʻsmasi"
       }
     },
     {
       "code": "D17",
       "title": {
-        "ru": "Доброкачественное новообразование жировой ткани"
+        "ru": "Доброкачественное новообразование жировой ткани",
+        "uz": "Yogʻ toʻqimasining xavfsiz oʻsmasi"
       }
     },
     {
       "code": "D22",
       "title": {
-        "ru": "Меланоцитарные невусы"
+        "ru": "Меланоцитарные невусы",
+        "uz": "Melanotsitar nevuslar"
       }
     },
     {
       "code": "D24",
       "title": {
-        "ru": "Доброкачественное новообразование молочной железы"
+        "ru": "Доброкачественное новообразование молочной железы",
+        "uz": "Sut bezining xavfsiz oʻsmasi"
       }
     },
     {
       "code": "D25",
       "title": {
-        "ru": "Лейомиома матки"
+        "ru": "Лейомиома матки",
+        "uz": "Bachadon leyomiomasi"
       }
     },
     {
       "code": "D50",
       "title": {
-        "ru": "Железодефицитная анемия"
+        "ru": "Железодефицитная анемия",
+        "uz": "Temir tanqisligi anemiyasi"
       }
     },
     {
       "code": "D50.9",
       "title": {
-        "ru": "Железодефицитная анемия неуточнённая"
+        "ru": "Железодефицитная анемия неуточнённая",
+        "uz": "Temir tanqisligi anemiyasi, aniqlanmagan"
       }
     },
     {
       "code": "D51",
       "title": {
-        "ru": "Витамин-B12-дефицитная анемия"
+        "ru": "Витамин-B12-дефицитная анемия",
+        "uz": "Vitamin B12 tanqisligi anemiyasi"
       }
     },
     {
       "code": "D53",
       "title": {
-        "ru": "Другие анемии, связанные с питанием"
+        "ru": "Другие анемии, связанные с питанием",
+        "uz": "Ovqatlanish bilan bogʻliq boshqa anemiyalar"
       }
     },
     {
       "code": "D56",
       "title": {
-        "ru": "Талассемия"
+        "ru": "Талассемия",
+        "uz": "Talassemiya"
       }
     },
     {
       "code": "D64",
       "title": {
-        "ru": "Другие анемии"
+        "ru": "Другие анемии",
+        "uz": "Boshqa anemiyalar"
       }
     },
     {
       "code": "D69",
       "title": {
-        "ru": "Пурпура и другие геморрагические состояния"
+        "ru": "Пурпура и другие геморрагические состояния",
+        "uz": "Purpura va boshqa gemorragik holatlar"
       }
     },
     {
       "code": "D70",
       "title": {
-        "ru": "Агранулоцитоз"
+        "ru": "Агранулоцитоз",
+        "uz": "Agranulotsitoz"
       }
     },
     {
       "code": "E01",
       "title": {
-        "ru": "Болезни щитовидной железы, связанные с йодной недостаточностью, и сходные состояния"
+        "ru": "Болезни щитовидной железы, связанные с йодной недостаточностью, и сходные состояния",
+        "uz": "Yod yetishmovchiligi bilan bogʻliq qalqonsimon bez kasalliklari va oʻxshash holatlar"
       }
     },
     {
       "code": "E03",
       "title": {
-        "ru": "Другие формы гипотиреоза"
+        "ru": "Другие формы гипотиреоза",
+        "uz": "Gipotireozning boshqa shakllari"
       }
     },
     {
       "code": "E04",
       "title": {
-        "ru": "Другие формы нетоксического зоба"
+        "ru": "Другие формы нетоксического зоба",
+        "uz": "Toksik boʻlmagan buqoqning boshqa shakllari"
       }
     },
     {
       "code": "E05",
       "title": {
-        "ru": "Тиреотоксикоз [гипертиреоз]"
+        "ru": "Тиреотоксикоз [гипертиреоз]",
+        "uz": "Tireotoksikoz [gipertireoz]"
       }
     },
     {
       "code": "E06",
       "title": {
-        "ru": "Тиреоидит"
+        "ru": "Тиреоидит",
+        "uz": "Tireoidit"
       }
     },
     {
       "code": "E10",
       "title": {
-        "ru": "Инсулинзависимый сахарный диабет"
+        "ru": "Инсулинзависимый сахарный диабет",
+        "uz": "Insulinga bogʻliq qandli diabet"
       }
     },
     {
       "code": "E11",
       "title": {
-        "ru": "Инсулиннезависимый сахарный диабет"
+        "ru": "Инсулиннезависимый сахарный диабет",
+        "uz": "Insulinga bogʻliq boʻlmagan qandli diabet"
       }
     },
     {
       "code": "E11.9",
       "title": {
-        "ru": "Инсулиннезависимый сахарный диабет без осложнений"
+        "ru": "Инсулиннезависимый сахарный диабет без осложнений",
+        "uz": "Insulinga bogʻliq boʻlmagan qandli diabet, asoratsiz"
       }
     },
     {
       "code": "E14",
       "title": {
-        "ru": "Сахарный диабет неуточнённый"
+        "ru": "Сахарный диабет неуточнённый",
+        "uz": "Qandli diabet, aniqlanmagan"
       }
     },
     {
       "code": "E16",
       "title": {
-        "ru": "Другие нарушения внутренней секреции поджелудочной железы"
+        "ru": "Другие нарушения внутренней секреции поджелудочной железы",
+        "uz": "Meʼda osti bezi ichki sekretsiyasining boshqa buzilishlari"
       }
     },
     {
       "code": "E24",
       "title": {
-        "ru": "Синдром Иценко-Кушинга"
+        "ru": "Синдром Иценко-Кушинга",
+        "uz": "Itsenko-Kushing sindromi"
       }
     },
     {
       "code": "E27",
       "title": {
-        "ru": "Другие нарушения надпочечников"
+        "ru": "Другие нарушения надпочечников",
+        "uz": "Buyrak usti bezlarining boshqa buzilishlari"
       }
     },
     {
       "code": "E28",
       "title": {
-        "ru": "Дисфункция яичников"
+        "ru": "Дисфункция яичников",
+        "uz": "Tuxumdonlar disfunksiyasi"
       }
     },
     {
       "code": "E34",
       "title": {
-        "ru": "Другие эндокринные нарушения"
+        "ru": "Другие эндокринные нарушения",
+        "uz": "Boshqa endokrin buzilishlar"
       }
     },
     {
       "code": "E44",
       "title": {
-        "ru": "Белково-энергетическая недостаточность умеренной и лёгкой степени"
+        "ru": "Белково-энергетическая недостаточность умеренной и лёгкой степени",
+        "uz": "Oʻrtacha va yengil darajadagi oqsil-energetik yetishmovchilik"
       }
     },
     {
       "code": "E46",
       "title": {
-        "ru": "Белково-энергетическая недостаточность неуточнённая"
+        "ru": "Белково-энергетическая недостаточность неуточнённая",
+        "uz": "Oqsil-energetik yetishmovchilik, aniqlanmagan"
       }
     },
     {
       "code": "E55",
       "title": {
-        "ru": "Недостаточность витамина D"
+        "ru": "Недостаточность витамина D",
+        "uz": "D vitamini yetishmovchiligi"
       }
     },
     {
       "code": "E66",
       "title": {
-        "ru": "Ожирение"
+        "ru": "Ожирение",
+        "uz": "Semizlik"
       }
     },
     {
       "code": "E78",
       "title": {
-        "ru": "Нарушения обмена липопротеинов и другие липидемии"
+        "ru": "Нарушения обмена липопротеинов и другие липидемии",
+        "uz": "Lipoproteinlar almashinuvi buzilishlari va boshqa lipidemiyalar"
       }
     },
     {
       "code": "E79",
       "title": {
-        "ru": "Нарушения обмена пуринов и пиримидинов"
+        "ru": "Нарушения обмена пуринов и пиримидинов",
+        "uz": "Purinlar va pirimidinlar almashinuvi buzilishlari"
       }
     },
     {
       "code": "E83",
       "title": {
-        "ru": "Нарушения минерального обмена"
+        "ru": "Нарушения минерального обмена",
+        "uz": "Mineral moddalar almashinuvi buzilishlari"
       }
     },
     {
       "code": "E86",
       "title": {
-        "ru": "Уменьшение объёма жидкости"
+        "ru": "Уменьшение объёма жидкости",
+        "uz": "Suyuqlik hajmining kamayishi"
       }
     },
     {
       "code": "F06",
       "title": {
-        "ru": "Другие психические расстройства, обусловленные повреждением и дисфункцией головного мозга"
+        "ru": "Другие психические расстройства, обусловленные повреждением и дисфункцией головного мозга",
+        "uz": "Bosh miya shikastlanishi va disfunksiyasi bilan bogʻliq boshqa ruhiy buzilishlar"
       }
     },
     {
       "code": "F10",
       "title": {
-        "ru": "Психические и поведенческие расстройства, вызванные употреблением алкоголя"
+        "ru": "Психические и поведенческие расстройства, вызванные употреблением алкоголя",
+        "uz": "Alkogol isteʼmoli natijasidagi ruhiy va xulq-atvor buzilishlari"
       }
     },
     {
       "code": "F17",
       "title": {
-        "ru": "Психические и поведенческие расстройства, вызванные употреблением табака"
+        "ru": "Психические и поведенческие расстройства, вызванные употреблением табака",
+        "uz": "Tamaki isteʼmoli natijasidagi ruhiy va xulq-atvor buzilishlari"
       }
     },
     {
       "code": "F20",
       "title": {
-        "ru": "Шизофрения"
+        "ru": "Шизофрения",
+        "uz": "Shizofreniya"
       }
     },
     {
       "code": "F31",
       "title": {
-        "ru": "Биполярное аффективное расстройство"
+        "ru": "Биполярное аффективное расстройство",
+        "uz": "Bipolyar affektiv buzilish"
       }
     },
     {
       "code": "F32",
       "title": {
-        "ru": "Депрессивный эпизод"
+        "ru": "Депрессивный эпизод",
+        "uz": "Depressiv epizod"
       }
     },
     {
       "code": "F33",
       "title": {
-        "ru": "Рекуррентное депрессивное расстройство"
+        "ru": "Рекуррентное депрессивное расстройство",
+        "uz": "Qaytalanuvchi depressiv buzilish"
       }
     },
     {
       "code": "F40",
       "title": {
-        "ru": "Фобические тревожные расстройства"
+        "ru": "Фобические тревожные расстройства",
+        "uz": "Fobik xavotirli buzilishlar"
       }
     },
     {
       "code": "F41",
       "title": {
-        "ru": "Другие тревожные расстройства"
+        "ru": "Другие тревожные расстройства",
+        "uz": "Boshqa xavotirli buzilishlar"
       }
     },
     {
       "code": "F43",
       "title": {
-        "ru": "Реакция на тяжёлый стресс и нарушения адаптации"
+        "ru": "Реакция на тяжёлый стресс и нарушения адаптации",
+        "uz": "Ogʻir stressga reaksiya va moslashuv buzilishlari"
       }
     },
     {
       "code": "F45",
       "title": {
-        "ru": "Соматоформные расстройства"
+        "ru": "Соматоформные расстройства",
+        "uz": "Somatoform buzilishlar"
       }
     },
     {
       "code": "F48",
       "title": {
-        "ru": "Другие невротические расстройства"
+        "ru": "Другие невротические расстройства",
+        "uz": "Boshqa nevrotik buzilishlar"
       }
     },
     {
       "code": "F51",
       "title": {
-        "ru": "Расстройства сна неорганической природы"
+        "ru": "Расстройства сна неорганической природы",
+        "uz": "Noorganik tabiatli uyqu buzilishlari"
       }
     },
     {
       "code": "F70",
       "title": {
-        "ru": "Умственная отсталость лёгкой степени"
+        "ru": "Умственная отсталость лёгкой степени",
+        "uz": "Yengil darajadagi aqliy zaiflik"
       }
     },
     {
       "code": "G20",
       "title": {
-        "ru": "Болезнь Паркинсона"
+        "ru": "Болезнь Паркинсона",
+        "uz": "Parkinson kasalligi"
       }
     },
     {
       "code": "G30",
       "title": {
-        "ru": "Болезнь Альцгеймера"
+        "ru": "Болезнь Альцгеймера",
+        "uz": "Alsgeymer kasalligi"
       }
     },
     {
       "code": "G35",
       "title": {
-        "ru": "Рассеянный склероз"
+        "ru": "Рассеянный склероз",
+        "uz": "Tarqoq skleroz"
       }
     },
     {
       "code": "G40",
       "title": {
-        "ru": "Эпилепсия"
+        "ru": "Эпилепсия",
+        "uz": "Epilepsiya"
       }
     },
     {
       "code": "G43",
       "title": {
-        "ru": "Мигрень"
+        "ru": "Мигрень",
+        "uz": "Migren"
       }
     },
     {
       "code": "G44",
       "title": {
-        "ru": "Другие синдромы головной боли"
+        "ru": "Другие синдромы головной боли",
+        "uz": "Boshqa bosh ogʻrigʻi sindromlari"
       }
     },
     {
       "code": "G45",
       "title": {
-        "ru": "Преходящие транзиторные церебральные ишемические приступы [атаки]"
+        "ru": "Преходящие транзиторные церебральные ишемические приступы [атаки]",
+        "uz": "Oʻtkinchi tranzitor serebral ishemik xurujlar [atakalar]"
       }
     },
     {
       "code": "G47",
       "title": {
-        "ru": "Нарушения сна"
+        "ru": "Нарушения сна",
+        "uz": "Uyqu buzilishlari"
       }
     },
     {
       "code": "G50",
       "title": {
-        "ru": "Поражения тройничного нерва"
+        "ru": "Поражения тройничного нерва",
+        "uz": "Uch shoxli nerv zararlanishlari"
       }
     },
     {
       "code": "G51",
       "title": {
-        "ru": "Поражения лицевого нерва"
+        "ru": "Поражения лицевого нерва",
+        "uz": "Yuz nervi zararlanishlari"
       }
     },
     {
       "code": "G54",
       "title": {
-        "ru": "Поражения нервных корешков и сплетений"
+        "ru": "Поражения нервных корешков и сплетений",
+        "uz": "Nerv ildizchalari va chigallarining zararlanishlari"
       }
     },
     {
       "code": "G56",
       "title": {
-        "ru": "Мононевропатии верхней конечности"
+        "ru": "Мононевропатии верхней конечности",
+        "uz": "Qoʻl mononevropatiyalari"
       }
     },
     {
       "code": "G57",
       "title": {
-        "ru": "Мононевропатии нижней конечности"
+        "ru": "Мононевропатии нижней конечности",
+        "uz": "Oyoq mononevropatiyalari"
       }
     },
     {
       "code": "G60",
       "title": {
-        "ru": "Наследственная и идиопатическая невропатия"
+        "ru": "Наследственная и идиопатическая невропатия",
+        "uz": "Irsiy va idiopatik nevropatiya"
       }
     },
     {
       "code": "G62",
       "title": {
-        "ru": "Другие полиневропатии"
+        "ru": "Другие полиневропатии",
+        "uz": "Boshqa polinevropatiyalar"
       }
     },
     {
       "code": "G80",
       "title": {
-        "ru": "Детский церебральный паралич"
+        "ru": "Детский церебральный паралич",
+        "uz": "Bolalar serebral falaji"
       }
     },
     {
       "code": "G90",
       "title": {
-        "ru": "Расстройства вегетативной [автономной] нервной системы"
+        "ru": "Расстройства вегетативной [автономной] нервной системы",
+        "uz": "Vegetativ [avtonom] nerv tizimi buzilishlari"
       }
     },
     {
       "code": "G93",
       "title": {
-        "ru": "Другие поражения головного мозга"
+        "ru": "Другие поражения головного мозга",
+        "uz": "Bosh miyaning boshqa zararlanishlari"
       }
     },
     {
       "code": "H00",
       "title": {
-        "ru": "Ячмень и халязион"
+        "ru": "Ячмень и халязион",
+        "uz": "Arpa (gordeolum) va xalyazion"
       }
     },
     {
       "code": "H01",
       "title": {
-        "ru": "Другие воспаления века"
+        "ru": "Другие воспаления века",
+        "uz": "Qovoqning boshqa yalligʻlanishlari"
       }
     },
     {
       "code": "H04",
       "title": {
-        "ru": "Болезни слёзного аппарата"
+        "ru": "Болезни слёзного аппарата",
+        "uz": "Koʻz yosh apparati kasalliklari"
       }
     },
     {
       "code": "H10",
       "title": {
-        "ru": "Конъюнктивит"
+        "ru": "Конъюнктивит",
+        "uz": "Konyunktivit"
       }
     },
     {
       "code": "H11",
       "title": {
-        "ru": "Другие болезни конъюнктивы"
+        "ru": "Другие болезни конъюнктивы",
+        "uz": "Konyunktivaning boshqa kasalliklari"
       }
     },
     {
       "code": "H16",
       "title": {
-        "ru": "Кератит"
+        "ru": "Кератит",
+        "uz": "Keratit"
       }
     },
     {
       "code": "H18",
       "title": {
-        "ru": "Другие болезни роговицы"
+        "ru": "Другие болезни роговицы",
+        "uz": "Shox pardaning boshqa kasalliklari"
       }
     },
     {
       "code": "H25",
       "title": {
-        "ru": "Старческая катаракта"
+        "ru": "Старческая катаракта",
+        "uz": "Qarilik kataraktasi"
       }
     },
     {
       "code": "H26",
       "title": {
-        "ru": "Другие катаракты"
+        "ru": "Другие катаракты",
+        "uz": "Boshqa kataraktalar"
       }
     },
     {
       "code": "H33",
       "title": {
-        "ru": "Отслойка и разрывы сетчатки"
+        "ru": "Отслойка и разрывы сетчатки",
+        "uz": "Toʻr parda koʻchishi va yirtilishlari"
       }
     },
     {
       "code": "H35",
       "title": {
-        "ru": "Другие болезни сетчатки"
+        "ru": "Другие болезни сетчатки",
+        "uz": "Toʻr pardaning boshqa kasalliklari"
       }
     },
     {
       "code": "H40",
       "title": {
-        "ru": "Глаукома"
+        "ru": "Глаукома",
+        "uz": "Glaukoma"
       }
     },
     {
       "code": "H43",
       "title": {
-        "ru": "Болезни стекловидного тела"
+        "ru": "Болезни стекловидного тела",
+        "uz": "Shishasimon tana kasalliklari"
       }
     },
     {
       "code": "H46",
       "title": {
-        "ru": "Неврит зрительного нерва"
+        "ru": "Неврит зрительного нерва",
+        "uz": "Koʻrish nervi nevriti"
       }
     },
     {
       "code": "H52",
       "title": {
-        "ru": "Нарушения рефракции и аккомодации"
+        "ru": "Нарушения рефракции и аккомодации",
+        "uz": "Refraksiya va akkomodatsiya buzilishlari"
       }
     },
     {
       "code": "H53",
       "title": {
-        "ru": "Нарушения зрения"
+        "ru": "Нарушения зрения",
+        "uz": "Koʻrish buzilishlari"
       }
     },
     {
       "code": "H54",
       "title": {
-        "ru": "Слепота и пониженное зрение"
+        "ru": "Слепота и пониженное зрение",
+        "uz": "Koʻrlik va koʻrishning pasayishi"
       }
     },
     {
       "code": "H60",
       "title": {
-        "ru": "Наружный отит"
+        "ru": "Наружный отит",
+        "uz": "Tashqi otit"
       }
     },
     {
       "code": "H61",
       "title": {
-        "ru": "Другие болезни наружного уха"
+        "ru": "Другие болезни наружного уха",
+        "uz": "Tashqi quloqning boshqa kasalliklari"
       }
     },
     {
       "code": "H65",
       "title": {
-        "ru": "Негнойный средний отит"
+        "ru": "Негнойный средний отит",
+        "uz": "Yiringsiz oʻrta otit"
       }
     },
     {
       "code": "H66",
       "title": {
-        "ru": "Гнойный и неуточнённый средний отит"
+        "ru": "Гнойный и неуточнённый средний отит",
+        "uz": "Yiringli va aniqlanmagan oʻrta otit"
       }
     },
     {
       "code": "H72",
       "title": {
-        "ru": "Перфорация барабанной перепонки"
+        "ru": "Перфорация барабанной перепонки",
+        "uz": "Nogʻora parda perforatsiyasi"
       }
     },
     {
       "code": "H81",
       "title": {
-        "ru": "Нарушения вестибулярной функции"
+        "ru": "Нарушения вестибулярной функции",
+        "uz": "Vestibulyar funksiya buzilishlari"
       }
     },
     {
       "code": "H90",
       "title": {
-        "ru": "Кондуктивная и нейросенсорная потеря слуха"
+        "ru": "Кондуктивная и нейросенсорная потеря слуха",
+        "uz": "Konduktiv va neyrosensor eshitish pasayishi"
       }
     },
     {
       "code": "H91",
       "title": {
-        "ru": "Другая потеря слуха"
+        "ru": "Другая потеря слуха",
+        "uz": "Eshitishning boshqa pasayishi"
       }
     },
     {
       "code": "I05",
       "title": {
-        "ru": "Ревматические болезни митрального клапана"
+        "ru": "Ревматические болезни митрального клапана",
+        "uz": "Mitral qopqoqning revmatik kasalliklari"
       }
     },
     {
       "code": "I10",
       "title": {
-        "ru": "Эссенциальная (первичная) гипертензия"
+        "ru": "Эссенциальная (первичная) гипертензия",
+        "uz": "Essensial (birlamchi) gipertenziya"
       }
     },
     {
       "code": "I11",
       "title": {
-        "ru": "Гипертензивная болезнь сердца"
+        "ru": "Гипертензивная болезнь сердца",
+        "uz": "Gipertenziv yurak kasalligi"
       }
     },
     {
       "code": "I12",
       "title": {
-        "ru": "Гипертензивная болезнь с преимущественным поражением почек"
+        "ru": "Гипертензивная болезнь с преимущественным поражением почек",
+        "uz": "Buyraklarning asosan zararlanishi bilan gipertenziv kasallik"
       }
     },
     {
       "code": "I13",
       "title": {
-        "ru": "Гипертензивная болезнь сердца и почек"
+        "ru": "Гипертензивная болезнь сердца и почек",
+        "uz": "Yurak va buyraklarning gipertenziv kasalligi"
       }
     },
     {
       "code": "I15",
       "title": {
-        "ru": "Вторичная гипертензия"
+        "ru": "Вторичная гипертензия",
+        "uz": "Ikkilamchi gipertenziya"
       }
     },
     {
       "code": "I20",
       "title": {
-        "ru": "Стенокардия [грудная жаба]"
+        "ru": "Стенокардия [грудная жаба]",
+        "uz": "Stenokardiya (koʻkrak qisishi)"
       }
     },
     {
       "code": "I21",
       "title": {
-        "ru": "Острый инфаркт миокарда"
+        "ru": "Острый инфаркт миокарда",
+        "uz": "Oʻtkir miokard infarkti"
       }
     },
     {
       "code": "I22",
       "title": {
-        "ru": "Повторный инфаркт миокарда"
+        "ru": "Повторный инфаркт миокарда",
+        "uz": "Takroriy miokard infarkti"
       }
     },
     {
       "code": "I25",
       "title": {
-        "ru": "Хроническая ишемическая болезнь сердца"
+        "ru": "Хроническая ишемическая болезнь сердца",
+        "uz": "Surunkali yurak ishemik kasalligi"
       }
     },
     {
       "code": "I25.1",
       "title": {
-        "ru": "Атеросклеротическая болезнь сердца"
+        "ru": "Атеросклеротическая болезнь сердца",
+        "uz": "Yurakning aterosklerotik kasalligi"
       }
     },
     {
       "code": "I25.9",
       "title": {
-        "ru": "Хроническая ишемическая болезнь сердца неуточнённая"
+        "ru": "Хроническая ишемическая болезнь сердца неуточнённая",
+        "uz": "Surunkali yurak ishemik kasalligi, aniqlanmagan"
       }
     },
     {
       "code": "I26",
       "title": {
-        "ru": "Лёгочная эмболия"
+        "ru": "Лёгочная эмболия",
+        "uz": "Oʻpka emboliyasi"
       }
     },
     {
       "code": "I27",
       "title": {
-        "ru": "Другие формы лёгочно-сердечной недостаточности"
+        "ru": "Другие формы лёгочно-сердечной недостаточности",
+        "uz": "Oʻpka-yurak yetishmovchiligining boshqa shakllari"
       }
     },
     {
       "code": "I30",
       "title": {
-        "ru": "Острый перикардит"
+        "ru": "Острый перикардит",
+        "uz": "Oʻtkir perikardit"
       }
     },
     {
       "code": "I33",
       "title": {
-        "ru": "Острый и подострый эндокардит"
+        "ru": "Острый и подострый эндокардит",
+        "uz": "Oʻtkir va oʻtkir osti endokardit"
       }
     },
     {
       "code": "I34",
       "title": {
-        "ru": "Неревматические поражения митрального клапана"
+        "ru": "Неревматические поражения митрального клапана",
+        "uz": "Mitral qopqoqning norevmatik zararlanishlari"
       }
     },
     {
       "code": "I35",
       "title": {
-        "ru": "Неревматические поражения аортального клапана"
+        "ru": "Неревматические поражения аортального клапана",
+        "uz": "Aorta qopqogʻining norevmatik zararlanishlari"
       }
     },
     {
       "code": "I40",
       "title": {
-        "ru": "Острый миокардит"
+        "ru": "Острый миокардит",
+        "uz": "Oʻtkir miokardit"
       }
     },
     {
       "code": "I42",
       "title": {
-        "ru": "Кардиомиопатия"
+        "ru": "Кардиомиопатия",
+        "uz": "Kardiomiopatiya"
       }
     },
     {
       "code": "I44",
       "title": {
-        "ru": "Предсердно-желудочковая блокада и блокада левой ножки пучка Гиса"
+        "ru": "Предсердно-желудочковая блокада и блокада левой ножки пучка Гиса",
+        "uz": "Atrioventrikulyar blokada va Gis tutami chap oyoqchasining blokadasi"
       }
     },
     {
       "code": "I45",
       "title": {
-        "ru": "Другие нарушения проводимости"
+        "ru": "Другие нарушения проводимости",
+        "uz": "Oʻtkazuvchanlikning boshqa buzilishlari"
       }
     },
     {
       "code": "I47",
       "title": {
-        "ru": "Пароксизмальная тахикардия"
+        "ru": "Пароксизмальная тахикардия",
+        "uz": "Paroksizmal taxikardiya"
       }
     },
     {
       "code": "I48",
       "title": {
-        "ru": "Фибрилляция и трепетание предсердий"
+        "ru": "Фибрилляция и трепетание предсердий",
+        "uz": "Boʻlmachalar fibrillyatsiyasi va trepetaniyasi"
       }
     },
     {
       "code": "I49",
       "title": {
-        "ru": "Другие нарушения сердечного ритма"
+        "ru": "Другие нарушения сердечного ритма",
+        "uz": "Yurak ritmining boshqa buzilishlari"
       }
     },
     {
       "code": "I50",
       "title": {
-        "ru": "Сердечная недостаточность"
+        "ru": "Сердечная недостаточность",
+        "uz": "Yurak yetishmovchiligi"
       }
     },
     {
       "code": "I51",
       "title": {
-        "ru": "Осложнения и неточно обозначенные болезни сердца"
+        "ru": "Осложнения и неточно обозначенные болезни сердца",
+        "uz": "Yurak kasalliklarining asoratlari va aniq belgilanmagan yurak kasalliklari"
       }
     },
     {
       "code": "I60",
       "title": {
-        "ru": "Субарахноидальное кровоизлияние"
+        "ru": "Субарахноидальное кровоизлияние",
+        "uz": "Subaraxnoidal qon quyilishi"
       }
     },
     {
       "code": "I61",
       "title": {
-        "ru": "Внутримозговое кровоизлияние"
+        "ru": "Внутримозговое кровоизлияние",
+        "uz": "Miya ichiga qon quyilishi"
       }
     },
     {
       "code": "I63",
       "title": {
-        "ru": "Инфаркт мозга"
+        "ru": "Инфаркт мозга",
+        "uz": "Miya infarkti"
       }
     },
     {
       "code": "I64",
       "title": {
-        "ru": "Инсульт, не уточнённый как кровоизлияние или инфаркт"
+        "ru": "Инсульт, не уточнённый как кровоизлияние или инфаркт",
+        "uz": "Qon quyilishi yoki infarkt sifatida aniqlanmagan insult"
       }
     },
     {
       "code": "I65",
       "title": {
-        "ru": "Закупорка и стеноз прецеребральных артерий, не приводящие к инфаркту мозга"
+        "ru": "Закупорка и стеноз прецеребральных артерий, не приводящие к инфаркту мозга",
+        "uz": "Miya infarktiga olib kelmagan prekerebral arteriyalar okklyuziyasi va stenozi"
       }
     },
     {
       "code": "I67",
       "title": {
-        "ru": "Другие цереброваскулярные болезни"
+        "ru": "Другие цереброваскулярные болезни",
+        "uz": "Boshqa serebrovaskulyar kasalliklar"
       }
     },
     {
       "code": "I69",
       "title": {
-        "ru": "Последствия цереброваскулярных болезней"
+        "ru": "Последствия цереброваскулярных болезней",
+        "uz": "Serebrovaskulyar kasalliklar oqibatlari"
       }
     },
     {
       "code": "I70",
       "title": {
-        "ru": "Атеросклероз"
+        "ru": "Атеросклероз",
+        "uz": "Ateroskleroz"
       }
     },
     {
       "code": "I71",
       "title": {
-        "ru": "Аневризма и расслоение аорты"
+        "ru": "Аневризма и расслоение аорты",
+        "uz": "Aorta anevrizmasi va qatlamlanishi"
       }
     },
     {
       "code": "I73",
       "title": {
-        "ru": "Другие болезни периферических сосудов"
+        "ru": "Другие болезни периферических сосудов",
+        "uz": "Periferik tomirlarning boshqa kasalliklari"
       }
     },
     {
       "code": "I80",
       "title": {
-        "ru": "Флебит и тромбофлебит"
+        "ru": "Флебит и тромбофлебит",
+        "uz": "Flebit va tromboflebit"
       }
     },
     {
       "code": "I83",
       "title": {
-        "ru": "Варикозное расширение вен нижних конечностей"
+        "ru": "Варикозное расширение вен нижних конечностей",
+        "uz": "Oyoq venalarining varikoz kengayishi"
       }
     },
     {
       "code": "I84",
       "title": {
-        "ru": "Геморрой"
+        "ru": "Геморрой",
+        "uz": "Gemorroy"
       }
     },
     {
       "code": "I87",
       "title": {
-        "ru": "Другие поражения вен"
+        "ru": "Другие поражения вен",
+        "uz": "Venalarning boshqa zararlanishlari"
       }
     },
     {
       "code": "I89",
       "title": {
-        "ru": "Другие неинфекционные болезни лимфатических сосудов и лимфатических узлов"
+        "ru": "Другие неинфекционные болезни лимфатических сосудов и лимфатических узлов",
+        "uz": "Limfa tomirlari va limfa tugunlarining boshqa noinfeksion kasalliklari"
       }
     },
     {
       "code": "I95",
       "title": {
-        "ru": "Гипотензия"
+        "ru": "Гипотензия",
+        "uz": "Gipotenziya"
       }
     },
     {
       "code": "I99",
       "title": {
-        "ru": "Другие и неуточнённые нарушения системы кровообращения"
+        "ru": "Другие и неуточнённые нарушения системы кровообращения",
+        "uz": "Qon aylanish tizimining boshqa va aniqlanmagan buzilishlari"
       }
     },
     {
       "code": "J00",
       "title": {
-        "ru": "Острый назофарингит [насморк]"
+        "ru": "Острый назофарингит [насморк]",
+        "uz": "Oʻtkir nazofaringit (tumov)"
       }
     },
     {
       "code": "J01",
       "title": {
-        "ru": "Острый синусит"
+        "ru": "Острый синусит",
+        "uz": "Oʻtkir sinusit"
       }
     },
     {
       "code": "J02",
       "title": {
-        "ru": "Острый фарингит"
+        "ru": "Острый фарингит",
+        "uz": "Oʻtkir faringit"
       }
     },
     {
       "code": "J03",
       "title": {
-        "ru": "Острый тонзиллит"
+        "ru": "Острый тонзиллит",
+        "uz": "Oʻtkir tonzillit"
       }
     },
     {
       "code": "J04",
       "title": {
-        "ru": "Острый ларингит и трахеит"
+        "ru": "Острый ларингит и трахеит",
+        "uz": "Oʻtkir laringit va traxeit"
       }
     },
     {
       "code": "J06",
       "title": {
-        "ru": "Острые инфекции верхних дыхательных путей множественной и неуточнённой локализации"
+        "ru": "Острые инфекции верхних дыхательных путей множественной и неуточнённой локализации",
+        "uz": "Yuqori nafas yoʻllarining koʻp sonli va aniqlanmagan joylashuvli oʻtkir infeksiyalari"
       }
     },
     {
       "code": "J06.9",
       "title": {
-        "ru": "Острая инфекция верхних дыхательных путей неуточнённая"
+        "ru": "Острая инфекция верхних дыхательных путей неуточнённая",
+        "uz": "Yuqori nafas yoʻllarining oʻtkir infeksiyasi, aniqlanmagan"
       }
     },
     {
       "code": "J10",
       "title": {
-        "ru": "Грипп, вызванный идентифицированным вирусом гриппа"
+        "ru": "Грипп, вызванный идентифицированным вирусом гриппа",
+        "uz": "Aniqlangan gripp virusi chaqirgan gripp"
       }
     },
     {
       "code": "J11",
       "title": {
-        "ru": "Грипп, вирус не идентифицирован"
+        "ru": "Грипп, вирус не идентифицирован",
+        "uz": "Gripp, virus aniqlanmagan"
       }
     },
     {
       "code": "J12",
       "title": {
-        "ru": "Вирусная пневмония, не классифицированная в других рубриках"
+        "ru": "Вирусная пневмония, не классифицированная в других рубриках",
+        "uz": "Boshqa rubrikalarda tasniflanmagan virusli pnevmoniya"
       }
     },
     {
       "code": "J15",
       "title": {
-        "ru": "Бактериальная пневмония, не классифицированная в других рубриках"
+        "ru": "Бактериальная пневмония, не классифицированная в других рубриках",
+        "uz": "Boshqa rubrikalarda tasniflanmagan bakterial pnevmoniya"
       }
     },
     {
       "code": "J18",
       "title": {
-        "ru": "Пневмония без уточнения возбудителя"
+        "ru": "Пневмония без уточнения возбудителя",
+        "uz": "Qoʻzgʻatuvchisi aniqlanmagan pnevmoniya"
       }
     },
     {
       "code": "J18.9",
       "title": {
-        "ru": "Пневмония неуточнённая"
+        "ru": "Пневмония неуточнённая",
+        "uz": "Pnevmoniya, aniqlanmagan"
       }
     },
     {
       "code": "J20",
       "title": {
-        "ru": "Острый бронхит"
+        "ru": "Острый бронхит",
+        "uz": "Oʻtkir bronxit"
       }
     },
     {
       "code": "J21",
       "title": {
-        "ru": "Острый бронхиолит"
+        "ru": "Острый бронхиолит",
+        "uz": "Oʻtkir bronxiolit"
       }
     },
     {
       "code": "J30",
       "title": {
-        "ru": "Вазомоторный и аллергический ринит"
+        "ru": "Вазомоторный и аллергический ринит",
+        "uz": "Vazomotor va allergik rinit"
       }
     },
     {
       "code": "J31",
       "title": {
-        "ru": "Хронический ринит, назофарингит и фарингит"
+        "ru": "Хронический ринит, назофарингит и фарингит",
+        "uz": "Surunkali rinit, nazofaringit va faringit"
       }
     },
     {
       "code": "J32",
       "title": {
-        "ru": "Хронический синусит"
+        "ru": "Хронический синусит",
+        "uz": "Surunkali sinusit"
       }
     },
     {
       "code": "J33",
       "title": {
-        "ru": "Полип носа"
+        "ru": "Полип носа",
+        "uz": "Burun polipi"
       }
     },
     {
       "code": "J34",
       "title": {
-        "ru": "Другие болезни носа и носовых пазух"
+        "ru": "Другие болезни носа и носовых пазух",
+        "uz": "Burun va burun yondosh boʻshliqlarining boshqa kasalliklari"
       }
     },
     {
       "code": "J35",
       "title": {
-        "ru": "Хронические болезни миндалин и аденоидов"
+        "ru": "Хронические болезни миндалин и аденоидов",
+        "uz": "Bodomcha bezlar va adenoidlarning surunkali kasalliklari"
       }
     },
     {
       "code": "J36",
       "title": {
-        "ru": "Перитонзиллярный абсцесс"
+        "ru": "Перитонзиллярный абсцесс",
+        "uz": "Peritonzillyar abssess"
       }
     },
     {
       "code": "J37",
       "title": {
-        "ru": "Хронический ларингит и ларинготрахеит"
+        "ru": "Хронический ларингит и ларинготрахеит",
+        "uz": "Surunkali laringit va laringotraxeit"
       }
     },
     {
       "code": "J40",
       "title": {
-        "ru": "Бронхит, не уточнённый как острый или хронический"
+        "ru": "Бронхит, не уточнённый как острый или хронический",
+        "uz": "Oʻtkir yoki surunkali deb aniqlanmagan bronxit"
       }
     },
     {
       "code": "J42",
       "title": {
-        "ru": "Хронический бронхит неуточнённый"
+        "ru": "Хронический бронхит неуточнённый",
+        "uz": "Surunkali bronxit, aniqlanmagan"
       }
     },
     {
       "code": "J43",
       "title": {
-        "ru": "Эмфизема"
+        "ru": "Эмфизема",
+        "uz": "Emfizema"
       }
     },
     {
       "code": "J44",
       "title": {
-        "ru": "Другая хроническая обструктивная лёгочная болезнь"
+        "ru": "Другая хроническая обструктивная лёгочная болезнь",
+        "uz": "Oʻpkaning boshqa surunkali obstruktiv kasalligi"
       }
     },
     {
       "code": "J45",
       "title": {
-        "ru": "Астма"
+        "ru": "Астма",
+        "uz": "Astma"
       }
     },
     {
       "code": "J45.9",
       "title": {
-        "ru": "Астма неуточнённая"
+        "ru": "Астма неуточнённая",
+        "uz": "Astma, aniqlanmagan"
       }
     },
     {
       "code": "J47",
       "title": {
-        "ru": "Бронхоэктатическая болезнь"
+        "ru": "Бронхоэктатическая болезнь",
+        "uz": "Bronxoektatik kasallik"
       }
     },
     {
       "code": "J81",
       "title": {
-        "ru": "Отёк лёгкого"
+        "ru": "Отёк лёгкого",
+        "uz": "Oʻpka shishi"
       }
     },
     {
       "code": "J84",
       "title": {
-        "ru": "Другие интерстициальные лёгочные болезни"
+        "ru": "Другие интерстициальные лёгочные болезни",
+        "uz": "Oʻpkaning boshqa interstitsial kasalliklari"
       }
     },
     {
       "code": "J90",
       "title": {
-        "ru": "Плевральный выпот, не классифицированный в других рубриках"
+        "ru": "Плевральный выпот, не классифицированный в других рубриках",
+        "uz": "Boshqa rubrikalarda tasniflanmagan plevral effuziya"
       }
     },
     {
       "code": "J96",
       "title": {
-        "ru": "Дыхательная недостаточность"
+        "ru": "Дыхательная недостаточность",
+        "uz": "Nafas yetishmovchiligi"
       }
     },
     {
       "code": "K02",
       "title": {
-        "ru": "Кариес зубов"
+        "ru": "Кариес зубов",
+        "uz": "Tish kariyesi"
       }
     },
     {
       "code": "K04",
       "title": {
-        "ru": "Болезни пульпы и периапикальных тканей"
+        "ru": "Болезни пульпы и периапикальных тканей",
+        "uz": "Pulpa va periapikal toʻqimalar kasalliklari"
       }
     },
     {
       "code": "K05",
       "title": {
-        "ru": "Гингивит и болезни пародонта"
+        "ru": "Гингивит и болезни пародонта",
+        "uz": "Gingivit va parodont kasalliklari"
       }
     },
     {
       "code": "K08",
       "title": {
-        "ru": "Другие болезни зубов и их опорного аппарата"
+        "ru": "Другие болезни зубов и их опорного аппарата",
+        "uz": "Tishlar va ularning tayanch apparatining boshqa kasalliklari"
       }
     },
     {
       "code": "K12",
       "title": {
-        "ru": "Стоматит и родственные поражения"
+        "ru": "Стоматит и родственные поражения",
+        "uz": "Stomatit va unga oʻxshash zararlanishlar"
       }
     },
     {
       "code": "K20",
       "title": {
-        "ru": "Эзофагит"
+        "ru": "Эзофагит",
+        "uz": "Ezofagit"
       }
     },
     {
       "code": "K21",
       "title": {
-        "ru": "Гастроэзофагеальный рефлюкс"
+        "ru": "Гастроэзофагеальный рефлюкс",
+        "uz": "Gastroezofageal reflyuks"
       }
     },
     {
       "code": "K21.0",
       "title": {
-        "ru": "Гастроэзофагеальный рефлюкс с эзофагитом"
+        "ru": "Гастроэзофагеальный рефлюкс с эзофагитом",
+        "uz": "Ezofagit bilan gastroezofageal reflyuks"
       }
     },
     {
       "code": "K21.9",
       "title": {
-        "ru": "Гастроэзофагеальный рефлюкс без эзофагита"
+        "ru": "Гастроэзофагеальный рефлюкс без эзофагита",
+        "uz": "Ezofagitsiz gastroezofageal reflyuks"
       }
     },
     {
       "code": "K22",
       "title": {
-        "ru": "Другие болезни пищевода"
+        "ru": "Другие болезни пищевода",
+        "uz": "Qizilungachning boshqa kasalliklari"
       }
     },
     {
       "code": "K25",
       "title": {
-        "ru": "Язва желудка"
+        "ru": "Язва желудка",
+        "uz": "Oshqozon yarasi"
       }
     },
     {
       "code": "K26",
       "title": {
-        "ru": "Язва двенадцатиперстной кишки"
+        "ru": "Язва двенадцатиперстной кишки",
+        "uz": "Oʻn ikki barmoq ichak yarasi"
       }
     },
     {
       "code": "K29",
       "title": {
-        "ru": "Гастрит и дуоденит"
+        "ru": "Гастрит и дуоденит",
+        "uz": "Gastrit va duodenit"
       }
     },
     {
       "code": "K29.5",
       "title": {
-        "ru": "Хронический гастрит неуточнённый"
+        "ru": "Хронический гастрит неуточнённый",
+        "uz": "Surunkali gastrit, aniqlanmagan"
       }
     },
     {
       "code": "K30",
       "title": {
-        "ru": "Функциональная диспепсия"
+        "ru": "Функциональная диспепсия",
+        "uz": "Funksional dispepsiya"
       }
     },
     {
       "code": "K31",
       "title": {
-        "ru": "Другие болезни желудка и двенадцатиперстной кишки"
+        "ru": "Другие болезни желудка и двенадцатиперстной кишки",
+        "uz": "Oshqozon va oʻn ikki barmoq ichakning boshqa kasalliklari"
       }
     },
     {
       "code": "K35",
       "title": {
-        "ru": "Острый аппендицит"
+        "ru": "Острый аппендицит",
+        "uz": "Oʻtkir appenditsit"
       }
     },
     {
       "code": "K40",
       "title": {
-        "ru": "Паховая грыжа"
+        "ru": "Паховая грыжа",
+        "uz": "Chov churrasi"
       }
     },
     {
       "code": "K41",
       "title": {
-        "ru": "Бедренная грыжа"
+        "ru": "Бедренная грыжа",
+        "uz": "Son churrasi"
       }
     },
     {
       "code": "K42",
       "title": {
-        "ru": "Пупочная грыжа"
+        "ru": "Пупочная грыжа",
+        "uz": "Kindik churrasi"
       }
     },
     {
       "code": "K43",
       "title": {
-        "ru": "Вентральная грыжа"
+        "ru": "Вентральная грыжа",
+        "uz": "Ventral churra"
       }
     },
     {
       "code": "K44",
       "title": {
-        "ru": "Диафрагмальная грыжа"
+        "ru": "Диафрагмальная грыжа",
+        "uz": "Diafragma churrasi"
       }
     },
     {
       "code": "K50",
       "title": {
-        "ru": "Болезнь Крона [регионарный энтерит]"
+        "ru": "Болезнь Крона [регионарный энтерит]",
+        "uz": "Kron kasalligi (regionar enterit)"
       }
     },
     {
       "code": "K51",
       "title": {
-        "ru": "Язвенный колит"
+        "ru": "Язвенный колит",
+        "uz": "Yarali kolit"
       }
     },
     {
       "code": "K52",
       "title": {
-        "ru": "Другие неинфекционные гастроэнтериты и колиты"
+        "ru": "Другие неинфекционные гастроэнтериты и колиты",
+        "uz": "Boshqa noinfeksion gastroenteritlar va kolitlar"
       }
     },
     {
       "code": "K56",
       "title": {
-        "ru": "Паралитический илеус и кишечная непроходимость без грыжи"
+        "ru": "Паралитический илеус и кишечная непроходимость без грыжи",
+        "uz": "Paralitik ileus va churrasiz ichak tutilishi"
       }
     },
     {
       "code": "K57",
       "title": {
-        "ru": "Дивертикулярная болезнь кишечника"
+        "ru": "Дивертикулярная болезнь кишечника",
+        "uz": "Ichakning divertikulyar kasalligi"
       }
     },
     {
       "code": "K58",
       "title": {
-        "ru": "Синдром раздражённого кишечника"
+        "ru": "Синдром раздражённого кишечника",
+        "uz": "Yoʻgʻon ichakning taʼsirlanish sindromi"
       }
     },
     {
       "code": "K59",
       "title": {
-        "ru": "Другие функциональные кишечные нарушения"
+        "ru": "Другие функциональные кишечные нарушения",
+        "uz": "Ichakning boshqa funksional buzilishlari"
       }
     },
     {
       "code": "K60",
       "title": {
-        "ru": "Трещина и свищ области заднего прохода и прямой кишки"
+        "ru": "Трещина и свищ области заднего прохода и прямой кишки",
+        "uz": "Orqa chiqaruv teshigi va toʻgʻri ichak sohasining yorigʻi va oqmasi"
       }
     },
     {
       "code": "K61",
       "title": {
-        "ru": "Абсцесс области заднего прохода и прямой кишки"
+        "ru": "Абсцесс области заднего прохода и прямой кишки",
+        "uz": "Orqa chiqaruv teshigi va toʻgʻri ichak sohasining abssessi"
       }
     },
     {
       "code": "K70",
       "title": {
-        "ru": "Алкогольная болезнь печени"
+        "ru": "Алкогольная болезнь печени",
+        "uz": "Jigarning alkogolli kasalligi"
       }
     },
     {
       "code": "K72",
       "title": {
-        "ru": "Печёночная недостаточность"
+        "ru": "Печёночная недостаточность",
+        "uz": "Jigar yetishmovchiligi"
       }
     },
     {
       "code": "K73",
       "title": {
-        "ru": "Хронический гепатит, не классифицированный в других рубриках"
+        "ru": "Хронический гепатит, не классифицированный в других рубриках",
+        "uz": "Boshqa rubrikalarda tasniflanmagan surunkali gepatit"
       }
     },
     {
       "code": "K74",
       "title": {
-        "ru": "Фиброз и цирроз печени"
+        "ru": "Фиброз и цирроз печени",
+        "uz": "Jigar fibrozi va sirrozi"
       }
     },
     {
       "code": "K75",
       "title": {
-        "ru": "Другие воспалительные болезни печени"
+        "ru": "Другие воспалительные болезни печени",
+        "uz": "Jigarning boshqa yalligʻlanish kasalliklari"
       }
     },
     {
       "code": "K76",
       "title": {
-        "ru": "Другие болезни печени"
+        "ru": "Другие болезни печени",
+        "uz": "Jigarning boshqa kasalliklari"
       }
     },
     {
       "code": "K80",
       "title": {
-        "ru": "Желчнокаменная болезнь [холелитиаз]"
+        "ru": "Желчнокаменная болезнь [холелитиаз]",
+        "uz": "Oʻt tosh kasalligi (xolelitiaz)"
       }
     },
     {
       "code": "K81",
       "title": {
-        "ru": "Холецистит"
+        "ru": "Холецистит",
+        "uz": "Xoletsistit"
       }
     },
     {
       "code": "K82",
       "title": {
-        "ru": "Другие болезни желчного пузыря"
+        "ru": "Другие болезни желчного пузыря",
+        "uz": "Oʻt pufagining boshqa kasalliklari"
       }
     },
     {
       "code": "K83",
       "title": {
-        "ru": "Другие болезни желчевыводящих путей"
+        "ru": "Другие болезни желчевыводящих путей",
+        "uz": "Oʻt yoʻllarining boshqa kasalliklari"
       }
     },
     {
       "code": "K85",
       "title": {
-        "ru": "Острый панкреатит"
+        "ru": "Острый панкреатит",
+        "uz": "Oʻtkir pankreatit"
       }
     },
     {
       "code": "K86",
       "title": {
-        "ru": "Другие болезни поджелудочной железы"
+        "ru": "Другие болезни поджелудочной железы",
+        "uz": "Meʼda osti bezining boshqa kasalliklari"
       }
     },
     {
       "code": "K90",
       "title": {
-        "ru": "Нарушение всасывания в кишечнике"
+        "ru": "Нарушение всасывания в кишечнике",
+        "uz": "Ichakda soʻrilishning buzilishi"
       }
     },
     {
       "code": "L01",
       "title": {
-        "ru": "Импетиго"
+        "ru": "Импетиго",
+        "uz": "Impetigo"
       }
     },
     {
       "code": "L02",
       "title": {
-        "ru": "Абсцесс кожи, фурункул и карбункул"
+        "ru": "Абсцесс кожи, фурункул и карбункул",
+        "uz": "Teri abssessi, furunkul va karbunkul"
       }
     },
     {
       "code": "L03",
       "title": {
-        "ru": "Флегмона"
+        "ru": "Флегмона",
+        "uz": "Flegmona"
       }
     },
     {
       "code": "L08",
       "title": {
-        "ru": "Другие местные инфекции кожи и подкожной клетчатки"
+        "ru": "Другие местные инфекции кожи и подкожной клетчатки",
+        "uz": "Teri va teri osti kletchatkasining boshqa mahalliy infeksiyalari"
       }
     },
     {
       "code": "L20",
       "title": {
-        "ru": "Атопический дерматит"
+        "ru": "Атопический дерматит",
+        "uz": "Atopik dermatit"
       }
     },
     {
       "code": "L21",
       "title": {
-        "ru": "Себорейный дерматит"
+        "ru": "Себорейный дерматит",
+        "uz": "Seboreyali dermatit"
       }
     },
     {
       "code": "L23",
       "title": {
-        "ru": "Аллергический контактный дерматит"
+        "ru": "Аллергический контактный дерматит",
+        "uz": "Allergik kontakt dermatit"
       }
     },
     {
       "code": "L24",
       "title": {
-        "ru": "Простой раздражительный контактный дерматит"
+        "ru": "Простой раздражительный контактный дерматит",
+        "uz": "Oddiy taʼsirlovchi kontakt dermatit"
       }
     },
     {
       "code": "L25",
       "title": {
-        "ru": "Контактный дерматит неуточнённый"
+        "ru": "Контактный дерматит неуточнённый",
+        "uz": "Kontakt dermatit, aniqlanmagan"
       }
     },
     {
       "code": "L29",
       "title": {
-        "ru": "Зуд"
+        "ru": "Зуд",
+        "uz": "Qichishish"
       }
     },
     {
       "code": "L30",
       "title": {
-        "ru": "Другие дерматиты"
+        "ru": "Другие дерматиты",
+        "uz": "Boshqa dermatitlar"
       }
     },
     {
       "code": "L40",
       "title": {
-        "ru": "Псориаз"
+        "ru": "Псориаз",
+        "uz": "Psoriaz"
       }
     },
     {
       "code": "L50",
       "title": {
-        "ru": "Крапивница"
+        "ru": "Крапивница",
+        "uz": "Eshakemi"
       }
     },
     {
       "code": "L60",
       "title": {
-        "ru": "Болезни ногтей"
+        "ru": "Болезни ногтей",
+        "uz": "Tirnoq kasalliklari"
       }
     },
     {
       "code": "L63",
       "title": {
-        "ru": "Гнёздная алопеция"
+        "ru": "Гнёздная алопеция",
+        "uz": "Uyasimon alopetsiya"
       }
     },
     {
       "code": "L65",
       "title": {
-        "ru": "Другая потеря волос нерубцовая"
+        "ru": "Другая потеря волос нерубцовая",
+        "uz": "Boshqa chandiqsiz soch toʻkilishi"
       }
     },
     {
       "code": "L70",
       "title": {
-        "ru": "Угри [акне]"
+        "ru": "Угри [акне]",
+        "uz": "Husnbuzar (akne)"
       }
     },
     {
       "code": "L72",
       "title": {
-        "ru": "Фолликулярные кисты кожи"
+        "ru": "Фолликулярные кисты кожи",
+        "uz": "Terining follikulyar kistalari"
       }
     },
     {
       "code": "L82",
       "title": {
-        "ru": "Себорейный кератоз"
+        "ru": "Себорейный кератоз",
+        "uz": "Seboreyali keratoz"
       }
     },
     {
       "code": "L89",
       "title": {
-        "ru": "Пролежни"
+        "ru": "Пролежни",
+        "uz": "Yotoq yaralari"
       }
     },
     {
       "code": "M05",
       "title": {
-        "ru": "Серопозитивный ревматоидный артрит"
+        "ru": "Серопозитивный ревматоидный артрит",
+        "uz": "Seropozitiv revmatoid artrit"
       }
     },
     {
       "code": "M06",
       "title": {
-        "ru": "Другие ревматоидные артриты"
+        "ru": "Другие ревматоидные артриты",
+        "uz": "Boshqa revmatoid artritlar"
       }
     },
     {
       "code": "M10",
       "title": {
-        "ru": "Подагра"
+        "ru": "Подагра",
+        "uz": "Podagra"
       }
     },
     {
       "code": "M13",
       "title": {
-        "ru": "Другие артриты"
+        "ru": "Другие артриты",
+        "uz": "Boshqa artritlar"
       }
     },
     {
       "code": "M15",
       "title": {
-        "ru": "Полиартроз"
+        "ru": "Полиартроз",
+        "uz": "Poliartroz"
       }
     },
     {
       "code": "M16",
       "title": {
-        "ru": "Коксартроз [артроз тазобедренного сустава]"
+        "ru": "Коксартроз [артроз тазобедренного сустава]",
+        "uz": "Koksartroz (chanoq-son boʻgʻimi artrozi)"
       }
     },
     {
       "code": "M17",
       "title": {
-        "ru": "Гонартроз [артроз коленного сустава]"
+        "ru": "Гонартроз [артроз коленного сустава]",
+        "uz": "Gonartroz (tizza boʻgʻimi artrozi)"
       }
     },
     {
       "code": "M19",
       "title": {
-        "ru": "Другие артрозы"
+        "ru": "Другие артрозы",
+        "uz": "Boshqa artrozlar"
       }
     },
     {
       "code": "M20",
       "title": {
-        "ru": "Приобретённые деформации пальцев рук и ног"
+        "ru": "Приобретённые деформации пальцев рук и ног",
+        "uz": "Qoʻl va oyoq barmoqlarining orttirilgan deformatsiyalari"
       }
     },
     {
       "code": "M25",
       "title": {
-        "ru": "Другие болезни суставов"
+        "ru": "Другие болезни суставов",
+        "uz": "Boʻgʻimlarning boshqa kasalliklari"
       }
     },
     {
       "code": "M32",
       "title": {
-        "ru": "Системная красная волчанка"
+        "ru": "Системная красная волчанка",
+        "uz": "Tizimli qizil yugurik"
       }
     },
     {
       "code": "M35",
       "title": {
-        "ru": "Другие системные поражения соединительной ткани"
+        "ru": "Другие системные поражения соединительной ткани",
+        "uz": "Biriktiruvchi toʻqimaning boshqa tizimli zararlanishlari"
       }
     },
     {
       "code": "M41",
       "title": {
-        "ru": "Сколиоз"
+        "ru": "Сколиоз",
+        "uz": "Skolioz"
       }
     },
     {
       "code": "M42",
       "title": {
-        "ru": "Остеохондроз позвоночника"
+        "ru": "Остеохондроз позвоночника",
+        "uz": "Umurtqa osteoxondrozi"
       }
     },
     {
       "code": "M43",
       "title": {
-        "ru": "Другие деформирующие дорсопатии"
+        "ru": "Другие деформирующие дорсопатии",
+        "uz": "Boshqa deformatsiyalovchi dorsopatiyalar"
       }
     },
     {
       "code": "M45",
       "title": {
-        "ru": "Анкилозирующий спондилит"
+        "ru": "Анкилозирующий спондилит",
+        "uz": "Ankilozlovchi spondilit"
       }
     },
     {
       "code": "M47",
       "title": {
-        "ru": "Спондилёз"
+        "ru": "Спондилёз",
+        "uz": "Spondilyoz"
       }
     },
     {
       "code": "M50",
       "title": {
-        "ru": "Поражения межпозвоночных дисков шейного отдела"
+        "ru": "Поражения межпозвоночных дисков шейного отдела",
+        "uz": "Boʻyin boʻlimi umurtqalararo disklarining zararlanishi"
       }
     },
     {
       "code": "M51",
       "title": {
-        "ru": "Поражения межпозвоночных дисков других отделов"
+        "ru": "Поражения межпозвоночных дисков других отделов",
+        "uz": "Boshqa boʻlimlar umurtqalararo disklarining zararlanishi"
       }
     },
     {
       "code": "M53",
       "title": {
-        "ru": "Другие дорсопатии"
+        "ru": "Другие дорсопатии",
+        "uz": "Boshqa dorsopatiyalar"
       }
     },
     {
       "code": "M54",
       "title": {
-        "ru": "Дорсалгия"
+        "ru": "Дорсалгия",
+        "uz": "Dorsalgiya"
       }
     },
     {
       "code": "M54.2",
       "title": {
-        "ru": "Цервикалгия"
+        "ru": "Цервикалгия",
+        "uz": "Servikalgiya"
       }
     },
     {
       "code": "M54.5",
       "title": {
-        "ru": "Боль внизу спины"
+        "ru": "Боль внизу спины",
+        "uz": "Belning pastki qismidagi ogʻriq"
       }
     },
     {
       "code": "M62",
       "title": {
-        "ru": "Другие поражения мышц"
+        "ru": "Другие поражения мышц",
+        "uz": "Mushaklarning boshqa zararlanishlari"
       }
     },
     {
       "code": "M65",
       "title": {
-        "ru": "Синовит и теносиновит"
+        "ru": "Синовит и теносиновит",
+        "uz": "Sinovit va tenosinovit"
       }
     },
     {
       "code": "M70",
       "title": {
-        "ru": "Болезни мягких тканей, связанные с нагрузкой, перегрузкой и давлением"
+        "ru": "Болезни мягких тканей, связанные с нагрузкой, перегрузкой и давлением",
+        "uz": "Zoʻriqish, ortiqcha yuklama va bosim bilan bogʻliq yumshoq toʻqima kasalliklari"
       }
     },
     {
       "code": "M75",
       "title": {
-        "ru": "Поражения плеча"
+        "ru": "Поражения плеча",
+        "uz": "Yelka zararlanishlari"
       }
     },
     {
       "code": "M77",
       "title": {
-        "ru": "Другие энтезопатии"
+        "ru": "Другие энтезопатии",
+        "uz": "Boshqa entezopatiyalar"
       }
     },
     {
       "code": "M79",
       "title": {
-        "ru": "Другие болезни мягких тканей"
+        "ru": "Другие болезни мягких тканей",
+        "uz": "Yumshoq toʻqimalarning boshqa kasalliklari"
       }
     },
     {
       "code": "M80",
       "title": {
-        "ru": "Остеопороз с патологическим переломом"
+        "ru": "Остеопороз с патологическим переломом",
+        "uz": "Patologik sinish bilan osteoporoz"
       }
     },
     {
       "code": "M81",
       "title": {
-        "ru": "Остеопороз без патологического перелома"
+        "ru": "Остеопороз без патологического перелома",
+        "uz": "Patologik sinishsiz osteoporoz"
       }
     },
     {
       "code": "M85",
       "title": {
-        "ru": "Другие нарушения плотности и структуры кости"
+        "ru": "Другие нарушения плотности и структуры кости",
+        "uz": "Suyak zichligi va tuzilishining boshqa buzilishlari"
       }
     },
     {
       "code": "M86",
       "title": {
-        "ru": "Остеомиелит"
+        "ru": "Остеомиелит",
+        "uz": "Osteomiyelit"
       }
     },
     {
       "code": "N10",
       "title": {
-        "ru": "Острый тубулоинтерстициальный нефрит"
+        "ru": "Острый тубулоинтерстициальный нефрит",
+        "uz": "Oʻtkir tubulointerstitsial nefrit"
       }
     },
     {
       "code": "N11",
       "title": {
-        "ru": "Хронический тубулоинтерстициальный нефрит"
+        "ru": "Хронический тубулоинтерстициальный нефрит",
+        "uz": "Surunkali tubulointerstitsial nefrit"
       }
     },
     {
       "code": "N13",
       "title": {
-        "ru": "Обструктивная уропатия и рефлюкс-уропатия"
+        "ru": "Обструктивная уропатия и рефлюкс-уропатия",
+        "uz": "Obstruktiv uropatiya va reflyuks-uropatiya"
       }
     },
     {
       "code": "N17",
       "title": {
-        "ru": "Острая почечная недостаточность"
+        "ru": "Острая почечная недостаточность",
+        "uz": "Oʻtkir buyrak yetishmovchiligi"
       }
     },
     {
       "code": "N18",
       "title": {
-        "ru": "Хроническая болезнь почек"
+        "ru": "Хроническая болезнь почек",
+        "uz": "Surunkali buyrak kasalligi"
       }
     },
     {
       "code": "N19",
       "title": {
-        "ru": "Неуточнённая почечная недостаточность"
+        "ru": "Неуточнённая почечная недостаточность",
+        "uz": "Buyrak yetishmovchiligi, aniqlanmagan"
       }
     },
     {
       "code": "N20",
       "title": {
-        "ru": "Камни почки и мочеточника"
+        "ru": "Камни почки и мочеточника",
+        "uz": "Buyrak va siydik yoʻli toshlari"
       }
     },
     {
       "code": "N23",
       "title": {
-        "ru": "Неуточнённая почечная колика"
+        "ru": "Неуточнённая почечная колика",
+        "uz": "Buyrak sanchigʻi, aniqlanmagan"
       }
     },
     {
       "code": "N28",
       "title": {
-        "ru": "Другие болезни почки и мочеточника"
+        "ru": "Другие болезни почки и мочеточника",
+        "uz": "Buyrak va siydik yoʻlining boshqa kasalliklari"
       }
     },
     {
       "code": "N30",
       "title": {
-        "ru": "Цистит"
+        "ru": "Цистит",
+        "uz": "Sistit"
       }
     },
     {
       "code": "N34",
       "title": {
-        "ru": "Уретрит и уретральный синдром"
+        "ru": "Уретрит и уретральный синдром",
+        "uz": "Uretrit va uretral sindrom"
       }
     },
     {
       "code": "N39",
       "title": {
-        "ru": "Другие болезни мочевой системы"
+        "ru": "Другие болезни мочевой системы",
+        "uz": "Siydik ayirish tizimining boshqa kasalliklari"
       }
     },
     {
       "code": "N39.0",
       "title": {
-        "ru": "Инфекция мочевыводящих путей без установленной локализации"
+        "ru": "Инфекция мочевыводящих путей без установленной локализации",
+        "uz": "Joylashuvi aniqlanmagan siydik yoʻllari infeksiyasi"
       }
     },
     {
       "code": "N40",
       "title": {
-        "ru": "Гиперплазия предстательной железы"
+        "ru": "Гиперплазия предстательной железы",
+        "uz": "Prostata bezi giperplaziyasi"
       }
     },
     {
       "code": "N41",
       "title": {
-        "ru": "Воспалительные болезни предстательной железы"
+        "ru": "Воспалительные болезни предстательной железы",
+        "uz": "Prostata bezining yalligʻlanish kasalliklari"
       }
     },
     {
       "code": "N45",
       "title": {
-        "ru": "Орхит и эпидидимит"
+        "ru": "Орхит и эпидидимит",
+        "uz": "Orxit va epididimit"
       }
     },
     {
       "code": "N46",
       "title": {
-        "ru": "Мужское бесплодие"
+        "ru": "Мужское бесплодие",
+        "uz": "Erkak bepushtligi"
       }
     },
     {
       "code": "N60",
       "title": {
-        "ru": "Доброкачественная дисплазия молочной железы"
+        "ru": "Доброкачественная дисплазия молочной железы",
+        "uz": "Sut bezining xavfsiz displaziyasi"
       }
     },
     {
       "code": "N61",
       "title": {
-        "ru": "Воспалительные болезни молочной железы"
+        "ru": "Воспалительные болезни молочной железы",
+        "uz": "Sut bezining yalligʻlanish kasalliklari"
       }
     },
     {
       "code": "N63",
       "title": {
-        "ru": "Образование в молочной железе неуточнённое"
+        "ru": "Образование в молочной железе неуточнённое",
+        "uz": "Sut bezidagi hosila, aniqlanmagan"
       }
     },
     {
       "code": "N70",
       "title": {
-        "ru": "Сальпингит и оофорит"
+        "ru": "Сальпингит и оофорит",
+        "uz": "Salpingit va ooforit"
       }
     },
     {
       "code": "N71",
       "title": {
-        "ru": "Воспалительная болезнь матки, исключая шейку матки"
+        "ru": "Воспалительная болезнь матки, исключая шейку матки",
+        "uz": "Bachadonning yalligʻlanish kasalligi (bachadon boʻynidan tashqari)"
       }
     },
     {
       "code": "N72",
       "title": {
-        "ru": "Воспалительная болезнь шейки матки"
+        "ru": "Воспалительная болезнь шейки матки",
+        "uz": "Bachadon boʻynining yalligʻlanish kasalligi"
       }
     },
     {
       "code": "N73",
       "title": {
-        "ru": "Другие воспалительные тазовые болезни у женщин"
+        "ru": "Другие воспалительные тазовые болезни у женщин",
+        "uz": "Ayollarda kichik chanoq aʼzolarining boshqa yalligʻlanish kasalliklari"
       }
     },
     {
       "code": "N76",
       "title": {
-        "ru": "Другое воспаление влагалища и вульвы"
+        "ru": "Другое воспаление влагалища и вульвы",
+        "uz": "Qin va vulvaning boshqa yalligʻlanishi"
       }
     },
     {
       "code": "N80",
       "title": {
-        "ru": "Эндометриоз"
+        "ru": "Эндометриоз",
+        "uz": "Endometrioz"
       }
     },
     {
       "code": "N83",
       "title": {
-        "ru": "Невоспалительные болезни яичника, маточной трубы и широкой связки матки"
+        "ru": "Невоспалительные болезни яичника, маточной трубы и широкой связки матки",
+        "uz": "Tuxumdon, bachadon nayi va bachadon keng boylamining yalligʻlanmagan kasalliklari"
       }
     },
     {
       "code": "N84",
       "title": {
-        "ru": "Полип женских половых органов"
+        "ru": "Полип женских половых органов",
+        "uz": "Ayollar jinsiy aʼzolarining polipi"
       }
     },
     {
       "code": "N85",
       "title": {
-        "ru": "Другие невоспалительные болезни матки, исключая шейку"
+        "ru": "Другие невоспалительные болезни матки, исключая шейку",
+        "uz": "Bachadonning boshqa yalligʻlanmagan kasalliklari (bachadon boʻynidan tashqari)"
       }
     },
     {
       "code": "N87",
       "title": {
-        "ru": "Дисплазия шейки матки"
+        "ru": "Дисплазия шейки матки",
+        "uz": "Bachadon boʻyni displaziyasi"
       }
     },
     {
       "code": "N91",
       "title": {
-        "ru": "Отсутствие менструаций, скудные и редкие менструации"
+        "ru": "Отсутствие менструаций, скудные и редкие менструации",
+        "uz": "Hayzning yoʻqligi, kam va siyrak hayz"
       }
     },
     {
       "code": "N92",
       "title": {
-        "ru": "Обильные, частые и нерегулярные менструации"
+        "ru": "Обильные, частые и нерегулярные менструации",
+        "uz": "Koʻp, tez-tez va notekis hayz"
       }
     },
     {
       "code": "N93",
       "title": {
-        "ru": "Другие аномальные маточные и влагалищные кровотечения"
+        "ru": "Другие аномальные маточные и влагалищные кровотечения",
+        "uz": "Bachadon va qindan boshqa anomal qon ketishlar"
       }
     },
     {
       "code": "N94",
       "title": {
-        "ru": "Боль и другие состояния, связанные с женскими половыми органами и менструальным циклом"
+        "ru": "Боль и другие состояния, связанные с женскими половыми органами и менструальным циклом",
+        "uz": "Ayollar jinsiy aʼzolari va hayz sikli bilan bogʻliq ogʻriq va boshqa holatlar"
       }
     },
     {
       "code": "N95",
       "title": {
-        "ru": "Климактерические и другие нарушения в околоменопаузном периоде"
+        "ru": "Климактерические и другие нарушения в околоменопаузном периоде",
+        "uz": "Klimakterik va perimenopauzal davrning boshqa buzilishlari"
       }
     },
     {
       "code": "N97",
       "title": {
-        "ru": "Женское бесплодие"
+        "ru": "Женское бесплодие",
+        "uz": "Ayol bepushtligi"
       }
     },
     {
       "code": "O00",
       "title": {
-        "ru": "Внематочная беременность"
+        "ru": "Внематочная беременность",
+        "uz": "Bachadondan tashqari homiladorlik"
       }
     },
     {
       "code": "O20",
       "title": {
-        "ru": "Кровотечение в ранние сроки беременности"
+        "ru": "Кровотечение в ранние сроки беременности",
+        "uz": "Homiladorlikning erta muddatlarida qon ketish"
       }
     },
     {
       "code": "O21",
       "title": {
-        "ru": "Чрезмерная рвота беременных"
+        "ru": "Чрезмерная рвота беременных",
+        "uz": "Homiladorlarning haddan tashqari qusishi"
       }
     },
     {
       "code": "O23",
       "title": {
-        "ru": "Инфекции мочеполового тракта при беременности"
+        "ru": "Инфекции мочеполового тракта при беременности",
+        "uz": "Homiladorlikda siydik-tanosil yoʻllari infeksiyalari"
       }
     },
     {
       "code": "O24",
       "title": {
-        "ru": "Сахарный диабет при беременности"
+        "ru": "Сахарный диабет при беременности",
+        "uz": "Homiladorlikda qandli diabet"
       }
     },
     {
       "code": "O26",
       "title": {
-        "ru": "Другие состояния, связанные главным образом с беременностью"
+        "ru": "Другие состояния, связанные главным образом с беременностью",
+        "uz": "Asosan homiladorlik bilan bogʻliq boshqa holatlar"
       }
     },
     {
       "code": "O99",
       "title": {
-        "ru": "Другие болезни матери, классифицированные в других рубриках, но осложняющие беременность"
+        "ru": "Другие болезни матери, классифицированные в других рубриках, но осложняющие беременность",
+        "uz": "Onaning boshqa rubrikalarda tasniflangan, ammo homiladorlikni asoratlovchi boshqa kasalliklari"
       }
     },
     {
       "code": "Q21",
       "title": {
-        "ru": "Врождённые аномалии (пороки развития) сердечных перегородок"
+        "ru": "Врождённые аномалии (пороки развития) сердечных перегородок",
+        "uz": "Yurak toʻsiqlarining tugʻma anomaliyalari (rivojlanish nuqsonlari)"
       }
     },
     {
       "code": "Q65",
       "title": {
-        "ru": "Врождённые деформации бедра"
+        "ru": "Врождённые деформации бедра",
+        "uz": "Sonning tugʻma deformatsiyalari"
       }
     },
     {
       "code": "Q66",
       "title": {
-        "ru": "Врождённые деформации стопы"
+        "ru": "Врождённые деформации стопы",
+        "uz": "Oyoq panjasining tugʻma deformatsiyalari"
       }
     },
     {
       "code": "Q90",
       "title": {
-        "ru": "Синдром Дауна"
+        "ru": "Синдром Дауна",
+        "uz": "Daun sindromi"
       }
     },
     {
       "code": "R00",
       "title": {
-        "ru": "Нарушения сердцебиения"
+        "ru": "Нарушения сердцебиения",
+        "uz": "Yurak urishining buzilishlari"
       }
     },
     {
       "code": "R03",
       "title": {
-        "ru": "Повышенное кровяное давление без диагноза гипертензии"
+        "ru": "Повышенное кровяное давление без диагноза гипертензии",
+        "uz": "Gipertenziya tashxisisiz qon bosimining oshishi"
       }
     },
     {
       "code": "R04",
       "title": {
-        "ru": "Кровотечения из дыхательных путей"
+        "ru": "Кровотечения из дыхательных путей",
+        "uz": "Nafas yoʻllaridan qon ketishi"
       }
     },
     {
       "code": "R05",
       "title": {
-        "ru": "Кашель"
+        "ru": "Кашель",
+        "uz": "Yoʻtal"
       }
     },
     {
       "code": "R06",
       "title": {
-        "ru": "Нарушения дыхания"
+        "ru": "Нарушения дыхания",
+        "uz": "Nafas olishning buzilishlari"
       }
     },
     {
       "code": "R07",
       "title": {
-        "ru": "Боль в горле и в груди"
+        "ru": "Боль в горле и в груди",
+        "uz": "Tomoq va koʻkrakdagi ogʻriq"
       }
     },
     {
       "code": "R10",
       "title": {
-        "ru": "Боли в области живота и таза"
+        "ru": "Боли в области живота и таза",
+        "uz": "Qorin va chanoq sohasidagi ogʻriqlar"
       }
     },
     {
       "code": "R11",
       "title": {
-        "ru": "Тошнота и рвота"
+        "ru": "Тошнота и рвота",
+        "uz": "Koʻngil aynishi va qusish"
       }
     },
     {
       "code": "R12",
       "title": {
-        "ru": "Изжога"
+        "ru": "Изжога",
+        "uz": "Jigʻildon qaynashi"
       }
     },
     {
       "code": "R13",
       "title": {
-        "ru": "Дисфагия"
+        "ru": "Дисфагия",
+        "uz": "Disfagiya"
       }
     },
     {
       "code": "R19",
       "title": {
-        "ru": "Другие симптомы и признаки, относящиеся к системе пищеварения и брюшной полости"
+        "ru": "Другие симптомы и признаки, относящиеся к системе пищеварения и брюшной полости",
+        "uz": "Hazm tizimi va qorin boʻshligʻiga oid boshqa simptomlar va belgilar"
       }
     },
     {
       "code": "R21",
       "title": {
-        "ru": "Сыпь и другие неспецифические кожные высыпания"
+        "ru": "Сыпь и другие неспецифические кожные высыпания",
+        "uz": "Toshma va boshqa nospetsifik teri toshmalari"
       }
     },
     {
       "code": "R30",
       "title": {
-        "ru": "Боль, связанная с мочеиспусканием"
+        "ru": "Боль, связанная с мочеиспусканием",
+        "uz": "Siyish bilan bogʻliq ogʻriq"
       }
     },
     {
       "code": "R31",
       "title": {
-        "ru": "Гематурия неуточнённая"
+        "ru": "Гематурия неуточнённая",
+        "uz": "Gematuriya, aniqlanmagan"
       }
     },
     {
       "code": "R35",
       "title": {
-        "ru": "Полиурия"
+        "ru": "Полиурия",
+        "uz": "Poliuriya"
       }
     },
     {
       "code": "R42",
       "title": {
-        "ru": "Головокружение и нарушение устойчивости"
+        "ru": "Головокружение и нарушение устойчивости",
+        "uz": "Bosh aylanishi va muvozanat buzilishi"
       }
     },
     {
       "code": "R50",
       "title": {
-        "ru": "Лихорадка неясного происхождения"
+        "ru": "Лихорадка неясного происхождения",
+        "uz": "Kelib chiqishi nomaʼlum isitma"
       }
     },
     {
       "code": "R51",
       "title": {
-        "ru": "Головная боль"
+        "ru": "Головная боль",
+        "uz": "Bosh ogʻrigʻi"
       }
     },
     {
       "code": "R52",
       "title": {
-        "ru": "Боль, не классифицированная в других рубриках"
+        "ru": "Боль, не классифицированная в других рубриках",
+        "uz": "Boshqa rubrikalarda tasniflanmagan ogʻriq"
       }
     },
     {
       "code": "R53",
       "title": {
-        "ru": "Недомогание и утомляемость"
+        "ru": "Недомогание и утомляемость",
+        "uz": "Holsizlik va charchoq"
       }
     },
     {
       "code": "R55",
       "title": {
-        "ru": "Обморок [синкопе] и коллапс"
+        "ru": "Обморок [синкопе] и коллапс",
+        "uz": "Hushdan ketish (sinkope) va kollaps"
       }
     },
     {
       "code": "R60",
       "title": {
-        "ru": "Отёк, не классифицированный в других рубриках"
+        "ru": "Отёк, не классифицированный в других рубриках",
+        "uz": "Boshqa rubrikalarda tasniflanmagan shish"
       }
     },
     {
       "code": "R73",
       "title": {
-        "ru": "Повышенное содержание глюкозы в крови"
+        "ru": "Повышенное содержание глюкозы в крови",
+        "uz": "Qonda glyukoza miqdorining oshishi"
       }
     },
     {
       "code": "R74",
       "title": {
-        "ru": "Отклонения от нормы уровней сывороточных ферментов"
+        "ru": "Отклонения от нормы уровней сывороточных ферментов",
+        "uz": "Qon zardobi fermentlari darajasining meʼyordan chetlanishi"
       }
     },
     {
       "code": "S00",
       "title": {
-        "ru": "Поверхностная травма головы"
+        "ru": "Поверхностная травма головы",
+        "uz": "Boshning yuzaki jarohati"
       }
     },
     {
       "code": "S06",
       "title": {
-        "ru": "Внутричерепная травма"
+        "ru": "Внутричерепная травма",
+        "uz": "Kalla ichi jarohati"
       }
     },
     {
       "code": "S22",
       "title": {
-        "ru": "Перелом рёбер, грудины и грудного отдела позвоночника"
+        "ru": "Перелом рёбер, грудины и грудного отдела позвоночника",
+        "uz": "Qovurgʻalar, toʻsh suyagi va koʻkrak umurtqalarining sinishi"
       }
     },
     {
       "code": "S42",
       "title": {
-        "ru": "Перелом области плечевого пояса и плеча"
+        "ru": "Перелом области плечевого пояса и плеча",
+        "uz": "Yelka kamari va yelka sinishi"
       }
     },
     {
       "code": "S52",
       "title": {
-        "ru": "Перелом костей предплечья"
+        "ru": "Перелом костей предплечья",
+        "uz": "Bilak suyaklarining sinishi"
       }
     },
     {
       "code": "S62",
       "title": {
-        "ru": "Перелом на уровне запястья и кисти"
+        "ru": "Перелом на уровне запястья и кисти",
+        "uz": "Bilak-kaft boʻgʻimi va kaft sohasida sinish"
       }
     },
     {
       "code": "S72",
       "title": {
-        "ru": "Перелом бедра"
+        "ru": "Перелом бедра",
+        "uz": "Son suyagining sinishi"
       }
     },
     {
       "code": "S82",
       "title": {
-        "ru": "Перелом голени, включая голеностопный сустав"
+        "ru": "Перелом голени, включая голеностопный сустав",
+        "uz": "Boldirning sinishi, shu jumladan boldir-panja boʻgʻimi"
       }
     },
     {
       "code": "S83",
       "title": {
-        "ru": "Вывих, растяжение и повреждение капсульно-связочного аппарата коленного сустава"
+        "ru": "Вывих, растяжение и повреждение капсульно-связочного аппарата коленного сустава",
+        "uz": "Tizza boʻgʻimining chiqishi, boylamlarining choʻzilishi va kapsula-boylam apparatining shikastlanishi"
       }
     },
     {
       "code": "S93",
       "title": {
-        "ru": "Вывих, растяжение и повреждение капсульно-связочного аппарата голеностопного сустава и стопы"
+        "ru": "Вывих, растяжение и повреждение капсульно-связочного аппарата голеностопного сустава и стопы",
+        "uz": "Boldir-panja boʻgʻimi va oyoq panjasining chiqishi, boylamlarining choʻzilishi va kapsula-boylam apparatining shikastlanishi"
       }
     },
     {
       "code": "T14",
       "title": {
-        "ru": "Травма неуточнённой области тела"
+        "ru": "Травма неуточнённой области тела",
+        "uz": "Tananing aniqlanmagan sohasi jarohati"
       }
     },
     {
       "code": "T30",
       "title": {
-        "ru": "Термические и химические ожоги неуточнённой локализации"
+        "ru": "Термические и химические ожоги неуточнённой локализации",
+        "uz": "Joylashuvi aniqlanmagan termik va kimyoviy kuyishlar"
       }
     },
     {
       "code": "T78",
       "title": {
-        "ru": "Неблагоприятные эффекты, не классифицированные в других рубриках"
+        "ru": "Неблагоприятные эффекты, не классифицированные в других рубриках",
+        "uz": "Boshqa rubrikalarda tasniflanmagan nojoʻya taʼsirlar"
       }
     },
     {
       "code": "T78.4",
       "title": {
-        "ru": "Аллергия неуточнённая"
+        "ru": "Аллергия неуточнённая",
+        "uz": "Allergiya, aniqlanmagan"
       }
     },
     {
       "code": "T88",
       "title": {
-        "ru": "Другие осложнения хирургических и терапевтических вмешательств"
+        "ru": "Другие осложнения хирургических и терапевтических вмешательств",
+        "uz": "Jarrohlik va terapevtik aralashuvlarning boshqa asoratlari"
       }
     },
     {
       "code": "Z00",
       "title": {
-        "ru": "Общий осмотр и обследование лиц, не имеющих жалоб или установленного диагноза"
+        "ru": "Общий осмотр и обследование лиц, не имеющих жалоб или установленного диагноза",
+        "uz": "Shikoyati yoki aniqlangan tashxisi boʻlmagan shaxslarni umumiy koʻrik va tekshiruvdan oʻtkazish"
       }
     },
     {
       "code": "Z01",
       "title": {
-        "ru": "Другие специальные осмотры и обследования лиц, не имеющих жалоб или установленного диагноза"
+        "ru": "Другие специальные осмотры и обследования лиц, не имеющих жалоб или установленного диагноза",
+        "uz": "Shikoyati yoki aniqlangan tashxisi boʻlmagan shaxslarni boshqa maxsus koʻrik va tekshiruvdan oʻtkazish"
       }
     },
     {
       "code": "Z02",
       "title": {
-        "ru": "Проведение медицинского осмотра с административной целью"
+        "ru": "Проведение медицинского осмотра с административной целью",
+        "uz": "Maʼmuriy maqsadda tibbiy koʻrik oʻtkazish"
       }
     },
     {
       "code": "Z10",
       "title": {
-        "ru": "Рутинное общее обследование определённой группы населения"
+        "ru": "Рутинное общее обследование определённой группы населения",
+        "uz": "Muayyan aholi guruhini muntazam umumiy tekshiruvdan oʻtkazish"
       }
     },
     {
       "code": "Z23",
       "title": {
-        "ru": "Необходимость иммунизации против одной бактериальной болезни"
+        "ru": "Необходимость иммунизации против одной бактериальной болезни",
+        "uz": "Bitta bakterial kasallikka qarshi emlash zarurati"
       }
     },
     {
       "code": "Z27",
       "title": {
-        "ru": "Необходимость иммунизации против комбинаций инфекционных болезней"
+        "ru": "Необходимость иммунизации против комбинаций инфекционных болезней",
+        "uz": "Yuqumli kasalliklar kombinatsiyasiga qarshi emlash zarurati"
       }
     },
     {
       "code": "Z30",
       "title": {
-        "ru": "Контрацептивное ведение"
+        "ru": "Контрацептивное ведение",
+        "uz": "Kontratsepsiya boʻyicha kuzatuv"
       }
     },
     {
       "code": "Z32",
       "title": {
-        "ru": "Обследование и проба для установления беременности"
+        "ru": "Обследование и проба для установления беременности",
+        "uz": "Homiladorlikni aniqlash uchun tekshiruv va test"
       }
     },
     {
       "code": "Z34",
       "title": {
-        "ru": "Наблюдение за течением нормальной беременности"
+        "ru": "Наблюдение за течением нормальной беременности",
+        "uz": "Normal homiladorlik kechishini kuzatish"
       }
     },
     {
       "code": "Z71",
       "title": {
-        "ru": "Обращения в учреждения здравоохранения для консультации и медицинского совета"
+        "ru": "Обращения в учреждения здравоохранения для консультации и медицинского совета",
+        "uz": "Maslahat va tibbiy tavsiya olish uchun sogʻliqni saqlash muassasalariga murojaat"
       }
     },
     {
       "code": "Z76",
       "title": {
-        "ru": "Обращения в учреждения здравоохранения в других обстоятельствах"
+        "ru": "Обращения в учреждения здравоохранения в других обстоятельствах",
+        "uz": "Boshqa holatlarda sogʻliqni saqlash muassasalariga murojaat"
       }
     },
     {

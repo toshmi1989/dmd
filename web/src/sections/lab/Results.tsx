@@ -5,6 +5,7 @@ import { fmtDateTime } from '../../lib/format';
 import { ORDER_POLL_SECONDS, type OrderDetail } from '../../lib/orders';
 import type { Workplace } from '../../lib/types';
 import { Btn, Empty, ErrorNote, Note, Skeleton, Status } from '../../ui/kit';
+import { Icon } from '../../ui/Icon';
 import type { PhRx } from '../../lib/pharmacy';
 import type { Key } from '../../i18n';
 import { FlagTag, refText } from './Lab';
@@ -13,7 +14,7 @@ import { FlagTag, refText } from './Lab';
 
 function Result({ o }: { o: OrderDetail }) {
   const qc = useQueryClient();
-  const review = useMutation({ mutationFn: () => post<OrderDetail>(`/api/orders/${o.id}/review`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['orders', 'inbox'] }); } });
+  const review = useMutation({ mutationFn: () => post<OrderDetail>(`/api/orders/${o.id}/review`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['orders'] }); } });
   return (
     <article className="card stack" data-result={o.code} data-patient={o.patient.full_name} data-state={o.state}>
       <div className="row row--between">
@@ -38,6 +39,19 @@ function Result({ o }: { o: OrderDetail }) {
       {review.isError && <Note kind="danger" title={errorText(review.error)} />}
       {!o.reviewed && <div className="row"><Btn level="primary" icon="check" busy={review.isPending} onClick={() => review.mutate()}>{t('res.review')}</Btn></div>}
     </article>
+  );
+}
+
+/** Qabul ichida: shu bemorning hali koʻrib chiqilmagan natijalari — shifokor boshqa boʻlimga oʻtmasdan koʻradi va «Koʻrib chiqdim» bosadi. */
+export function PatientResults({ patientId }: { patientId: string }) {
+  const q = useQuery({ queryKey: ['orders', 'patient', patientId], queryFn: () => get<OrderDetail[]>(`/api/orders?patient_id=${encodeURIComponent(patientId)}`), refetchInterval: ORDER_POLL_SECONDS * 1000 });
+  const fresh = (q.data ?? []).filter(o => o.confirmed && !o.reviewed);
+  if (!fresh.length) return null;
+  return (
+    <section className="stack" id="visit-results" aria-labelledby="h-visit-res">
+      <h2 id="h-visit-res" className="row"><Icon name="flask" />{t('res.inVisit', { n: fresh.length })}</h2>
+      {fresh.map(o => <Result key={o.id} o={o} />)}
+    </section>
   );
 }
 

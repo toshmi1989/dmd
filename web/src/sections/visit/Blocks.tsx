@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
-import { fmtDateTime } from '../../lib/format';
-import { PLAN_KINDS, type RiskGroup, type Rx, type RxCheck, type Score, type RxCatalog, type Advice, type Attention, type Dynamics, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion } from '../../lib/visits';
+import { fmtDate, fmtDateTime } from '../../lib/format';
+import { PLAN_KINDS, type RiskGroup, type Rx, type RxCheck, type Score, type RxCatalog, type Advice, type Attention, type Dynamics, type Fresh, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { RefLinks, Why } from './Why';
@@ -57,6 +57,8 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
   const kind = useMutation({ mutationFn: (v: { code: string; kind: string }) => put<Dx>(`/api/visits/${id}/dx/${encodeURIComponent(v.code)}/kind`, { kind: v.kind }),
     onSuccess: d => setDx(dx.map(x => (x.code === d.code ? d : d.kind === 'main' ? { ...x, kind: 'concomitant' as const } : x))) });
   const error = add.error ?? remove.error ?? kind.error;
+  // «Koʻp qoʻyadiganlarim»: shu shifokor bir yilda eng koʻp qoʻygan tashxislar (kam boʻlsa — muassasa boʻyicha); bir bosishda qoʻshiladi.
+  const often = useQuery({ queryKey: ['visits', id, 'dx', 'frequent', dx.map(d => d.code).join()], queryFn: () => get<DxFound[]>(`/api/visits/${id}/dx/frequent`), placeholderData: p => p });
   // Qoidalardan kelgan tashxis tavsiyalari (kind: dx) — sababi bilan; rejaga (orders) yuborilmaydi.
   const sugg = useQuery({ queryKey: ['visits', id, 'suggestions'], queryFn: () => get<Suggestion[]>(`/api/visits/${id}/suggestions`), gcTime: 0 });
   const hints = (sugg.data ?? []).filter(s => s.kind === 'dx' && !dx.some(d => d.code === s.code));
@@ -77,6 +79,18 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {!query && (often.data?.length ?? 0) > 0 && (
+        <section className="stack stack--tight" aria-label={t(often.data![0]!.scope === 'clinic' ? 'dx.often.clinic' : 'dx.often')} id="dx-often">
+          <p className="label-caps">{t(often.data![0]!.scope === 'clinic' ? 'dx.often.clinic' : 'dx.often')}</p>
+          <div className="row">
+            {often.data!.map(d => (
+              <button key={d.code} type="button" className="chip" data-dx-often={d.code} disabled={add.isPending} onClick={() => add.mutate(d.code)}>
+                <span className="dx-code">{d.code}</span> {locAny(d.title)}
+              </button>
+            ))}
+          </div>
         </section>
       )}
       <label className="field" htmlFor="dx-search">
@@ -191,14 +205,14 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
   if (sugg.isPending) return <Skeleton rows={3} />;
   if (sugg.isError) return <ErrorNote error={sugg.error} retry={() => void sugg.refetch()} />;
   // Avval saqlangan, lekin endi taklifda yoʻq tayinlov ham roʻyxatda qoladi — sababi bilan birga saqlangan.
-  const rows: { kind: string; code: string; title: string; reasons: Reason[] }[] = [
-    ...sugg.data.filter(s => PLAN_KINDS.includes(s.kind)).map(s => ({ kind: s.kind, code: s.code, title: loc(s.title) || s.code, reasons: s.reasons })),
+  const rows: { kind: string; code: string; title: string; reasons: Reason[]; fresh?: Fresh }[] = [
+    ...sugg.data.filter(s => PLAN_KINDS.includes(s.kind)).map(s => ({ kind: s.kind, code: s.code, title: loc(s.title) || s.code, reasons: s.reasons, fresh: s.fresh })),
     ...orders.filter(o => PLAN_KINDS.includes(o.kind) && !sugg.data.some(s => key(s) === key(o))).map(o => ({ kind: o.kind, code: o.code, title: locAny(o.title) || o.code, reasons: o.reason ? [o.reason] : [] })),
   ];
   for (const x of extra) if (!rows.some(r => key(r) === key(x))) rows.push({ kind: x.kind, code: x.code, title: locAny(x.title) || x.code, reasons: [] });
   const query = q.trim().toLowerCase();
   const found = query ? (catalog.data ?? []).filter(c => PLAN_KINDS.includes(c.kind) && !rows.some(r => key(r) === key(c)) && (locAny(c.title).toLowerCase().includes(query) || c.code.toLowerCase().includes(query))).slice(0, 8) : [];
-  const suggested = sugg.data.filter(s => PLAN_KINDS.includes(s.kind));
+  const suggested = sugg.data.filter(s => PLAN_KINDS.includes(s.kind) && !s.fresh);    // yaqinda topshirilgan tahlil «hammasini belgilash»ga kirmaydi
   const toggle = (k: string, on: boolean) => setChosen(prev => { const next = new Set(prev); if (on) next.add(k); else next.delete(k); return next; });
   const kinds = [...GROUPS, ...[...new Set(rows.map(r => r.kind))].filter(k => !GROUPS.some(g => g.kind === k)).map(kind => ({ kind, label: 'order.group.other' as Key }))];
   return (
@@ -220,6 +234,7 @@ export function PlanBlock({ card, orders, setOrders, onDone }: { card: Card; ord
                         <span className="check"><input type="checkbox" id={cid} checked={chosen.has(k)} onChange={e => toggle(k, e.target.checked)} /></span>
                         <label htmlFor={cid} className="stack stack--tight">
                           <span className="strong">{r.title}</span>
+                          {r.fresh && <span data-fresh={r.fresh.state}><Status kind={r.fresh.state === 'valid' ? 'ok' : 'info'}>{r.fresh.state === 'valid' ? t('order.fresh.valid', { date: fmtDate(r.fresh.date), until: fmtDate(r.fresh.until) }) : t('order.fresh.pending', { date: fmtDate(r.fresh.date) })}</Status></span>}
                           {r.reasons.map((x, i) => <Why key={i} r={x} />)}
                           {!r.reasons.length && <span className="small muted" data-reason="doctor">{t('order.why.doctor')}</span>}
                         </label>
@@ -536,6 +551,8 @@ export function EducationBlock({ card, orders, setOrders, onDone }: { card: Card
 const TRANSLIT: Record<string, string> = Object.fromEntries(
   'а:a б:b в:v г:g д:d е:e ё:e ж:j з:z и:i й:i к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:h ц:ts ч:ch ш:sh щ:sh ъ: ы:i ь: э:e ю:yu я:ya ў:o ғ:g қ:q ҳ:h'.split(' ').map(p => p.split(':') as [string, string]),
 );
+/* Kombinatsiyaning ikkinchi dorisi tayinlanmagan sabablari (server: record.SKIP_WHY). */
+const SKIP_WHY: [string, Key][] = [['step', 'rx.skip.step'], ['frail', 'rx.skip.frail'], ['intol', 'rx.skip.intol'], ['stock', 'rx.skip.stock'], ['refuse', 'rx.skip.refuse']];
 type RxItem = { code: string; dose: string; freq: number; days: number; reason?: Rx['reason'] };
 
 /** Retsept: dori XPN boʻyicha tanlanadi, keyin ketma-ket — doza → kuniga necha marta → necha kun (katalogdagi odatiy qiymatlar belgilangan).
@@ -554,17 +571,28 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
   const items = catalog.data.items;
   const plain = (list: Rx[]): RxItem[] => list.map(r => ({ code: r.code, dose: r.dose, freq: r.freq, days: r.days, reason: r.reason ?? null }));
   const offers = (sugg.data ?? []).filter(x => x.kind === 'rx' && !rx.some(r => r.code === x.code));
-  const take = (x: Suggestion) => {
+  const asItem = (x: Suggestion): RxItem => {
     const why = x.reasons[0];
-    save.mutate([...plain(rx), { code: x.code, dose: x.dose ?? '', freq: x.freq ?? 1, days: x.days ?? 0, reason: why ? { text: why.text, source: why.source, refs: why.refs ?? [] } : null }]);
+    return { code: x.code, dose: x.dose ?? '', freq: x.freq ?? 1, days: x.days ?? 0, reason: why ? { text: why.text, source: why.source, refs: why.refs ?? [] } : null };
   };
+  const take = (...xs: Suggestion[]) => save.mutate([...plain(rx), ...xs.map(asItem)]);
+  /* Kombinatsiya: qoida ikki dorini birga tavsiya qilgan, shifokor bittasini olgan — ikkinchisi tavsiyada qoladi.
+     Uni qoʻshish yoki sababini bir bosishda belgilash kerak, aks holda kartada «ikki dori bilan boshlash» deb yozilib, bitta dori turadi. */
+  const halfOf = (r: Rx) => r.reason?.skip ? [] : r.mates_missing ?? [];
+  const addMates = (r: Rx) => {
+    const ms = halfOf(r);
+    const ofr = ms.map(m => offers.find(x => x.code === m.code));
+    // Taklifda boʻlsa — uning dozasi va sababi bilan; boʻlmasa — katalogdagi odatiy doza, sababi — shu dori sababi (bitta qoida).
+    save.mutate([...plain(rx), ...ms.map((m, i) => { const o = ofr[i]; if (o) return asItem(o); const it = items.find(x => x.code === m.code); return { code: m.code, dose: it?.doses[0] ?? '', freq: it?.freq_per_day ?? 1, days: it?.days ?? 0, reason: r.reason ? { text: r.reason.text, source: r.reason.source, refs: r.reason.refs ?? [] } : null }; })]);
+  };
+  const half = rx.filter(r => halfOf(r).length > 0);
   // «Xavfli» tekshiruvli dori (homiladorlik, KFT, oʻzaro taʼsir) bilan keyingi bosqichga oʻtilmaydi: kartochka silkinadi va koʻrinadigan joyga keladi.
   // Allergiyaning oʻz yoʻli bor: dorixona yozma sababsiz bermaydi (server ham xuddi shunday tekshiradi).
   const blocked = rx.filter(r => (r.checks ?? []).some(c => c.level === 'danger'));
   const finish = () => {
-    if (!blocked.length) return onDone();
+    if (!blocked.length && !half.length) return onDone();
     setNudge(n => n + 1);
-    const cards = blocked.map(r => document.querySelector<HTMLElement>(`section[data-rx="${CSS.escape(r.code)}"]`)).filter((x): x is HTMLElement => !!x);
+    const cards = [...blocked, ...half].map(r => document.querySelector<HTMLElement>(`section[data-rx="${CSS.escape(r.code)}"]`)).filter((x): x is HTMLElement => !!x);
     cards[0]?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     for (const el of cards) {
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -601,6 +629,14 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
         <section className="stack stack--tight" aria-label={t('rx.offers')} id="rx-offers">
           <p className="label-caps">{t('rx.offers')}</p>
           <p className="small muted">{t('rx.offers.lead')}</p>
+          {(() => {
+            const pair = offers.filter(x => x.together?.some(c => offers.some(o => o.code === c)));
+            const safe = pair.every(x => !(x.checks ?? []).some(c => c.level === 'danger'));
+            return pair.length > 1 && safe ? (
+              <div className="row" data-rx-combo={pair.map(x => x.code).join('+')}>
+                <Btn level="primary" icon="plus" id="rx-take-all" busy={save.isPending} onClick={() => take(...pair)}>{t('rx.takeAll', { names: pair.map(x => x.latin ?? x.code).join(' + ') })}</Btn>
+              </div>) : null;
+          })()}
           {offers.map(x => {
             const stop = (x.checks ?? []).filter(c => c.level === 'danger');
             return (
@@ -667,12 +703,23 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
             {seg(r.code, 'days', t('rx.daysLabel'), String(r.days), opts(catalog.data.days_options, r.days, daysText), v => change(r.code, { days: Number(v) }))}
             <p data-rx-line><span lang="la" className="mono rx__line">{r.line}</span> <span>{loc(r.signa)}</span>{r.allergy && <> <Tag kind="danger" icon="alert">{t('ph.allergy', { a: r.allergy })}</Tag></>}</p>
             {(r.checks ?? []).map((c, i) => <CheckLine key={i} c={c} />)}
+            {halfOf(r).length > 0 && (
+              <div className="stack stack--tight" data-rx-half={r.code}>
+                <Note kind={nudge ? 'danger' : 'warn'} title={t('rx.half', { names: halfOf(r).map(x => x.latin ?? x.code).join(', ') })} />
+                <div className="row">
+                  <Btn level="secondary" icon="plus" busy={save.isPending} onClick={() => addMates(r)}>{t('rx.half.add')}</Btn>
+                  {SKIP_WHY.map(([w, k]) => <button key={w} type="button" className="chip" data-skip={w} disabled={save.isPending} onClick={() => change(r.code, { reason: { ...(r.reason ?? {}), skip: { codes: halfOf(r).map(x => x.code), why: w } } })}>{t(k)}</button>)}
+                </div>
+              </div>
+            )}
+            {r.reason?.skip && <p className="small muted" data-rx-skipped={r.reason.skip.why}>{t('rx.skipped', { names: (r.reason.skip.names ?? r.reason.skip.codes).join(', '), why: t(SKIP_WHY.find(([w]) => w === r.reason?.skip?.why)?.[1] ?? 'rx.skip.step') })}</p>}
             {r.reason?.text && <p className="small muted" data-rx-why>{t('rx.why', { text: typeof r.reason.text === 'string' ? r.reason.text : locAny(r.reason.text) })}</p>}
             {r.reason?.refs && r.reason.refs.length > 0 && <RefLinks refs={r.reason.refs} />}
           </section>
         );
       })}
       {save.isError && <Note kind="danger" title={errorText(save.error)} />}
+      {nudge > 0 && half.length > 0 && !blocked.length && <Note kind="danger" title={t('rx.half.stop')} />}
       {nudge > 0 && blocked.length > 0 && <Note kind="danger" title={t('rx.blocked', { names: blocked.map(r => items.find(i => i.code === r.code)?.latin ?? r.code).join(', ') })} />}
       <div className="row row--top"><Btn level="primary" id="primary" icon="check" busy={save.isPending} onClick={finish}>{rx.length ? t('rx.save', { n: rx.length }) : t('rx.skip')}</Btn></div>
     </div>

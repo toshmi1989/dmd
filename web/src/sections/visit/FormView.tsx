@@ -128,6 +128,21 @@ const Row = memo(function Row({ form, field, value, missing, invalid, set, flag 
   );
 });
 
+/* «Qolganlari — yoʻq / meʼyorda»: koʻrinib turgan, javobsiz, meʼyori bor savollar (ha/yoʻq va tanlov) meʼyorga qoʻyiladi. Shifokor faqat borini belgilaydi,
+   qolganini bir bosishda yopadi; kartada «qolgan savollarga — yoʻq» deb yoziladi. Boshqa rol savoli tegilmaydi. */
+export const restNormal = (fields: Field[], answers: Values, mine: Set<string> | null): [string, string][] =>
+  fields.filter(f => (f.type === 'yesno' || f.type === 'choice') && typeof f.normal === 'string' && answers[f.code] == null && (!mine || mine.has(f.code))
+    && (f.type === 'yesno' || (f.options ?? []).some(o => o.code === f.normal))).map(f => [f.code, f.normal as string]);
+
+function RestBtn({ form, rest, set }: { form: string; rest: [string, string][]; set: SetAnswer }) {
+  if (rest.length < 2) return null;
+  return (
+    <button type="button" className="btn btn--secondary" data-rest-normal={form} onClick={() => { for (const [c, v] of rest) set(form, c, v); }}>
+      <Icon name="check" sm />{t(rest.every(([, v]) => v === 'no') ? 'form.restNo' : 'form.restNorm', { n: rest.length })}
+    </button>
+  );
+}
+
 type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag>; calc?: Record<string, number>; own?: string[] | null };
 
 export function FormView({ item, answers, run, set, flags, calc, own }: Props) {
@@ -146,12 +161,15 @@ export function FormView({ item, answers, run, set, flags, calc, own }: Props) {
   ) : (
     <Row key={f.code} form={item.code} field={f} value={f.type === 'calc' ? computed[f.code] : answers[f.code]} missing={missing.has(f.code)} invalid={invalid.has(f.code)} set={set} flag={flags?.get(f.code)} />
   );
-  if (form.fields.length <= BIG || !form.fields.some(f => f.type === 'section')) return <div className="stack form" data-form={item.code}>{fields.map(row)}</div>;
-  return <Sectioned item={item} fields={fields} answers={answers} run={run} row={row} />;
+  if (form.fields.length <= BIG || !form.fields.some(f => f.type === 'section')) {
+    const rest = restNormal(fields, answers, mine);
+    return <div className="stack form" data-form={item.code}>{fields.map(row)}{rest.length >= 2 && <div className="row"><RestBtn form={item.code} rest={rest} set={set} /></div>}</div>;
+  }
+  return <Sectioned item={item} fields={fields} answers={answers} run={run} row={row} set={set} mine={mine} />;
 }
 
 /** Katta shakl: maydonlar boʻlimlarga yigʻilgan (yopiq holda), har birida «meʼyordan tashqari» javoblar soni; savollar boʻyicha qidiruv. */
-function Sectioned({ item, fields, answers, run, row }: { item: Props['item']; fields: Field[]; answers: Values; run: Run; row: (f: Field) => JSX.Element | null }) {
+function Sectioned({ item, fields, answers, run, row, set, mine }: { item: Props['item']; fields: Field[]; answers: Values; run: Run; row: (f: Field) => JSX.Element | null; set: SetAnswer; mine: Set<string> | null }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [q, setQ] = useState('');
   const query = q.trim().toLowerCase();
@@ -170,7 +188,6 @@ function Sectioned({ item, fields, answers, run, row }: { item: Props['item']; f
   const match = (f: Field) => !query || loc(f.label).toLowerCase().includes(query) || root(f.code).includes(query);
   const shown = groups.map(g => ({ ...g, rows: g.rows.filter(match) })).filter(g => !g.head || g.rows.length > 0 || !query);
   const found = shown.reduce((n, g) => n + g.rows.length, 0);
-  void answers;
   return (
     <div className="stack form" data-form={item.code} data-sectioned>
       <div className="search search--full">
@@ -182,13 +199,17 @@ function Sectioned({ item, fields, answers, run, row }: { item: Props['item']; f
         if (!g.head) return g.rows.length ? <div key="_top" className="stack">{g.rows.map(row)}</div> : null;
         const code = g.head.code, isOpen = !!query || !!open[code];
         const marked = g.rows.filter(f => abnormal.has(f.code)).length;
+        const rest = restNormal(g.rows, answers, mine);
         return (
           <section key={code} className="card card--list form__group" data-section={code}>
-            <button type="button" className="list-row" aria-expanded={isOpen} onClick={() => setOpen(o => ({ ...o, [code]: !o[code] }))}>
-              <Icon name={isOpen ? 'down' : 'right'} sm />
-              <span className="grow strong">{loc(g.head.label)}</span>
-              {marked > 0 ? <Status kind="warn">{t('form.marked', { n: marked })}</Status> : <span className="small muted">{t('form.noneMarked')}</span>}
-            </button>
+            <div className="form__head">
+              <button type="button" className="list-row grow" aria-expanded={isOpen} onClick={() => setOpen(o => ({ ...o, [code]: !o[code] }))}>
+                <Icon name={isOpen ? 'down' : 'right'} sm />
+                <span className="grow strong">{loc(g.head.label)}</span>
+                {marked > 0 ? <Status kind="warn">{t('form.marked', { n: marked })}</Status> : <span className="small muted">{t('form.noneMarked')}</span>}
+              </button>
+              <RestBtn form={item.code} rest={rest} set={set} />
+            </div>
             {isOpen && <div className="stack form__rows">{g.rows.map(row)}</div>}
           </section>
         );

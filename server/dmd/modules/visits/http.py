@@ -183,6 +183,11 @@ def move(visit_id: str, body: MoveIn, request: Request, p: Principal = Depends(a
     return {"stage": v.stage, "urgent": v.urgent, "branched": res["branched"]}
 
 
+@router.get("/{visit_id}/dx/frequent")
+def dx_frequent(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    return service.dx_frequent(db, _visit(db, p, visit_id), p.account.id)
+
+
 @router.get("/{visit_id}/dx/search")
 def dx_search(visit_id: str, q: str = "", p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     return service.dx_search(db, _visit(db, p, visit_id), q)

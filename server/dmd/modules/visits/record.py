@@ -28,7 +28,22 @@ DESCR = {
     "dyn": {"worse": {"ru": "с нарастанием", "uz": "kuchayib bormoqda"}, "same": {"ru": "без динамики", "uz": "oʻzgarishsiz"},
             "better": {"ru": "с положительной динамикой", "uz": "kamayib bormoqda"}},
 }
-SKIP = ("none", "unrelated", "no")          # «иррадиации нет», «не связана» — в тексте не пишут
+SKIP = ("none", "unrelated", "no")
+
+# Почему не назначен второй препарат рекомендованной комбинации — выбор одной кнопкой, в записи карты одной фразой.
+SKIP_WHY = {
+    "step": {"ru": "поэтапный старт — сначала один препарат", "uz": "bosqichma-bosqich boshlash — avval bitta dori"},
+    "frail": {"ru": "пожилой или ослабленный пациент, риск гипотонии", "uz": "keksa yoki holsiz bemor, gipotoniya xavfi"},
+    "intol": {"ru": "ранее не переносил", "uz": "ilgari koʻtara olmagan"},
+    "stock": {"ru": "нет в аптеке", "uz": "dorixonada yoʻq"},
+    "refuse": {"ru": "пациент отказался", "uz": "bemor rozi emas"},
+}
+
+
+def skip_text(skip: dict, lang: str) -> str:
+    who = ", ".join(skip.get("names") or skip.get("codes", []))
+    head = {"ru": "не назначен(ы) {}", "uz": "{} tayinlanmadi"}[lang].format(who)
+    return f"{head}: {_pick(SKIP_WHY.get(skip.get('why'), {}), lang)}"          # «иррадиации нет», «не связана» — в тексте не пишут
 
 
 def _pick(t, lang: str) -> str:

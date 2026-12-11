@@ -48,3 +48,25 @@ def fd_facts(db, patient_id: str) -> dict:
             key = f"fd.{o.code}.days"
             out[key] = min(out.get(key, 10**6), (now - o.confirmed_at).days)
     return out
+
+
+def fresh_lab(db, patient_id: str, exclude_visit: str | None = None) -> dict:
+    """Чтобы не назначать анализ повторно: по коду назначения — {"state": "valid", "date", "until"}, если подтверждённый результат
+    ещё действителен (valid_days из каталога анализов), или {"state": "pending", "date"}, если анализ уже назначен и не готов."""
+    from datetime import timedelta
+
+    from dmd.core import clock
+
+    from . import service
+    out: dict = {}
+    now = clock.now()
+    for o in service.of_patient(db, patient_id):         # от новых к старым
+        if o.kind != "lab" or o.code in out or o.visit_id == exclude_visit:
+            continue
+        if o.state in ("confirmed", "reviewed") and o.confirmed_at:
+            days = max([t.get("valid_days", 0) for t in service._tests(db, o.code)] or [0])
+            if days and o.confirmed_at + timedelta(days=days) >= now:
+                out[o.code] = {"state": "valid", "date": o.confirmed_at.date().isoformat(), "until": (o.confirmed_at + timedelta(days=days)).date().isoformat()}
+        elif o.state in ("ordered", "collected", "sent", "received", "resulted"):
+            out[o.code] = {"state": "pending", "date": o.ordered_at.date().isoformat()}
+    return out

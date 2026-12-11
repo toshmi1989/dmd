@@ -721,6 +721,31 @@ def dx_search(db: Session, v: Visit, q: str) -> list[dict]:
     return out
 
 
+def dx_frequent(db: Session, v: Visit, account_id: str, limit: int = 10) -> list[dict]:
+    """«Мои частые диагнозы»: что этот врач ставил чаще всего за год (у семейного врача 20 диагнозов — это большинство приёмов).
+    Пока своих подписанных визитов мало — частые по учреждению. Название — из справочника (на языке интерфейса)."""
+    from collections import Counter
+    pat = patients.info(db, v.patient_id)
+    chosen = {d.code for d in dx_list(db, v.id)}
+    titles = {it["code"]: it["title"] for it in registry.published(db, "dict.icd10")["items"]}
+    def top(ids: list[str]) -> Counter:
+        if not ids:
+            return Counter()
+        return Counter(c for c in db.scalars(select(VisitDx.code).where(VisitDx.visit_id.in_(ids))) if c in titles and c not in chosen)
+    count, scope = top(documents.visits_signed(db, by=account_id)), "mine"
+    if sum(count.values()) < 5:
+        count, scope = top(documents.visits_signed(db, node_id=v.node_id)), "clinic"
+    out = []
+    for code, n in count.most_common():
+        sex = _sex_rule(db, code)
+        if sex and sex != pat["sex"]:
+            continue                                     # не по полу — в частых не показываем
+        out.append({"code": code, "title": titles[code], "allowed": True, "only_sex": None, "n": n, "scope": scope})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def dx_add(db: Session, actor: events.Actor, v: Visit, code: str, kind: str | None = None) -> VisitDx:
     _editable(v)
     item = next((it for it in registry.published(db, "dict.icd10")["items"] if it["code"] == code), None)
@@ -876,6 +901,19 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
             if sex and sex != pat["sex"]:
                 continue                                  # диагноз не по полу не подсказывается
         out.append(s)
+    out = _plan_tidy(db, v, out)
+    # Препараты одного правила назначаются вместе (старт АГ с двойной комбинации): у каждого — коды напарников.
+    by_rule: dict[str, set[str]] = {}
+    for s in out:
+        if s["kind"] == "rx":
+            for r in s["reasons"]:
+                if r.get("kind") == "rule":
+                    by_rule.setdefault(r["source"], set()).add(s["code"])
+    for s in out:
+        if s["kind"] == "rx":
+            mates = {c for r in s["reasons"] if r.get("kind") == "rule" and len(by_rule.get(r["source"], ())) > 1 for c in by_rule[r["source"]]} - {s["code"]}
+            if mates:
+                s["together"] = sorted(mates)
     offers = [s["code"] for s in out if s["kind"] == "rx"]
     if offers:                                            # предложенный препарат — против выписанного и уже принимаемого
         ix = _ix_checks(db, inn, [r.code for r in rx_list(db, v.id)], v.patient_id, v.id, extra=offers)
@@ -886,6 +924,34 @@ def suggestions(db: Session, v: Visit) -> list[dict]:
         # Есть направление — повторный приём назначает специалист: врач его не выбирает, а получает дату из записи.
         out.append({"kind": "followup", "code": "spec", "title": {"ru": "Повторный приём — по назначению специалиста", "uz": "Takroriy qabul — mutaxassis tayinlashi boʻyicha"},
                     "reasons": [{"kind": "rule", "source": "referral", "text": {"ru": "Выдано направление к специалисту", "uz": "Mutaxassisga yoʻllanma berilgan"}}]})
+    return out
+
+
+def _plan_tidy(db: Session, v: Visit, out: list[dict]) -> list[dict]:
+    """План без лишних анализов.
+
+    1. Поглощение: анализ, который входит в другой предложенный (холестерин — в липидный профиль), не предлагается отдельно;
+       его причины переходят к большему анализу («covers» в dict.orders).
+    2. Свежий результат: если такой анализ уже сдан и ещё действителен (valid_days каталога) или уже назначен и не готов,
+       предложение остаётся с пометкой «fresh» — врач видит дату и по умолчанию не назначает повторно.
+    """
+    covers = {it["code"]: it.get("covers", []) for it in registry.published(db, "dict.orders")["items"]} if registry.exists(db, "dict.orders") else {}
+    labs = {s["code"]: s for s in out if s["kind"] == "lab"}
+    gone: set[str] = set()
+    for code, s in labs.items():
+        for small in covers.get(code, []):
+            if small in labs and small != code:
+                s["reasons"] += [r for r in labs[small]["reasons"] if r not in s["reasons"]]
+                gone.add(small)
+    out = [s for s in out if not (s["kind"] == "lab" and s["code"] in gone)]
+    fresh = lab_orders.fresh_lab(db, v.patient_id, exclude_visit=v.id)
+    for big, smalls in covers.items():                    # сданный липидный профиль закрывает и холестерин
+        for small in smalls:
+            if big in fresh and small not in fresh:
+                fresh[small] = fresh[big]
+    for s in out:
+        if s["kind"] == "lab" and s["code"] in fresh:
+            s["fresh"] = fresh[s["code"]]
     return out
 
 
@@ -1077,7 +1143,19 @@ def rx_out(db: Session, visit_id: str) -> list[dict]:
     pat = patients.info(db, rows[0].patient_id)
     vals = lab_orders.lab_facts(db, rows[0].patient_id)
     ix = _ix_checks(db, inn, [r.code for r in rows], rows[0].patient_id, visit_id)
-    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa, "reason": r.reason,
+    have = {r.code for r in rows}
+
+    def mates(r: VisitRx) -> list[dict]:
+        """Правило, по которому выписан препарат, рекомендует его вместе с другими (старт АГ с двойной комбинации): кого из них нет.
+        Берётся из правила-обоснования, а не из текущих подсказок: после первого препарата условие «терапии нет» уже не выполняется."""
+        src = (r.reason or {}).get("source") or ""
+        if (r.reason or {}).get("skip") or not src.startswith("rule.") or not registry.exists(db, src):
+            return []
+        codes = [s["rx"]["code"] for act in registry.published(db, src).get("then", []) for s in act.get("suggest", []) if isinstance(s.get("rx"), dict)]
+        if r.code not in codes or len(codes) < 2:
+            return []
+        return [{"code": c, "latin": inn[c]["latin"]} for c in codes if c not in have and c in inn]
+    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa, "reason": r.reason, "mates_missing": mates(r),
              "allergy": patients.allergy_hit(pat["allergies"], inn.get(r.code, {})),
              "checks": ([c for c in _rx_check(inn[r.code], pat, vals, r.dose, r.freq) if c["kind"] != "allergy"] if r.code in inn else []) + ix.get(r.code, [])} for r in rows]
 
@@ -1119,7 +1197,13 @@ def set_rx(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> lis
         line, signa = rx_line(d, dose, freq, days)
         reason = it.get("reason")
         if reason is not None:
-            reason = {k: reason[k] for k in ("text", "source", "refs") if k in reason}
+            reason = {k: reason[k] for k in ("text", "source", "refs", "skip") if k in reason}
+            skip = reason.get("skip")
+            if skip is not None and not (isinstance(skip, dict) and skip.get("why") in record.SKIP_WHY and isinstance(skip.get("codes"), list)
+                                         and all(isinstance(c, str) and c in inn for c in skip["codes"])):
+                raise DomainError("visits.rx_bad_skip", "Укажите, почему второй препарат комбинации не назначен.", rx=it["code"])
+            if skip is not None:
+                reason["skip"] = {"codes": skip["codes"], "why": skip["why"], "names": [inn[c]["latin"] for c in skip["codes"]]}
             if len(json.dumps(reason, ensure_ascii=False)) > 4000:
                 raise DomainError("visits.rx_reason_long", "Обоснование слишком длинное.", rx=it["code"])
         db.add(VisitRx(id=new_id(), visit_id=v.id, patient_id=v.patient_id, code=it["code"], dose=dose, freq=freq, days=days, line=line, signa=signa, reason=reason, position=i))
@@ -1158,6 +1242,9 @@ def record_text(content: dict, lang: str) -> list[dict]:
         def why(r: dict) -> str:
             t = (r.get("reason") or {}).get("text")
             t = pick(t) if isinstance(t, dict) else (t or "")
+            skip = (r.get("reason") or {}).get("skip")
+            if skip:                                  # вторая половина комбинации не назначена — с причиной, без противоречия в записи
+                t = f"{t}; {record.skip_text(skip, lang)}" if t else record.skip_text(skip, lang)
             return f" [{L['why']}: {t}]" if t else ""
         out.append({"title": L["rx"], "lines": [f"{r['line']} {pick(r['signa']).rstrip('.')}.{why(r)}" for r in content["rx"]]})
     edu = [o for o in content.get("orders", []) if o["kind"] == "education"]

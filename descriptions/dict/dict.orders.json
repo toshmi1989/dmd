@@ -1,6 +1,6 @@
 {
   "code": "dict.orders",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Исследования, которые может назначить врач",
     "uz": "Shifokor tayinlashi mumkin boʻlgan tekshiruvlar"
@@ -137,7 +137,10 @@
       "prep": {
         "ru": "Натощак: 8–12 ч без еды, утром 7:00–10:00; вода разрешена; за 24 ч без алкоголя и тяжёлой нагрузки",
         "uz": "Nahorga: 8–12 soat ovqatsiz, ertalab 7:00–10:00; suv mumkin; 24 soat oldin spirtli ichimlik va ogʻir yuklamasiz"
-      }
+      },
+      "covers": [
+        "lc_gcap"
+      ]
     },
     {
       "code": "hba1c",
@@ -169,7 +172,10 @@
       "prep": {
         "ru": "Строго натощак 12–14 ч; накануне без жирной пищи и алкоголя",
         "uz": "Qatʼiy nahorga 12–14 soat; arafasida yogʻli ovqat va spirtli ichimliksiz"
-      }
+      },
+      "covers": [
+        "lc_chol"
+      ]
     },
     {
       "code": "creat",

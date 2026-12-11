@@ -588,7 +588,7 @@ async function main() {
       if (!q('#win [data-form="form.doctor.complaints"]')) throw new Error('shikoyatlar shakli chizilmadi');
       out.fieldsCollapsed = document.querySelectorAll('#win [data-form="form.doctor.complaints"] [data-field]').length;
       t = performance.now();
-      q('#win [data-section=sec_gen] button').click();
+      q('#win [data-section=sec_gen] button.list-row').click();
       await frame();
       out.section = performance.now() - t;
       const yes = [...document.querySelectorAll('#win [data-section=sec_gen] [data-field=weak] label')].find(l => l.textContent.includes('Ha'));
@@ -610,6 +610,13 @@ async function main() {
     await page.locator('#win [data-form="form.doctor.complaints"] [data-field]').first().waitFor();
     assert(await page.locator('#win [data-field=weak]').count() === 0, 'qidiruv savollarni filtrlaydi');
     await search.fill('');
+    // «Qolgan N tasi — yoʻq»: shifokor faqat borini belgiladi, qolganini bir bosishda yopadi; belgilangani oʻzgarmaydi.
+    const rest = page.locator('#win [data-section=sec_gen] [data-rest-normal]');
+    assert(/^Qolgan \d+ tasi — yoʻq$/.test((await rest.innerText()).trim()), 'tugma nechta savol yopilishini aytadi');
+    await rest.click();
+    await rest.waitFor({ state: 'detached' });
+    assert(await page.locator('#win [data-section=sec_gen] [data-field=weak] input:checked + label').innerText() === 'Ha', 'belgilangan javob saqlanadi');
+    assert(await page.locator('#win [data-section=sec_gen] [data-field=fever] input:checked + label').innerText() === 'Yoʻq', 'qolganlari — yoʻq');
     await page.locator('#autosave').getByText('Qoralama saqlandi').waitFor();
     await shot('19-doctor-complaints');
 
@@ -651,6 +658,7 @@ async function main() {
         assert((await offer.locator('[data-ref=ag_pr]').getAttribute('href')).endsWith('#page=45'), 'tavsiya: protokolning 45-sahifasiga havola');
         assert((await offer.innerText()).includes('162/98'), 'tavsiya sababi bemorning qiymatlari bilan');
         assert(await step.locator('[data-rx-offer=amlo]').count() === 1, 'ikkinchi dori ham taklif qilingan');
+        await step.locator('[data-rx-combo="enal+amlo"] #rx-take-all').waitFor();     // kombinatsiya — bitta tugma bilan ikkalasi
         await shot('20a-doctor-rx-offers');
         await offer.getByRole('button', { name: 'Retseptga qoʻshish' }).click();
         const drug = step.locator('section[data-rx=enal]');
@@ -685,8 +693,15 @@ async function main() {
         await losar.getByRole('button', { name: 'Olib tashlash' }).click();
         await step.locator('section[data-rx=losar]').waitFor({ state: 'detached' });
         await search.fill('');
+        // Kombinatsiyaning yarmi: amlodipin qoʻshilmagan — sababi belgilanmaguncha oʻtilmaydi, karta «ikki dori» deb yozib bitta dori qoldirmaydi.
+        await step.locator('[data-rx-half=enal]').waitFor();
         await onePrimary();
         assert((await text('#primary')).trim() === 'Retseptlarni saqlash: 1 ta', 'asosiy tugma retseptlar sonini aytadi');
+        await step.locator('#primary').click();
+        await step.getByText('Kombinatsiya tugallanmagan').waitFor();
+        assert(await step.locator('section[data-rx=enal]').count() === 1, 'sababsiz bosqich almashmadi');
+        await step.locator('[data-rx-half=enal] [data-skip=step]').click();
+        await step.locator('section[data-rx=enal] [data-rx-skipped=step]').getByText('Amlodipinum tayinlanmadi: Bosqichma-bosqich').waitFor();
         await step.locator('#primary').click();
       },
       sign: async step => {
@@ -757,6 +772,8 @@ async function main() {
     assert((await record.locator('[data-record=Tashxis] p').first().innerText()).startsWith('Asosiy tashxis: I10'), 'toʻliq yozuv: tashxis alohida qatorda, asosiy yoki hamroh');
     assert((await text('#hist-full .hsum')).toLowerCase().includes('kim koʻrgan'), 'chapda karta boʻyicha qisqacha: kim koʻrgan');
     await record.locator('[data-record=Retseptlar] [lang=la]').filter({ hasText: 'Rp.: Tab. Enalaprili 0,01 N. 60 D.S.' }).waitFor();
+    await record.locator('[data-record=Retseptlar]').getByText('Amlodipinum tayinlanmadi: bosqichma-bosqich boshlash').waitFor();     // asos oʻziga zid emas
+    await record.locator('[data-record=Tashxis]').getByText('I10 Essensial (birlamchi) gipertenziya').waitFor();     // tashxis nomi oʻzbekcha
     await shot('22b-history-full');
     await onePrimary();
     await page.locator('#dock #primary').click();
@@ -767,7 +784,7 @@ async function main() {
     assert(await page.locator('#hist-full .hsheet').first().isHidden() && await page.locator('#hist-full .hsum').first().isVisible(), 'karta ochiq: chapda faqat qisqacha, varaqlar yashirin');
     await page.waitForFunction(() => document.querySelector('#win').getAnimations().length === 0);
     await shot('22c-history-drawer');
-    await page.locator('#win [data-section=sec_gen] button').click();
+    await page.locator('#win [data-section=sec_gen] button.list-row').click();
     await page.locator('#win [data-field=weak] .seg label').filter({ hasText: 'Ha' }).click();
     await page.locator('#win [data-field=weak_onset] .seg label').first().click();
     await page.locator('#win-min').click();

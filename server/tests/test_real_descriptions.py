@@ -492,3 +492,32 @@ def test_crb65_and_centor_in_the_doctor_prognosis_with_their_rules(clinic):
     assert cen["value"] == 0                                                                   # налёт +1, возраст ≥ 45 −1
     s = sugg(clinic, vid)
     assert ("rx", "amoxc") not in s and ("lab", "swab") not in s                               # Centor ≤ 1: антибиотик убран, мазок не нужен
+
+
+def test_combination_half_needs_a_reason_and_the_record_says_it(clinic):
+    """Правило рекомендует два препарата вместе: врач взял один — второй либо назначается, либо причина одной кнопкой; запись не противоречит себе."""
+    d = clinic["doctor"]
+    p = patient(clinic, name="Toshmatov Ilhom", sex="m", birth="1958-05-05", chronic=["I10"])
+    vid = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 168, "dia": 100}})
+    s = sugg(clinic, vid)
+    assert s[("rx", "enal")]["together"] == ["amlo"] and s[("rx", "amlo")]["together"] == ["enal"]
+    why = s[("rx", "enal")]["reasons"][0]
+    half = d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 0, "reason": why}])
+    assert half[0]["mates_missing"] == [{"code": "amlo", "latin": "Amlodipinum"}]                    # правило «старт с двух» — второго нет
+    d.put(f"/api/visits/{vid}/rx", 400, items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 0, "reason": {**why, "skip": {"codes": ["amlo"], "why": "whim"}}}])
+    rx = d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 0, "reason": {**why, "skip": {"codes": ["amlo"], "why": "frail"}}}])
+    assert rx[0]["reason"]["skip"] == {"codes": ["amlo"], "why": "frail", "names": ["Amlodipinum"]} and rx[0]["mates_missing"] == []
+    d.post(f"/api/visits/{vid}/dx", 201, code="I10")
+    doctor_fill(clinic, vid, {})
+    d.put(f"/api/visits/{vid}/kind", value="first")
+    done = d.post(f"/api/visits/{vid}/sign")
+    ru = [ln for sec in done["text"]["ru"] for ln in sec["lines"] if "Enalaprili" in ln][0]
+    uz = [ln for sec in done["text"]["uz"] for ln in sec["lines"] if "Enalaprili" in ln][0]
+    assert "не назначен(ы) Amlodipinum: пожилой или ослабленный пациент, риск гипотонии]" in ru
+    assert "Amlodipinum tayinlanmadi: keksa yoki holsiz bemor, gipotoniya xavfi]" in uz
+    # «Частые диагнозы»: пока своих подписанных визитов мало — по учреждению; поставленный уже диагноз в частых не показывается.
+    vid2 = to_doctor(clinic, p, {})
+    often = d.get(f"/api/visits/{vid2}/dx/frequent")
+    assert often[0]["code"] == "I10" and often[0]["scope"] == "clinic" and often[0]["n"] >= 1
+    d.post(f"/api/visits/{vid2}/dx", 201, code="I10")
+    assert all(x["code"] != "I10" for x in d.get(f"/api/visits/{vid2}/dx/frequent"))

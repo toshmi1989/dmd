@@ -1,3 +1,4 @@
+import { PatientResults } from '../lab/Results';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
@@ -393,6 +394,7 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
     <div className="stack stack--loose" data-visit-card={card.card.code} data-run-mismatch={mismatch}>
       <PatientHead patient={card.visit.patient} stage={card.visit.stage} urgent={card.visit.urgent} />
       {hasSign && card.visit.kind && <KindChoice id={id} kind={card.visit.kind} reload={reload} />}
+      {hasSign && <PatientResults patientId={card.visit.patient.id} />}
       {danger.length > 0 && <Note kind="danger" title={t('visit.danger.title', { list: danger.join('; ') })} text={t(hasSign ? 'visit.danger.textDoctor' : 'visit.danger.text')} />}
       {card.steps.some(s => s.block === 'attention') && (
         <section className="card card--list" aria-labelledby="h-att" id="attention">

@@ -66,6 +66,8 @@ p.field--action { display: block; align-content: center; }
 .seg__pair { display: inline-flex; }
 .form__section { padding-top: var(--sp-2); }
 .form__group .form__rows { padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+.form__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding-right: var(--sp-3); }
+.form__head > .list-row { min-width: 0; }
 .input--date { width: auto; }
 .step__head .tag { margin-left: auto; }
 .win[hidden] { display: none; }

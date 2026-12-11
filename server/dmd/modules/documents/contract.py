@@ -31,3 +31,20 @@ def recent(db: Session, limit: int = 20) -> list[dict]:
 
 def of_patient(db: Session, patient_id: str) -> list[dict]:
     return [_out(d) for d in service.of_patient(db, patient_id)]
+
+
+def visits_signed(db: Session, *, by: str | None = None, node_id: str | None = None, days: int = 365) -> list[str]:
+    """Визиты, чьи записи подписаны этим врачом (или в этом учреждении) за последние days дней — для «моих частых диагнозов»."""
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from dmd.core import clock
+
+    from .models import Signed
+    q = select(Signed.visit_id).where(Signed.kind == "visit_record", Signed.visit_id.is_not(None), Signed.signed_at >= clock.now() - timedelta(days=days))
+    if by:
+        q = q.where(Signed.signed_by == by)
+    if node_id:
+        q = q.where(Signed.node_id == node_id)
+    return list(db.scalars(q))
