@@ -222,7 +222,7 @@ def test_care_17_prognosis_suggests_its_tests_in_the_plan(clinic, obese_with_her
     s = sugg(clinic["nurse"], obese_with_heredity[1])
     assert ru(s[("lab", "hba1c")]["title"]) == "Гликированный гемоглобин (HbA1c)"
     assert [r["source"] for r in s[("lab", "hba1c")]["reasons"]] == ["rule.progn.dm2"]
-    assert {("lab", "glu"), ("lab", "glupp")} <= set(s)
+    assert ("lab", "glu") in s and ("lab", "glupp") not in s    # глюкоза после обычной еды не диагностический тест СД (ВОЗ, ADA) — 11.12.2026
 
 
 # ───────────── 4, 6, 8, 11. Опросники (строки 9–11) ─────────────
@@ -426,7 +426,7 @@ def test_care_39_medicine_is_the_inn_in_latin_no_trade_name(clinic):
     inn = describe(clinic["doctor"], "dict.inn")
     enal = next(i for i in inn["items"] if i["code"] == "enal")
     assert enal["latin"] == "Enalaprilum" and ru(enal["title"]) == "эналаприл" and enal["doses"] == ["5 mg", "10 mg", "20 mg"]
-    assert all(set(i) <= {"code", "title", "latin", "form", "doses", "freq_per_day", "days", "genitive", "note", "allergens", "atc", "pregnancy", "renal"} for i in inn["items"])
+    assert all(set(i) <= {"code", "title", "latin", "form", "doses", "freq_per_day", "days", "genitive", "note", "allergens", "atc", "pregnancy", "renal", "reg"} for i in inn["items"])
     assert not [i for i in inn["items"] if "нурофен" in str(i).lower() or "trade" in i]
 
 
