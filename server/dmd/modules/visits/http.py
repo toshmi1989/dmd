@@ -169,11 +169,12 @@ def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_
     if not any(st.get("kind") for st in c["steps"]):        # выбор «первичный / повторный» есть только у карточки, где он что-то меняет
         summary["kind"] = None
     summary["track"] = service.track_out(db, v) if c.get("track_choice") else None
+    checklist = service.prevent_checklist(db, v, c) if c.get("checklist") and service.track_of(db, v) == "prevent" else None
     return {"visit": summary, "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
             "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
             "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title, "kind": d.kind} for d in service.dx_list(db, v.id)],
             "orders": service.orders_out(db, v.id), "rx": service.rx_out(db, v.id), "next": service.next_moves(db, v, role),
-            "todo": service.incomplete_steps(db, v)}
+            "todo": service.incomplete_steps(db, v), "checklist": checklist}
 
 
 class FormIn(BaseModel):
@@ -186,6 +187,13 @@ class FormIn(BaseModel):
 def save_form(visit_id: str, form_code: str, body: FormIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     return service.save_form(db, actor(request, p), v, _role(db, p, v), form_code, body.answers, finish=body.finish, refused=body.refused)
+
+
+@router.post("/{visit_id}/forms/{form_code}/repeat")
+def repeat_form(visit_id: str, form_code: str, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Хроника: «как в прошлый раз» — ответы прошлой подписанной карты черновиком; врач сверяет и закрывает форму сам."""
+    v = _visit(db, p, visit_id)
+    return service.repeat_last(db, actor(request, p), v, _role(db, p, v), form_code)
 
 
 class MoveIn(BaseModel):

@@ -120,14 +120,18 @@ SCHEMAS["card"] = {"type": "object", "required": ["code", "version", "title", "r
     "history": {"type": "object", "additionalProperties": False, "properties": {"require_seen": {"type": "boolean"}, "full": {"type": "integer", "minimum": 1}}},
     # На этой карточке выбирается тип обращения (острое / хроническое / профилактика).
     "track_choice": {"type": "boolean"},
+    # Профилактический приём: измерения, которые входят в чек-лист (анкеты скрининга, программы и прививки добавляются сами).
+    "checklist": {"type": "array", "items": {"type": "string"}},
     "steps": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "title"], "additionalProperties": False,
       # Безопасность не зависит от типа обращения: шаги-блоки (внимание, диагноз, план, рецепты, подпись), «только просмотр» и скрининги «tracks» не принимают.
-      "if": {"anyOf": [{"required": ["block"]}, {"required": ["readonly"]}, {"required": ["select"]}]}, "then": {"not": {"required": ["tracks"]}}, "properties": {
+      "if": {"anyOf": [{"required": ["block"]}, {"required": ["readonly"]}, {"required": ["select"]}]}, "then": {"not": {"anyOf": [{"required": ["tracks"]}, {"required": ["repeat"]}]}}, "properties": {
         "code": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "title": TEXT,
         "forms": {"type": "array", "items": {"type": "string"}}, "select": {"type": "object", "required": ["prefix"], "additionalProperties": False, "properties": {"prefix": {"type": "string"}}},
         "readonly": {"type": "boolean"}, "mixed": {"type": "boolean"}, "period_dict": {"type": "string"}, "block": {"enum": ["dx", "plan", "rx", "sign", "attention", "advice", "education", "dynamics"]}, "kind": {"enum": ["first", "repeated"]}, "took": {"type": "boolean"}, "as_role": {"type": "string"},
         # Короткий путь: шаг показывается только при этих типах обращения (тип не определён — показывается всегда).
-        "tracks": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"enum": ["acute", "chronic", "prevent"]}}}}}}}
+        "tracks": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"enum": ["acute", "chronic", "prevent"]}},
+        # Хроника: ответы можно взять из прошлой подписанной карты («как в прошлый раз»); осмотр так не помечается.
+        "repeat": {"type": "boolean"}}}}}}
 NUM = {"type": "number", "minimum": 0}
 NORM_RULE = {"type": "object", "required": ["type"], "additionalProperties": False, "properties": {
     "type": {"enum": ["per_institution", "per_population", "fixed", "per_equipped_room", "per_beds", "per_area", "per_10000", "by_doctor_rate", "round_the_clock", "manual"]},

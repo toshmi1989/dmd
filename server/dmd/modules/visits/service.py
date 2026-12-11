@@ -106,6 +106,7 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
         if "took" in step and step["took"] != bool(v.took):  # «Доврачебный осмотр» врача — только если он принял пациента сам
             continue
         role = step.get("as_role", card["role"])             # врач заполняет доврачебный осмотр от имени медсестры
+        repeat = bool(step.get("repeat")) and track == "chronic"    # хроника: «как в прошлый раз» — из прошлой подписанной карты
         items = []
         for form in _step_forms(db, step, role, pat):
             row = rows.get(form["code"])
@@ -153,7 +154,8 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
                           "source": row.source if row else None, "as_role": step.get("as_role"), "derived": derived, "period_months": months,
                           "valid_until": (row.carried_from + timedelta(days=months * 30.44)).isoformat() if row and row.state == "carried" and row.carried_from and months else None, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None,
                           "hint": hint, "context": {"ctx.vitals": ctx["ctx.vitals"]} if hint else None,
-                          "focus": [f["code"] for f in form["fields"] if f["type"] == "section" and said & set(f.get("focus") or [])] or None})
+                          "focus": [f["code"] for f in form["fields"] if f["type"] == "section" and said & set(f.get("focus") or [])] or None,
+                          "last": _last_out(db, v, form["code"]) if repeat and not ro and (row is None or row.state != "done") else None})
         done = bool(step.get("readonly") or step.get("block")) or all(_item_done(i) for i in items)
         out.append({"code": step["code"], "title": step["title"], "readonly": bool(step.get("readonly")), "block": step.get("block"), "forms": items, "complete": done})
     return out
@@ -220,7 +222,9 @@ def save_form(db: Session, actor: events.Actor, v: Visit, role: str, form_code: 
     row = row or VisitForm(id=new_id(), visit_id=v.id, patient_id=v.patient_id, form_code=form_code, form_version=form["version"])
     row.answers = {k: answers[k] for k in run["visible"] if k in answers}        # ответ скрытого вопроса не хранится
     row.state = "refused" if refused else "done" if finish else "draft"
-    row.carried_from, row.role_code, row.filled_by, row.updated_at, row.source = None, role, actor.account_id, clock.now(), None
+    # «Как в прошлый раз»: отметка источника сохраняется — врач поправил и подтвердил ответы прошлой карты, запись это скажет.
+    kept = row.source == LAST_VISIT
+    row.carried_from, row.role_code, row.filled_by, row.updated_at, row.source = row.carried_from if kept else None, role, actor.account_id, clock.now(), LAST_VISIT if kept else None
     db.add(row)
     db.flush()
     if finish or refused:
@@ -581,6 +585,85 @@ def nurse_complaints(rows: dict[str, VisitForm]) -> set[str]:
     """Жалобы, отмеченные медсестрой. При остром обращении разделы большой анкеты жалоб с этими кодами в «focus» открываются первыми."""
     row = rows.get(bookings.PROBLEM_FORM)
     return set((row.answers.get("complaints") or []) if row is not None and row.state != "refused" else [])
+
+
+# ── Хроника: «как в прошлый раз» ──
+LAST_VISIT = "last_visit"
+
+
+def _last_row(db: Session, v: Visit, form_code: str) -> VisitForm | None:
+    """Ответы этой формы из последней подписанной карты пациента (заполненные, не отказ)."""
+    signed = select(Visit.id).where(Visit.patient_id == v.patient_id, Visit.id != v.id, Visit.document_id.is_not(None))
+    return db.scalar(select(VisitForm).where(VisitForm.visit_id.in_(signed), VisitForm.form_code == form_code, VisitForm.state == "done").order_by(VisitForm.updated_at.desc()))
+
+
+def _last_out(db: Session, v: Visit, form_code: str) -> dict | None:
+    prev = _last_row(db, v, form_code)
+    return {"date": prev.updated_at.isoformat(), "n": len(prev.answers)} if prev and prev.answers else None
+
+
+def repeat_last(db: Session, actor: events.Actor, v: Visit, role: str, form_code: str) -> dict:
+    """Подставляет ответы прошлой подписанной карты как черновик: врач сверяет, правит изменившееся и закрывает форму сам.
+
+    Только для шагов с «repeat» при хроническом обращении (жалобы, анамнез заболевания). Осмотр не копируется никогда: его делают заново.
+    Уже введённое в этом визите важнее прошлого.
+    """
+    _editable(v)
+    card = card_of(db, v)
+    if not card or card["role"] != role:
+        raise Forbidden("visits.not_your_stage", "Визит сейчас на другом этапе — заполнять его может другая роль.")
+    _, item = _find(compose(db, v, card), form_code)
+    if not item.get("last"):
+        raise DomainError("visits.no_last", "Прошлой подписанной карты с этой формой нет — или форма здесь не повторяется.")
+    prev = _last_row(db, v, form_code)
+    form = item["form"]
+    row = _rows(db, v.id).get(form_code)
+    answers = {**{k: val for k, val in prev.answers.items() if k in {f["code"] for f in form["fields"]}}, **(row.answers if row else {})}
+    run = forms.run(form, answers, patients.info(db, v.patient_id), role, _context(db, v))
+    row = row or VisitForm(id=new_id(), visit_id=v.id, patient_id=v.patient_id, form_code=form_code, form_version=form["version"])
+    row.answers = {k: answers[k] for k in run["visible"] if k in answers}
+    row.state, row.source, row.carried_from, row.role_code, row.filled_by, row.updated_at = "draft", LAST_VISIT, prev.updated_at, role, actor.account_id, clock.now()
+    db.add(row)
+    db.flush()
+    events.publish(db, events.Event("visits.form_repeated", {"form": form_code, "from": prev.visit_id}, v.node_id, f"visit:{v.id}"), actor)
+    return {"state": row.state, "answers": row.answers, "run": run, "carried_from": row.carried_from.isoformat()}
+
+
+# ── Профилактика: чек-лист по полу и возрасту ──
+def prevent_checklist(db: Session, v: Visit, card: dict) -> list[dict]:
+    """Что положено этому пациенту на профилактическом приёме и что уже сделано.
+
+    Измерения (card.checklist) и анкеты скрининга по полу и возрасту — по формам визита; исследования программ скрининга —
+    назначено сейчас / ещё действительно / пора; прививки ребёнка — просроченные и ближайшие. Ничего не назначает само: только показывает.
+    """
+    pat, rows, out = patients.info(db, v.patient_id), _rows(db, v.id), []
+    def form_item(group: str, form: dict) -> dict:
+        row = rows.get(form["code"])
+        state = {"done": "done", "carried": "fresh", "refused": "refused"}.get(row.state, "due") if row else "due"
+        return {"group": group, "code": form["code"], "title": form["title"], "state": state, "date": row.carried_from.isoformat() if row is not None and row.carried_from else None}
+    for code in card.get("checklist") or []:
+        if registry.exists(db, code) and forms.applies(registry.published(db, code), pat):
+            out.append(form_item("measure", registry.published(db, code)))
+    for f in sorted((f for f in registry.published_by_prefix(db, "scr.") if not f.get("remote_only") and forms.applies(f, pat)), key=lambda f: f["code"]):
+        out.append(form_item("screen", f))
+    if registry.exists(db, "dict.screening.programs"):
+        titles, now = _order_titles(db), clock.now()
+        kinds = {code: kind for kind, code in titles}
+        here = {o.code for o in db.scalars(select(VisitOrder).where(VisitOrder.visit_id == v.id))}
+        for prog in registry.published(db, "dict.screening.programs")["items"]:
+            if not _program_applies(prog, pat):
+                continue
+            for oc in prog.get("orders", []):
+                if oc not in kinds:
+                    continue
+                months = prog.get("period_months")
+                last = db.scalar(select(VisitOrder.created_at).where(VisitOrder.patient_id == v.patient_id, VisitOrder.code == oc, VisitOrder.visit_id != v.id).order_by(VisitOrder.created_at.desc()))
+                fresh = bool(months and last and last >= now - timedelta(days=months * 30.44))
+                out.append({"group": "test", "code": oc, "title": titles[(kinds[oc], oc)], "program": prog["title"], "state": "ordered" if oc in here else "fresh" if fresh else "due",
+                            "date": last.isoformat() if last and fresh else None})
+    for d in care.vaccines_due(db, v.patient_id):
+        out.append({"group": "vaccine", "code": f"{d['vaccine']}.{d['dose_no']}", "title": d["title"], "label": d["label"], "state": d["state"], "date": d["due"]})
+    return out
 
 
 def set_kind(db: Session, v: Visit, value: str) -> dict:
@@ -1290,6 +1373,8 @@ def record_text(content: dict, lang: str) -> list[dict]:
             out.append({"title": pick(form["title"]), "lines": [L["refused"]]})
             continue
         lines = record.form_lines(f["code"], form, f["answers"], f.get("calc") or {}, lang)
+        if lines and f.get("source") == LAST_VISIT and f.get("carried_from"):
+            lines.append(record.repeat_text(f["carried_from"], lang))      # честно: взято из прошлой карты и подтверждено
         if lines:
             out.append({"title": pick(form["title"]), "lines": lines})
     if content.get("dx"):
@@ -1343,7 +1428,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         # Снимок формы той версии, по которой она заполнена: правка формы не меняет старые карты (ТЗ, принцип 4).
         "forms": [{"code": c, "version": r.form_version, "state": r.state, "role": r.role_code, "answers": r.answers,
                    "calc": forms.calc_fields(registry.version(db, c, r.form_version), r.answers, pat),
-                   "carried_from": r.carried_from.isoformat() if r.carried_from else None, "form": registry.version(db, c, r.form_version)} for c, r in ordered],
+                   "carried_from": r.carried_from.isoformat() if r.carried_from else None, "source": r.source, "form": registry.version(db, c, r.form_version)} for c, r in ordered],
         "dx": [{"code": d.code, "title": d.title, "kind": d.kind} for d in dxs],
         "orders": orders_out(db, v.id),
         "rx": rx_out(db, v.id),

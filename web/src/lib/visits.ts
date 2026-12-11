@@ -18,7 +18,9 @@ export type FormItem = { code: string; version: number; form: FormDesc; answers:
   /** Marshrutlash shakli: oʻlchovlar va xavfli belgilar boʻyicha taklif; context — shart uchun ctx.vitals. */
   hint?: RoutingHint | null; context?: Values | null;
   /** Oʻtkir murojaat: hamshira belgilagan shikoyatlarga tegishli boʻlimlar — birinchi va ochiq. */
-  focus?: string[] | null };
+  focus?: string[] | null;
+  /** Surunkali: oʻtgan imzolangan kartada shu shakl bor — «Oʻtgan safardagidek» taklifi. */
+  last?: { date: string; n: number } | null };
 export type RoutingHint = { level: 'danger' | 'warn' | null; suggest: 'emergency' | 'urgent' | null; flags: { label: Text; value: Text | number | string; level: 'danger' | 'warn'; norm?: string | null }[] };
 /** Murojaat turi: oʻtkir / surunkali / profilaktika — soʻrov chuqurligi shunga qarab; xavfli belgilar va skrining har doim. */
 export type Track = 'acute' | 'chronic' | 'prevent';
@@ -51,7 +53,10 @@ export type Suggestion = { kind: string; code: string; title: Text; reasons: Rea
 export type TodoStep = { step: string; title: Text; forms: { code: string; missing: string[]; confirm: string | null }[] };
 export type Card = {
   visit: VisitSummary; card: { code: string; title: Text; role: string }; steps: Step[]; attention: Attention[]; danger: Danger[]; flags?: Flag[]; dx: Dx[]; orders: Order[]; todo: TodoStep[]; rx?: Rx[]; next?: { to: string; require: string[] }[];
+  /** Profilaktik qabul: jinsi va yoshiga koʻra nima kerak va nima bajarildi. */
+  checklist?: CheckItem[] | null;
 };
+export type CheckItem = { group: 'measure' | 'screen' | 'test' | 'vaccine'; code: string; title: Text; state: 'done' | 'fresh' | 'ordered' | 'refused' | 'due' | 'overdue' | 'soon'; date?: string | null; program?: Text; label?: string };
 export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null; n?: number; scope?: 'mine' | 'clinic' };
 export type Signature = { provider: string; trial: boolean; signer_name?: string; note?: Text };
 export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string; visit_id?: string; text?: { uz?: RecordSection[]; ru?: RecordSection[] } };

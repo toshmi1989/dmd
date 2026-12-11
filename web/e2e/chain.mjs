@@ -810,6 +810,23 @@ async function main() {
     assert(await page.locator('#hist-full .hsheet').first().isHidden() && await page.locator('#hist-full .hsum').first().isVisible(), 'karta ochiq: chapda faqat qisqacha, varaqlar yashirin');
     await page.waitForFunction(() => document.querySelector('#win').getAnimations().length === 0);
     await shot('22c-history-drawer');
+    // Profilaktika: jinsi va yoshiga koʻra roʻyxat (ayol, 58): oʻlchovlar bajarilgan, mammografiya — kerak.
+    await page.locator('#win [data-track-choice] label').filter({ hasText: 'Profilaktika' }).click();
+    await page.locator('#win [data-checklist]').waitFor();
+    assert(await page.locator('#win [data-check="form.nurse.vitals"][data-check-state=done]').count() === 1, 'roʻyxat: QB oʻlchangan');
+    assert(await page.locator('#win [data-check=mammo]').count() === 1 && await page.locator('#win [data-check-group=screen] [data-check]').count() >= 3, 'roʻyxat: skrining soʻrovnomalari va mammografiya');
+    assert(await page.locator('#win [data-check="scr.prostate"]').count() === 0, 'roʻyxat jinsga qarab');
+    await shot('22c2-prevent-checklist');
+    // Nazorat koʻrigi: shifokor turni «Surunkali» qiladi — epidemiologik anamnez soʻralmaydi, shikoyatlar «oʻtgan safardagidek».
+    await page.locator('#win [data-track-choice] label').filter({ hasText: 'Surunkali' }).click();
+    await page.locator('#win [data-track-choice][data-track=chronic] input:checked').waitFor({ state: 'attached' });
+    await page.locator('#win #steps .step[data-key=epid]').waitFor({ state: 'detached' });
+    await page.locator('#win [data-checklist]').waitFor({ state: 'detached' });
+    await page.locator('#win [data-repeat-offer="form.doctor.complaints"] button').click();
+    await page.locator('#win [data-repeated="form.doctor.complaints"]').waitFor();
+    await page.locator('#win [data-section=sec_gen]').getByText('1 ta belgilangan').waitFor();       // oʻtgan safar: holsizlik — Ha
+    assert(await page.locator('#win [data-repeat-offer="form.doctor.objective"]').count() === 0, 'koʻrik oʻtgan safardan olinmaydi');
+    await shot('22d-chronic-repeat');
     await page.locator('#win [data-section=sec_gen] button.list-row').click();
     await page.locator('#win [data-field=weak] .seg label').filter({ hasText: 'Ha' }).click();
     await page.locator('#win [data-field=weak_onset] .seg label').first().click();

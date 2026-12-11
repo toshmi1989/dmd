@@ -91,3 +91,72 @@ def test_card_schema_forbids_tracks_on_safety_steps(clinic):  # noqa: F811
         next(s for s in bad["steps"] if s["code"] == code)["tracks"] = ["acute"]
         assert registry.validate(bad), code                                                    # ошибка схемы — не публикуется
     assert not registry.validate(card)
+
+
+def sign_simple(c, vid, override=None):
+    d = c["doctor"]
+    d.post(f"/api/visits/{vid}/dx", 201, code="I10")
+    for s in d.get(f"/api/visits/{vid}/card")["steps"]:
+        for item in [i for i in s["forms"] if not i["readonly"]]:
+            fill(d, vid, {**item, "answers": {**item["answers"], **(override or {}).get(item["code"], {})}})
+    d.put(f"/api/visits/{vid}/kind", value="first")
+    return d.post(f"/api/visits/{vid}/sign")
+
+
+def test_chronic_as_last_time_copies_complaints_not_the_exam(clinic):  # noqa: F811
+    p = patient(clinic, name="Ergasheva Zulfiya", sex="f", birth="1960-02-02")
+    clinic["doctor"].post(f"/api/care/patient/{p['id']}/dispensary", 201, nosology="fd1", basis="АГ 2 степени")
+    vid, _ = nurse_to_doctor(clinic, p, {})
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    first = sign_simple(clinic, vid, {"form.doctor.complaints": {"bphigh": "yes"}})
+    assert first["stage"] == "done"
+    vid2, _ = nurse_to_doctor(clinic, p, {"purpose": ["disp"]})
+    clinic["nurse"].post(f"/api/visits/{vid2}/move", to="doctor")
+    d = clinic["doctor"]
+    d.post(f"/api/visits/{vid2}/history/seen")                                                         # история прошлых карт — сначала
+    items = {i["code"]: i for s in d.get(f"/api/visits/{vid2}/card")["steps"] for i in s["forms"]}
+    assert items["form.doctor.complaints"]["last"] and items["form.doctor.morbi"]["last"]
+    assert items["form.doctor.objective"].get("last") is None                                         # осмотр не копируется
+    out = d.post(f"/api/visits/{vid2}/forms/form.doctor.objective/repeat", 400)
+    assert out["code"] == "visits.no_last"
+    rep = d.post(f"/api/visits/{vid2}/forms/form.doctor.complaints/repeat")
+    assert rep["state"] == "draft" and rep["answers"]["bphigh"] == "yes"                                 # черновик: врач сверяет сам
+    d.put(f"/api/visits/{vid2}/forms/form.doctor.complaints", answers={**rep["answers"], "weak": "yes"}, finish=True)
+    done = sign_simple(clinic, vid2)
+    ru = next(sec for sec in done["text"]["ru"] if sec["title"] == "Жалобы")["lines"]
+    assert ru[-1].startswith("по данным визита от ") and ru[-1].endswith("сверено и подтверждено на приёме")
+
+
+def test_acute_has_no_as_last_time(clinic):  # noqa: F811
+    p = patient(clinic, name="Saidov Jasur", sex="m", birth="1992-02-02")
+    vid, _ = nurse_to_doctor(clinic, p, {"purpose": ["acute"]})
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    items = [i for s in clinic["doctor"].get(f"/api/visits/{vid}/card")["steps"] for i in s["forms"]]
+    assert all(not i.get("last") for i in items)
+
+
+def test_prevention_checklist_by_sex_and_age(clinic):  # noqa: F811
+    p = patient(clinic, name="Nazarova Feruza", sex="f", birth="1976-04-04")         # 50 лет: маммография, шейка матки, ССЗ
+    vid, ncard = nurse_to_doctor(clinic, p, {"purpose": ["prof"]})
+    assert ncard["visit"]["track"]["suggested"] == "prevent"
+    items = {(i["group"], i["code"]): i for i in ncard["checklist"]}
+    assert items[("measure", "form.nurse.vitals")]["state"] == "done"                                  # медсестра уже измерила
+    assert {"scr.cvd", "scr.findrisc", "scr.breast", "scr.gyn"} <= {c for g, c in items if g == "screen"}
+    assert "scr.prostate" not in {c for g, c in items if g == "screen"}                                # не по полу
+    assert items[("test", "mammo")]["state"] == "due" and items[("test", "hpv_pcr")]["state"] == "due"
+    assert ("test", "usbreast") not in items                                                           # не по возрасту
+    assert not [k for k in items if k[0] == "vaccine"]                                                 # детский календарь взрослому не показывается
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    d = clinic["doctor"]
+    d.put(f"/api/visits/{vid}/orders", items=[{"kind": "fd", "code": "mammo"}])
+    card = d.get(f"/api/visits/{vid}/card")
+    assert next(i for i in card["checklist"] if i["code"] == "mammo")["state"] == "ordered"
+    d.put(f"/api/visits/{vid}/track", value="acute")
+    assert d.get(f"/api/visits/{vid}/card")["checklist"] is None                                       # только при профилактике
+
+
+def test_prevention_checklist_shows_child_vaccines(clinic):  # noqa: F811
+    p = patient(clinic, name="Karimov Temur", sex="m", birth="2025-06-01")
+    vid, ncard = nurse_to_doctor(clinic, p, {"purpose": ["prof"]})
+    vac = [i for i in ncard["checklist"] if i["group"] == "vaccine"]
+    assert vac and all(i["state"] in ("overdue", "soon") for i in vac)

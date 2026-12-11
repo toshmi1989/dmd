@@ -7,7 +7,7 @@ import type { Json, Values } from '../../lib/conditions';
 import { fmtDate } from '../../lib/format';
 import { crossRefs, run as runForm, type Run, type Text } from '../../lib/forms';
 import { dur, useFlip } from '../../lib/motion';
-import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type RoutingHint, type Rx, type SaveOut, type Signed, type Step, type Track, type VisitSummary, type VisitTrack } from '../../lib/visits';
+import { FILLED, PLAN_KINDS, type Attention, type Card, type Dx, type FormItem, type FormState, type MoveOut, type Order, type RoutingHint, type Rx, type SaveOut, type Signed, type Step, type Track, type VisitSummary, type VisitTrack, type CheckItem } from '../../lib/visits';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Btn, Confirm, ErrorNote, Note, Seg, Status, Tag, Tick } from '../../ui/kit';
 import { useToast } from '../../ui/toast';
@@ -63,6 +63,47 @@ function TrackChoice({ id, track, reload }: { id: string; track: VisitTrack; rel
       <div className="row"><Seg name="track" label={t('track.title')} value={value} onChange={pick} options={track.options.map(o => ({ v: o, l: t(TRACK[o]) }))} /></div>
       <p className="small muted">{now ? t(TRACK_HINT[now]) : t('track.none')}</p>
       {error ? <ErrorNote error={error} /> : null}
+    </section>
+  );
+}
+
+const CHECK_GROUP: [CheckItem['group'], Key][] = [['measure', 'check.measure'], ['screen', 'check.screen'], ['test', 'check.test'], ['vaccine', 'check.vaccine']];
+const CHECK_DONE = new Set(['done', 'fresh', 'ordered']);
+
+/** Profilaktik qabul roʻyxati: oʻlchovlar, skrining soʻrovnomalari, dastur tekshiruvlari, emlash — jinsi va yoshiga koʻra. Oʻzi hech narsa tayinlamaydi. */
+function PreventList({ items, steps, goStep }: { items: CheckItem[]; steps: Step[]; goStep: (code: string | null) => void }) {
+  const stepOf = new Map(steps.flatMap(s => s.forms.map(f => [f.code, s.code] as const)));
+  const done = items.filter(i => CHECK_DONE.has(i.state)).length;
+  const state = (i: CheckItem) => {
+    const d = i.date ? fmtDate(i.date) : '';
+    if (i.state === 'done') return <Status kind="ok">{t('check.done')}</Status>;
+    if (i.state === 'fresh') return <Status kind="ok">{t('check.fresh', { date: d })}</Status>;
+    if (i.state === 'ordered') return <Status kind="ok">{t('check.ordered')}</Status>;
+    if (i.state === 'refused') return <Status kind="warn">{t('check.refused')}</Status>;
+    if (i.state === 'overdue') return <Status kind="danger">{t('check.overdue', { date: d })}</Status>;
+    if (i.state === 'soon') return <Status kind="info">{t('check.soon', { date: d })}</Status>;
+    return <Status kind="warn">{t('check.due')}</Status>;
+  };
+  return (
+    <section className="card card--list" aria-labelledby="h-check" data-checklist>
+      <div className="row row--between list-row"><h3 id="h-check">{t('check.title')}</h3><span className="small muted" data-check-count>{t('check.count', { done, n: items.length })}</span></div>
+      {CHECK_GROUP.map(([g, label]) => {
+        const rows = items.filter(i => i.group === g);
+        if (!rows.length) return null;
+        return (
+          <div key={g} className="stack stack--tight" data-check-group={g}>
+            <p className="label-caps list-row">{t(label)}</p>
+            {rows.map(i => {
+              const step = stepOf.get(i.code);
+              const body = <><span className="grow">{loc(i.title)}{i.label ? ` — ${i.label}` : ''}{i.program ? <span className="small muted"> · {loc(i.program)}</span> : null}</span>{state(i)}</>;
+              return step && !CHECK_DONE.has(i.state)
+                ? <button key={i.code} type="button" className="list-row" data-check={i.code} data-check-state={i.state} onClick={() => goStep(step)}>{body}</button>
+                : <div key={i.code} className="list-row" data-check={i.code} data-check-state={i.state}>{body}</div>;
+            })}
+          </div>
+        );
+      })}
+      {items.some(i => i.group === 'test' && i.state === 'due') && <p className="small muted list-row">{t('check.testHint')}</p>}
     </section>
   );
 }
@@ -252,6 +293,11 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
     setBusy(true); setError(null);
     try { await save(code, false, true); } catch (e) { setError(e); } finally { setBusy(false); }
   }
+  // Surunkali: «Oʻtgan safardagidek» — oʻtgan imzolangan karta javoblari qoralama boʻlib keladi; shifokor tekshiradi va oʻzi yopadi.
+  const [repeated, setRepeated] = useState<Record<string, string>>({});
+  const repeatLast = (f: FormItem) => post<{ answers: Values; state: FormState; carried_from: string }>(`/api/visits/${id}/forms/${encodeURIComponent(f.code)}/repeat`)
+    .then(out => { setLocal(prev => ({ ...prev, [f.code]: { answers: out.answers, state: 'draft' } })); setRepeated(r => ({ ...r, [f.code]: out.carried_from })); setVersion(n => n + 1); })
+    .catch(e => setError(e));
   const reopen = (f: FormItem) => setLocal(prev => ({ ...prev, [f.code]: { answers: eff(f).answers, state: 'draft' } }));
 
   async function send() {
@@ -393,6 +439,16 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
                       </section>
                     )}
                     {f.hint?.suggest && <RoutingNote hint={f.hint} />}
+                    {(() => {
+                      const from = repeated[f.code] ?? (f.source === 'last_visit' ? f.carried_from : null);
+                      if (from) return <div data-repeated={f.code}><Note kind="info" title={t('visit.repeated', { date: fmtDate(from) })} text={t('visit.repeatedText')} /></div>;
+                      return f.last ? (
+                        <div className="row" data-repeat-offer={f.code}>
+                          <Btn level="secondary" icon="refresh" onClick={() => void repeatLast(f)}>{t('visit.repeat', { date: fmtDate(f.last.date) })}</Btn>
+                          <span className="small muted">{t('visit.repeatHint')}</span>
+                        </div>
+                      ) : null;
+                    })()}
                     <BasisInfo form={f.form} />
                     <FormView item={f} answers={e.answers} run={r} own={f.own} focus={f.focus} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
                     {(r.complete || r.waiting) && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : res.level === 'wait' ? 'info' : 'warn'} title={locAny(res.text)} />)}
@@ -416,6 +472,7 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
     <div className="stack stack--loose" data-visit-card={card.card.code} data-run-mismatch={mismatch}>
       <PatientHead patient={card.visit.patient} stage={card.visit.stage} urgent={card.visit.urgent} />
       {card.visit.track && <TrackChoice id={id} track={card.visit.track} reload={reload} />}
+      {card.checklist && card.checklist.length > 0 && <PreventList items={card.checklist} steps={card.steps} goStep={goStep} />}
       {hasSign && card.visit.kind && <KindChoice id={id} kind={card.visit.kind} reload={reload} />}
       {hasSign && <PatientResults patientId={card.visit.patient.id} />}
       {danger.length > 0 && <Note kind="danger" title={t('visit.danger.title', { list: danger.join('; ') })} text={t(hasSign ? 'visit.danger.textDoctor' : 'visit.danger.text')} />}

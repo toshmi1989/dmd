@@ -320,3 +320,10 @@ TRACK_TITLE = {"ru": "Тип обращения", "uz": "Murojaat turi"}
 TRACK_NAME = {"acute": {"ru": "острое заболевание", "uz": "oʻtkir kasallik"},
               "chronic": {"ru": "хроническое заболевание — наблюдение", "uz": "surunkali kasallik — kuzatuv"},
               "prevent": {"ru": "профилактика", "uz": "profilaktika"}}
+
+
+def repeat_text(carried_from: str, lang: str) -> str:
+    """Строка записи: ответы взяты из прошлой карты и подтверждены врачом на этом приёме."""
+    d = carried_from[:10]
+    d = f"{d[8:10]}.{d[5:7]}.{d[0:4]}"
+    return {"ru": f"по данным визита от {d}, сверено и подтверждено на приёме", "uz": f"{d} dagi tashrif maʼlumotlari asosida, qabulda tekshirildi va tasdiqlandi"}[lang]
