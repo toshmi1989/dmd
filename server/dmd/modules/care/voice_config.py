@@ -26,7 +26,8 @@ DEFAULTS: dict = {
                "stt_url": "", "stt_field": "audio", "stt_lang_field": "language", "stt_text_key": "text", "stt_conf_key": "confidence",
                "tts_url": "", "tts_text_field": "text", "tts_lang_field": "language", "tts_audio_key": "audio_url", "auth": "",
                "tts_engine": "", "stt_engine": "", "hints": True,
-               "el_key": "", "el_voice": "", "el_tts_model": "eleven_v3", "el_stt_model": "scribe_v2", "el_base": "https://api.elevenlabs.io"},
+               "el_key": "", "el_voice": "", "el_tts_model": "eleven_v3", "el_stt_model": "scribe_v2", "el_base": "https://api.elevenlabs.io",
+               "el_live": True, "el_live_model": "scribe_v2_realtime", "el_live_silence": 0.8},
     "ai": {"enabled": False, "api_key": "", "model": "gpt-6-luna"},
     "assistant": {"lang": "uz", "threshold": 0.6, "tries": 2, "pause": 3, "idle_hours": 24},
 }
@@ -37,7 +38,7 @@ ENV = {("telegram", "token"): "DMD_TG_BOT_TOKEN", ("telegram", "bot_name"): "DMD
        ("speech", "tts_text_field"): "DMD_TTS_TEXT_FIELD", ("speech", "tts_lang_field"): "DMD_TTS_LANG_FIELD", ("speech", "tts_audio_key"): "DMD_TTS_AUDIO_KEY",
        ("speech", "auth"): "DMD_SPEECH_AUTH", ("speech", "el_key"): "DMD_ELEVENLABS_KEY", ("ai", "api_key"): "DMD_AI_API_KEY"}
 CHOICES = {("speech", "tts"): ("browser", "http", "elevenlabs", "off"), ("speech", "stt"): ("browser", "http", "elevenlabs", "off"), ("assistant", "lang"): ("uz", "ru")}
-LIMITS = {("assistant", "threshold"): (0.3, 0.95), ("assistant", "tries"): (1, 4), ("assistant", "pause"): (0, 30), ("assistant", "idle_hours"): (1, 168)}
+LIMITS = {("speech", "el_live_silence"): (0.3, 3.0), ("assistant", "threshold"): (0.3, 0.95), ("assistant", "tries"): (1, 4), ("assistant", "pause"): (0, 30), ("assistant", "idle_hours"): (1, 168)}
 
 TTL = 10.0
 _lock = threading.Lock()
@@ -125,7 +126,7 @@ def ready(sp: dict, kind: str) -> str:
 def status(d: dict) -> dict:
     sp, tg = d["speech"], d["telegram"]
     return {"telegram": bool(tg["token"]), "telegram_link": bool(tg["token"] and tg["bot_name"]), "polling": bool(tg["token"] and tg["polling"]),
-            "tts": ready(sp, "tts"), "stt": ready(sp, "stt")}
+            "tts": ready(sp, "tts"), "stt": ready(sp, "stt"), "stt_live": ready(sp, "stt") == "elevenlabs" and bool(sp["el_live"])}
 
 
 def save(db: Session, account_id: str | None, body: dict) -> dict:
@@ -166,7 +167,7 @@ def save(db: Session, account_id: str | None, body: dict) -> dict:
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: одно из {', '.join(CHOICES[(g, k)])}")
                 if k == "model" and v and not re.fullmatch(r"(claude|gpt|o\d)[a-z0-9.-]{0,60}", v):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: имя модели OpenAI (gpt-6-luna) или Claude (claude-haiku-5-5)")
-                if k in ("el_voice", "el_tts_model", "el_stt_model") and v and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", v):
+                if k in ("el_voice", "el_tts_model", "el_stt_model", "el_live_model") and v and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", v):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: идентификатор — латиница, цифры, «_» и «-»")
                 if k == "el_base" and v and not re.fullmatch(r"https://api(\.[a-z]+)*\.elevenlabs\.io", v.rstrip("/")):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: адрес API ElevenLabs (https://api.elevenlabs.io)")

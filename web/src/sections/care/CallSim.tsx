@@ -4,7 +4,7 @@ import { loc, t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
 import type { Text } from '../../lib/forms';
 import { talkLabel } from './RemoteSurvey';
-import { canHear, canRecord, listenBrowser, listenLive, releaseMic, sayText, sendAudio, speak, stopSpeaking, voiceName, warmMic, type Mode, prefetch, viaServer } from '../../lib/voice';
+import { canHear, canRecord, listenBrowser, listenLive, releaseMic, sayText, sendAudio, speak, stopSpeaking, voiceName, warmMic, type Mode, prefetch, viaServer, listenScribe } from '../../lib/voice';
 import { Icon } from '../../ui/Icon';
 import { Btn, Note, Status, Tag } from '../../ui/kit';
 
@@ -16,7 +16,7 @@ type Member = { id: string; full_name: string; age: number | null; channel: stri
 type Group = { key: string; sex: 'f' | 'm'; title: Text; age_min: number | null; age_max: number | null; count: number; no_phone: number; questions: number;
   forms: { code: string; title: Text; questions: number }[]; programs: { code: string; title: Text }[]; members: Member[] };
 type Plan = { date: string; groups: Group[]; no_phone: number };
-type VoiceStatus = { tts: Mode; stt: Mode; lang: string; pause: number; tries: number; telegram: boolean };
+type VoiceStatus = { tts: Mode; stt: Mode; stt_live?: boolean; lang: string; pause: number; tries: number; telegram: boolean };
 type Said = { kind: 'hello' | 'ask' | 'again' | 'done' | 'say'; text: string; lang: string; rec?: boolean };   // rec — jonli ovozda yozilgan ibora
 type Result = { level: 'ok' | 'warn' | 'bad' | null; text: Text | null; calc: Record<string, number>; preliminary: boolean };
 type LogRow = { kind: string; ai?: boolean; intent?: string; via?: string; heard?: string | null; value?: unknown; label?: string | null; conf?: number };
@@ -112,6 +112,8 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
   const resolver = useRef<((a: Answer) => void) | null>(null);
   const micStop = useRef<() => void>(() => undefined);
   const lang = useRef(st.lang);
+  const sid = useRef('');
+  const live = useRef(!!st.stt_live);         // oqimli tanish ishlamasa — shu qoʻngʻiroqda yozib yuborishga oʻtiladi
   const member = group.members[idx];
   const micOk = st.stt === 'browser' ? canHear() : viaServer(st.stt) ? canRecord() : false;
 
@@ -152,7 +154,8 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
     robot.current = false;
     if (resolver.current && !abort.current.stop) {
       setPhase('listening');
-      if (st.stt === 'browser' && !barged.current) startBrowser();      // brauzer tanishi — robot tugagach (yoki gapni boʻlganda)
+      if (!barged.current && live.current && canRecord()) startLive();      // oqimli tanish — robot tugagach (yoki gapni boʻlganda)
+      else if (st.stt === 'browser' && !barged.current) startBrowser();      // brauzer tanishi — robot tugagach (yoki gapni boʻlganda)
     }
   }
 
@@ -170,11 +173,34 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
     void l.done.then(h => { if (h?.text) resolver.current?.({ kind: 'voice', text: h.text, conf: h.conf }); else setMicErr(true); });
   }
 
+  /** Oqimli tanish (ElevenLabs realtime): token serverdan, ovoz — toʻgʻridan-toʻgʻri ElevenLabs’ga. Ulanmasa — yozib yuborish. */
+  function startLive() {
+    micStop.current();
+    let off = false, stopScribe = () => undefined as void;
+    micStop.current = () => { off = true; stopScribe(); };
+    void post<{ ok: boolean; url?: string; rate?: number }>(`/api/care/screening/calls/s/${sid.current}/live`).catch(() => ({ ok: false } as { ok: boolean; url?: string; rate?: number }))
+      .then(g => {
+        if (off || !resolver.current) return;
+        if (!g.ok || !g.url) { live.current = false; startMic(); return; }
+        const l = listenScribe(g.url, g.rate ?? 16000, setPartial);
+        stopScribe = l.stop;
+        void l.done.then(h => {
+          if (h === 'failed') { if (!off && resolver.current) { live.current = false; startMic(); } return; }
+          if (h?.text) resolver.current?.({ kind: 'voice', text: h.text, conf: h.conf }); else if (resolver.current && !off) setMicErr(true);
+        });
+      });
+  }
+
   function startMic() {
     micStop.current();
     setPartial('');
     setMicErr(false);
-    if (st.stt === 'browser' && canHear()) {
+    if (live.current && canRecord()) {
+      // Robot hali gapirmoqda (yoki endi gapiradi): faqat gapni boʻlishni kutamiz; oqim robot tugagach ochiladi (play) — aks holda robotning
+      // oʻz ovozi javob boʻlib tanilishi mumkin.
+      const v = listenLive({ robotTalking: () => robot.current, keep: false, onSpeech: () => { barge(); v.stop(); startLive(); } });
+      micStop.current = v.stop;
+    } else if (st.stt === 'browser' && canHear()) {
       if (!robot.current) { startBrowser(); return; }
       const v = listenLive({ robotTalking: () => robot.current, keep: false, onSpeech: () => { barge(); v.stop(); startBrowser(); } });
       micStop.current = v.stop;
@@ -214,6 +240,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
       c = await post<Call>(`/api/care/screening/calls/${m.id}`, { lang: st.lang });
     } catch (e) { return { member: m, survey: null, error: errorText(e) }; }
     setCurrent(c.survey);
+    sid.current = c.survey.id;
     setPrep(c.voice_prep ?? null);
     let pending = c.open ? nextAnswer() : null;
     await play(c.said);

@@ -1,6 +1,7 @@
 """ТЗ 7.3, шаг 4 — пилот голосового помощника в Telegram: привязка по ссылке, согласие, вопросы опросников положенных программ,
 ответ кнопкой, текстом и голосом, переспрос и «не знаю» → медсестре, итог FINDRISC по баллам, тревога; понимание ответов."""
 import json
+import urllib.parse
 import pytest
 from conftest import Api
 
@@ -655,6 +656,9 @@ class _FakeElevenLabs:
                 raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
                 if self.headers.get("xi-api-key") != "el-key-123456789":
                     return self._send(401, b'{"detail":{"status":"invalid_api_key"}}')
+                if self.path.startswith("/v1/single-use-token/"):
+                    me.got.append({"path": self.path})
+                    return self._send(200, b'{"token": "sut-abc"}')
                 if self.path.startswith("/v1/text-to-speech/"):
                     me.got.append({"path": self.path, **json.loads(raw)})
                     return self._send(200, b"ID3fake-mp3", "audio/mpeg")
@@ -693,6 +697,16 @@ def test_elevenlabs_speaks_and_hears_with_the_admins_key(admin, monkeypatch):
         assert speech.stt(b"OggS..", "audio/ogg", "uz", ["ha", "yoʻq", "bilmayman <x>"]) == ("ha", 0.951)                 # пробел в уверенность не входит
         got = el.got[-1]
         assert got["model_id"] == "scribe_v2" and got["language_code"] == "uz" and got["keyterms"] == ["ha", "yoʻq", "bilmayman x"]
+        st = admin.get("/api/care/voice/status")
+        assert st["stt"] == "elevenlabs" and st["stt_live"] is True                                               # потоковое — по умолчанию
+        live = speech.live_session("uz", ["ha", "yoʻq", "bu juda uzun ikki-uch soʻzli javob"])
+        assert el.got[-1]["path"] == "/v1/single-use-token/realtime_scribe?max_session_duration_seconds=60"
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(live["url"]).query)
+        assert live["url"].startswith("ws://127.0.0.1") and live["rate"] == 16000 and q["token"] == ["sut-abc"]
+        assert q["model_id"] == ["scribe_v2_realtime"] and q["audio_format"] == ["pcm_16000"] and q["commit_strategy"] == ["vad"]
+        assert q["language_code"] == ["uz"] and q["keyterms"] == ["ha", "yoʻq"] and q["include_timestamps"] == ["true"]     # длиннее 20 знаков — нет
+        admin.put("/api/care/voice/settings", speech={"el_live": False})
+        assert admin.get("/api/care/voice/status")["stt_live"] is False and speech.live_session("uz", [])["ok"] is False
         admin.put("/api/care/voice/settings", speech={"el_tts_model": "eleven_multilingual_v2"})
         assert speech.tts("Salom!", "uz", fresh=True)
         assert "language_code" not in el.got[-1]                                                                   # multilingual_v2 его не принимает

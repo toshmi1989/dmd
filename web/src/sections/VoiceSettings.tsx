@@ -14,7 +14,8 @@ type Tg = { token: string; token_set: boolean; token_mask: string; bot_name: str
 type Speech = { tts: Mode; stt: Mode; stt_url: string; stt_field: string; stt_lang_field: string; stt_text_key: string; stt_conf_key: string;
   tts_url: string; tts_text_field: string; tts_lang_field: string; tts_audio_key: string; auth: string; auth_set: boolean; auth_mask: string;
   tts_engine: string; stt_engine: string; hints: boolean;
-  el_key: string; el_key_set: boolean; el_key_mask: string; el_voice: string; el_tts_model: string; el_stt_model: string; el_base: string };
+  el_key: string; el_key_set: boolean; el_key_mask: string; el_voice: string; el_tts_model: string; el_stt_model: string; el_base: string;
+  el_live: boolean; el_live_model: string; el_live_silence: number };
 type Engine = { id: string; kind: 'tts' | 'stt' | 'both'; title: string; gpu: 'no' | 'preferred' | 'required'; usable: boolean; langs: string[]; prepare?: boolean };
 type PrepStatus = { ok: boolean; error?: string; pending?: number; done?: number; failed?: number; eta_s?: number | null; current?: string };
 type PrepOut = PrepStatus & { phrases?: number; total?: number; ready?: number; queued?: number };
@@ -153,6 +154,14 @@ export function VoiceSettings() {
             {d.speech.tts === 'elevenlabs' && <Field label={t('voice.el.ttsModel')} value={d.speech.el_tts_model} onChange={x => sp({ el_tts_model: x })} mono id="v-el-tts-model" />}
             {d.speech.stt === 'elevenlabs' && <Field label={t('voice.el.sttModel')} value={d.speech.el_stt_model} onChange={x => sp({ el_stt_model: x })} mono id="v-el-stt-model" />}
           </div>
+          {d.speech.stt === 'elevenlabs' && <div className="stack stack--tight" data-el-live><span className="field__label">{t('voice.el.live')}</span>
+            <Seg name="v-el-live" label={t('voice.el.live')} value={d.speech.el_live ? 'on' : 'off'} onChange={x => sp({ el_live: x === 'on' })}
+              options={[{ v: 'on', l: t('voice.el.live.on') }, { v: 'off', l: t('voice.el.live.off') }]} />
+            <span className="small muted">{t('voice.el.liveHint')}</span>
+            {d.speech.el_live && <div className="row">
+              <Field label={t('voice.el.liveModel')} value={d.speech.el_live_model} onChange={x => sp({ el_live_model: x })} mono id="v-el-live-model" />
+              <Field label={t('voice.el.liveSilence')} inputMode="decimal" pattern={num} value={String(d.speech.el_live_silence)} onChange={x => sp({ el_live_silence: Number(x.replace(',', '.')) })} id="v-el-live-silence" />
+            </div>}</div>}
           {d.speech.stt === 'elevenlabs' && <div className="stack stack--tight"><span className="field__label">{t('voice.eng.hints')}</span>
             <Seg name="v-el-hints" label={t('voice.eng.hints')} value={d.speech.hints ? 'on' : 'off'} onChange={x => sp({ hints: x === 'on' })}
               options={[{ v: 'on', l: t('voice.eng.hints.on') }, { v: 'off', l: t('voice.eng.hints.off') }]} />

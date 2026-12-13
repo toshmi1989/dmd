@@ -606,6 +606,15 @@ async def screening_call_audio(survey_id: str, request: Request, p: Principal = 
     return _call_out(s)
 
 
+@router.post("/screening/calls/s/{survey_id}/live")
+def screening_call_live(survey_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Потоковое распознавание ответа (ElevenLabs realtime): одноразовый токен и адрес для браузера. Не вышло — браузер записывает
+    ответ и отправляет его целиком (…/audio)."""
+    from . import speech, survey
+    s = _my_call(db, p, survey_id)
+    return speech.live_session(s.lang, survey.hints(db, s) if s.state in survey.OPEN else [])
+
+
 @router.post("/screening/calls/s/{survey_id}/hangup")
 def screening_call_hangup(survey_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     from . import survey

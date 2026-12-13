@@ -81,6 +81,35 @@ def el_confidence(words: list) -> float | None:
     return round(math.exp(sum(lp) / len(lp)), 3) if lp else None
 
 
+def live_session(lang: str, hints: list[str] | None) -> dict:
+    """Потоковое распознавание ElevenLabs (Scribe realtime) прямо из браузера: одноразовый токен (ключ API остаётся на сервере),
+    адрес WebSocket со всеми параметрами. Браузер шлёт PCM 16 кГц кусками, ElevenLabs сам замечает конец фразы (VAD) и присылает текст.
+    Поля — по официальному SDK elevenlabs 2.82: POST /v1/single-use-token/realtime_scribe → {token};
+    wss://…/v1/speech-to-text/realtime?model_id&audio_format&commit_strategy&language_code&keyterms…&token."""
+    import urllib.parse
+    c = _cfg()
+    if _mode("stt") != "elevenlabs" or not c.get("el_live"):
+        return {"ok": False, "error": "off"}
+    try:
+        req = urllib.request.Request(_el_url("/v1/single-use-token/realtime_scribe?max_session_duration_seconds=60"), data=b"", method="POST", headers=_el_headers())
+        with urllib.request.urlopen(req, timeout=10) as r:      # noqa: S310
+            token = json.loads(r.read())["token"]
+    except Exception as e:  # noqa: BLE001
+        LAST["stt"] = _why(e)
+        log.warning("stt live token: %s", LAST["stt"])
+        return {"ok": False, "error": LAST["stt"]}
+    params = [("model_id", str(c.get("el_live_model") or "scribe_v2_realtime")), ("audio_format", "pcm_16000"), ("commit_strategy", "vad"),
+              ("vad_silence_threshold_secs", str(c.get("el_live_silence") or 0.8)), ("language_code", lang), ("include_timestamps", "true")]
+    if hints and c.get("hints", True):
+        for h in hints:
+            h = re.sub(r"[<>{}\[\]\\]", "", str(h)).strip()
+            if h and len(h) <= 20 and len(params) < 6 + 50:        # realtime: до 50 подсказок, по 20 знаков
+                params.append(("keyterms", h))
+    params.append(("token", token))
+    base = _el_url("/v1/speech-to-text/realtime").replace("https://", "wss://", 1).replace("http://", "ws://", 1)
+    return {"ok": True, "url": base + "?" + urllib.parse.urlencode(params), "rate": 16000}
+
+
 def _el_stt(audio: bytes, mime: str, lang: str, hints: list[str] | None) -> tuple[str, float | None] | None:
     c = _cfg()
     b = uuid.uuid4().hex

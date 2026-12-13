@@ -240,6 +240,102 @@ export function listenLive(o: { robotTalking: () => boolean; onSpeech: () => voi
   return { done, stop: () => stopper() };
 }
 
+/** Float32 → PCM 16 bit, `out` Hz (oʻrtacha qiymat oynasi bilan qayta namunalash). */
+function pcm16(x: Float32Array, rate: number, out: number): Int16Array {
+  const m = Math.floor(x.length * out / rate), r = rate / out, pcm = new Int16Array(m);
+  for (let i = 0; i < m; i++) {
+    const a = Math.floor(i * r), b = Math.max(a + 1, Math.floor((i + 1) * r));
+    let v = 0;
+    for (let j = a; j < b && j < x.length; j++) v += x[j]!;
+    pcm[i] = Math.max(-1, Math.min(1, v / (b - a))) * 0x7fff;
+  }
+  return pcm;
+}
+
+function b64(pcm: Int16Array): string {
+  const u = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+  let bin = '';
+  for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** Tanish ishonchliligi 0–1: soʻzlar logprob oʻrtachasidan (ElevenLabs alohida «confidence» bermaydi; server ham shunday hisoblaydi). */
+export function confOf(words: { type?: string; logprob?: number }[] | undefined): number | null {
+  const lp = (words ?? []).filter(w => (w.type ?? 'word') === 'word' && typeof w.logprob === 'number').map(w => w.logprob!);
+  return lp.length ? Math.round(Math.exp(lp.reduce((a, b) => a + b, 0) / lp.length) * 1000) / 1000 : null;
+}
+
+const LIVE_ERRORS = new Set(['error', 'auth_error', 'quota_exceeded', 'commit_throttled', 'transcriber_error', 'unaccepted_terms', 'rate_limited',
+  'input_error', 'invalid_request', 'queue_overflow', 'resource_exhausted', 'session_time_limit_exceeded']);
+const TS_WAIT_MS = 700;        // committed_transcript dan keyin vaqt belgilari (logprob) bilan matnni shuncha kutadi
+
+/**
+ * Oqimli tanish (ElevenLabs Scribe realtime): mikrofon PCM 16 kHz boʻlaklarda toʻgʻridan-toʻgʻri ElevenLabs’ga ketadi, gap tugaganini
+ * u oʻzi aniqlaydi (VAD) va matnni qaytaradi — yozuv tugashini va faylni yuborishni kutish yoʻq. Manzil va bir martalik token — serverdan
+ * (API kaliti brauzerga kelmaydi). 'failed' — ulanib boʻlmadi, hali hech narsa eshitilmagan: chaqiruvchi yozib yuborishga oʻtadi.
+ */
+export function listenScribe(url: string, rate: number, onPartial?: (t: string) => void): { done: Promise<Heard | null | 'failed'>; stop: () => void } {
+  let finish: (v: Heard | null | 'failed') => void = () => undefined;
+  const done = new Promise<Heard | null | 'failed'>(res => { finish = res; });
+  let closed = false, heard = false, opened = false, text = '', tsTimer = 0;
+  const queue: string[] = [];
+  let ws: WebSocket | null = null;
+  let cleanup = () => undefined as void;
+  const end = (v: Heard | null | 'failed') => {
+    if (closed) return;
+    closed = true;
+    window.clearTimeout(tsTimer); window.clearTimeout(idle); window.clearTimeout(cap);
+    try { ws?.close(); } catch { /* yopilgan */ }
+    cleanup();
+    finish(v);
+  };
+  const idle = window.setTimeout(() => end(null), NO_ANSWER_MS);      // javob yoʻq
+  let cap = 0;
+  const send = (audio: string, commit = false) => {
+    const msg = JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: audio, commit, sample_rate: rate });
+    if (opened && ws?.readyState === WebSocket.OPEN) ws.send(msg); else if (queue.length < 60) queue.push(msg);
+  };
+  try {
+    ws = new WebSocket(url);
+  } catch {
+    end('failed');
+    return { done, stop: () => end(null) };
+  }
+  ws.onopen = () => { opened = true; while (queue.length) ws!.send(queue.shift()!); };
+  ws.onerror = () => end(heard ? null : 'failed');
+  ws.onclose = () => end(text ? { text, conf: null } : heard ? null : 'failed');
+  ws.onmessage = e => {
+    let m: { message_type?: string; text?: string; words?: { type?: string; logprob?: number }[]; error?: string };
+    try { m = JSON.parse(String(e.data)); } catch { return; }
+    const kind = m.message_type ?? '';
+    if (kind === 'partial_transcript' && m.text?.trim()) {
+      if (!heard) { heard = true; window.clearTimeout(idle); cap = window.setTimeout(() => send('', true), MAX_TALK_MS); }
+      onPartial?.(m.text);
+    } else if (kind === 'committed_transcript' && m.text?.trim()) {
+      text = m.text.trim();
+      tsTimer = window.setTimeout(() => end({ text, conf: null }), TS_WAIT_MS);
+    } else if (kind === 'committed_transcript_with_timestamps' && m.text?.trim()) {
+      end({ text: m.text.trim(), conf: confOf(m.words) });
+    } else if (LIVE_ERRORS.has(kind)) {
+      console.warn('scribe:', kind, m.error ?? '');
+      end(heard ? null : 'failed');
+    }
+  };
+  void (async () => {
+    const stream = await openMic();
+    if (!stream || closed) { if (!stream) end('failed'); return; }
+    const ctx = new AudioContext();
+    const src = ctx.createMediaStreamSource(stream);
+    const node = ctx.createScriptProcessor(2048, 1, 1);
+    node.onaudioprocess = ev => { if (!closed) send(b64(pcm16(new Float32Array(ev.inputBuffer.getChannelData(0)), ctx.sampleRate, rate))); };
+    src.connect(node);
+    node.connect(ctx.destination);
+    cleanup = () => { node.disconnect(); src.disconnect(); void ctx.close(); };
+    if (closed) cleanup();
+  })();
+  return { done, stop: () => end(null) };
+}
+
 /** Float32 kadrlar → WAV, 16 kHz, mono, 16 bit (Ovoz xizmati ffmpeg’siz oʻqiydi). */
 export function wav(frames: Float32Array[], rate: number, out = 16000): Blob {
   const n = frames.reduce((a, f) => a + f.length, 0);
