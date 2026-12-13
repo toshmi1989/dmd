@@ -4,7 +4,7 @@ import { loc, t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
 import type { Text } from '../../lib/forms';
 import { talkLabel } from './RemoteSurvey';
-import { canHear, canRecord, listenBrowser, listenLive, releaseMic, sayText, sendAudio, speak, stopSpeaking, voiceName, warmMic, type Mode, prefetch } from '../../lib/voice';
+import { canHear, canRecord, listenBrowser, listenLive, releaseMic, sayText, sendAudio, speak, stopSpeaking, voiceName, warmMic, type Mode, prefetch, viaServer } from '../../lib/voice';
 import { Icon } from '../../ui/Icon';
 import { Btn, Note, Status, Tag } from '../../ui/kit';
 
@@ -43,8 +43,8 @@ export function CallPlan({ who }: { who: string }) {
       <div className="dash-card__head"><h2 className="dash-h2">{t('call.title')}</h2>{plan.data && <span className="muted small">{t('call.people', { n: plan.data.groups.reduce((a, g) => a + g.count, 0) })}</span>}</div>
       <p className="muted small">{t('call.lead')}</p>
       {st.data && <p className="small row" data-voice-modes>
-        <Tag kind={st.data.tts === 'off' ? 'warn' : 'info'} icon="message">{t(st.data.tts === 'http' ? 'call.tts.http' : st.data.tts === 'browser' ? 'call.tts.browser' : 'call.tts.off')}</Tag>
-        <Tag kind={st.data.stt === 'off' ? 'warn' : 'info'} icon="mic">{t(st.data.stt === 'http' ? 'call.stt.http' : st.data.stt === 'browser' ? 'call.stt.browser' : 'call.stt.off')}</Tag>
+        <Tag kind={st.data.tts === 'off' ? 'warn' : 'info'} icon="message">{t(st.data.tts === 'http' ? 'call.tts.http' : st.data.tts === 'elevenlabs' ? 'call.tts.elevenlabs' : st.data.tts === 'browser' ? 'call.tts.browser' : 'call.tts.off')}</Tag>
+        <Tag kind={st.data.stt === 'off' ? 'warn' : 'info'} icon="mic">{t(st.data.stt === 'http' ? 'call.stt.http' : st.data.stt === 'elevenlabs' ? 'call.stt.elevenlabs' : st.data.stt === 'browser' ? 'call.stt.browser' : 'call.stt.off')}</Tag>
       </p>}
       {plan.isError && <Note kind="danger" title={errorText(plan.error)} />}
       {plan.data && !plan.data.groups.length && <p className="muted small">{t('call.none')}</p>}
@@ -113,7 +113,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
   const micStop = useRef<() => void>(() => undefined);
   const lang = useRef(st.lang);
   const member = group.members[idx];
-  const micOk = st.stt === 'browser' ? canHear() : st.stt === 'http' ? canRecord() : false;
+  const micOk = st.stt === 'browser' ? canHear() : viaServer(st.stt) ? canRecord() : false;
 
   useEffect(() => {
     const d = ref.current;
@@ -139,7 +139,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
   const barged = useRef(false);
 
   async function play(said: Said[]) {
-    said.forEach(s => { if (st.tts === 'http' || s.rec) void prefetch(s.text, s.lang); });      // hammasi birdan soʻraladi — gaplar orasida pauza yoʻq
+    said.forEach(s => { if (viaServer(st.tts) || s.rec) void prefetch(s.text, s.lang); });      // hammasi birdan soʻraladi — gaplar orasida pauza yoʻq
     for (const s of said) {
       if (abort.current.stop || barged.current) break;
       lang.current = s.lang;
@@ -178,7 +178,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
       if (!robot.current) { startBrowser(); return; }
       const v = listenLive({ robotTalking: () => robot.current, keep: false, onSpeech: () => { barge(); v.stop(); startBrowser(); } });
       micStop.current = v.stop;
-    } else if (st.stt === 'http' && canRecord()) {
+    } else if (viaServer(st.stt) && canRecord()) {
       const r = listenLive({ robotTalking: () => robot.current, onSpeech: barge });
       micStop.current = r.stop;
       void r.done.then(b => { if (b) resolver.current?.({ kind: 'audio', blob: b }); else if (resolver.current) setMicErr(true); });

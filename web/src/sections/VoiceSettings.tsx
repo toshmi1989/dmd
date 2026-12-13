@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { errorText, get, post, put } from '../lib/api';
-import { speak, speakService, voiceName, type Mode } from '../lib/voice';
+import { speak, speakService, viaServer, voiceName, type Mode } from '../lib/voice';
 import { Btn, ErrorNote, Field, Note, Seg, Select, Skeleton, Status } from '../ui/kit';
 import { useToast } from '../ui/toast';
 import { VoiceRecordings } from './VoiceRecordings';
@@ -13,7 +13,8 @@ import { VoiceRecordings } from './VoiceRecordings';
 type Tg = { token: string; token_set: boolean; token_mask: string; bot_name: string; polling: boolean; webhook_secret: string; webhook_secret_set: boolean; webhook_secret_mask: string; voice: boolean; cabinet_url: string };
 type Speech = { tts: Mode; stt: Mode; stt_url: string; stt_field: string; stt_lang_field: string; stt_text_key: string; stt_conf_key: string;
   tts_url: string; tts_text_field: string; tts_lang_field: string; tts_audio_key: string; auth: string; auth_set: boolean; auth_mask: string;
-  tts_engine: string; stt_engine: string; hints: boolean };
+  tts_engine: string; stt_engine: string; hints: boolean;
+  el_key: string; el_key_set: boolean; el_key_mask: string; el_voice: string; el_tts_model: string; el_stt_model: string; el_base: string };
 type Engine = { id: string; kind: 'tts' | 'stt' | 'both'; title: string; gpu: 'no' | 'preferred' | 'required'; usable: boolean; langs: string[]; prepare?: boolean };
 type PrepStatus = { ok: boolean; error?: string; pending?: number; done?: number; failed?: number; eta_s?: number | null; current?: string };
 type PrepOut = PrepStatus & { phrases?: number; total?: number; ready?: number; queued?: number };
@@ -22,7 +23,8 @@ type Assistant = { lang: 'uz' | 'ru'; threshold: number; tries: number; pause: n
 type Ai = { enabled: boolean; api_key: string; api_key_set: boolean; api_key_mask: string; model: string };
 type Settings = { telegram: Tg; speech: Speech; assistant: Assistant; ai: Ai; source: 'db' | 'env'; status: { telegram: boolean; telegram_link: boolean; polling: boolean; tts: Mode; stt: Mode } };
 
-const MODES = (): { v: Mode; l: string }[] => [{ v: 'browser', l: t('voice.mode.browser') }, { v: 'http', l: t('voice.mode.http') }, { v: 'off', l: t('voice.mode.off') }];
+const MODES = (): { v: Mode; l: string }[] => [{ v: 'browser', l: t('voice.mode.browser') }, { v: 'http', l: t('voice.mode.http') }, { v: 'elevenlabs', l: t('voice.mode.elevenlabs') }, { v: 'off', l: t('voice.mode.off') }];
+const modeName = (m: Mode): string => t(m === 'http' ? 'voice.mode.http' : m === 'elevenlabs' ? 'voice.mode.elevenlabs' : m === 'browser' ? 'voice.mode.browser' : 'voice.mode.off');
 const num = /^\d*[.,]?\d*$/;
 
 /* Ovoz xizmati modellari: nomi va izohi — shu yerda (xizmat matnlari ruscha), mavjudligi — xizmatdan. */
@@ -68,6 +70,7 @@ export function VoiceSettings() {
     onSuccess: r => { qc.setQueryData(['voice-settings'], r); void qc.invalidateQueries({ queryKey: ['voice-status'] }); void qc.invalidateQueries({ queryKey: ['voice-engines'] }); toast(t('voice.saved')); },
   });
   const savedHttp = !!q.data && ((q.data.speech.tts === 'http' && !!q.data.speech.tts_url) || (q.data.speech.stt === 'http' && !!q.data.speech.stt_url));
+  const savedServer = !!q.data && (q.data.status.tts !== 'off' && viaServer(q.data.status.tts) || q.data.status.stt !== 'off' && viaServer(q.data.status.stt));
   const eng = useQuery({ queryKey: ['voice-engines'], queryFn: () => get<Engines>('/api/care/voice/engines'), enabled: savedHttp, staleTime: 0 });
   type Check = { tts: { ok: boolean; ms: number; bytes?: number; error?: string } | null; stt: { ok: boolean; ms: number; text?: string; conf?: number | null; error?: string } | null };
   const check = useMutation({ mutationFn: () => post<Check>('/api/care/voice/check', {}) });
@@ -78,7 +81,7 @@ export function VoiceSettings() {
   type AiCheck = { ok: boolean; error?: string; enabled?: boolean; got?: { result: string; value: string; confidence: string } };
   const aiCheck = useMutation({ mutationFn: () => post<AiCheck>('/api/care/voice/ai-check', {}) });
   const tgCheck = useMutation({ mutationFn: () => post<TgCheck>('/api/care/voice/tg-check', {}) });
-  const test = useMutation({ mutationFn: () => (q.data?.speech.tts === 'http' ? speakService(t('voice.testText'), d?.assistant.lang ?? 'uz')
+  const test = useMutation({ mutationFn: () => (viaServer(q.data?.status.tts) ? speakService(t('voice.testText'), d?.assistant.lang ?? 'uz')
     : speak(t('voice.testText'), d?.assistant.lang ?? 'uz', d?.speech.tts ?? 'browser')) });
 
   if (q.isPending) return <><h1>{t('screen.voice')}</h1><Skeleton rows={6} /></>;
@@ -104,8 +107,8 @@ export function VoiceSettings() {
         {q.data.source === 'env' && <Note kind="info" title={t('voice.src.env')} />}
         <p className="row small" data-voice-status>
           <Status kind={st.telegram ? 'ok' : 'warn'}>{t('voice.st.tg')}: {t(st.telegram ? 'voice.st.on' : 'voice.st.off')}</Status>
-          <Status kind={st.tts === 'off' ? 'warn' : 'ok'}>{t('voice.tts')}: {t(st.tts === 'http' ? 'voice.mode.http' : st.tts === 'browser' ? 'voice.mode.browser' : 'voice.mode.off')}</Status>
-          <Status kind={st.stt === 'off' ? 'warn' : 'ok'}>{t('voice.stt')}: {t(st.stt === 'http' ? 'voice.mode.http' : st.stt === 'browser' ? 'voice.mode.browser' : 'voice.mode.off')}</Status>
+          <Status kind={st.tts === 'off' ? 'warn' : 'ok'}>{t('voice.tts')}: {modeName(st.tts)}</Status>
+          <Status kind={st.stt === 'off' ? 'warn' : 'ok'}>{t('voice.stt')}: {modeName(st.stt)}</Status>
         </p>
       </div>
 
@@ -141,6 +144,20 @@ export function VoiceSettings() {
             <Field label={t('voice.sttText')} value={d.speech.stt_text_key} onChange={x => sp({ stt_text_key: x })} mono />
             <Field label={t('voice.sttConf')} value={d.speech.stt_conf_key} onChange={x => sp({ stt_conf_key: x })} mono />
           </div></>}
+        {(d.speech.tts === 'elevenlabs' || d.speech.stt === 'elevenlabs') && <div className="stack" data-elevenlabs>
+          <Note kind="warn" title={t('voice.el.privacy')} text={t('voice.el.privacyText')} />
+          <Field label={t('voice.el.key')} type="password" value={d.speech.el_key} onChange={x => sp({ el_key: x })} mono id="v-el-key" />
+          {secret('speech.el_key', d.speech.el_key_set, d.speech.el_key_mask)}
+          {d.speech.tts === 'elevenlabs' && <Field label={t('voice.el.voice')} hint={t('voice.el.voiceHint')} value={d.speech.el_voice} onChange={x => sp({ el_voice: x })} mono id="v-el-voice" />}
+          <div className="row">
+            {d.speech.tts === 'elevenlabs' && <Field label={t('voice.el.ttsModel')} value={d.speech.el_tts_model} onChange={x => sp({ el_tts_model: x })} mono id="v-el-tts-model" />}
+            {d.speech.stt === 'elevenlabs' && <Field label={t('voice.el.sttModel')} value={d.speech.el_stt_model} onChange={x => sp({ el_stt_model: x })} mono id="v-el-stt-model" />}
+          </div>
+          {d.speech.stt === 'elevenlabs' && <div className="stack stack--tight"><span className="field__label">{t('voice.eng.hints')}</span>
+            <Seg name="v-el-hints" label={t('voice.eng.hints')} value={d.speech.hints ? 'on' : 'off'} onChange={x => sp({ hints: x === 'on' })}
+              options={[{ v: 'on', l: t('voice.eng.hints.on') }, { v: 'off', l: t('voice.eng.hints.off') }]} />
+            <span className="small muted">{t('voice.el.hintsCost')}</span></div>}
+        </div>}
         {(d.speech.tts === 'http' || d.speech.stt === 'http') && <>
           <div className="stack stack--tight" data-engines>
             <h3>{t('voice.eng.title')}</h3>
@@ -165,7 +182,7 @@ export function VoiceSettings() {
           {secret('speech.auth', d.speech.auth_set, d.speech.auth_mask)}</>}
         <span className="row">
           <Btn level="secondary" icon="message" busy={test.isPending} onClick={() => test.mutate()}>{t('voice.test')}</Btn>
-          {savedHttp && <Btn level="secondary" icon="check" busy={check.isPending} onClick={() => check.mutate()} id="voice-check">{t('voice.check')}</Btn>}
+          {savedServer && <Btn level="secondary" icon="check" busy={check.isPending} onClick={() => check.mutate()} id="voice-check">{t('voice.check')}</Btn>}
           {savedHttp && q.data?.speech.tts === 'http' && <Btn level="secondary" icon="message" busy={prep.isPending} onClick={() => prep.mutate()} id="voice-prepare">{t('voice.prep')}</Btn>}
         </span>
         {prep.isError && <Note kind="danger" title={errorText(prep.error)} />}

@@ -1,5 +1,6 @@
 """ТЗ 7.3, шаг 4 — пилот голосового помощника в Telegram: привязка по ссылке, согласие, вопросы опросников положенных программ,
 ответ кнопкой, текстом и голосом, переспрос и «не знаю» → медсестре, итог FINDRISC по баллам, тревога; понимание ответов."""
+import json
 import pytest
 from conftest import Api
 
@@ -629,3 +630,74 @@ def test_robot_answers_free_phrases_and_keeps_asking(admin, monkeypatch):
     assert [x["intent"] for x in talks] == ["who", "repeat", "why", "question", "later"]
     assert talks[3]["ai"] is True and "dori" in talks[3]["note"]
     assert talk.reply("why", "uz") in admin.get("/api/care/voice/recordings")["items"].__str__()
+
+
+class _FakeElevenLabs:
+    """Двойник API ElevenLabs по полям официального SDK: синтез — голос в пути, ключ в xi-api-key; распознавание — multipart с keyterms."""
+    def __init__(self):
+        import email.parser
+        import http.server
+        import threading
+        me, self.got = self, []
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _send(self, code, body, ctype="application/json"):
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self):
+                raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                if self.headers.get("xi-api-key") != "el-key-123456789":
+                    return self._send(401, b'{"detail":{"status":"invalid_api_key"}}')
+                if self.path.startswith("/v1/text-to-speech/"):
+                    me.got.append({"path": self.path, **json.loads(raw)})
+                    return self._send(200, b"ID3fake-mp3", "audio/mpeg")
+                msg = email.parser.BytesParser().parsebytes(b"Content-Type: " + self.headers["Content-Type"].encode() + b"\r\n\r\n" + raw)
+                form: dict = {}
+                for p in msg.get_payload():
+                    form.setdefault(p.get_param("name", header="content-disposition"), []).append(p.get_payload(decode=True))
+                me.got.append({"path": self.path, "model_id": form["model_id"][0].decode(), "language_code": form["language_code"][0].decode(),
+                               "keyterms": [k.decode() for k in form.get("keyterms", [])], "file": len(form["file"][0])})
+                self._send(200, json.dumps({"language_code": "uzb", "language_probability": 0.98, "text": "ha",
+                                            "words": [{"text": "ha", "type": "word", "logprob": -0.05}, {"text": " ", "type": "spacing", "logprob": -3.0}]}).encode())
+
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.srv.server_address[1]}"
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+
+def test_elevenlabs_speaks_and_hears_with_the_admins_key(admin, monkeypatch):
+    """Облако ElevenLabs вместо своего сервиса (испытания): ключ — секрет с маской, голос и модели — настройки; синтез и распознавание
+    через сервер платформы, варианты ответа — подсказками keyterms, уверенность — из logprob слов."""
+    from dmd.modules.care import speech
+    el = _FakeElevenLabs()
+    try:
+        monkeypatch.setattr(speech, "_el_url", lambda path: el.url + path)
+        assert admin.put("/api/care/voice/settings", 400, speech={"tts": "elevenlabs", "stt": "elevenlabs"})["code"] == "care.voice_el_no_key"   # без ключа
+        assert admin.put("/api/care/voice/settings", 400, speech={"tts": "elevenlabs", "el_key": "el-key-123456789"})["code"] == "care.voice_el_no_voice"
+        admin.put("/api/care/voice/settings", 400, speech={"el_base": "https://evil.example"})
+        out = admin.put("/api/care/voice/settings", speech={"tts": "elevenlabs", "stt": "elevenlabs", "el_key": "el-key-123456789", "el_voice": "dQR1p9Ft6NUixxE7xn1l"},
+                        assistant={"lang": "uz"})
+        assert out["speech"]["el_key"] == "" and out["speech"]["el_key_set"] and out["speech"]["el_key_mask"].endswith("6789")
+        assert out["status"]["tts"] == "elevenlabs" and out["status"]["stt"] == "elevenlabs" and out["speech"]["el_tts_model"] == "eleven_v3"
+        chk = admin.post("/api/care/voice/check")
+        assert chk["tts"]["ok"] and chk["tts"]["type"] == "audio/mpeg" and chk["stt"]["ok"] and chk["stt"]["text"] == "ha"
+        tts = next(g for g in el.got if g["path"].startswith("/v1/text-to-speech/"))
+        assert tts["path"] == "/v1/text-to-speech/dQR1p9Ft6NUixxE7xn1l?output_format=mp3_44100_64" and tts["model_id"] == "eleven_v3" and tts["language_code"] == "uz"
+        assert speech.stt(b"OggS..", "audio/ogg", "uz", ["ha", "yoʻq", "bilmayman <x>"]) == ("ha", 0.951)                 # пробел в уверенность не входит
+        got = el.got[-1]
+        assert got["model_id"] == "scribe_v2" and got["language_code"] == "uz" and got["keyterms"] == ["ha", "yoʻq", "bilmayman x"]
+        admin.put("/api/care/voice/settings", speech={"el_tts_model": "eleven_multilingual_v2"})
+        assert speech.tts("Salom!", "uz", fresh=True)
+        assert "language_code" not in el.got[-1]                                                                   # multilingual_v2 его не принимает
+        admin.put("/api/care/voice/settings", speech={"el_key": "wrong-key-000000"})
+        assert speech.tts("Yangi savol", "uz", fresh=True) is None and "HTTP 401" in speech.LAST["tts"]          # причина видна администратору
+    finally:
+        el.srv.shutdown()
+        admin.put("/api/care/voice/settings", speech={"tts": "browser", "stt": "browser"}, clear=["speech.el_key"])

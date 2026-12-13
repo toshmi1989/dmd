@@ -2,10 +2,12 @@ import { post } from './api';
 
 /* Ovozli yordamchi — brauzer tomoni (TZ 7.3, 4-qadam, qoʻngʻiroq imitatsiyasi).
    Sintez: «browser» — speechSynthesis (oʻzbek ovozi boʻlmasa — turkcha, keyin ruscha: oʻzbek lotin matnini turk ovozi tushunarliroq oʻqiydi),
-   «http» — administrator ulagan xizmat (/api/care/voice/tts), «off» — faqat matn.
+   «http» — administrator ulagan xizmat, «elevenlabs» — ElevenLabs bulut xizmati (ikkalasi ham /api/care/voice/tts orqali), «off» — faqat matn.
    Tanish: «browser» — SpeechRecognition (Chrome, Edge; ovoz Google serverlariga ketadi), «http» — yozib olib serverga yuborish. */
 
-export type Mode = 'browser' | 'http' | 'off';
+export type Mode = 'browser' | 'http' | 'elevenlabs' | 'off';
+/** Sintez yoki tanish platforma serveri orqali: oʻz xizmatimiz (http) yoki ElevenLabs bulut xizmati. */
+export const viaServer = (m: Mode | undefined): boolean => m === 'http' || m === 'elevenlabs';
 export type Heard = { text: string; conf: number | null };
 
 const LOCALE: Record<string, string> = { uz: 'uz-UZ', ru: 'ru-RU' };
@@ -75,7 +77,7 @@ export function prefetch(text: string, lang: string): Promise<Blob | null> {
 export async function speak(text: string, lang: string, mode: Mode): Promise<void> {
   stopSpeaking();
   const my = ++turn;
-  if (mode === 'http') {
+  if (viaServer(mode)) {
     let cancel = () => undefined as void;
     const stopped = new Promise<null>(res => { cancel = () => res(null); });
     current = { stop: cancel };                  // ovoz hali yuklanmoqda — gapni boʻlish shu payt ham ishlaydi

@@ -5,7 +5,8 @@ DMD_TTS_*, DMD_SPEECH_AUTH) — так старые установки не ло
 оставляет прежний секрет.
 
 Речь: «browser» — синтез и распознавание в браузере того, кто проводит имитацию звонка (Web Speech API; голос и качество зависят от браузера),
-«http» — свой сервис по адресу (свой сервис Ovoz на ПК, Muxlisa, Aisha или сервер в Узбекистане — ТЗ 9.1), «off» — без речи (только текст).
+«http» — свой сервис по адресу (свой сервис Ovoz на ПК, Muxlisa, Aisha или сервер в Узбекистане — ТЗ 9.1), «elevenlabs» — облако ElevenLabs
+(ключ, голос, модели — здесь же; для испытаний: звук и распознанные ответы уходят за рубеж, см. speech.py), «off» — без речи (только текст).
 У сервиса Ovoz модель выбирается здесь же: tts_engine / stt_engine уходят в каждом запросе полем «engine» (пусто — модель сервиса по умолчанию),
 а распознаванию — подсказки «hints» (варианты ответа на текущий вопрос): маленькие модели без них путают «ha» и «yoʻq».
 """
@@ -24,17 +25,18 @@ DEFAULTS: dict = {
     "speech": {"tts": "browser", "stt": "browser",
                "stt_url": "", "stt_field": "audio", "stt_lang_field": "language", "stt_text_key": "text", "stt_conf_key": "confidence",
                "tts_url": "", "tts_text_field": "text", "tts_lang_field": "language", "tts_audio_key": "audio_url", "auth": "",
-               "tts_engine": "", "stt_engine": "", "hints": True},
+               "tts_engine": "", "stt_engine": "", "hints": True,
+               "el_key": "", "el_voice": "", "el_tts_model": "eleven_v3", "el_stt_model": "scribe_v2", "el_base": "https://api.elevenlabs.io"},
     "ai": {"enabled": False, "api_key": "", "model": "gpt-6-luna"},
     "assistant": {"lang": "uz", "threshold": 0.6, "tries": 2, "pause": 3, "idle_hours": 24},
 }
-SECRETS = {("telegram", "token"), ("telegram", "webhook_secret"), ("speech", "auth"), ("ai", "api_key")}
+SECRETS = {("telegram", "token"), ("telegram", "webhook_secret"), ("speech", "auth"), ("speech", "el_key"), ("ai", "api_key")}
 ENV = {("telegram", "token"): "DMD_TG_BOT_TOKEN", ("telegram", "bot_name"): "DMD_TG_BOT_NAME", ("telegram", "webhook_secret"): "DMD_TG_WEBHOOK_SECRET",
        ("speech", "stt_url"): "DMD_STT_URL", ("speech", "stt_field"): "DMD_STT_FIELD", ("speech", "stt_lang_field"): "DMD_STT_LANG_FIELD",
        ("speech", "stt_text_key"): "DMD_STT_TEXT_KEY", ("speech", "stt_conf_key"): "DMD_STT_CONF_KEY", ("speech", "tts_url"): "DMD_TTS_URL",
        ("speech", "tts_text_field"): "DMD_TTS_TEXT_FIELD", ("speech", "tts_lang_field"): "DMD_TTS_LANG_FIELD", ("speech", "tts_audio_key"): "DMD_TTS_AUDIO_KEY",
-       ("speech", "auth"): "DMD_SPEECH_AUTH", ("ai", "api_key"): "DMD_AI_API_KEY"}
-CHOICES = {("speech", "tts"): ("browser", "http", "off"), ("speech", "stt"): ("browser", "http", "off"), ("assistant", "lang"): ("uz", "ru")}
+       ("speech", "auth"): "DMD_SPEECH_AUTH", ("speech", "el_key"): "DMD_ELEVENLABS_KEY", ("ai", "api_key"): "DMD_AI_API_KEY"}
+CHOICES = {("speech", "tts"): ("browser", "http", "elevenlabs", "off"), ("speech", "stt"): ("browser", "http", "elevenlabs", "off"), ("assistant", "lang"): ("uz", "ru")}
 LIMITS = {("assistant", "threshold"): (0.3, 0.95), ("assistant", "tries"): (1, 4), ("assistant", "pause"): (0, 30), ("assistant", "idle_hours"): (1, 168)}
 
 TTL = 10.0
@@ -110,10 +112,20 @@ def public(d: dict, saved: bool) -> dict:
     return out
 
 
+def ready(sp: dict, kind: str) -> str:
+    """Действующий режим синтеза (kind="tts") или распознавания ("stt"): выбранный, если для него всё задано, иначе «off»."""
+    mode = sp[kind]
+    if mode == "http" and not sp[f"{kind}_url"]:
+        return "off"
+    if mode == "elevenlabs" and not (sp["el_key"] and (kind == "stt" or sp["el_voice"])):
+        return "off"
+    return mode
+
+
 def status(d: dict) -> dict:
     sp, tg = d["speech"], d["telegram"]
     return {"telegram": bool(tg["token"]), "telegram_link": bool(tg["token"] and tg["bot_name"]), "polling": bool(tg["token"] and tg["polling"]),
-            "tts": sp["tts"] if sp["tts"] != "http" or sp["tts_url"] else "off", "stt": sp["stt"] if sp["stt"] != "http" or sp["stt_url"] else "off"}
+            "tts": ready(sp, "tts"), "stt": ready(sp, "stt")}
 
 
 def save(db: Session, account_id: str | None, body: dict) -> dict:
@@ -154,6 +166,10 @@ def save(db: Session, account_id: str | None, body: dict) -> dict:
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: одно из {', '.join(CHOICES[(g, k)])}")
                 if k == "model" and v and not re.fullmatch(r"(claude|gpt|o\d)[a-z0-9.-]{0,60}", v):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: имя модели OpenAI (gpt-6-luna) или Claude (claude-haiku-5-5)")
+                if k in ("el_voice", "el_tts_model", "el_stt_model") and v and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", v):
+                    raise DomainError("care.voice_bad_value", f"{g}.{k}: идентификатор — латиница, цифры, «_» и «-»")
+                if k == "el_base" and v and not re.fullmatch(r"https://api(\.[a-z]+)*\.elevenlabs\.io", v.rstrip("/")):
+                    raise DomainError("care.voice_bad_value", f"{g}.{k}: адрес API ElevenLabs (https://api.elevenlabs.io)")
                 if k.endswith("_engine") and v and not re.fullmatch(r"[a-z0-9_-]{1,32}", v):
                     raise DomainError("care.voice_bad_value", f"{g}.{k}: имя движка — латиница и цифры")
                 if k == "cabinet_url" and v and not v.startswith("https://"):
@@ -165,6 +181,12 @@ def save(db: Session, account_id: str | None, body: dict) -> dict:
         raise DomainError("care.voice_bad_value", "speech.tts_url: для синтеза через сервис нужен адрес")
     if new["speech"]["stt"] == "http" and not new["speech"]["stt_url"]:
         raise DomainError("care.voice_bad_value", "speech.stt_url: для распознавания через сервис нужен адрес")
+    el = new["speech"]
+    if "elevenlabs" in (el["tts"], el["stt"]) and not el["el_key"]:
+        raise DomainError("care.voice_el_no_key", "Для ElevenLabs нужен ключ API.")
+    if el["tts"] == "elevenlabs" and not el["el_voice"]:
+        raise DomainError("care.voice_el_no_voice", "Для синтеза ElevenLabs нужен голос (voice_id).")
+    el["el_base"] = (el["el_base"] or DEFAULTS["speech"]["el_base"]).rstrip("/")
     row = db.get(VoiceSetting, "main")
     if row is None:
         row = VoiceSetting(id="main", data=new, updated_by=account_id, updated_at=clock.now())

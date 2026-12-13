@@ -10,6 +10,15 @@
   tts_url        POST JSON {tts_text_field: текст, tts_lang_field: язык}; ответ — аудио или JSON со ссылкой по пути tts_audio_key
   auth           заголовок авторизации целиком: «X-Api-Key: …» или «Authorization: Bearer …»
 Сетевые вызовы к конкретным сервисам в среде разработки не проверялись: доступа к ним нет. Формат сверить с документацией сервиса.
+
+Режим «elevenlabs» — облако ElevenLabs (для испытаний, пока нет своего сервера с видеокартой). Поля API — по официальному SDK elevenlabs 2.82:
+  синтез        POST {el_base}/v1/text-to-speech/{voice_id}?output_format=mp3_44100_64, заголовок xi-api-key,
+                JSON {text, model_id, language_code (ISO 639-1; модели multilingual_v2 его не принимают)} → audio/mpeg
+  распознавание POST {el_base}/v1/speech-to-text, multipart: model_id, language_code, file, keyterms (повторяемое поле;
+                подсказки — варианты ответа, +20% к цене) → JSON {text, language_code, language_probability, words[{text, type, logprob}]}
+  Уверенность — exp(среднего logprob слов): у ElevenLabs нет поля «confidence»; порог помощника на ней надо проверить на живых ответах.
+  Звук и распознанный текст уходят на серверы ElevenLabs за пределами Узбекистана: только испытания на вымышленных данных
+  или с согласия; для настоящих пациентов — свой сервер в Узбекистане (ТЗ 9.1).
 """
 import hashlib
 import json
@@ -31,6 +40,66 @@ KEYS = {"DMD_STT_URL": "stt_url", "DMD_STT_FIELD": "stt_field", "DMD_STT_LANG_FI
 def _cfg() -> dict:
     from .voice_config import get
     return get()["speech"]
+
+
+def _mode(kind: str) -> str:
+    """Действующий режим: http / elevenlabs / browser / off (не задан адрес или ключ — off)."""
+    from .voice_config import ready
+    return ready(_cfg(), kind)
+
+
+EL_TTS_FORMAT = "mp3_44100_64"      # речь по телефону: 64 кбит/с хватает, файл вдвое меньше 128
+
+
+def _el_headers() -> dict:
+    return {"xi-api-key": str(_cfg().get("el_key") or "")}
+
+
+def _el_url(path: str) -> str:
+    return (str(_cfg().get("el_base") or "https://api.elevenlabs.io").rstrip("/")) + path
+
+
+def _el_tts(text: str, lang: str) -> tuple[bytes, str]:
+    c = _cfg()
+    model = str(c.get("el_tts_model") or "eleven_v3")
+    payload = {"text": text, "model_id": model}
+    if "multilingual_v2" not in model:
+        payload["language_code"] = lang
+    req = urllib.request.Request(_el_url(f"/v1/text-to-speech/{c['el_voice']}?output_format={EL_TTS_FORMAT}"), data=json.dumps(payload).encode(),
+                                 headers={"Content-Type": "application/json", "Accept": "audio/mpeg", **_el_headers()})
+    with urllib.request.urlopen(req, timeout=30) as r:      # noqa: S310 — адрес API ElevenLabs из настроек (проверен при сохранении)
+        raw, ctype = r.read(), r.headers.get("Content-Type", "audio/mpeg")
+    if not raw:
+        raise ValueError("ElevenLabs вернул пустой звук")
+    return raw, ctype.split(";")[0] or "audio/mpeg"
+
+
+def el_confidence(words: list) -> float | None:
+    """Уверенность распознавания 0–1: среднее logprob слов (без пробелов и звуковых событий) → вероятность."""
+    import math
+    lp = [w["logprob"] for w in words or [] if isinstance(w, dict) and w.get("type", "word") == "word" and isinstance(w.get("logprob"), (int, float))]
+    return round(math.exp(sum(lp) / len(lp)), 3) if lp else None
+
+
+def _el_stt(audio: bytes, mime: str, lang: str, hints: list[str] | None) -> tuple[str, float | None] | None:
+    c = _cfg()
+    b = uuid.uuid4().hex
+    body = _field(b, "model_id", str(c.get("el_stt_model") or "scribe_v2")) + _field(b, "language_code", lang) + _field(b, "tag_audio_events", "false")
+    if hints and c.get("hints", True):
+        for h in hints[:100]:                               # больше 100 — минимальная оплата 20 с за запрос
+            h = re.sub(r"[<>{}\[\]\\]", "", str(h)).strip()
+            if h and len(h) <= 50 and len(h.split()) <= 5:
+                body += _field(b, "keyterms", h)
+    ext = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/wav": "wav", "audio/mpeg": "mp3", "audio/mp4": "m4a"}.get(mime, "bin")
+    body += f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="answer.{ext}"\r\nContent-Type: {mime}\r\n\r\n'.encode() + audio + f"\r\n--{b}--\r\n".encode()
+    req = urllib.request.Request(_el_url("/v1/speech-to-text"), data=body, headers={"Content-Type": f"multipart/form-data; boundary={b}", **_el_headers()})
+    with urllib.request.urlopen(req, timeout=60) as r:      # noqa: S310
+        out = json.loads(r.read())
+    text = str(out.get("text") or "").strip()
+    if not text:
+        LAST["stt"] = "ElevenLabs: пустой текст (тишина или шум)"
+        return None
+    return text, el_confidence(out.get("words") or [])
 
 
 def _env(k: str, default: str = "") -> str:
@@ -146,7 +215,8 @@ def prepare_status(timeout: float = 10) -> dict:
 
 
 def enabled() -> dict:
-    return {"stt": bool(_env("DMD_STT_URL")), "tts": bool(_env("DMD_TTS_URL"))}
+    """Речь идёт через сервер платформы (свой сервис или ElevenLabs), а не через браузер."""
+    return {k: _mode(k) in ("http", "elevenlabs") for k in ("stt", "tts")}
 
 
 LAST: dict = {}
@@ -156,7 +226,7 @@ _inflight_lock = threading.Lock()
 
 def warm(texts: list[str], lang: str, delay: float = 2.0) -> threading.Thread | None:
     """Озвучить фразы заранее в фоне (кеш платформы и диск сервиса). Пауза — чтобы первая реплика звонка не ждала очереди."""
-    if not _env("DMD_TTS_URL") or not texts:
+    if not enabled()["tts"] or not texts:
         return None
 
     def run():
@@ -187,11 +257,9 @@ def tts(text: str, lang: str, fresh: bool = False) -> tuple[bytes, str] | None:
     rec = recordings.get(text, lang) if text and not fresh else None
     if rec:
         return rec, "audio/wav"
-    url = _env("DMD_TTS_URL")
-    if not url or not text:
+    if not text or not enabled()["tts"]:
         return None
-    engine = str(_cfg().get("tts_engine") or "")
-    key = hashlib.sha1(f"{engine}:{lang}:{text}".encode()).hexdigest()       # сменили модель — старый звук не годится
+    url, engine, key = _env("DMD_TTS_URL"), str(_cfg().get("tts_engine") or ""), _tts_key(text, lang)
     if key in _tts_cache and not fresh:
         return _tts_cache[key]
     with _inflight_lock:
@@ -199,7 +267,25 @@ def tts(text: str, lang: str, fresh: bool = False) -> tuple[bytes, str] | None:
     with lock:                                  # ту же фразу уже синтезирует озвучка заранее — дождаться её, а не синтезировать дважды
         if key in _tts_cache and not fresh:
             return _tts_cache[key]
+        if _mode("tts") == "elevenlabs":
+            try:
+                out = _el_tts(text, lang)
+            except Exception as e:  # noqa: BLE001
+                LAST["tts"] = _why(e)
+                log.warning("tts elevenlabs: %s", LAST["tts"])
+                return None
+            if len(_tts_cache) < 500:
+                _tts_cache[key] = out
+            LAST.pop("tts", None)
+            return out
         return _tts_fetch(url, text, lang, engine, key)
+
+
+def _tts_key(text: str, lang: str) -> str:
+    """Ключ кеша звука: сменили модель, голос или провайдера — старый звук не годится."""
+    c = _cfg()
+    who = f"el:{c.get('el_voice')}:{c.get('el_tts_model')}" if _mode("tts") == "elevenlabs" else str(c.get("tts_engine") or "")
+    return hashlib.sha1(f"{who}:{lang}:{text}".encode()).hexdigest()
 
 
 def cached(text: str, lang: str) -> bool:
@@ -207,8 +293,7 @@ def cached(text: str, lang: str) -> bool:
     from . import recordings
     if recordings.get(text, lang):
         return True
-    engine = str(_cfg().get("tts_engine") or "")
-    return hashlib.sha1(f"{engine}:{lang}:{text}".encode()).hexdigest() in _tts_cache
+    return _tts_key(text, lang) in _tts_cache
 
 
 def _tts_fetch(url: str, text: str, lang: str, engine: str, key: str) -> tuple[bytes, str] | None:
@@ -247,8 +332,18 @@ def stt(audio: bytes, mime: str, lang: str, hints: list[str] | None = None) -> t
     """Текст голосового ответа и уверенность сервиса (если есть). Сбой — None: бот попросит ответить кнопкой.
     hints — ожидаемые ответы на текущий вопрос (сервис Ovoz сначала ищет среди них)."""
     url = _env("DMD_STT_URL")
-    if not url or not audio:
+    if not audio or not enabled()["stt"]:
         return None
+    if _mode("stt") == "elevenlabs":
+        try:
+            got = _el_stt(audio, mime, lang, hints)
+            if got:
+                LAST.pop("stt", None)
+            return got
+        except Exception as e:  # noqa: BLE001
+            LAST["stt"] = _why(e)
+            log.warning("stt elevenlabs: %s", LAST["stt"])
+            return None
     try:
         b = uuid.uuid4().hex
         field, lf = _env("DMD_STT_FIELD", "audio"), _env("DMD_STT_LANG_FIELD", "language")
@@ -281,12 +376,12 @@ def check(text: str, lang: str) -> dict:
     администратор видел причину (адрес, ключ, туннель), а не молчание."""
     import time
     out: dict = {"tts": None, "stt": None}
-    if _env("DMD_TTS_URL"):
+    if enabled()["tts"]:
         t0 = time.monotonic()
         got = tts(text, lang, fresh=True)
         out["tts"] = ({"ok": True, "ms": int((time.monotonic() - t0) * 1000), "bytes": len(got[0]), "type": got[1]} if got
                       else {"ok": False, "ms": int((time.monotonic() - t0) * 1000), "error": LAST.get("tts", "")})
-        if got and _env("DMD_STT_URL"):
+        if got and enabled()["stt"]:
             t0 = time.monotonic()
             heard = stt(got[0], got[1], lang)
             out["stt"] = ({"ok": True, "ms": int((time.monotonic() - t0) * 1000), "text": heard[0], "conf": heard[1]} if heard

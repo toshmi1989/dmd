@@ -66,6 +66,17 @@ async function main() {
     await page.locator('#voice-save').click();
     await page.locator('[data-secret="telegram.token"]').getByText('kiritilmagan').waitFor();
     await shot('31b-voice-settings');
+    // ElevenLabs: kalitsiz saqlab boʻlmaydi; ogohlantirish — ovoz chet elga ketadi.
+    await page.locator('[name=v-tts] + label, label:has(input[name=v-tts][value=elevenlabs])').filter({ hasText: 'ElevenLabs' }).first().click();
+    await page.locator('[data-elevenlabs]').getByText('Oʻzbekistondan tashqaridagi serverga').waitFor();
+    await page.locator('#v-el-voice').fill('dQR1p9Ft6NUixxE7xn1l');
+    if (process.env.E2E_SHOTS) await page.locator('[data-elevenlabs]').screenshot({ path: join(process.env.E2E_SHOTS, '31c-elevenlabs.png') });
+    const errsBefore = errors.length;
+    await page.locator('#voice-save').click();
+    await page.locator('#voice-settings').getByText('ElevenLabs uchun API kaliti kerak.').waitFor();
+    errors.splice(errsBefore).forEach(e => assert(/status of 400/.test(e), `kutilgan 400 dan boshqa xato: ${e}`));     // rad etish — kutilgan javob
+    await page.reload();
+    await page.locator('#voice-settings').waitFor();
     ok('bot va nutq sozlamalari administrator ekranida; kalit qayta koʻrsatilmaydi');
 
     console.log('2c. Ovozlarni yozib olish: ibora jonli ovozda (soxta mikrofon), saqlash, sanoq');
