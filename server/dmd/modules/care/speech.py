@@ -275,6 +275,12 @@ def _why(e: Exception) -> str:
             body = e.read()[:300].decode(errors="replace")
         except Exception:  # noqa: BLE001
             body = ""
+        try:                                                   # ElevenLabs: {"detail": {"code", "message"}} — сразу суть, без JSON
+            d = json.loads(body).get("detail")
+            if isinstance(d, dict) and d.get("message"):
+                body = f'{d["message"]} ({d.get("code") or d.get("status") or ""})'.replace(" ()", "")
+        except Exception:  # noqa: BLE001
+            pass
         return f"HTTP {e.code} {e.reason}: {body}".strip()
     return f"{type(e).__name__}: {e}"[:300]
 
