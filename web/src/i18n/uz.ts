@@ -871,6 +871,8 @@ export const UZ = {
   'call.mass': "Ommaviy qoʻngʻiroq ({n})",
   'call.tts.browser': "Robot ovozi: brauzer",
   'call.tts.http': "Robot ovozi: ulangan xizmat",
+  'call.voiceFallback': "Sozlangan ovoz ishlamadi — robot brauzer ovozi bilan gapiryapti",
+  'call.voiceFallbackNoReason': "Sabab nomaʼlum: sozlamalarda «Tekshirish» tugmasini bosing.",
   'call.tts.elevenlabs': "Robot ovozi: ElevenLabs",
   'call.tts.off': "Robot ovozi oʻchiq: faqat matn",
   'call.stt.browser': "Javobni tanish: brauzer",

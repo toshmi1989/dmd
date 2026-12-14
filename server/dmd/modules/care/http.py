@@ -525,7 +525,9 @@ def voice_tts(body: TtsIn, p: Principal = Depends(auth), db: Session = Depends(g
     lang = body.lang if body.lang in ("uz", "ru") else "uz"
     got = speech.tts(body.text[:1000], lang)
     if not got:
-        return Response(status_code=204)
+        import urllib.parse
+        why = speech.LAST.get("tts", "")          # причина сбоя сервиса — ведущему звонка (иначе молча звучит голос браузера)
+        return Response(status_code=204, headers={"X-Voice-Error": urllib.parse.quote(why[:300])} if why else {})
     stopgap = {} if speech.cached(body.text[:1000], lang) else {"X-Fallback": "1"}     # временный голос — браузер не запоминает
     return Response(content=got[0], media_type=got[1], headers=stopgap)
 

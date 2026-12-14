@@ -4,7 +4,7 @@ import { loc, t } from '../../i18n';
 import { errorText, get, post } from '../../lib/api';
 import type { Text } from '../../lib/forms';
 import { talkLabel } from './RemoteSurvey';
-import { canHear, canRecord, listenBrowser, listenLive, releaseMic, sayText, sendAudio, speak, stopSpeaking, voiceName, warmMic, type Mode, prefetch, viaServer, listenScribe } from '../../lib/voice';
+import { canHear, canRecord, listenBrowser, listenLive, releaseMic, sayText, sendAudio, speak, stopSpeaking, voiceName, warmMic, type Mode, prefetch, viaServer, listenScribe, whenFallback } from '../../lib/voice';
 import { Icon } from '../../ui/Icon';
 import { Btn, Note, Status, Tag } from '../../ui/kit';
 
@@ -106,6 +106,8 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
   const [done, setDone] = useState<Done[]>([]);
   const [current, setCurrent] = useState<Survey | null>(null);
   const [prep, setPrep] = useState<{ pending: number; eta_s: number | null } | null>(null);
+  const [voiceErr, setVoiceErr] = useState<string | null>(null);
+  useEffect(() => { whenFallback(why => setVoiceErr(why)); return () => whenFallback(null); }, []);
   const [left, setLeft] = useState<number | null>(null);
   const [micErr, setMicErr] = useState(false);
   const abort = useRef({ stop: false });
@@ -348,6 +350,7 @@ function CallDialog({ group, who, st, close }: { group: Group; who: string; st: 
           </div>
         </div>
         <div className="stack call-dlg__side">
+          {voiceErr !== null && st.tts !== 'browser' && <div data-voice-fallback><Note kind="danger" title={t('call.voiceFallback')} text={voiceErr || t('call.voiceFallbackNoReason')} /></div>}
           {prep && <Note kind="warn" title={t('call.prepPending', { n: prep.pending })}
             text={prep.eta_s ? t('voice.prep.eta', { min: Math.max(1, Math.round(prep.eta_s / 60)) }) : undefined} />}
           <ol ref={logRef} className="plain-list stack stack--tight call-log" aria-live="polite" data-call-log>

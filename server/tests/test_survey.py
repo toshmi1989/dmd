@@ -712,6 +712,8 @@ def test_elevenlabs_speaks_and_hears_with_the_admins_key(admin, monkeypatch):
         assert "language_code" not in el.got[-1]                                                                   # multilingual_v2 его не принимает
         admin.put("/api/care/voice/settings", speech={"el_key": "wrong-key-000000"})
         assert speech.tts("Yangi savol", "uz", fresh=True) is None and "HTTP 401" in speech.LAST["tts"]          # причина видна администратору
+        r = admin.c.post("/api/care/voice/tts", json={"text": "Boshqa savol", "lang": "uz"})
+        assert r.status_code == 204 and "HTTP 401" in urllib.parse.unquote(r.headers["X-Voice-Error"])     # и ведущему звонка — не молчаливый откат
     finally:
         el.srv.shutdown()
         admin.put("/api/care/voice/settings", speech={"tts": "browser", "stt": "browser"}, clear=["speech.el_key"])

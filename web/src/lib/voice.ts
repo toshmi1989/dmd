@@ -53,6 +53,10 @@ let current: { stop: () => void } | null = null;
 
 let turn = 0;
 const audioOf = new Map<string, Promise<Blob | null>>();
+let lastVoiceError = '';
+let onFallback: ((why: string) => void) | null = null;
+/** Xizmat ovozi ishlamay, brauzer ovozi bilan aytildi — kim bilishi kerak boʻlsa (qoʻngʻiroq oynasi), shu yerda eshitadi. */
+export function whenFallback(f: ((why: string) => void) | null): void { onFallback = f; }
 const AUDIO_KEEP = 60;
 
 /** Xizmat ovozini oldindan soʻraydi (keyingi gaplar oldingisi aytilayotganda tayyorlanadi). */
@@ -62,7 +66,11 @@ export function prefetch(text: string, lang: string): Promise<Blob | null> {
   if (!p) {
     p = fetch('/api/care/voice/tts', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'dmd' }, body: JSON.stringify({ text, lang }) })
       .then(r => {
-        if (r.status !== 200) return null;
+        if (r.status !== 200) {
+          const why = r.headers.get('x-voice-error');
+          lastVoiceError = why ? decodeURIComponent(why) : r.status === 204 ? '' : `HTTP ${r.status}`;
+          return null;
+        }
         if (r.headers.get('x-fallback')) queueMicrotask(() => audioOf.delete(key));   // vaqtinchalik ovoz: neyroovoz hali tayyorlamoqda
         return r.blob();
       }).catch(() => null);
@@ -87,7 +95,8 @@ export async function speak(text: string, lang: string, mode: Mode): Promise<voi
       await playBlob(blob);
       return;
     }
-    mode = 'browser';            // xizmat javob bermadi — brauzer aytadi
+    onFallback?.(lastVoiceError);
+    mode = 'browser';            // xizmat javob bermadi — brauzer aytadi (qoʻngʻiroq oynasi sababini koʻrsatadi)
   }
   if (mode === 'off' || !canSpeak()) {
     await new Promise<void>(res => { const id = window.setTimeout(res, NO_VOICE_MS); current = { stop: () => { window.clearTimeout(id); res(); } }; });
