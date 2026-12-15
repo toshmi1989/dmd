@@ -22,7 +22,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from . import bookings, drug_registry, icd, interactions, record, renal, specialists
+from . import bookings, drug_registry, icd, icd_variants, interactions, record, renal, specialists
 from .models import Booking, Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
@@ -1118,7 +1118,20 @@ def dx_set_suspected(db: Session, v: Visit, code: str, suspected: bool) -> Visit
 
 
 def dx_out(d: VisitDx) -> dict:
-    return {"code": d.code, "title": d.title, "kind": d.kind, "suspected": bool(d.suspected)}
+    c = d.clinical
+    return {"code": d.code, "title": d.title, "kind": d.kind, "suspected": bool(d.suspected),
+            "clinical": {"uz": c["uz"], "cyr": c["cyr"], "base": c["base"], "segs": c["segs"], "values": c.get("values", {})} if c else None}
+
+
+def dx_set_clinical(db: Session, v: Visit, code: str, choice: dict | None) -> VisitDx:
+    """Клиническая формулировка диагноза из реестра DMED (сборщик); None — убрать."""
+    _editable(v)
+    d = next((x for x in dx_list(db, v.id) if x.code == code), None)
+    if not d:
+        raise NotFound("visits.dx_not_chosen", "Этого диагноза нет среди выбранных.")
+    d.clinical = None if choice is None else icd_variants.choose(db, code, choice["base"], choice["segs"], choice.get("values") or {}, bool(d.suspected))
+    db.flush()
+    return d
 
 
 def dx_remove(db: Session, v: Visit, code: str) -> None:
@@ -1579,7 +1592,7 @@ def record_text(content: dict, lang: str) -> list[dict]:
     if content.get("dx"):
         kinds = {"ru": {"main": "Основной диагноз", "concomitant": "Сопутствующий"}, "uz": {"main": "Asosiy tashxis", "concomitant": "Hamroh tashxis"}}[lang]
         sus = {"ru": " (подозрение)", "uz": " (gumon)"}[lang]
-        out.append({"title": L["dx"], "lines": [f"{kinds.get(d.get('kind', 'main'), kinds['main'])}: {d['code']} {pick(d['title'])}{sus if d.get('suspected') else ''}" for d in content["dx"]]})
+        out.append({"title": L["dx"], "lines": [f"{kinds.get(d.get('kind', 'main'), kinds['main'])}: {d['code']} {pick(d['title'])}{' — ' + d['clinical']['uz'] if d.get('clinical') else ''}{sus if d.get('suspected') else ''}" for d in content["dx"]]})
     plan = [o for o in content.get("orders", []) if o["kind"] != "education"]
     if plan:
         out.append({"title": L["orders"], "lines": [pick(o.get("title")) or o["code"] for o in plan]})

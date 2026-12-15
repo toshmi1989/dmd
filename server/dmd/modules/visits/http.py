@@ -263,6 +263,26 @@ def dx_kind(visit_id: str, code: str, body: DxKindIn, p: Principal = Depends(aut
     return service.dx_out(d)
 
 
+@router.get("/{visit_id}/dx/{code}/variants")
+def dx_variants(visit_id: str, code: str, base: int | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    _visit(db, p, visit_id)
+    return service.icd_variants.bases(db, code) if base is None else service.icd_variants.rows(db, code, base)
+
+
+class DxClinicalIn(BaseModel):
+    base: int | None = None
+    segs: list[int] = []
+    values: dict[str, str] = {}
+
+
+@router.put("/{visit_id}/dx/{code}/clinical")
+def dx_clinical(visit_id: str, code: str, body: DxClinicalIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    choice = None if body.base is None else {"base": body.base, "segs": body.segs, "values": body.values}
+    return service.dx_out(service.dx_set_clinical(db, v, code, choice))
+
+
 class DxSuspectedIn(BaseModel):
     suspected: bool
 

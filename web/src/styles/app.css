@@ -535,3 +535,8 @@ button.dash-legend__item[aria-pressed="true"] { background: var(--color-accent-s
 .passport__row { align-items: flex-start; }
 .passport__label { flex: none; width: 11rem; padding-top: 2px; }
 @media (max-width: 640px) { .passport__row { flex-direction: column; gap: var(--sp-1); } .passport__label { width: auto; } }
+
+/* Klinik tashxis yigʻuvchisi: tanlangan tashxis qatori ostida, toʻliq kenglikda. */
+.dx-item { padding-bottom: var(--sp-3); border-bottom: var(--border-w) solid var(--color-border); }
+.dx-item:last-child { border-bottom: 0; }
+.dx-item__ctl { padding-left: var(--sp-3); }

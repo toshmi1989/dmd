@@ -7,6 +7,7 @@ import { PLAN_KINDS, type RiskGroup, type Rx, type RxCheck, type Score, type RxC
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { RefLinks, Why } from './Why';
+import { DxClinical } from './DxClinical';
 import { answerText } from './FormView';
 import { ReferBox } from '../network/Refer';
 import { PrintBox } from '../print/PrintBox';
@@ -60,6 +61,7 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
   const suspect = useMutation({ mutationFn: (v: { code: string; suspected: boolean }) => put<Dx>(`/api/visits/${id}/dx/${encodeURIComponent(v.code)}/suspected`, { suspected: v.suspected }),
     onSuccess: d => setDx(dx.map(x => (x.code === d.code ? d : x))) });
   const error = add.error ?? remove.error ?? kind.error ?? suspect.error;
+  const [composing, setComposing] = useState<string | null>(null);     // klinik formulirovka yigʻilayotgan tashxis
   // «Koʻp qoʻyadiganlarim»: shu shifokor bir yilda eng koʻp qoʻygan tashxislar (kam boʻlsa — muassasa boʻyicha); bir bosishda qoʻshiladi.
   const often = useQuery({ queryKey: ['visits', id, 'dx', 'frequent', dx.map(d => d.code).join()], queryFn: () => get<DxFound[]>(`/api/visits/${id}/dx/frequent`), placeholderData: p => p });
   // Qoidalardan kelgan tashxis tavsiyalari (kind: dx) — sababi bilan; rejaga (orders) yuborilmaydi.
@@ -129,21 +131,29 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
         {!dx.length ? <p className="muted">{t('dx.none')}</p>
           : <ul className="plain-list dx-list" id="dx-chosen">
               {dx.map(d => (
-                <li key={d.code} className="list-row" data-dx={d.code}>
-                  <span className="dx-code">{d.code}</span><span className="grow stack stack--tight"><span>{locAny(d.title)}</span>
-                    {(protos.data?.[d.code] ?? []).map(pr => (
-                      <span key={pr.code} className="refs" data-protocol={pr.code}>
-                        <span className="small muted">{t('dx.protocols')}: «{locAny(pr.title)}»</span>
-                        {pr.protocol_url && <a className="ref" href={pr.protocol_url} target="_blank" rel="noopener noreferrer"><Icon name="doc" sm /><span>{t('dx.protocol.pdf')}</span></a>}
-                        {pr.standard_url && <a className="ref" href={pr.standard_url} target="_blank" rel="noopener noreferrer"><Icon name="doc" sm /><span>{t('dx.protocol.std')}</span></a>}
-                        {pr.note && <span className="small muted">{locAny(pr.note)}</span>}
-                      </span>
-                    ))}</span>
-                  <Seg name={`dxkind-${d.code}`} label={t('dx.kind.label')} value={d.kind ?? 'main'} onChange={k => kind.mutate({ code: d.code, kind: k })}
-                    options={[{ v: 'main', l: t('dx.kind.main') }, { v: 'concomitant', l: t('dx.kind.concomitant') }]} />
-                  <Seg name={`dxsus-${d.code}`} label={t('dx.sure.label')} value={d.suspected ? 'yes' : 'no'} onChange={k => suspect.mutate({ code: d.code, suspected: k === 'yes' })}
-                    options={[{ v: 'no', l: t('dx.sure.confirmed') }, { v: 'yes', l: t('dx.sure.suspected') }]} />
-                  <Btn level="text" icon="close" busy={remove.isPending} onClick={() => remove.mutate(d.code)}>{t('common.remove')}</Btn>
+                <li key={d.code} className="dx-item stack stack--tight" data-dx={d.code}>
+                  <div className="list-row">
+                    <span className="dx-code">{d.code}</span><span className="grow stack stack--tight"><span>{locAny(d.title)}</span>
+                      {d.clinical && <span className="small" data-dx-clinical-text><span className="muted">{t('dx.cl.label')}: </span>{d.clinical.uz}</span>}
+                      {(protos.data?.[d.code] ?? []).map(pr => (
+                        <span key={pr.code} className="refs" data-protocol={pr.code}>
+                          <span className="small muted">{t('dx.protocols')}: «{locAny(pr.title)}»</span>
+                          {pr.protocol_url && <a className="ref" href={pr.protocol_url} target="_blank" rel="noopener noreferrer"><Icon name="doc" sm /><span>{t('dx.protocol.pdf')}</span></a>}
+                          {pr.standard_url && <a className="ref" href={pr.standard_url} target="_blank" rel="noopener noreferrer"><Icon name="doc" sm /><span>{t('dx.protocol.std')}</span></a>}
+                          {pr.note && <span className="small muted">{locAny(pr.note)}</span>}
+                        </span>
+                      ))}</span>
+                    <Btn level="text" icon="close" busy={remove.isPending} onClick={() => remove.mutate(d.code)}>{t('common.remove')}</Btn>
+                  </div>
+                  {/* Ikkinchi qator: tashxis turi, aniqligi va klinik formulirovka — bitta qatorga sigʻmaydi. */}
+                  <div className="row dx-item__ctl">
+                    <Seg name={`dxkind-${d.code}`} label={t('dx.kind.label')} value={d.kind ?? 'main'} onChange={k => kind.mutate({ code: d.code, kind: k })}
+                      options={[{ v: 'main', l: t('dx.kind.main') }, { v: 'concomitant', l: t('dx.kind.concomitant') }]} />
+                    <Seg name={`dxsus-${d.code}`} label={t('dx.sure.label')} value={d.suspected ? 'yes' : 'no'} onChange={k => suspect.mutate({ code: d.code, suspected: k === 'yes' })}
+                      options={[{ v: 'no', l: t('dx.sure.confirmed') }, { v: 'yes', l: t('dx.sure.suspected') }]} />
+                    <Btn level="secondary" icon="edit" onClick={() => setComposing(composing === d.code ? null : d.code)}>{t(d.clinical ? 'dx.cl.change' : 'dx.cl.open')}</Btn>
+                  </div>
+                  {composing === d.code && <DxClinical visitId={id} dx={d} onSaved={n => setDx(dx.map(x => (x.code === n.code ? n : x)))} onClose={() => setComposing(null)} />}
                 </li>
               ))}
             </ul>}

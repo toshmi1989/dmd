@@ -40,3 +40,65 @@ def test_full_icd_registry_search_and_suspected_diagnosis(clinic):
     assert d.put(f"/api/visits/{vid}/dx/A01.0/suspected", suspected=False)["suspected"] is False
     d.put(f"/api/visits/{vid}/dx/A01.0/suspected", suspected=True)
     assert [x["suspected"] for x in d.get(f"/api/visits/{vid}/card")["dx"]] == [True]
+
+
+def _variants_subset(tmp_path, codes):
+    """Кусок настоящего файла формулировок (только нужные коды, тексты перенумерованы) — загрузка за доли секунды."""
+    import gzip
+    import json
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[2] / "descriptions" / "data" / "icd10.variants.jsonl.gz"
+    with gzip.open(src, "rt", encoding="utf-8") as f:
+        meta, strings = json.loads(f.readline()), json.loads(f.readline())["strings"]
+        recs = [json.loads(line) for line in f if line[9:9 + 8].split('"')[0] in codes]
+    used = sorted({i for r in recs for b, s, *_ in r["rows"] for i in (b, *s)})
+    new = {old: k for k, old in enumerate(used)}
+    for r in recs:
+        r["rows"] = [[new[b], [new[x] for x in s], rt, q] for b, s, rt, q in r["rows"]]
+        r["axes"] = {str(new[int(k)]): v for k, v in r["axes"].items() if int(k) in new}
+    (tmp_path / "data").mkdir()
+    with gzip.open(tmp_path / "data" / "icd10.variants.jsonl.gz", "wt", encoding="utf-8") as f:
+        f.write(json.dumps(meta, ensure_ascii=False) + "\n")
+        f.write(json.dumps({"strings": [strings[i] for i in used]}, ensure_ascii=False) + "\n")
+        for r in recs:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    return tmp_path
+
+
+def test_clinical_formulation_is_composed_from_the_registry(clinic, tmp_path):
+    """Сборщик: основа → признаки, которые встречаются вместе в реестре; сохраняется только строка реестра; поля [ҳафта] — ввод."""
+    from dmd.core.db import session_scope
+    from dmd.modules.visits import icd_variants
+    root = _variants_subset(tmp_path, {"J18.9", "O10.0"})
+    with session_scope() as db:
+        assert icd_variants.load(db, root).endswith("2 кодов")
+        assert icd_variants.load(db, root) is None                                   # тот же файл — без перезагрузки
+    p, vid = to_doctor(clinic)
+    d = clinic["doctor"]
+    d.post(f"/api/visits/{vid}/dx", 201, code="J18.9")
+    b = d.get(f"/api/visits/{vid}/dx/J18.9/variants")
+    assert {x["cyr"] for x in b["bases"]} >= {"Пневмония", "Шифохонадан ташқари пневмония"} and "Ogʻirlik / daraja" in b["axes"]
+    cap = next(x for x in b["bases"] if x["cyr"] == "Шифохонадан ташқари пневмония")
+    assert cap["uz"] == "Shifoxonadan tashqari pnevmoniya"
+    r = d.get(f"/api/visits/{vid}/dx/J18.9/variants?base={cap['id']}")
+    byname = {t["cyr"]: int(i) for i, t in r["texts"].items()}
+    heavy, light = byname["оғир кечиши"], byname["енгил кечиши"]
+    assert not any(heavy in s and light in s for s, _ in r["rows"])                 # несовместимое в реестре не встречается вместе
+    assert r["axis"][str(heavy)] == 4                                                  # ось «тяжесть»
+    bad = d.put(f"/api/visits/{vid}/dx/J18.9/clinical", 400, base=cap["id"], segs=[heavy, light])
+    assert bad["code"] == "visits.dx_variant_unknown"
+    seg = next(s for s, _ in r["rows"] if heavy in s and len(s) == 2)
+    got = d.put(f"/api/visits/{vid}/dx/J18.9/clinical", base=cap["id"], segs=list(reversed(seg)))["clinical"]
+    assert got["cyr"].startswith("Шифохонадан ташқари пневмония, ") and "оғир кечиши" in got["cyr"] and got["segs"] == seg   # порядок — как в реестре
+    assert got["uz"].startswith("Shifoxonadan tashqari pnevmoniya, ")
+    assert d.get(f"/api/visits/{vid}/card")["dx"][0]["clinical"]["cyr"] == got["cyr"]
+    assert d.put(f"/api/visits/{vid}/dx/J18.9/clinical", base=None)["clinical"] is None          # убрать формулировку
+    d.post(f"/api/visits/{vid}/dx", 201, code="O10.0")
+    ob = d.get(f"/api/visits/{vid}/dx/O10.0/variants")["bases"]
+    preg = next(x for x in ob if x["cyr"] == "Ҳомиладорлик [№]")
+    pr = d.get(f"/api/visits/{vid}/dx/O10.0/variants?base={preg['id']}")
+    assert {"[№]", "[ҳафта]"} <= set(pr["fields"])
+    segs = next(s for s, _ in pr["rows"] if any("[ҳафта]" in pr["texts"][str(i)]["cyr"] for i in s))
+    assert d.put(f"/api/visits/{vid}/dx/O10.0/clinical", 400, base=preg["id"], segs=segs, values={"[№]": "2", "[ҳафта]": "50"})["code"] == "visits.dx_field_bad"
+    c = d.put(f"/api/visits/{vid}/dx/O10.0/clinical", base=preg["id"], segs=segs, values={"[№]": "2", "[ҳафта]": "32"})["clinical"]
+    assert c["cyr"].startswith("Ҳомиладорлик 2") and "32 ҳафта" in c["cyr"] and "[" not in c["uz"] and "32 hafta" in c["uz"]

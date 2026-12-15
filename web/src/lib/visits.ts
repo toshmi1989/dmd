@@ -32,7 +32,9 @@ export type Step = { code: string; title: Text; readonly: boolean; block: Block 
 export type Attention = { form: string | null; field: string | null; label: Text; value: Text | string | number | string[]; level: 'warn' | 'danger' };
 export type Danger = { form: string; field: string; label: Text; value: Text };
 export type Flag = { form: string; field: string; label: Text; value: number | string; level: 'warn' | 'danger'; norm: string | null };
-export type Dx = { code: string; title: Text; kind?: 'main' | 'concomitant'; suspected?: boolean };
+/* clinical — DMED reyestridagi klinik formulirovka: uz (lotin), cyr (manba), base/segs — tanlangan asos va belgilar. */
+export type Dx = { code: string; title: Text; kind?: 'main' | 'concomitant'; suspected?: boolean;
+  clinical?: { uz: string; cyr: string; base: number; segs: number[]; values: Record<string, string> } | null };
 /* Tavsiya manbasi: protokol hujjati va sahifasi (PDF #page=N bilan ochiladi). */
 export type Ref = { src: string; title: Text; page?: number | null; url?: string | null; order?: Text | null };
 export type Reason = { kind: 'form' | 'rule' | 'screening' | 'chronic' | 'therapy'; source: string; text: Text | string | null; basis?: { act?: string; ref?: string; state?: string } | null; sex?: Sex; age?: number; refs?: Ref[]; grounds?: Text[] };

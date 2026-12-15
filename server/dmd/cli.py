@@ -38,6 +38,10 @@ def main() -> None:
             out = registry.load_dir(db, Actor.system(), settings.descriptions_dir)
             from dmd.modules.staff import service as staff_service
             moved = staff_service.resync_roles(db, Actor.system())
+            from dmd.modules.visits import icd_variants
+            variants = icd_variants.load(db, settings.descriptions_dir)      # 3,9 млн формулировок: только если файл изменился
+        if variants:
+            print(variants)
         print(f"Файлов: {out['files']}; опубликовано новых версий: {len(out['published'])}" + (": " + ", ".join(out["published"]) if out["published"] else ""))
         for x in out["kept_constructor"]:
             print(f"ОСТАВЛЕНО (правили в конструкторе): {x['code']} — на сервере v{x['server']}, в репозитории v{x['file']}. Перенесите изменения вручную через конструктор.")

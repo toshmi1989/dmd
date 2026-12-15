@@ -663,6 +663,22 @@ async function main() {
         await step.locator('#dx-search').fill('I10');
         await step.locator('#dx-found [data-dx=I10]').getByRole('button', { name: 'Qoʻshish' }).click();
         await step.locator('#dx-chosen [data-dx=I10]').waitFor();
+        // Klinik tashxis DMED reyestridan: asos → belgilar; mos kelmaydigan belgi yoʻqoladi; saqlanadigani — reyestr satri.
+        const chosen = step.locator('#dx-chosen [data-dx=I10]');
+        await chosen.getByRole('button', { name: 'Klinik tashxisni aniqlashtirish' }).click();
+        const cl = chosen.locator('[data-dx-clinical=I10]');
+        await cl.locator('[data-cl-bases]').getByRole('button', { name: 'Gipertoniya kasalligi', exact: true }).click();
+        await cl.locator('[data-cl-axis]').first().waitFor();
+        const save = cl.locator('#cl-save-I10');
+        for (let i = 0; i < 12 && (await save.getAttribute('aria-disabled')) === 'true'; i++) {
+          await cl.locator('[data-cl-axis] button[aria-pressed=false]').first().click();
+        }
+        assert((await save.getAttribute('aria-disabled')) !== 'true', 'reyestrdagi formulirovkaga yetib kelindi');
+        const preview = await cl.locator('[data-cl-preview] .strong').innerText();
+        if (process.env.E2E_SHOTS) await cl.screenshot({ path: join(process.env.E2E_SHOTS, '23b-dx-clinical.png') });
+        await save.click();
+        await chosen.locator('[data-dx-clinical-text]').waitFor();
+        assert((await chosen.locator('[data-dx-clinical-text]').innerText()).includes(preview), `saqlangan klinik tashxis: ${preview}`);
         // Gumon («?»): tanlangan tashxisda belgilanadi va qaytariladi.
         await step.locator('#dx-chosen [data-dx=I10]').getByText('Gumon (?)').click();
         await page.waitForResponse(r => r.url().endsWith('/dx/I10/suspected') && r.status() === 200);

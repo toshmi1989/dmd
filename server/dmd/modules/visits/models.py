@@ -98,6 +98,7 @@ class VisitDx(Base):
     position: Mapped[int] = mapped_column(Integer)
     kind: Mapped[str] = mapped_column(String(12), default="main", server_default="main")      # main — основной, concomitant — сопутствующий
     suspected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())   # подозрение («?»): от него зависит маршрут по реестру DMED
+    clinical: Mapped[dict | None] = mapped_column(JSONB, nullable=True)   # клиническая формулировка реестра DMED: {uz, cyr, base, segs, values, route}
 
 
 class VisitRx(Base):
@@ -129,3 +130,28 @@ class VisitOrder(Base):
     reason: Mapped[dict | None] = mapped_column(JSONB)         # почему предложено: {kind, text, basis} — предложение всегда с причиной
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[str | None] = mapped_column(String(36))
+
+
+class IcdText(Base):
+    """Тексты клинических формулировок реестра DMED (основы и признаки): кириллица источника и латиница."""
+    __tablename__ = "icd_text"
+    __table_args__ = (S,)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    cyr: Mapped[str] = mapped_column(String)
+    uz: Mapped[str] = mapped_column(String)
+
+
+class IcdVariant(Base):
+    """Формулировки одного кода: строки [основа, [признаки], маршрут-биты, «?»] и ось каждого признака."""
+    __tablename__ = "icd_variant"
+    __table_args__ = (S,)
+    code: Mapped[str] = mapped_column(String(12), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)
+
+
+class IcdVariantMeta(Base):
+    """Что загружено: хэш файла и справка (оси, колонки маршрута, поля для ввода) — перезагрузка только при смене файла."""
+    __tablename__ = "icd_variant_meta"
+    __table_args__ = (S,)
+    key: Mapped[str] = mapped_column(String(20), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSONB)

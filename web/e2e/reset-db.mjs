@@ -25,6 +25,8 @@ with engine.begin() as conn:
 create_schema()
 with session_scope() as db:
     registry.load_dir(db, Actor.system(), settings.descriptions_dir)
+    from dmd.modules.visits import icd_variants
+    icd_variants.load(db, settings.descriptions_dir)      # 3,9 mln klinik formulirovka (DMED reyestri) — prodakshndagidek
     identity.create_platform_admin(db, os.environ["E2E_ADMIN_LOGIN"], os.environ["E2E_ADMIN_PASSWORD"], "Platforma administratori")
 print("ok")
 `;
