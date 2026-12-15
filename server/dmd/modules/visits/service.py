@@ -22,7 +22,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from . import bookings, drug_registry, interactions, record, renal, specialists
+from . import bookings, drug_registry, icd, interactions, record, renal, specialists
 from .models import Booking, Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
@@ -712,10 +712,11 @@ def passport(db: Session, v: Visit, card: dict) -> dict | None:
     """
     cfg = card.get("passport") or {}
     pat = patients.info(db, v.patient_id)
-    icd = {it["code"]: it["title"] for it in registry.published(db, "dict.icd10")["items"]} if registry.exists(db, "dict.icd10") else {}
+    ix = icd.index(db)
+    icd_title = ix.title if ix else (lambda c: None)
     disp = care.dispensary_plan(db, v.patient_id)
     on_disp = [d["icd"] for d in disp]
-    chronic = [{"code": c, "title": icd.get(c)} for c in pat.get("chronic") or [] if not _icd_covered(c, on_disp)]
+    chronic = [{"code": c, "title": icd_title(c)} for c in pat.get("chronic") or [] if not _icd_covered(c, on_disp)]
     # Диагнозы прошлых подписанных визитов за год (кроме хронических) — последний раз и сколько раз.
     since = clock.now() - timedelta(days=365)
     prev = select(Visit.id).where(Visit.patient_id == v.patient_id, Visit.id != v.id, Visit.document_id.is_not(None), Visit.created_at >= since)
@@ -723,7 +724,7 @@ def passport(db: Session, v: Visit, card: dict) -> dict | None:
     for code, at in db.execute(select(VisitDx.code, Visit.created_at).join(Visit, Visit.id == VisitDx.visit_id).where(VisitDx.visit_id.in_(prev)).order_by(Visit.created_at.desc())).all():
         if _icd_covered(code, on_disp) or code in (pat.get("chronic") or []):
             continue
-        r = seen.setdefault(code, {"code": code, "title": icd.get(code), "last": at.date().isoformat(), "n": 0})
+        r = seen.setdefault(code, {"code": code, "title": icd_title(code), "last": at.date().isoformat(), "n": 0})
         r["n"] += 1
     recent = list(seen.values())[:5]
     # Длительная терапия: выписанное «длительно» за год, по МНН — последнее назначение.
@@ -1024,17 +1025,20 @@ def _sex_rule(db: Session, code: str) -> str | None:
 
 
 def dx_search(db: Session, v: Visit, q: str) -> list[dict]:
-    """Поиск по МКБ-10. Диагноз не по полу не скрывается, а помечается с причиной (ТЗ, Б.2, строка 26)."""
-    pat, q = patients.info(db, v.patient_id), q.strip().lower()
-    chosen = {d.code for d in dx_list(db, v.id)}
+    """Поиск по МКБ-10: по коду («j069»), латинице, кириллице, русскому названию; несколько слов — все должны встретиться.
+    Диагноз не по полу не скрывается, а помечается с причиной (ТЗ, Б.2, строка 26). Рубрика с подрубриками (group) и код вне
+    перечня DMED (dmed=false) не запрещены — помечаются: решает врач."""
+    ix = icd.index(db)
+    if not ix:
+        return []
+    pat = patients.info(db, v.patient_id)
     out = []
-    for it in registry.published(db, "dict.icd10")["items"]:
-        if it["code"] in chosen or (q and q not in it["code"].lower() and not any(q in t.lower() for t in it["title"].values())):
-            continue
+    for it in ix.search(q, skip={d.code for d in dx_list(db, v.id)}):
         sex = _sex_rule(db, it["code"])
-        out.append({"code": it["code"], "title": it["title"], "allowed": sex in (None, pat["sex"]), "only_sex": sex if sex not in (None, pat["sex"]) else None})
-        if len(out) >= 30:
-            break
+        par = ix.by_code.get(it.get("parent") or "")
+        out.append({"code": it["code"], "title": icd.display(it), "allowed": sex in (None, pat["sex"]), "only_sex": sex if sex not in (None, pat["sex"]) else None,
+                    "group": bool(it.get("group")), "dmed": it.get("dmed", True), "dual": it.get("dual"),
+                    "parent": {"code": par["code"], "title": icd.display(par)} if par and not it.get("full") else None})
     return out
 
 
@@ -1044,7 +1048,8 @@ def dx_frequent(db: Session, v: Visit, account_id: str, limit: int = 10) -> list
     from collections import Counter
     pat = patients.info(db, v.patient_id)
     chosen = {d.code for d in dx_list(db, v.id)}
-    titles = {it["code"]: it["title"] for it in registry.published(db, "dict.icd10")["items"]}
+    ix = icd.index(db)
+    titles = ix.by_code if ix else {}
     def top(ids: list[str]) -> Counter:
         if not ids:
             return Counter()
@@ -1057,16 +1062,17 @@ def dx_frequent(db: Session, v: Visit, account_id: str, limit: int = 10) -> list
         sex = _sex_rule(db, code)
         if sex and sex != pat["sex"]:
             continue                                     # не по полу — в частых не показываем
-        out.append({"code": code, "title": titles[code], "allowed": True, "only_sex": None, "n": n, "scope": scope})
+        out.append({"code": code, "title": icd.display(titles[code]), "allowed": True, "only_sex": None, "n": n, "scope": scope})
         if len(out) >= limit:
             break
     return out
 
 
-def dx_add(db: Session, actor: events.Actor, v: Visit, code: str, kind: str | None = None) -> VisitDx:
+def dx_add(db: Session, actor: events.Actor, v: Visit, code: str, kind: str | None = None, suspected: bool = False) -> VisitDx:
     _editable(v)
-    item = next((it for it in registry.published(db, "dict.icd10")["items"] if it["code"] == code), None)
-    if not item:
+    ix = icd.index(db)
+    title = ix.title(code) if ix else None
+    if not title:
         raise DomainError("visits.dx_unknown", "Такого кода нет в справочнике диагнозов.")
     sex = _sex_rule(db, code)
     if sex and sex != patients.info(db, v.patient_id)["sex"]:
@@ -1076,7 +1082,7 @@ def dx_add(db: Session, actor: events.Actor, v: Visit, code: str, kind: str | No
         raise Conflict("visits.dx_exists", "Этот диагноз уже выбран.")
     if kind not in (None, "main", "concomitant"):
         raise DomainError("visits.dx_bad_kind", "Вид диагноза: основной или сопутствующий.")
-    d = VisitDx(id=new_id(), visit_id=v.id, code=code, title=item["title"], position=len(cur), kind=kind or ("concomitant" if cur else "main"))
+    d = VisitDx(id=new_id(), visit_id=v.id, code=code, title=title, position=len(cur), kind=kind or ("concomitant" if cur else "main"), suspected=bool(suspected))
     db.add(d)
     db.flush()
     return d
@@ -1099,6 +1105,22 @@ def dx_set_kind(db: Session, v: Visit, code: str, kind: str) -> VisitDx:
     return d
 
 
+def dx_set_suspected(db: Session, v: Visit, code: str, suspected: bool) -> VisitDx:
+    """Подозрение («?») или подтверждённый диагноз. По реестру DMED от этого зависит маршрут: подозрение ставит и направляет
+    семейный врач, подтверждает — специалист."""
+    _editable(v)
+    d = next((x for x in dx_list(db, v.id) if x.code == code), None)
+    if not d:
+        raise NotFound("visits.dx_not_chosen", "Этого диагноза нет среди выбранных.")
+    d.suspected = bool(suspected)
+    db.flush()
+    return d
+
+
+def dx_out(d: VisitDx) -> dict:
+    return {"code": d.code, "title": d.title, "kind": d.kind, "suspected": bool(d.suspected)}
+
+
 def dx_remove(db: Session, v: Visit, code: str) -> None:
     _editable(v)
     for d in dx_list(db, v.id):
@@ -1117,8 +1139,9 @@ def _order_titles(db: Session) -> dict[tuple[str, str], dict]:
         out.update({("referral", it["code"]): it["title"] for it in registry.published(db, "dict.specialists")["items"]})
     if registry.exists(db, "dict.education"):  # темы обучения пациента — предлагаются по проблемам, с причиной (ТЗ, Б.1, строка 14)
         out.update({("education", it["code"]): it["title"] for it in registry.published(db, "dict.education")["items"]})
-    if registry.exists(db, "dict.icd10"):      # подсказка диагноза — тоже предложение с причиной (ТЗ, Б.2, строка 25)
-        out.update({("dx", it["code"]): it["title"] for it in registry.published(db, "dict.icd10")["items"]})
+    ix = icd.index(db)                         # подсказка диагноза — тоже предложение с причиной (ТЗ, Б.2, строка 25)
+    if ix:
+        out.update({("dx", it["code"]): icd.display(it) for it in ix.items})
     return out
 
 
@@ -1301,7 +1324,7 @@ def referral_context(db: Session, v: Visit) -> dict:
         if row.answers.get("other"):
             complaints.append({"ru": row.answers["other"], "uz": row.answers["other"]})
     pick = lambda k: vals.get(f"form.nurse.vitals.{k}")
-    return {"bookings": specialists.of_visit(db, v.id), "purpose": v.purpose, "diagnosis": [{"code": d.code, "title": d.title, "kind": d.kind} for d in dx_list(db, v.id)], "complaints": complaints,
+    return {"bookings": specialists.of_visit(db, v.id), "purpose": v.purpose, "diagnosis": [dx_out(d) for d in dx_list(db, v.id)], "complaints": complaints,
             "vitals": {"sys": pick("sys"), "dia": pick("dia"), "hr": pick("hr"), "temp": pick("temp"), "height": vals.get("height"), "weight": vals.get("weight"),
                        "bmi": vals.get("form.nurse.anthropometry.bmi")}}
 
@@ -1555,7 +1578,8 @@ def record_text(content: dict, lang: str) -> list[dict]:
             out.append({"title": pick(form["title"]), "lines": lines})
     if content.get("dx"):
         kinds = {"ru": {"main": "Основной диагноз", "concomitant": "Сопутствующий"}, "uz": {"main": "Asosiy tashxis", "concomitant": "Hamroh tashxis"}}[lang]
-        out.append({"title": L["dx"], "lines": [f"{kinds.get(d.get('kind', 'main'), kinds['main'])}: {d['code']} {pick(d['title'])}" for d in content["dx"]]})
+        sus = {"ru": " (подозрение)", "uz": " (gumon)"}[lang]
+        out.append({"title": L["dx"], "lines": [f"{kinds.get(d.get('kind', 'main'), kinds['main'])}: {d['code']} {pick(d['title'])}{sus if d.get('suspected') else ''}" for d in content["dx"]]})
     plan = [o for o in content.get("orders", []) if o["kind"] != "education"]
     if plan:
         out.append({"title": L["orders"], "lines": [pick(o.get("title")) or o["code"] for o in plan]})
@@ -1605,7 +1629,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         "forms": [{"code": c, "version": r.form_version, "state": r.state, "role": r.role_code, "answers": r.answers,
                    "calc": forms.calc_fields(registry.version(db, c, r.form_version), r.answers, pat),
                    "carried_from": r.carried_from.isoformat() if r.carried_from else None, "source": r.source, "form": registry.version(db, c, r.form_version)} for c, r in ordered],
-        "dx": [{"code": d.code, "title": d.title, "kind": d.kind} for d in dxs],
+        "dx": [dx_out(d) for d in dxs],
         "orders": orders_out(db, v.id),
         "rx": rx_out(db, v.id),
         "risk_group": v.risk_group,

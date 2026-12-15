@@ -124,6 +124,10 @@ def current(db: Session, code: str) -> Description | None:
     return db.scalar(select(Description).where(Description.code == code, Description.status == "published"))
 
 
+def current_version(db: Session, code: str) -> int | None:
+    return db.scalar(select(Description.version).where(Description.code == code, Description.status == "published"))
+
+
 def _cache(db: Session) -> dict:
     """Кэш описаний на время одной сессии базы (одного запроса): карта визита читает одни и те же формы тысячи раз.
     Версия описания неизменна; «действующая» сбрасывается при публикации в этой же сессии."""

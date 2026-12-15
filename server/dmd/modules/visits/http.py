@@ -172,7 +172,7 @@ def card(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_
     checklist = service.prevent_checklist(db, v, c) if c.get("checklist") and service.track_of(db, v) == "prevent" else None
     return {"visit": summary, "card": {"code": c["code"], "title": c["title"], "role": role}, "steps": steps,
             "attention": service.attention(db, v) if any(s["block"] == "attention" for s in steps) else [],
-            "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [{"code": d.code, "title": d.title, "kind": d.kind} for d in service.dx_list(db, v.id)],
+            "danger": service.danger(db, v), "flags": service.vital_flags(db, v), "dx": [service.dx_out(d) for d in service.dx_list(db, v.id)],
             "orders": service.orders_out(db, v.id), "rx": service.rx_out(db, v.id), "next": service.next_moves(db, v, role),
             "todo": service.incomplete_steps(db, v), "checklist": checklist, "passport": service.passport(db, v, c) if c.get("passport") else None}
 
@@ -240,14 +240,15 @@ def dx_search(visit_id: str, q: str = "", p: Principal = Depends(auth), db: Sess
 class DxIn(BaseModel):
     code: str
     kind: str | None = None
+    suspected: bool = False
 
 
 @router.post("/{visit_id}/dx", status_code=201)
 def dx_add(visit_id: str, body: DxIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id)
     _role(db, p, v)
-    d = service.dx_add(db, actor(request, p), v, body.code, body.kind)
-    return {"code": d.code, "title": d.title, "kind": d.kind}
+    d = service.dx_add(db, actor(request, p), v, body.code, body.kind, body.suspected)
+    return service.dx_out(d)
 
 
 class DxKindIn(BaseModel):
@@ -259,7 +260,18 @@ def dx_kind(visit_id: str, code: str, body: DxKindIn, p: Principal = Depends(aut
     v = _visit(db, p, visit_id)
     _role(db, p, v)
     d = service.dx_set_kind(db, v, code, body.kind)
-    return {"code": d.code, "title": d.title, "kind": d.kind}
+    return service.dx_out(d)
+
+
+class DxSuspectedIn(BaseModel):
+    suspected: bool
+
+
+@router.put("/{visit_id}/dx/{code}/suspected")
+def dx_suspected(visit_id: str, code: str, body: DxSuspectedIn, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    v = _visit(db, p, visit_id)
+    _role(db, p, v)
+    return service.dx_out(service.dx_set_suspected(db, v, code, body.suspected))
 
 
 @router.delete("/{visit_id}/dx/{code}")

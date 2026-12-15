@@ -652,9 +652,22 @@ async function main() {
         await step.locator('#dx-found [data-dx=N40]').getByText('Faqat erkaklar uchun — bemor ayol').waitFor();
         assert(await step.locator('#dx-found [data-dx=N40] button').count() === 0, 'jinsga toʻgʻri kelmaydigan tashxisni qoʻshib boʻlmaydi');
         assert((await step.locator('#primary').getAttribute('aria-disabled')) === 'true', 'tashxissiz tasdiqlash tugmasi faol emas');
+        // DMED reyestri: kod nuqtasiz, kirillcha matn; rubrika aniqlashtirilmagan — belgilanadi, roʻyxatda yoʻq kod — ogohlantirish.
+        await step.locator('#dx-search').fill('j069');
+        await step.locator('#dx-found [data-dx="J06.9"]').waitFor();
+        await step.locator('#dx-search').fill('ўткир аппендицит');
+        await step.locator('#dx-found [data-dx=K35]').getByText('Rubrika: aniqlashtirilgan kodni tanlang').waitFor();
+        await step.locator('#dx-found [data-dx="K35.2"]').getByText('DMED roʻyxatida yoʻq').waitFor();
+        assert(/^Oʻtkir appenditsit/.test(await step.locator('#dx-found [data-dx="K35.2"]').innerText()) === false && /K35 · Oʻtkir appenditsit/.test(await step.locator('#dx-found [data-dx="K35.2"]').innerText()), 'aniqlashtirilgan kod ostida rubrika koʻrinadi');
+        if (process.env.E2E_SHOTS) await step.screenshot({ path: join(process.env.E2E_SHOTS, '23a-dx-registry.png') });
         await step.locator('#dx-search').fill('I10');
         await step.locator('#dx-found [data-dx=I10]').getByRole('button', { name: 'Qoʻshish' }).click();
         await step.locator('#dx-chosen [data-dx=I10]').waitFor();
+        // Gumon («?»): tanlangan tashxisda belgilanadi va qaytariladi.
+        await step.locator('#dx-chosen [data-dx=I10]').getByText('Gumon (?)').click();
+        await page.waitForResponse(r => r.url().endsWith('/dx/I10/suspected') && r.status() === 200);
+        await step.locator('#dx-chosen [data-dx=I10]').getByText('Tasdiqlangan').click();
+        await page.waitForResponse(r => r.url().endsWith('/dx/I10/suspected') && r.status() === 200);
         // Shifokor bemorni dispanser hisobiga oladi (AG) — imzo qadamida «Keyingi nazorat» chiqadi.
         const enrolled = await page.evaluate(async name => {
           const found = await (await fetch(`/api/patients?q=${encodeURIComponent(name)}`)).json();

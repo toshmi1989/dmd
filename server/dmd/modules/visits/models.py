@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, false as sa_false
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -97,6 +97,7 @@ class VisitDx(Base):
     title: Mapped[dict] = mapped_column(JSONB)
     position: Mapped[int] = mapped_column(Integer)
     kind: Mapped[str] = mapped_column(String(12), default="main", server_default="main")      # main — основной, concomitant — сопутствующий
+    suspected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())   # подозрение («?»): от него зависит маршрут по реестру DMED
 
 
 class VisitRx(Base):

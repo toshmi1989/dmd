@@ -32,7 +32,7 @@ export type Step = { code: string; title: Text; readonly: boolean; block: Block 
 export type Attention = { form: string | null; field: string | null; label: Text; value: Text | string | number | string[]; level: 'warn' | 'danger' };
 export type Danger = { form: string; field: string; label: Text; value: Text };
 export type Flag = { form: string; field: string; label: Text; value: number | string; level: 'warn' | 'danger'; norm: string | null };
-export type Dx = { code: string; title: Text; kind?: 'main' | 'concomitant' };
+export type Dx = { code: string; title: Text; kind?: 'main' | 'concomitant'; suspected?: boolean };
 /* Tavsiya manbasi: protokol hujjati va sahifasi (PDF #page=N bilan ochiladi). */
 export type Ref = { src: string; title: Text; page?: number | null; url?: string | null; order?: Text | null };
 export type Reason = { kind: 'form' | 'rule' | 'screening' | 'chronic' | 'therapy'; source: string; text: Text | string | null; basis?: { act?: string; ref?: string; state?: string } | null; sex?: Sex; age?: number; refs?: Ref[]; grounds?: Text[] };
@@ -69,7 +69,8 @@ export type Passport = {
   pregnant: boolean; visits_year: number; last_visit: string | null;
 };
 export type CheckItem = { group: 'measure' | 'screen' | 'test' | 'vaccine'; code: string; title: Text; state: 'done' | 'fresh' | 'ordered' | 'refused' | 'due' | 'overdue' | 'soon'; date?: string | null; program?: Text; label?: string };
-export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null; n?: number; scope?: 'mine' | 'clinic' };
+/* group — rubrikada aniqlashtirilgan kodlar bor; dmed=false — kod DMED roʻyxatida yoʻq (JSST yangilanishi); dual — qoʻsh kodlash (+ sabab, * koʻrinish). */
+export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null; n?: number; scope?: 'mine' | 'clinic'; group?: boolean; dmed?: boolean; dual?: '+' | '*' | null; parent?: { code: string; title: Text } | null };
 export type Signature = { provider: string; trial: boolean; signer_name?: string; note?: Text };
 export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string; visit_id?: string; text?: { uz?: RecordSection[]; ru?: RecordSection[] };
   /** Bemorga eslatma (dorilar, keyingi nazorat, xavfli belgilar) va qayerga ketgani: telegram / cabinet / null — kabineti yoʻq. */

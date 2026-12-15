@@ -4,7 +4,7 @@ from dmd.modules.forms import contract as forms
 from . import templating
 
 BASE_VARS = ["patient.full_name", "patient.birth_date", "patient.age", "patient.sex", "visit.purpose", "visit.date", "visit.kind", "risk_group", "signer", "signed_at", "sha256"]
-ITEM_VARS = {"dx": ["code", "title", "kind"], "rx": ["code", "dose", "freq", "days", "line", "signa"], "orders": ["kind", "code", "title", "reason"]}
+ITEM_VARS = {"dx": ["code", "title", "kind", "suspected"], "rx": ["code", "dose", "freq", "days", "line", "signa"], "orders": ["kind", "code", "title", "reason"]}
 BLOCKS = ("heading", "text", "record", "list", "signature")
 
 

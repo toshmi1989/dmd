@@ -200,9 +200,10 @@ def test_passport_gathers_the_longitudinal_picture(clinic):  # noqa: F811
     young = patient(clinic, name="Tursunov Bekzod", sex="m", birth="2004-05-05")
     v0 = clinic["reg"].post("/api/visits", 201, patient_id=young["id"], purpose="")
     assert clinic["nurse"].get(f"/api/visits/{v0['id']}/card")["passport"] is None                  # первое обращение — показывать нечего
-    from datetime import date, timedelta
+    from datetime import timedelta
+    from dmd.core import clock
     p = patient(clinic, name="Karimova Dilnoza", sex="f", birth="1962-04-04")
-    started = (date.today() - timedelta(days=200)).isoformat()
+    started = (clock.now().date() - timedelta(days=200)).isoformat()             # от часов приложения, не от сегодняшней даты: часы в тестах стоят
     clinic["doctor"].post(f"/api/care/patient/{p['id']}/dispensary", 201, nosology="fd1", basis="АГ 2 степени", started_on=started)
     vid, first = nurse_to_doctor(clinic, p, {})
     assert first["passport"]["dispensary"][0]["overdue"] == 1                                       # срок первого осмотра прошёл

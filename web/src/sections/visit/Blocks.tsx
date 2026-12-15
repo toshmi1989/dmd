@@ -56,7 +56,10 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
   const remove = useMutation({ mutationFn: (code: string) => del(`/api/visits/${id}/dx/${encodeURIComponent(code)}`).then(() => code), onSuccess: code => setDx(dx.filter(d => d.code !== code)) });
   const kind = useMutation({ mutationFn: (v: { code: string; kind: string }) => put<Dx>(`/api/visits/${id}/dx/${encodeURIComponent(v.code)}/kind`, { kind: v.kind }),
     onSuccess: d => setDx(dx.map(x => (x.code === d.code ? d : d.kind === 'main' ? { ...x, kind: 'concomitant' as const } : x))) });
-  const error = add.error ?? remove.error ?? kind.error;
+  // Gumon («?») yoki tasdiqlangan: DMED reyestrida yoʻnaltirish shunga bogʻliq (gumonni oilaviy shifokor qoʻyadi va yoʻnaltiradi).
+  const suspect = useMutation({ mutationFn: (v: { code: string; suspected: boolean }) => put<Dx>(`/api/visits/${id}/dx/${encodeURIComponent(v.code)}/suspected`, { suspected: v.suspected }),
+    onSuccess: d => setDx(dx.map(x => (x.code === d.code ? d : x))) });
+  const error = add.error ?? remove.error ?? kind.error ?? suspect.error;
   // «Koʻp qoʻyadiganlarim»: shu shifokor bir yilda eng koʻp qoʻygan tashxislar (kam boʻlsa — muassasa boʻyicha); bir bosishda qoʻshiladi.
   const often = useQuery({ queryKey: ['visits', id, 'dx', 'frequent', dx.map(d => d.code).join()], queryFn: () => get<DxFound[]>(`/api/visits/${id}/dx/frequent`), placeholderData: p => p });
   // Qoidalardan kelgan tashxis tavsiyalari (kind: dx) — sababi bilan; rejaga (orders) yuborilmaydi.
@@ -103,8 +106,17 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
         : <ul className="plain-list dx-list card card--list" id="dx-found">
             {found.data.map(d => (
               <li key={d.code} className="list-row" data-dx={d.code} data-allowed={d.allowed}>
-                <span className={`dx-code${d.allowed ? '' : ' muted'}`}>{d.code}</span>
-                <span className={`grow${d.allowed ? '' : ' muted'}`}>{locAny(d.title)}</span>
+                <span className={`dx-code${d.allowed ? '' : ' muted'}`}>{d.code}{d.dual ?? ''}</span>
+                <span className={`grow stack stack--tight${d.allowed ? '' : ' muted'}`}>
+                  <span>{locAny(d.title)}</span>
+                  {d.parent && <span className="small muted">{d.parent.code} · {locAny(d.parent.title)}</span>}
+                  {(d.group || d.dmed === false) && (
+                    <span className="row">
+                      {d.group && <Tag kind="info" icon="info">{t('dx.group')}</Tag>}
+                      {d.dmed === false && <Tag kind="warn" icon="info">{t('dx.notDmed')}</Tag>}
+                    </span>
+                  )}
+                </span>
                 {d.allowed
                   ? <Btn level="secondary" icon="plus" busy={add.isPending} onClick={() => add.mutate(d.code)}>{t('dx.add')}</Btn>
                   : <Tag icon="info">{t(SEX_ONLY[`${d.only_sex}:${card.visit.patient.sex}`] ?? 'dx.notAllowed')}</Tag>}
@@ -129,6 +141,8 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
                     ))}</span>
                   <Seg name={`dxkind-${d.code}`} label={t('dx.kind.label')} value={d.kind ?? 'main'} onChange={k => kind.mutate({ code: d.code, kind: k })}
                     options={[{ v: 'main', l: t('dx.kind.main') }, { v: 'concomitant', l: t('dx.kind.concomitant') }]} />
+                  <Seg name={`dxsus-${d.code}`} label={t('dx.sure.label')} value={d.suspected ? 'yes' : 'no'} onChange={k => suspect.mutate({ code: d.code, suspected: k === 'yes' })}
+                    options={[{ v: 'no', l: t('dx.sure.confirmed') }, { v: 'yes', l: t('dx.sure.suspected') }]} />
                   <Btn level="text" icon="close" busy={remove.isPending} onClick={() => remove.mutate(d.code)}>{t('common.remove')}</Btn>
                 </li>
               ))}

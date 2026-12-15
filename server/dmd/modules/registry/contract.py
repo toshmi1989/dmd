@@ -55,7 +55,12 @@ def render_document(template: dict, content: dict, meta: dict, lang: str) -> dic
 
 
 def exists(db: Session, code: str) -> bool:
-    return service.current(db, code) is not None
+    return service.current_version(db, code) is not None
+
+
+def published_version(db: Session, code: str) -> int | None:
+    """Номер действующей версии без чтения содержимого: большой справочник можно держать разобранным, пока номер тот же."""
+    return service.current_version(db, code)
 
 
 def resolved(db: Session, code: str, node_id: str | None) -> dict:

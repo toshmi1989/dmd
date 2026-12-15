@@ -223,8 +223,10 @@ def test_diagnosis_by_sex_is_shown_grey_with_the_reason(clinic):
     v = reg.post("/api/visits", 201, patient_id=patient(clinic)["id"])
     nurse_pass(clinic, v["id"])
     nurse.post(f"/api/visits/{v['id']}/move", to="doctor")
-    found = {x["code"]: x for x in doctor.get(f"/api/visits/{v['id']}/dx/search?q=")}
-    assert found["N40"] == {"code": "N40", "title": {"ru": "Гиперплазия предстательной железы"}, "allowed": False, "only_sex": "m"} and found["I10"]["allowed"]
+    assert doctor.get(f"/api/visits/{v['id']}/dx/search?q=") == []                       # пустой запрос — без списка на 14 тыс. кодов
+    n40 = doctor.get(f"/api/visits/{v['id']}/dx/search?q=N40")[0]
+    assert {k: n40[k] for k in ("code", "title", "allowed", "only_sex")} == {"code": "N40", "title": {"ru": "Гиперплазия предстательной железы"}, "allowed": False, "only_sex": "m"}
+    assert doctor.get(f"/api/visits/{v['id']}/dx/search?q=I10")[0]["allowed"]
     assert doctor.post(f"/api/visits/{v['id']}/dx", 400, code="N40")["code"] == "visits.dx_wrong_sex"
     assert [x["code"] for x in doctor.get(f"/api/visits/{v['id']}/dx/search?q=гиперт")] == ["I10"]
 
