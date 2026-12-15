@@ -269,6 +269,12 @@ def dx_variants(visit_id: str, code: str, base: int | None = None, p: Principal 
     return service.icd_variants.bases(db, code) if base is None else service.icd_variants.rows(db, code, base)
 
 
+@router.get("/{visit_id}/dx/{code}/route")
+def dx_route(visit_id: str, code: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Подсказка маршрута по реестру DMED: проект, не утверждён — показывается с пометкой, ничего не решает сама."""
+    return {"route": service.dx_route(db, _visit(db, p, visit_id), code)}
+
+
 class DxClinicalIn(BaseModel):
     base: int | None = None
     segs: list[int] = []

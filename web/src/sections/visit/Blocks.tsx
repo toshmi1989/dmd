@@ -8,6 +8,7 @@ import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { RefLinks, Why } from './Why';
 import { DxClinical } from './DxClinical';
+import { DxRoute } from './DxRoute';
 import { answerText } from './FormView';
 import { ReferBox } from '../network/Refer';
 import { PrintBox } from '../print/PrintBox';
@@ -153,6 +154,7 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
                       options={[{ v: 'no', l: t('dx.sure.confirmed') }, { v: 'yes', l: t('dx.sure.suspected') }]} />
                     <Btn level="secondary" icon="edit" onClick={() => setComposing(composing === d.code ? null : d.code)}>{t(d.clinical ? 'dx.cl.change' : 'dx.cl.open')}</Btn>
                   </div>
+                  <DxRoute visitId={id} dx={d} />
                   {composing === d.code && <DxClinical visitId={id} dx={d} onSaved={n => setDx(dx.map(x => (x.code === n.code ? n : x)))} onClose={() => setComposing(null)} />}
                 </li>
               ))}

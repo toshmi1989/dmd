@@ -103,6 +103,8 @@ def main(src: str, out: str) -> None:
                         rec["axes"][sid(s)] = no
                 rec["rows"].append([sid(segs[0]), [sid(s) for s in segs[1:]], route, int(sus)])
                 rows_total += 1
+    for rec in codes.values():                       # сводка маршрутов кода: [биты, «?», строк] — подсказка без чтения всех строк
+        rec["routes"] = [[m, q, n] for (m, q), n in Counter((r[2], r[3]) for r in rec["rows"]).most_common()]
     meta = {"source": "DMED_MKB10_v8_review_2026-12-15", "rows": rows_total, "codes": len(codes), "strings": len(strings),
             "axes": [{"cyr": c, "uz": u} for c, u in AXES], "route_cols": ROUTE_COLS,
             "placeholders": {"[№]": "int:1-", "[ҳафта]": "int:1-43", "[кун]": "int:0-", "[ой]": "int:0-36", "[ёш]": "int:0-", "[ўлчам]": "text:20"}}

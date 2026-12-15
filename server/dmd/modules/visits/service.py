@@ -1113,6 +1113,9 @@ def dx_set_suspected(db: Session, v: Visit, code: str, suspected: bool) -> Visit
     if not d:
         raise NotFound("visits.dx_not_chosen", "Этого диагноза нет среди выбранных.")
     d.suspected = bool(suspected)
+    c = d.clinical
+    if c:                                   # строка реестра с тем же «?» — у неё свой маршрут
+        d.clinical = icd_variants.choose(db, code, c["base"], c["segs"], c.get("values") or {}, d.suspected)
     db.flush()
     return d
 
@@ -1132,6 +1135,14 @@ def dx_set_clinical(db: Session, v: Visit, code: str, choice: dict | None) -> Vi
     d.clinical = None if choice is None else icd_variants.choose(db, code, choice["base"], choice["segs"], choice.get("values") or {}, bool(d.suspected))
     db.flush()
     return d
+
+
+def dx_route(db: Session, v: Visit, code: str) -> dict | None:
+    """Подсказка маршрута выбранного диагноза (проект реестра DMED, не правило)."""
+    d = next((x for x in dx_list(db, v.id) if x.code == code), None)
+    if not d:
+        raise NotFound("visits.dx_not_chosen", "Этого диагноза нет среди выбранных.")
+    return icd_variants.route_hint(db, code, bool(d.suspected), d.clinical)
 
 
 def dx_remove(db: Session, v: Visit, code: str) -> None:

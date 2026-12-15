@@ -540,3 +540,12 @@ button.dash-legend__item[aria-pressed="true"] { background: var(--color-accent-s
 .dx-item { padding-bottom: var(--sp-3); border-bottom: var(--border-w) solid var(--color-border); }
 .dx-item:last-child { border-bottom: 0; }
 .dx-item__ctl { padding-left: var(--sp-3); }
+
+/* Yoʻnaltirish maslahati (DMED reyestri, loyiha): yigʻilgan holda bir qator, ochilganda guruhlar. */
+.dx-route { padding-left: var(--sp-3); }
+.dx-route > summary { cursor: pointer; }
+.dx-route__list { display: grid; gap: 4px; margin: 8px 0 0; }
+.dx-route__row { display: grid; grid-template-columns: minmax(120px, 14rem) 1fr; gap: 8px; }
+.dx-route__row dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.dx-route__item--maybe { border-bottom: 1px dashed currentColor; }
+@media (max-width: 560px) { .dx-route__row { grid-template-columns: 1fr; gap: 0; } }

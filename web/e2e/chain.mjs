@@ -665,6 +665,12 @@ async function main() {
         await step.locator('#dx-chosen [data-dx=I10]').waitFor();
         // Klinik tashxis DMED reyestridan: asos → belgilar; mos kelmaydigan belgi yoʻqoladi; saqlanadigani — reyestr satri.
         const chosen = step.locator('#dx-chosen [data-dx=I10]');
+        // Yoʻnaltirish maslahati: loyiha belgisi bilan; formulirovkasiz — kod boʻyicha, bir qismi «formulirovkaga bogʻliq».
+        const route = chosen.locator('[data-dx-route]');
+        await route.locator('summary').getByText('loyiha, SSV tasdiqlamagan').waitFor();
+        assert((await route.getAttribute('data-dx-route')) === 'code', 'formulirovkasiz — kod boʻyicha maslahat');
+        await route.locator('summary').click();
+        await route.locator('[data-rt-maybe]').first().waitFor();
         await chosen.getByRole('button', { name: 'Klinik tashxisni aniqlashtirish' }).click();
         const cl = chosen.locator('[data-dx-clinical=I10]');
         await cl.locator('[data-cl-bases]').getByRole('button', { name: 'Gipertoniya kasalligi', exact: true }).click();
@@ -679,6 +685,10 @@ async function main() {
         await save.click();
         await chosen.locator('[data-dx-clinical-text]').waitFor();
         assert((await chosen.locator('[data-dx-clinical-text]').innerText()).includes(preview), `saqlangan klinik tashxis: ${preview}`);
+        await chosen.locator('[data-dx-route=formulation]').waitFor();
+        await chosen.locator('[data-dx-route=formulation]').evaluate(el => { el.open = true; });
+        assert(await chosen.locator('[data-dx-route] [data-rt-maybe]').count() === 0, 'formulirovka tanlangach yoʻnaltirish aniq');
+        if (process.env.E2E_SHOTS) await chosen.screenshot({ path: join(process.env.E2E_SHOTS, '23c-dx-route.png') });
         // Gumon («?»): tanlangan tashxisda belgilanadi va qaytariladi.
         await step.locator('#dx-chosen [data-dx=I10]').getByText('Gumon (?)').click();
         await page.waitForResponse(r => r.url().endsWith('/dx/I10/suspected') && r.status() === 200);

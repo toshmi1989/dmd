@@ -102,3 +102,30 @@ def test_clinical_formulation_is_composed_from_the_registry(clinic, tmp_path):
     assert d.put(f"/api/visits/{vid}/dx/O10.0/clinical", 400, base=preg["id"], segs=segs, values={"[№]": "2", "[ҳафта]": "50"})["code"] == "visits.dx_field_bad"
     c = d.put(f"/api/visits/{vid}/dx/O10.0/clinical", base=preg["id"], segs=segs, values={"[№]": "2", "[ҳафта]": "32"})["clinical"]
     assert c["cyr"].startswith("Ҳомиладорлик 2") and "32 ҳафта" in c["cyr"] and "[" not in c["uz"] and "32 hafta" in c["uz"]
+
+
+def test_route_hint_is_a_draft_from_the_registry(clinic, tmp_path):
+    """Маршрут — подсказка по реестру DMED (не утверждён): по коду — общее для всех строк и зависящее от формулировки;
+    «?» меняет маршрут (подозрение — семейный врач); с формулировкой — ровно её строка."""
+    from dmd.core.db import session_scope
+    from dmd.modules.visits import icd_variants
+    root = _variants_subset(tmp_path, {"I10"})
+    with session_scope() as db:
+        icd_variants.load(db, root)
+    p, vid = to_doctor(clinic)
+    d = clinic["doctor"]
+    d.post(f"/api/visits/{vid}/dx", 201, code="I10")
+    r = d.get(f"/api/visits/{vid}/dx/I10/route")["route"]
+    assert r["approved"] is False and r["basis"] == "code" and r["by_suspicion"] is True and r["variants"] > 1
+    assert {"dx_family", "dx_district"} <= set(r["sometimes"]) and r["always"] == []
+    d.put(f"/api/visits/{vid}/dx/I10/suspected", suspected=True)
+    s = d.get(f"/api/visits/{vid}/dx/I10/route")["route"]
+    assert s["variants"] == 1 and set(s["always"]) == {"103", "dx_family", "tx_family"} and s["sometimes"] == []
+    d.put(f"/api/visits/{vid}/dx/I10/suspected", suspected=False)
+    b = d.get(f"/api/visits/{vid}/dx/I10/variants")["bases"]
+    gk = next(x for x in b if x["cyr"] == "Гипертония касаллиги")
+    rows = d.get(f"/api/visits/{vid}/dx/I10/variants?base={gk['id']}")["rows"]
+    d.put(f"/api/visits/{vid}/dx/I10/clinical", base=gk["id"], segs=rows[0][0])
+    f = d.get(f"/api/visits/{vid}/dx/I10/route")["route"]
+    assert f["basis"] == "formulation" and f["always"] and f["sometimes"] == []
+    assert d.get(f"/api/visits/{vid}/dx/N40/route", 404)["code"] == "visits.dx_not_chosen"
