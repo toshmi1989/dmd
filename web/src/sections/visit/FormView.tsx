@@ -86,14 +86,14 @@ function CheckLine({ form, hit, ok, set, unitOf }: { form: string; hit: CheckHit
   );
 }
 
-type RowProps = { form: string; field: Field; value: Json | undefined; missing: boolean; invalid: boolean; set: SetAnswer; flag?: FieldFlag };
+type RowProps = { form: string; field: Field; value: Json | undefined; missing: boolean; invalid: boolean; set: SetAnswer; flag?: FieldFlag; note?: string };
 
 function FlagLine({ flag }: { flag?: FieldFlag }) {
   if (!flag) return null;
   return <span className={`field__flag${flag.level === 'danger' ? ' field__flag--danger' : ''} enter`} data-flag-level={flag.level}><Icon name={flag.level === 'danger' ? 'danger' : 'alert'} sm />{flag.text}</span>;
 }
 
-const Row = memo(function Row({ form, field, value, missing, invalid, set, flag }: RowProps) {
+const Row = memo(function Row({ form, field, value, missing, invalid, set, flag, note }: RowProps) {
   const id = fid(form, field.code);
   const label = loc(field.label);
   const hint = field.hint ? <span className="field__hint">{loc(field.hint)}</span> : null;
@@ -162,6 +162,7 @@ const Row = memo(function Row({ form, field, value, missing, invalid, set, flag 
         : field.type === 'date' ? <input className="input input--date" id={id} type="date" value={typeof value === 'string' ? value : ''} min={dayShift(field.past_days === undefined ? undefined : -field.past_days)} max={dayShift(field.future_days)} data-flag={invalid ? 'danger' : undefined} onChange={e => change(e.target.value || undefined)} />
         : <input className="input" id={id} autoComplete="off" maxLength={field.maxlen ?? TEXT_MAX} value={typeof value === 'string' ? value : ''} onChange={e => change(e.target.value || undefined)} />}
       {field.type === 'date' && invalid && typeof value === 'string' && <span className="field__flag field__flag--danger" data-date-bad={field.code}><Icon name="danger" sm />{dateRule(field)}</span>}
+      {note && <span className="small muted" data-derived-note={field.code}><Icon name="info" sm />{note}</span>}
       <FlagLine flag={flag} />
       {hint}
     </label>
@@ -183,7 +184,17 @@ function RestBtn({ form, rest, set }: { form: string; rest: [string, string][]; 
   );
 }
 
-type Props = { item: { code: string; form: FormDesc }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag>; calc?: Record<string, number>; own?: string[] | null; focus?: string[] | null };
+type Control = { day: string; source: 'booked' | 'plan' | 'changed'; days?: number; icd?: string[] };
+/** Sana tizimdan: nazoratga yozuv yoki dispanser rejasi. Shifokor oʻzgartirsa — izoh yoʻqoladi (sana endi uniki). */
+function controlNote(c: unknown, value: Json | undefined): string | undefined {
+  const ctl = c as Control | null | undefined;
+  if (!ctl || value !== ctl.day) return undefined;
+  if (ctl.source === 'booked') return t('derived.control.booked');
+  if (ctl.source === 'changed') return t('derived.control.changed');
+  return t('derived.control.plan', { icd: (ctl.icd ?? []).join(', '), n: ctl.days ?? 0 });
+}
+
+type Props = { item: { code: string; form: FormDesc; context?: Values | null }; answers: Values; run: Run; set: SetAnswer; flags?: Map<string, FieldFlag>; calc?: Record<string, number>; own?: string[] | null; focus?: string[] | null };
 
 export function FormView({ item, answers, run, set, flags, calc, own, focus }: Props) {
   // Boshqa rol soʻraydigan savollar: javob boʻlsa — faqat koʻrsatiladi (oʻzgartirib boʻlmaydi), boʻlmasa — koʻrsatilmaydi.
@@ -212,7 +223,8 @@ export function FormView({ item, answers, run, set, flags, calc, own, focus }: P
     answers[f.code] == null ? null
       : <p key={f.code} className="row" data-field-readonly={f.code}><span className="muted">{loc(f.label)}</span><b>{answerText(f, answers[f.code])}</b><Tag kind="info">{t('common.fromOther')}</Tag></p>
   ) : (
-    <Row key={f.code} form={item.code} field={f} value={f.type === 'calc' ? computed[f.code] : answers[f.code]} missing={missing.has(f.code)} invalid={invalid.has(f.code)} set={set} flag={flags?.get(f.code)} />
+    <Row key={f.code} form={item.code} field={f} value={f.type === 'calc' ? computed[f.code] : answers[f.code]} missing={missing.has(f.code)} invalid={invalid.has(f.code)} set={set} flag={flags?.get(f.code)}
+      note={f.from?.control ? controlNote(item.context?.['ctx.control'], answers[f.code]) : undefined} />
   );
   if (form.fields.length <= BIG || !form.fields.some(f => f.type === 'section')) {
     const rest = restNormal(fields, answers, mine);

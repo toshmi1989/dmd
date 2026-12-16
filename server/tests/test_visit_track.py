@@ -280,3 +280,75 @@ def test_card_review_asks_before_signing_and_records_the_answer(clinic):  # noqa
     uz = next(x for x in done["text"]["uz"] if x["title"] == "Kartani tekshirish")["lines"]
     assert all(line.endswith("Shifokor tekshirdi va tasdiqladi.") for line in uz)
     assert d.put(f"/api/visits/{vid2}/review/dates", 409, ok=False)["code"] == "visits.signed"
+
+
+def test_next_visit_date_comes_from_the_control_plan_and_follows_the_booking(clinic):  # noqa: F811
+    """Дата повторного приёма подставляется сама: по графику диспансерного наблюдения (АГ — раз в год), после записи
+    на контроль — датой записи, если врач её не менял. Вписанную врачом дату система не трогает."""
+    from datetime import date, timedelta
+    p = patient(clinic, name="Rasulov Anvar", sex="m", birth="1958-03-03")
+    clinic["doctor"].post(f"/api/care/patient/{p['id']}/dispensary", 201, nosology="fd1", basis="АГ 2 степени",
+                          started_on=(date.today() - timedelta(days=200)).isoformat())
+    vid, _ = nurse_to_doctor(clinic, p, {"purpose": ["disp"]})
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    d = clinic["doctor"]
+    out = lambda: next(i for s in d.get(f"/api/visits/{vid}/card")["steps"] for i in s["forms"] if i["code"] == "form.doctor.outcome")  # noqa: E731
+    o = out()
+    assert o["derived"]["next"] == "control" and o["context"]["ctx.control"]["source"] == "plan" and o["context"]["ctx.control"]["days"] == 365
+    plan = o["answers"]["next"]
+    assert d.get(f"/api/visits/{vid}/control-day")["control"]["day"] == plan                            # то же — при открытии шага исхода
+    d.put(f"/api/visits/{vid}/forms/form.doctor.outcome", answers={**o["answers"]})                       # сохранено как подставлено
+    nc = d.get(f"/api/visits/{vid}/next-control?days=90")
+    booked = d.post(f"/api/visits/{vid}/next-control", 201, day=nc["day"], time=nc["times"][0])
+    o = out()
+    assert o["answers"]["next"] == booked["day"] != plan and o["context"]["ctx.control"]["source"] == "booked"     # дата пошла за записью
+    assert "dates" not in [i["code"] for i in d.get(f"/api/visits/{vid}/review")["items"]]
+
+    # Дату, вписанную врачом, запись не трогает — расхождение спросит проверка карты.
+    p2 = patient(clinic, name="Rasulova Nodira", sex="f", birth="1959-04-04")
+    clinic["doctor"].post(f"/api/care/patient/{p2['id']}/dispensary", 201, nosology="fd1", basis="АГ 2 степени",
+                          started_on=(date.today() - timedelta(days=200)).isoformat())
+    vid2, _ = nurse_to_doctor(clinic, p2, {"purpose": ["disp"]})
+    clinic["nurse"].post(f"/api/visits/{vid2}/move", to="doctor")
+    mine = (date.today() + timedelta(days=10)).isoformat()
+    o2 = next(i for s in d.get(f"/api/visits/{vid2}/card")["steps"] for i in s["forms"] if i["code"] == "form.doctor.outcome")
+    d.put(f"/api/visits/{vid2}/forms/form.doctor.outcome", answers={**o2["answers"], "next": mine})
+    nc = d.get(f"/api/visits/{vid2}/next-control?days=90")
+    d.post(f"/api/visits/{vid2}/next-control", 201, day=nc["day"], time=nc["times"][0])
+    o2 = next(i for s in d.get(f"/api/visits/{vid2}/card")["steps"] for i in s["forms"] if i["code"] == "form.doctor.outcome")
+    assert o2["answers"]["next"] == mine and "next" not in o2["derived"]
+    assert "dates" in [i["code"] for i in d.get(f"/api/visits/{vid2}/review")["items"]]
+
+
+def test_card_review_report_shows_where_doctors_fix_instead_of_confirming(clinic):  # noqa: F811
+    """Отчёт rep.card_review: по пункту проверки — доля визитов, где врач исправил данные, а не подтвердил."""
+    from datetime import date, timedelta
+    d = clinic["doctor"]
+    # 1) вопрос «ОРВИ без жалоб» — врач исправил диагноз (убрал J06.9): пункт ушёл до подписи.
+    p = patient(clinic, name="Hasanov Ilyos", sex="m", birth="1985-05-05")
+    vid, _ = nurse_to_doctor(clinic, p, {})
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    d.post(f"/api/visits/{vid}/dx", 201, code="J06.9")
+    for s in d.get(f"/api/visits/{vid}/card")["steps"]:
+        for item in [i for i in s["forms"] if not i["readonly"]]:
+            fill(d, vid, item)
+    d.put(f"/api/visits/{vid}/kind", value="first")
+    assert "resp_no_complaints" in [i["code"] for i in d.get(f"/api/visits/{vid}/review")["items"]]      # врач увидел
+    d.call("DELETE", f"/api/visits/{vid}/dx/J06.9")
+    d.post(f"/api/visits/{vid}/dx", 201, code="Z00.0")
+    assert d.post(f"/api/visits/{vid}/sign")["stage"] == "done"
+    # 2) тот же вопрос — врач подтвердил.
+    p2 = patient(clinic, name="Hasanova Laylo", sex="f", birth="1986-06-06")
+    vid2, _ = nurse_to_doctor(clinic, p2, {})
+    clinic["nurse"].post(f"/api/visits/{vid2}/move", to="doctor")
+    d.post(f"/api/visits/{vid2}/dx", 201, code="J06.9")
+    for s in d.get(f"/api/visits/{vid2}/card")["steps"]:
+        for item in [i for i in s["forms"] if not i["readonly"]]:
+            fill(d, vid2, item)
+    d.put(f"/api/visits/{vid2}/kind", value="first")
+    assert confirm_review(d, vid2) == ["resp_no_complaints"]
+    d.post(f"/api/visits/{vid2}/sign")
+    today = date.today()
+    rep = clinic["admin"].post("/api/reports/run", code="rep.card_review", since=(today - timedelta(days=400)).isoformat(), until=(today + timedelta(days=400)).isoformat())
+    row = next(r for r in rep["rows"] if r["key"] == ["resp_no_complaints"])
+    assert row["n"] == 2 and row["hit"] == 1 and row["value"] == 0.5

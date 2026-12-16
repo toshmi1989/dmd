@@ -56,7 +56,8 @@ def stats(db: Session, node_ids: list[str] | None, since) -> dict:
     return {"total": total, "signed": signed, "forms": sum(by.values()), "auto_forms": by.get("carried", 0) + by.get("prefilled", 0)}
 
 
-REPORT_FIELDS = ["day", "month", "node_id", "stage", "urgent", "kind", "signed", "risk_group", "sex", "age", "age_group", "dx", "dx_group", "purpose"]
+REPORT_FIELDS = ["day", "month", "node_id", "stage", "urgent", "kind", "signed", "risk_group", "sex", "age", "age_group", "dx", "dx_group", "purpose",
+                 "review_asked", "review_fixed", "review_item"]
 
 
 def report_rows(db: Session, node_ids: list[str] | None, since, until) -> list[dict]:
@@ -84,8 +85,12 @@ def report_rows(db: Session, node_ids: list[str] | None, since, until) -> list[d
         age = pat.get("age")
         group = None if age is None else "0–17" if age < 18 else "18–39" if age < 40 else "40–64" if age < 65 else "65+"
         dx = main.get(v.id)
+        ok = v.review_ok or {}
+        seen, final = set(ok.get("_seen") or []), set(ok.get("_final") or [])
+        asked = sorted(seen | final)       # проверка карты: спрашивала ли, и исправил ли врач хоть один пункт (а не подтвердил)
         out.append({"id": v.id, "patient_id": v.patient_id, "day": v.created_at.date().isoformat(), "month": v.created_at.strftime("%Y-%m"), "node_id": v.node_id, "stage": v.stage, "urgent": bool(v.urgent),
-                    "kind": v.kind, "signed": v.document_id is not None, "risk_group": v.risk_group, "sex": pat.get("sex"), "age": age, "age_group": group, "dx": dx, "dx_group": dx[0] if dx else None, "purpose": v.purpose})
+                    "kind": v.kind, "signed": v.document_id is not None, "risk_group": v.risk_group, "sex": pat.get("sex"), "age": age, "age_group": group, "dx": dx, "dx_group": dx[0] if dx else None, "purpose": v.purpose,
+                    "review_asked": bool(asked), "review_fixed": bool(seen - final) if v.document_id else None, "review_item": asked[0].split(":")[0] if asked else None})
     return out
 
 

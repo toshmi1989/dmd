@@ -1556,6 +1556,8 @@ export const UZ = {
   'order.why.screening': 'Skrining: {sex}, {age} yosh', 'order.why.form': "So'rovnoma: {text}", 'order.why.rule': 'Qoida: {text}', 'order.basis': 'Asos',
   'order.summary': '{n} ta tayinlov: {list}', 'order.none': 'Tayinlov belgilanmadi', 'order.save': 'Rejani saqlash: {n} ta tayinlov',
   'order.empty.title': "Tavsiya yo'q", 'order.empty.text': "Javoblar, qoidalar va skrining dasturlari bo'yicha bu bemorga tekshiruv taklif qilinmadi. Rejani tayinlovsiz saqlashingiz mumkin.",
+  'derived.control.booked': "Nazoratga yozuv sanasi — tizim qoʻydi", 'derived.control.changed': "Davolash oʻzgardi — 1 oydan keyin nazorat (tizim taklifi)",
+  'derived.control.plan': "Dispanser rejasi boʻyicha ({icd}): {n} kundan keyin — tizim taklifi",
   'review.title': "Kartani tekshirish", 'review.lead': "Tizim taqiqlamaydi — soʻraydi. Toʻgʻri boʻlsa tasdiqlang, xato boʻlsa tuzating. Tasdiq tashrif yozuviga tushadi.",
   'review.left': "Tasdiqlanmagan: {n}", 'review.allOk': "Hammasi tekshirildi", 'review.ok': "Tasdiqlayman", 'review.undo': "Tasdiqni bekor qilish", 'review.fix': "Tuzatish", 'review.needOk': "tasdiqlang yoki tuzating",
   'confirm.findings': 'Topilmalar', 'confirm.dx': 'Tashxis va xavf guruhi', 'confirm.plan': 'Reja',

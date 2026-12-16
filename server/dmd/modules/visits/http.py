@@ -407,10 +407,19 @@ def print_form(visit_id: str, code: str, lang: str = "uz", p: Principal = Depend
     return service.print_form(db, _visit(db, p, visit_id), code, lang)
 
 
+@router.get("/{visit_id}/control-day")
+def control_day(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Дата повторного приёма, которую система предлагает сейчас: запись на контроль или график диспансерного наблюдения."""
+    return {"control": service.control_day(db, _visit(db, p, visit_id))}
+
+
 @router.get("/{visit_id}/review")
 def review(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     """Проверка карты перед подписью: расхождения, которые врач подтверждает или исправляет (docs/24-card-review.md)."""
-    return {"items": service.review(db, _visit(db, p, visit_id))}
+    v = _visit(db, p, visit_id)
+    items = service.review(db, v)
+    service.review_seen(db, v, items)
+    return {"items": items}
 
 
 class ReviewIn(BaseModel):

@@ -36,7 +36,7 @@ FIELD = {
                                                               "properties": {"code": {"type": "string"}, "label": TEXT, "say": TEXT, "level": {"enum": ["warn", "danger"]}}}},
         "show_if": {"$ref": "condition"}, "require_if": {"$ref": "condition"}, "formula": {"type": "string"},
         # «Не спрашивать дважды»: значение берётся из ответа другой формы этого визита (map — перевод вариантов; below — порог для числа).
-        "from": {"type": "object", "additionalProperties": False, "properties": {"form": {"type": "string"}, "field": {"type": "string"}, "orders": {"type": "string"}, "value": {"type": "string"},
+        "from": {"type": "object", "additionalProperties": False, "properties": {"form": {"type": "string"}, "field": {"type": "string"}, "orders": {"type": "string"}, "value": {"type": "string"}, "control": {"enum": ["day"]},
                  "map": {"type": "object"}, "below": {"type": "object", "required": ["lt", "then", "else"], "properties": {"lt": {"type": "number"}, "then": {"type": "string"}, "else": {"type": "string"}}}}},
         "asks": {"type": "array", "items": {"type": "string"}}, "sees": {"type": "array", "items": {"type": "string"}},
         # У раздела: коды жалоб медсестры, при которых раздел открывается первым (острое обращение — короткий путь).
@@ -94,7 +94,7 @@ SCHEMAS = {
     # Показатель/отчёт (ТЗ 6.2.8): что считаем (источник), какие записи берём (фильтр), как режем (разрезы), чем меряем (число или доля).
     "report": {"type": "object", "required": ["code", "version", "title", "source", "measure"], "additionalProperties": False, "properties": {
         **HEAD, "source": {"enum": ["visits"]}, "filter": {"$ref": "condition"},
-        "group_by": {"type": "array", "maxItems": 2, "items": {"enum": ["day", "month", "node_id", "stage", "urgent", "kind", "signed", "risk_group", "sex", "age_group", "dx", "dx_group"]}},
+        "group_by": {"type": "array", "maxItems": 2, "items": {"enum": ["day", "month", "node_id", "stage", "urgent", "kind", "signed", "risk_group", "sex", "age_group", "dx", "dx_group", "review_item"]}},
         "measure": {"oneOf": [{"type": "object", "required": ["type"], "additionalProperties": False, "properties": {"type": {"const": "count"}}},
                               {"type": "object", "required": ["type", "where"], "additionalProperties": False, "properties": {"type": {"const": "share"}, "where": {"$ref": "condition"}}}]}}},
     # Печатная форма (ТЗ 6.2.6): блоки с подстановками и условиями. locked — утверждённая МЗ форма: менять может только тот, у кого право registry.locked.

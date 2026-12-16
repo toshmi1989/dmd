@@ -1,8 +1,8 @@
 import { PatientResults } from '../lab/Results';
-import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
-import { ApiError, errorText, post, put } from '../../lib/api';
+import { ApiError, errorText, get, post, put } from '../../lib/api';
 import type { Json, Values } from '../../lib/conditions';
 import { fmtDate } from '../../lib/format';
 import { crossRefs, run as runForm, type Run, type Text } from '../../lib/forms';
@@ -458,7 +458,9 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
                       ) : null;
                     })()}
                     <BasisInfo form={f.form} />
-                    <FormView item={f} answers={e.answers} run={r} own={f.own} focus={f.focus} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />
+                    <ControlAware visitId={card.visit.id} item={f} answers={e.answers} set={setAnswer}>
+                      {item => <FormView item={item} answers={e.answers} run={r} own={f.own} focus={f.focus} set={setAnswer} flags={flagMaps.get(f.code)} calc={serverCalc[f.code]?.answers === e.answers ? serverCalc[f.code]?.calc : undefined} />}
+                    </ControlAware>
                     {(r.complete || r.waiting) && r.results.map((res, i) => <Note key={i} kind={res.level === 'ok' ? 'ok' : res.level === 'bad' ? 'danger' : res.level === 'wait' ? 'info' : 'warn'} title={locAny(res.text)} />)}
                     {screening && <div className="row"><Btn level="text" busy={busy} onClick={() => void refuse(f.code)}>{t('visit.refuse')}</Btn></div>}
                   </>}
@@ -553,4 +555,19 @@ function RoutingNote({ hint }: { hint: RoutingHint }) {
     <Note kind={hint.level === 'danger' ? 'danger' : 'warn'} title={t(hint.suggest === 'emergency' ? 'route.hint.emergency' : 'route.hint.urgent')}
       text={hint.flags.map(f => `${locAny(f.label)}: ${val(f.value)}${f.norm ? ` (${t('route.hint.norm', { norm: f.norm })})` : ''}`).join('; ')} />
   );
+}
+
+
+/** Keyingi koʻrik sanasi tizimdan (from.control): shakl ochilganda soʻraladi — karta ochilgandan keyin bemor dispanser hisobiga
+    olingan, retsept oʻzgargan yoki nazoratga yozilgan boʻlishi mumkin. Maydon boʻsh boʻlsa — sana qoʻyiladi; shifokor yozganini tegmaydi. */
+function ControlAware({ visitId, item, answers, set, children }: { visitId: string; item: FormItem; answers: Values; set: SetAnswer; children: (item: FormItem) => ReactNode }) {
+  const field = item.form.fields.find(x => x.from?.control);
+  const own = !!field && !item.readonly && (!item.own || item.own.includes(field.code));
+  const q = useQuery({ queryKey: ['visits', visitId, 'control-day'], queryFn: () => get<{ control: Values | null }>(`/api/visits/${visitId}/control-day`), enabled: own, gcTime: 0, staleTime: 0 });
+  const ctl = q.data?.control ?? null;
+  useEffect(() => {
+    if (field && own && ctl && answers[field.code] === undefined) set(item.code, field.code, ctl['day'] as string);
+  }, [ctl]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!field) return <>{children(item)}</>;
+  return <>{children(q.data ? { ...item, context: { ...(item.context ?? {}), 'ctx.control': ctl as Json } } : item)}</>;
 }

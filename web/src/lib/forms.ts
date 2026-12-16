@@ -13,6 +13,8 @@ export type Field = {
   show_if?: Cond; require_if?: Cond; asks?: string[]; sees?: string[]; formula?: string;
   /** Faqat yuzma-yuz (koʻrik talab qiladi): masofaviy soʻrovda berilmaydi. */
   remote?: boolean;
+  /** Qayerdan oʻzi toʻldiriladi: control — keyingi nazorat sanasi (yozuv yoki dispanser rejasi). */
+  from?: { control?: 'day'; [k: string]: unknown };
   /** Ballik soʻrovnoma: tanlovda {kod: ball}, sonda chegaralar [{lt|lte, p}]. */
   points?: Record<string, number> | { p: number; lt?: number; lte?: number }[];
   /** Jami ball maydoni: javoblar ballari + bemor boʻyicha ballar (yosh). */

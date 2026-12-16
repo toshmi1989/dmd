@@ -802,8 +802,12 @@ async function main() {
       },
       outcome: async step => {
         // Takroriy qabul — 10 kundan keyin deb yozildi; nazoratga yozuv esa (imzo qadamida) bir oydan keyin: imzodan oldin soʻraladi.
+        // Sana tizimdan: bemor dispanser hisobida, davolash boshlandi — 1 oydan keyin; qayerdan olingani maydon ostida.
+        await step.locator('[data-derived-note=next]').getByText('Davolash oʻzgardi').waitFor();
+        if (process.env.E2E_SHOTS) await step.locator('[data-field=next]').screenshot({ path: join(process.env.E2E_SHOTS, '20e-next-from-plan.png') });
         const d = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
         await step.locator('[data-field=next] input').fill(d);
+        await step.locator('[data-derived-note=next]').waitFor({ state: 'detached' });       // shifokor oʻzgartirdi — sana endi uniki
       },
       sign: async step => {
         assert(await mismatches() === 0, 'mijoz va server shakl hisobi bir xil (shifokor kartasi)');

@@ -1,6 +1,6 @@
 {
   "code": "form.doctor.outcome",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Результат приёма",
     "uz": "Qabul natijasi"
@@ -151,7 +151,10 @@
         "role.family_doctor"
       ],
       "past_days": 0,
-      "future_days": 400
+      "future_days": 400,
+      "from": {
+        "control": "day"
+      }
     }
   ]
 }

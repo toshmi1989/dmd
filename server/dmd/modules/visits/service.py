@@ -130,6 +130,12 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
                 if src and "orders" in src and f["code"] not in answers and db.scalar(select(VisitOrder.id).where(VisitOrder.visit_id == v.id, VisitOrder.kind == src["orders"]).limit(1)):
                     answers[f["code"]], derived[f["code"]] = src["value"], "orders"      # исход выводится из плана: направление → «направление к специалисту»
                     continue
+                if src and "control" in src:
+                    if f["code"] not in answers and not step.get("readonly"):
+                        ctl = control_day(db, v)
+                        if ctl:
+                            answers[f["code"]], derived[f["code"]] = ctl["day"], "control"      # врач видит, откуда дата, и может изменить
+                    continue
                 srow = rows.get(src["form"]) if src and "form" in src else None
                 if not src or "form" not in src or f["code"] in answers or not srow or srow.state in ("refused", "prefilled") or srow.answers.get(src["field"]) is None:
                     continue
@@ -150,6 +156,8 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
             own = _own(form, role)
             ro = bool(step.get("readonly")) or (own is not None and not own)
             fctx = form_context(db, v, form)
+            if any("control" in (f.get("from") or {}) for f in form["fields"]):
+                fctx["ctx.control"] = control_day(db, v)
             run = forms.run(form, answers, pat, None if ro else role, {**ctx, **fctx})
             items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty", "readonly": ro, "own": None if ro else own,
                           "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run,
@@ -790,6 +798,25 @@ def _future_booking(db: Session, patient_id: str) -> Booking | None:
     return db.scalar(select(Booking).where(Booking.patient_id == patient_id, Booking.state == "waiting", Booking.day > bookings.today()).order_by(Booking.day, Booking.time))
 
 
+def _control_plan(db: Session, v: Visit, disp: list[dict]) -> tuple[int, bool, int]:
+    regular = max(1, 365 // max(d["per_year"] for d in disp))
+    changed = any((r.reason or {}).get("kind") != "therapy" for r in rx_list(db, v.id))
+    return regular, changed, CHANGED_DAYS if changed else regular
+
+
+def control_day(db: Session, v: Visit) -> dict | None:
+    """Дата повторного приёма, которую система подставляет в исход визита: запись на контроль, если она есть;
+    иначе — по графику диспансерного наблюдения (лечение изменено — через месяц). Не на учёте и не записан — ничего."""
+    b = _future_booking(db, v.patient_id)
+    if b:
+        return {"day": b.day.isoformat(), "source": "booked"}
+    disp = care.dispensary_of(db, v.patient_id)
+    if not disp:
+        return None
+    _, changed, days = _control_plan(db, v, disp)
+    return {"day": (bookings.today() + timedelta(days=days)).isoformat(), "source": "changed" if changed else "plan", "days": days, "icd": [d["icd"] for d in disp]}
+
+
 def next_control(db: Session, v: Visit, days: int | None = None) -> dict | None:
     """Когда пациенту на диспансерном учёте прийти снова: система предлагает, врач выбирает срок и время, запись создаётся одной кнопкой.
 
@@ -799,9 +826,7 @@ def next_control(db: Session, v: Visit, days: int | None = None) -> dict | None:
     disp = care.dispensary_of(db, v.patient_id)
     if not disp:
         return None
-    regular = max(1, 365 // max(d["per_year"] for d in disp))
-    changed = any((r.reason or {}).get("kind") != "therapy" for r in rx_list(db, v.id))
-    suggested = CHANGED_DAYS if changed else regular
+    regular, changed, suggested = _control_plan(db, v, disp)
     days = days if days in (*FOLLOW_DAYS, regular) else suggested
     want = bookings.today() + timedelta(days=days)
     day, times = want, []
@@ -829,8 +854,23 @@ def book_next(db: Session, actor: events.Actor, v: Visit, day: str, time: str) -
     except ValueError:
         raise DomainError("bookings.bad_time", "Это время недоступно: выберите время из предложенных.") from None
     dx = ", ".join(d["icd"] for d in care.dispensary_of(db, v.patient_id))
+    planned = (control_day(db, v) or {}).get("day")
     b = bookings.create(db, actor, patient_id=v.patient_id, day=when, time=time, source="registry", application={"problem": f"Dispanser nazorati ({dx})"})
+    _follow_booking(db, v, planned, b.day.isoformat())
     return {"id": b.id, "day": b.day.isoformat(), "time": b.time}
+
+
+def _follow_booking(db: Session, v: Visit, planned: str | None, booked: str) -> None:
+    """Дата повторного приёма идёт за записью, если её не меняли руками: пусто или равна той, что подставила система.
+    Дату, которую врач вписал сам, система не трогает — расхождение спросит проверка карты перед подписью."""
+    if v.document_id:
+        return
+    for code, row in _rows(db, v.id).items():
+        form = registry.version(db, code, row.form_version)
+        for f in form["fields"]:
+            if "control" in (f.get("from") or {}) and row.answers.get(f["code"]) in (None, planned):
+                row.answers = {**row.answers, f["code"]: booked}
+    db.flush()
 
 
 def memo(db: Session, v: Visit) -> dict | None:
@@ -1737,6 +1777,18 @@ def review(db: Session, v: Visit) -> list[dict]:
     return items
 
 
+def review_seen(db: Session, v: Visit, items: list[dict]) -> None:
+    """Какие пункты врач видел (для отчёта «подтвердил или исправил»): пункт, которого нет среди подписанных, — исправлен."""
+    if v.document_id or not items:
+        return
+    cur = dict(v.review_ok or {})
+    seen = sorted(set(cur.get("_seen") or []) | {i["code"] for i in items})
+    if seen != cur.get("_seen"):
+        cur["_seen"] = seen
+        v.review_ok = cur
+        db.flush()
+
+
 def review_confirm(db: Session, actor: events.Actor, v: Visit, role: str, code: str, ok: bool) -> list[dict]:
     _editable(v)
     card = card_of(db, v)
@@ -1799,6 +1851,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         "review": [{"code": i["code"], "kind": i["kind"], "text": i["text"]} for i in checked],
     }
     content["text"] = {lang: record_text(content, lang) for lang in ("uz", "ru")}
+    v.review_ok = {**(v.review_ok or {}), "_final": [i["code"] for i in checked]}
     doc = documents.sign(db, actor, kind="visit_record", patient_id=v.patient_id, visit_id=v.id, node_id=v.node_id, content=content, signer_name=signer_name)
     v.document_id = doc["id"]
     issued = [{"kind": o["kind"], "code": o["code"], "reason": o.get("reason")} for o in content["orders"] if o["kind"] in ("lab", "fd", "referral")]

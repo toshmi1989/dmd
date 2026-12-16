@@ -1,0 +1,35 @@
+{
+  "code": "rep.card_review",
+  "version": 1,
+  "title": {
+    "ru": "Проверка карты перед подписью: где врачи исправляют, а не подтверждают",
+    "uz": "Kartani imzodan oldin tekshirish: shifokorlar qayerda tasdiqlamay, tuzatadi"
+  },
+  "basis": {
+    "state": "institution_decision",
+    "note": "Показатель качества правил проверки карты (docs/24): доля подписанных визитов с вопросом, где врач исправил данные хотя бы по одному пункту. Пункт, который почти всегда подтверждают, — кандидат на сужение. Разрез — по первому пункту визита."
+  },
+  "source": "visits",
+  "filter": {
+    "all": [
+      {
+        "field": "review_asked",
+        "eq": true
+      },
+      {
+        "field": "signed",
+        "eq": true
+      }
+    ]
+  },
+  "group_by": [
+    "review_item"
+  ],
+  "measure": {
+    "type": "share",
+    "where": {
+      "field": "review_fixed",
+      "eq": true
+    }
+  }
+}
