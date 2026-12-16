@@ -407,6 +407,23 @@ def print_form(visit_id: str, code: str, lang: str = "uz", p: Principal = Depend
     return service.print_form(db, _visit(db, p, visit_id), code, lang)
 
 
+@router.get("/{visit_id}/review")
+def review(visit_id: str, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    """Проверка карты перед подписью: расхождения, которые врач подтверждает или исправляет (docs/24-card-review.md)."""
+    return {"items": service.review(db, _visit(db, p, visit_id))}
+
+
+class ReviewIn(BaseModel):
+    ok: bool
+
+
+@router.put("/{visit_id}/review/{code}")
+def review_confirm(visit_id: str, code: str, body: ReviewIn, request: Request, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
+    v = _visit(db, p, visit_id, "visits.sign")
+    role = _role(db, p, v)
+    return {"items": service.review_confirm(db, actor(request, p), v, role, code, body.ok)}
+
+
 @router.post("/{visit_id}/sign")
 def sign(visit_id: str, request: Request, body: SignIn | None = None, p: Principal = Depends(auth), db: Session = Depends(get_db, scope="function")):
     v = _visit(db, p, visit_id, "visits.sign")

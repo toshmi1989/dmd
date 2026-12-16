@@ -8,7 +8,7 @@ sys.path.insert(0, "tests/acceptance")
 import pytest
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
-from conftest import Api, T0
+from conftest import Api, T0, confirm_review
 
 from dmd.modules.cabinet import telegram
 
@@ -85,6 +85,7 @@ def test_the_card_movements_the_result_after_the_review_and_the_prescription(cli
     clinic["doctor"].post(f"/api/visits/{v['id']}/dx", 201, code="I10")
     clinic["doctor"].put(f"/api/visits/{v['id']}/orders", items=[{"kind": "lab", "code": "oak"}])
     clinic["doctor"].put(f"/api/visits/{v['id']}/rx", items=[{"code": "enal", "dose": "10 mg", "freq": 2, "days": 30}])
+    confirm_review(clinic["doctor"], v['id'])
     clinic["doctor"].post(f"/api/visits/{v['id']}/sign")
     texts = " | ".join(n["text"]["uz"] for n in api.get("/api/m/notices"))
     assert "hamshira" in texts and "shifokor" in texts and "Qabul tugadi" in texts

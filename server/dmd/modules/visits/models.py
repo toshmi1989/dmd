@@ -34,6 +34,7 @@ class Visit(Base):
     track: Mapped[str | None] = mapped_column(String(10))                   # acute / chronic / prevent — тип обращения; пусто — действует подсказка системы
     booking_id: Mapped[str | None] = mapped_column(String(36))              # запись на время, с которой начат визит
     application: Mapped[dict | None] = mapped_column(JSONB)                  # заявка пациента: то, что он написал сам (для просмотра медсестрой)
+    review_ok: Mapped[dict | None] = mapped_column(JSONB)                    # проверка карты перед подписью: подтверждённые врачом пункты {код: отпечаток данных}
 
 
 class Booking(Base):

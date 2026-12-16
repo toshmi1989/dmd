@@ -6,7 +6,7 @@ import copy
 import json
 
 import pytest
-from conftest import REAL
+from conftest import REAL, confirm_review
 from test_real_descriptions import fill
 from test_visit import clinic, patient  # noqa: F401
 
@@ -50,6 +50,7 @@ def test_acute_from_the_nurse_short_path_and_focus(clinic):  # noqa: F811
         for item in [i for i in s["forms"] if not i["readonly"]]:
             fill(d, vid, item)
     d.put(f"/api/visits/{vid}/kind", value="first")
+    confirm_review(d, vid)
     done = d.post(f"/api/visits/{vid}/sign")                                                     # пропущенный шаг подписи не мешает
     assert done["text"]["uz"][0] == {"title": "Murojaat turi", "lines": ["oʻtkir kasallik"]}
     assert done["text"]["ru"][0] == {"title": "Тип обращения", "lines": ["острое заболевание"]}
@@ -100,6 +101,7 @@ def sign_simple(c, vid, override=None):
         for item in [i for i in s["forms"] if not i["readonly"]]:
             fill(d, vid, {**item, "answers": {**item["answers"], **(override or {}).get(item["code"], {})}})
     d.put(f"/api/visits/{vid}/kind", value="first")
+    confirm_review(d, vid)
     return d.post(f"/api/visits/{vid}/sign")
 
 
@@ -228,3 +230,53 @@ def test_passport_gathers_the_longitudinal_picture(clinic):  # noqa: F811
     assert pp["visits_year"] == 1 and pp["last_visit"]
     assert not any(c["code"] == "I10" for c in pp["chronic"] + pp["recent"])                     # учёт не повторяется в списке диагнозов
     assert any(o["kind"] == "screening" for o in pp["overdue"])                                    # 64 года: программы скрининга по возрасту
+
+
+def test_card_review_asks_before_signing_and_records_the_answer(clinic):  # noqa: F811
+    """Проверка карты перед подписью (docs/24): не запрет, а вопрос. Диагноз ОРВИ при жалобах без кашля и насморка,
+    перинатальный код у взрослого, «как в прошлый раз» без единой правки, дата повторного приёма против записи —
+    подпись ждёт, пока врач подтвердит или исправит. Изменились данные — вопрос задаётся снова; подтверждённое — в записи."""
+    from datetime import date, timedelta
+    p = patient(clinic, name="Karimova Dilnoza", sex="f", birth="1961-06-06")
+    clinic["doctor"].post(f"/api/care/patient/{p['id']}/dispensary", 201, nosology="fd1", basis="АГ 2 степени",
+                          started_on=(date.today() - timedelta(days=200)).isoformat())
+    vid, _ = nurse_to_doctor(clinic, p, {})
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    assert sign_simple(clinic, vid, {"form.doctor.complaints": {"bphigh": "yes"}})["stage"] == "done"
+    vid2, _ = nurse_to_doctor(clinic, p, {"purpose": ["disp"]})
+    clinic["nurse"].post(f"/api/visits/{vid2}/move", to="doctor")
+    d = clinic["doctor"]
+    d.post(f"/api/visits/{vid2}/history/seen")
+    rep = d.post(f"/api/visits/{vid2}/forms/form.doctor.complaints/repeat")
+    d.put(f"/api/visits/{vid2}/forms/form.doctor.complaints", answers=rep["answers"], finish=True)          # ни одной правки
+    nc = d.get(f"/api/visits/{vid2}/next-control?days=90")
+    d.post(f"/api/visits/{vid2}/next-control", 201, day=nc["day"], time=nc["times"][0])
+    d.post(f"/api/visits/{vid2}/dx", 201, code="J06.9")
+    hits = [x for x in d.get(f"/api/visits/{vid2}/dx/search?q=P07") if x["code"].startswith("P07")]
+    assert hits and hits[0]["age_note"]["ru"].startswith("Состояние перинатального периода")
+    for s in d.get(f"/api/visits/{vid2}/card")["steps"]:
+        for item in [i for i in s["forms"] if not i["readonly"] and i["code"] not in ("form.doctor.complaints", "form.doctor.outcome")]:
+            fill(d, vid2, item)
+    out = next(i for s in d.get(f"/api/visits/{vid2}/card")["steps"] for i in s["forms"] if i["code"] == "form.doctor.outcome")
+    nxt = (date.fromisoformat(nc["day"]) - timedelta(days=60)).isoformat()                          # «через месяц», а записан через три
+    fill(d, vid2, {**out, "answers": {**out["answers"], "next": nxt}})
+    d.put(f"/api/visits/{vid2}/kind", value="repeated")
+    items = {i["code"]: i for i in d.get(f"/api/visits/{vid2}/review")["items"]}
+    assert set(items) == {"resp_no_complaints", "repeat:form.doctor.complaints", "dates"}, items
+    assert not any(i["confirmed"] for i in items.values()) and items["resp_no_complaints"]["step"] == "complaints"
+    out = d.post(f"/api/visits/{vid2}/sign", 400)
+    assert out["code"] == "visits.review_pending" and len(out["details"]["items"]) == 3, out
+    d.put(f"/api/visits/{vid2}/review/resp_no_complaints", ok=True)
+    assert d.put(f"/api/visits/{vid2}/review/nope", 404, ok=True)["code"] == "visits.review_item"
+    # Новый диагноз меняет данные правила — подтверждение не переносится на другие данные; плюс вопрос о возрасте.
+    d.post(f"/api/visits/{vid2}/dx", 201, code="P07.3", kind="concomitant")
+    items = {i["code"]: i for i in d.get(f"/api/visits/{vid2}/review")["items"]}
+    assert "dx_age:P07.3" in items and items["resp_no_complaints"]["confirmed"] is False
+    assert sorted(confirm_review(d, vid2)) == sorted(["dx_age:P07.3", "resp_no_complaints", "repeat:form.doctor.complaints", "dates"])
+    done = d.post(f"/api/visits/{vid2}/sign")
+    sec = next(x for x in done["text"]["ru"] if x["title"] == "Проверка карты")["lines"]
+    assert len(sec) == 4 and all(line.endswith("Проверено врачом, подтверждено.") for line in sec)
+    assert any(line.startswith("P07.3: Состояние перинатального периода") for line in sec)
+    uz = next(x for x in done["text"]["uz"] if x["title"] == "Kartani tekshirish")["lines"]
+    assert all(line.endswith("Shifokor tekshirdi va tasdiqladi.") for line in uz)
+    assert d.put(f"/api/visits/{vid2}/review/dates", 409, ok=False)["code"] == "visits.signed"

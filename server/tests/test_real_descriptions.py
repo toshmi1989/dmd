@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import REAL
+from conftest import REAL, confirm_review
 from test_visit import clinic, patient, steps  # noqa: F401
 
 from dmd.modules.forms import engine
@@ -85,6 +85,7 @@ def walk(c, p, expect_screening):
     assert all(s["reasons"] and s["title"] for s in sugg)                       # предложение всегда с причиной
     doctor.put(f"/api/visits/{v['id']}/orders", items=[{"kind": s["kind"], "code": s["code"]} for s in sugg if s["kind"] in ("lab", "fd", "referral")])
     doctor.put(f"/api/visits/{v['id']}/kind", value="first")
+    confirm_review(doctor, v['id'])
     done = doctor.post(f"/api/visits/{v['id']}/sign")
     assert done["stage"] == "done" and done["signature"]["trial"] is True
     return {s["code"]: [r["kind"] for r in s["reasons"]] for s in sugg}
@@ -137,6 +138,7 @@ def test_emergency_path_nurse_calls_103_and_closes_the_visit(clinic):  # noqa: F
         assert nurse.post(f"/api/visits/{vid}/sign", 400)["details"]["steps"][0]["step"] == "call"
         assert nurse.put(f"/api/visits/{vid}/forms/form.nurse.emergency", 400, answers={"called": "not_called"}, finish=True)["details"]["fields"] == ["reason"]
         nurse.put(f"/api/visits/{vid}/forms/form.nurse.emergency", answers={"called": "called", "called_at": "10:42", "note": "1-son shahar shifoxonasi"}, finish=True)
+        confirm_review(nurse, vid)
         done = nurse.post(f"/api/visits/{vid}/sign")
         assert done["stage"] == "done" and done["signature"]["trial"] is True
         assert nurse.get("/api/visits/queue") == [] and doctor.get("/api/visits/queue") == []
@@ -279,6 +281,7 @@ def test_prescription_in_pharmaceutical_latin_and_visit_record_text(clinic):  # 
     assert doctor.put(f"/api/visits/{v['id']}/rx", 400, items=[{"code": "aspirin-cardio"}])["code"] == "visits.rx_unknown"   # только МНН из справочника
     nurse.put(f"/api/visits/{v['id']}/rx", 403, items=[])
     doctor.put(f"/api/visits/{v['id']}/kind", value="first")
+    confirm_review(doctor, v['id'])
     doctor.post(f"/api/visits/{v['id']}/sign")
     v2 = reg.post("/api/visits", 201, patient_id=v["patient"]["id"])
     for s in nurse.get(f"/api/visits/{v2['id']}/card")["steps"]:
@@ -331,6 +334,7 @@ def test_risk_group_is_proposed_by_the_order_and_confirmed_by_the_doctor(clinic)
     assert doctor.get(f"/api/visits/{v['id']}/risk-group")["confirmed"] == 4
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
     doctor.put(f"/api/visits/{v['id']}/kind", value="first")
+    confirm_review(doctor, v['id'])
     doctor.post(f"/api/visits/{v['id']}/sign", risk_group=4)
     assert reg.get(f"/api/patients/{v['patient']['id']}")["risk_group"] == 4
     e = clinic["admin"].get("/api/audit?type=visits.risk_group_confirmed")[0]["payload"]
@@ -377,6 +381,7 @@ def test_tavsiya_hypertension_ladder_with_protocol_pages(clinic):
     assert ("rx", "enal") not in sugg(clinic, vid)                                       # выписанное больше не предлагается
     doctor_fill(clinic, vid, {})
     d.put(f"/api/visits/{vid}/kind", value="first")
+    confirm_review(d, vid)
     done = d.post(f"/api/visits/{vid}/sign")
     lines = [ln for sec in done["text"]["ru"] for ln in sec["lines"]]
     assert any("Enalaprili" in ln and "[обоснование: АД 165/100" in ln for ln in lines)
@@ -410,6 +415,7 @@ def test_rx_interactions_with_the_visit_and_with_current_therapy(clinic):
     assert all(not [c for c in r["checks"] if c["kind"] == "interaction"] for r in rx)          # эналаприл + парацетамол — без предупреждений
     doctor_fill(clinic, vid, {})
     d.put(f"/api/visits/{vid}/kind", value="first")
+    confirm_review(d, vid)
     d.post(f"/api/visits/{vid}/sign")
 
     vid2 = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 148, "dia": 92}})
@@ -454,6 +460,7 @@ def test_visit_is_not_signed_with_a_dangerous_prescription(clinic):
     err = d.post(f"/api/visits/{vid}/sign", 400)
     assert err["code"] == "visits.rx_danger" and set(err["details"]["rx"]) == {"losar"}, err
     d.put(f"/api/visits/{vid}/rx", items=[{"code": "enal"}])
+    confirm_review(d, vid)
     d.post(f"/api/visits/{vid}/sign")
 
 
@@ -512,6 +519,7 @@ def test_combination_half_needs_a_reason_and_the_record_says_it(clinic):
     d.post(f"/api/visits/{vid}/dx", 201, code="I10")
     doctor_fill(clinic, vid, {})
     d.put(f"/api/visits/{vid}/kind", value="first")
+    confirm_review(d, vid)
     done = d.post(f"/api/visits/{vid}/sign")
     ru = [ln for sec in done["text"]["ru"] for ln in sec["lines"] if "Enalaprili" in ln][0]
     uz = [ln for sec in done["text"]["uz"] for ln in sec["lines"] if "Enalaprili" in ln][0]
@@ -570,6 +578,7 @@ def test_input_checks_block_the_impossible_and_ask_to_confirm_the_unusual(clinic
                 fill(doctor, v["id"], item)
     doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
     doctor.put(f"/api/visits/{v['id']}/kind", value="first")
+    confirm_review(doctor, v['id'])
     doc = doctor.post(f"/api/visits/{v['id']}/sign")
     signed = json.dumps(doc, ensure_ascii=False)
     assert "Qayta oʻlchandi va tasdiqlandi: harorat 34,2 °C." in signed and "Перемерено и подтверждено: температура 34,2 °C." in signed

@@ -72,7 +72,9 @@ export type Passport = {
 };
 export type CheckItem = { group: 'measure' | 'screen' | 'test' | 'vaccine'; code: string; title: Text; state: 'done' | 'fresh' | 'ordered' | 'refused' | 'due' | 'overdue' | 'soon'; date?: string | null; program?: Text; label?: string };
 /* group — rubrikada aniqlashtirilgan kodlar bor; dmed=false — kod DMED roʻyxatida yoʻq (JSST yangilanishi); dual — qoʻsh kodlash (+ sabab, * koʻrinish). */
-export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null; n?: number; scope?: 'mine' | 'clinic'; group?: boolean; dmed?: boolean; dual?: '+' | '*' | null; parent?: { code: string; title: Text } | null };
+export type DxFound = Dx & { allowed: boolean; only_sex: Sex | null; age_note?: Text | null; n?: number; scope?: 'mine' | 'clinic'; group?: boolean; dmed?: boolean; dual?: '+' | '*' | null; parent?: { code: string; title: Text } | null };
+/** Kartani imzodan oldin tekshirish: shifokor tasdiqlaydi yoki tuzatadi; maʼlumot oʻzgarsa — qayta soʻraladi. */
+export type ReviewItem = { code: string; kind: 'dx_age' | 'rule' | 'repeat' | 'dates'; text: Text; step: string | null; form: string | null; sig: string; confirmed: boolean };
 export type Signature = { provider: string; trial: boolean; signer_name?: string; note?: Text };
 export type Signed = { document_id: string; sha256: string; signature: Signature; signed_at: string; stage: string; visit_id?: string; text?: { uz?: RecordSection[]; ru?: RecordSection[] };
   /** Bemorga eslatma (dorilar, keyingi nazorat, xavfli belgilar) va qayerga ketgani: telegram / cabinet / null — kabineti yoʻq. */

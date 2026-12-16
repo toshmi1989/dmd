@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { loc, locAny, t, type Key } from '../../i18n';
 import { ApiError, del, errorText, get, post, put } from '../../lib/api';
 import { fmtDate, fmtDateTime } from '../../lib/format';
-import { PLAN_KINDS, type RiskGroup, type Rx, type RxCheck, type Score, type RxCatalog, type Advice, type Attention, type Dynamics, type Fresh, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion, type NextControl } from '../../lib/visits';
+import { PLAN_KINDS, type RiskGroup, type Rx, type RxCheck, type Score, type RxCatalog, type Advice, type Attention, type Dynamics, type Fresh, type SpecBooking, type SpecSlot, type Card, type CatalogItem, type Dx, type DxFound, type Order, type Protocol, type Reason, type Signed, type Suggestion, type NextControl, type ReviewItem } from '../../lib/visits';
 import type { Field, FormDesc } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { RefLinks, Why } from './Why';
@@ -113,10 +113,11 @@ export function DxBlock({ card, dx, setDx, onDone }: { card: Card; dx: Dx[]; set
                 <span className={`grow stack stack--tight${d.allowed ? '' : ' muted'}`}>
                   <span>{locAny(d.title)}</span>
                   {d.parent && <span className="small muted">{d.parent.code} · {locAny(d.parent.title)}</span>}
-                  {(d.group || d.dmed === false) && (
+                  {(d.group || d.dmed === false || d.age_note) && (
                     <span className="row">
                       {d.group && <Tag kind="info" icon="info">{t('dx.group')}</Tag>}
                       {d.dmed === false && <Tag kind="warn" icon="info">{t('dx.notDmed')}</Tag>}
+                      {d.age_note && <span data-dx-age><Tag kind="warn" icon="info">{loc(d.age_note)}</Tag></span>}
                     </span>
                   )}
                 </span>
@@ -321,8 +322,16 @@ export function SignBlock({ card, dx, orders, rx, orderTitle, findings, blockers
     },
     onSuccess: onSigned,
   });
+  const qc = useQueryClient();
+  const review = useQuery({ queryKey: ['visits', id, 'review', dx.map(d => d.code).join()], queryFn: () => get<{ items: ReviewItem[] }>(`/api/visits/${id}/review`), gcTime: 0 });
+  const pending = (review.data?.items ?? []).filter(i => !i.confirmed);
+  const toReview = () => document.getElementById('review')?.scrollIntoView({ block: 'center' });
   useEffect(() => {
     const e = sign.error;
+    if (e instanceof ApiError && e.code === 'visits.review_pending') {
+      void qc.invalidateQueries({ queryKey: ['visits', id, 'review'] });
+      toReview();
+    }
     if (e instanceof ApiError && e.code === 'visits.not_ready') {
       const steps = e.details['steps'] as { step: string }[] | undefined;
       if (steps?.[0]) onNotReady(steps[0].step);
@@ -366,11 +375,52 @@ export function SignBlock({ card, dx, orders, rx, orderTitle, findings, blockers
         </section>}
       </div>
       {hasDx && <NextControlBox visitId={id} rx={rx} />}
+      {review.isError && <ErrorNote error={review.error} retry={() => void review.refetch()} />}
+      {review.data && review.data.items.length > 0 && <ReviewBox visitId={id} card={card} items={review.data.items} onFix={onNotReady} />}
       {sign.isError && <Note kind="danger" title={errorText(sign.error)} />}
       {!hasDx && <Note kind="danger" title={t('emergency.title')} text={t('emergency.note')} />}
       <Confirm level="primary" id="primary" icon="lock" label={t(hasDx ? 'confirm.sign' : 'emergency.close')} question={`${t('confirm.ask')} ${t(hasDx ? 'confirm.askText' : 'emergency.closeAsk')}`} yes={t(hasDx ? 'confirm.yes' : 'emergency.yes')} busy={sign.isPending}
-        whyLinks={blockers} why={risk.isPending ? [t('risk.loading')] : []} whyLead={t('common.missing')} onYes={() => sign.mutate()} />
+        whyLinks={[...blockers, ...pending.map(i => ({ text: `${loc(i.text).split(/(?<=[.!?])\s/)[0]} — ${t('review.needOk')}`, go: toReview }))]}
+        why={risk.isPending || review.isPending ? [t('risk.loading')] : []} whyLead={t('common.missing')} onYes={() => sign.mutate()} />
     </div>
+  );
+}
+
+/** Kartani tekshirish: tizim taqiqlamaydi, soʻraydi. Har bir band — «Tasdiqlayman» yoki «Tuzatish» (kerakli qadamga oʻtadi).
+    Tasdiq maʼlumot izi bilan saqlanadi: maʼlumot oʻzgarsa, band yana soʻraladi; tasdiqlangan — tashrif yozuviga tushadi. */
+function ReviewBox({ visitId, card, items, onFix }: { visitId: string; card: Card; items: ReviewItem[]; onFix: (step: string) => void }) {
+  const qc = useQueryClient();
+  const set = useMutation({
+    mutationFn: ({ code, ok }: { code: string; ok: boolean }) => put<{ items: ReviewItem[] }>(`/api/visits/${visitId}/review/${encodeURIComponent(code)}`, { ok }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['visits', visitId, 'review'] }),
+  });
+  const stepOf = (i: ReviewItem) => i.step && card.steps.some(s => s.block === i.step || s.code === i.step)
+    ? (card.steps.find(s => s.code === i.step) ?? card.steps.find(s => s.block === i.step))!.code
+    : card.steps.find(s => s.forms.some(f => f.code === (i.form ?? '')))?.code ?? null;
+  const left = items.filter(i => !i.confirmed).length;
+  return (
+    <section className="card stack stack--tight" id="review" aria-labelledby="h-review" data-review={left}>
+      <div className="row row--between"><h3 id="h-review">{t('review.title')}</h3>
+        {left ? <Status kind="warn">{t('review.left', { n: left })}</Status> : <Status kind="ok">{t('review.allOk')}</Status>}</div>
+      <p className="small muted">{t('review.lead')}</p>
+      <ul className="plain-list stack stack--tight">
+        {items.map(i => {
+          const step = stepOf(i);
+          return (
+            <li key={i.code} className="review-item stack stack--tight" data-review-item={i.code} data-review-ok={i.confirmed}>
+              <p>{i.confirmed ? <Tick>{loc(i.text)}</Tick> : loc(i.text)}</p>
+              <span className="row">
+                {i.confirmed
+                  ? <Btn level="text" icon="close" busy={set.isPending} onClick={() => set.mutate({ code: i.code, ok: false })}>{t('review.undo')}</Btn>
+                  : <Btn level="secondary" icon="check" busy={set.isPending} onClick={() => set.mutate({ code: i.code, ok: true })}>{t('review.ok')}</Btn>}
+                {!i.confirmed && step && <Btn level="text" icon="edit" onClick={() => onFix(step)}>{t('review.fix')}</Btn>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {set.isError && <Note kind="danger" title={errorText(set.error)} />}
+    </section>
   );
 }
 
@@ -386,7 +436,7 @@ function NextControlBox({ visitId, rx }: { visitId: string; rx: Rx[] }) {
   const q = useQuery({ queryKey: key, queryFn: () => get<NextControl | null>(`/api/visits/${visitId}/next-control${days ? `?days=${days}` : ''}`), gcTime: 0 });
   const book = useMutation({
     mutationFn: (time: string) => post(`/api/visits/${visitId}/next-control`, { day: q.data?.day, time }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['visits', visitId, 'next-control'] }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['visits', visitId, 'next-control'] }); void qc.invalidateQueries({ queryKey: ['visits', visitId, 'review'] }); },
   });
   if (q.isPending) return <Skeleton rows={1} />;
   if (q.isError) return <ErrorNote error={q.error} retry={() => void q.refetch()} />;

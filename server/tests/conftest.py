@@ -127,3 +127,12 @@ def district(admin):
         out[kind] = first_login(temp["login"], temp["temporary_password"])
         out[kind + "_login"] = temp["login"]
     return out
+
+
+def confirm_review(api, vid):
+    """Проверка карты перед подписью: врач подтверждает каждый пункт (как кнопка «Tasdiqlayman»). Возвращает коды пунктов."""
+    items = api.get(f"/api/visits/{vid}/review")["items"]
+    for i in items:
+        if not i["confirmed"]:
+            api.put(f"/api/visits/{vid}/review/{i['code']}", ok=True)
+    return [i["code"] for i in items]

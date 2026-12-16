@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import pytest
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
-from conftest import Api
+from conftest import Api, confirm_review
 
 from dmd.core import clock
 from dmd.core.db import new_id, session_scope
@@ -35,6 +35,7 @@ def _signed_with_rx(clinic, drug="enal", freq=2, days=30, dose="10 mg", **pk):
     doctor_fill(clinic, vid)
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="I10")
     clinic["doctor"].put(f"/api/visits/{vid}/rx", items=[{"code": drug, "dose": dose, "freq": freq, "days": days}])
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     return p, vid
 
@@ -125,6 +126,7 @@ def test_allergy_is_shown_to_the_doctor_and_blocks_dispensing_until_a_reason_is_
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="J06.9")
     put = clinic["doctor"].put(f"/api/visits/{vid}/rx", items=[{"code": "amox", "dose": "500 mg", "freq": 3, "days": 7}])
     assert (put["items"] if isinstance(put, dict) else put)[0]["allergy"] == "Penitsillin"              # врач видит предупреждение у назначения
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     r = _rx(pharm, vid)
     assert r["allergy"] == "Penitsillin"

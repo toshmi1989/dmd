@@ -18,7 +18,7 @@ import itertools
 from datetime import timedelta
 
 import pytest
-from conftest import ADMIN_PASSWORD, PERSON, REAL, T0, Api, first_login
+from conftest import ADMIN_PASSWORD, PERSON, REAL, T0, Api, first_login, confirm_review
 from sqlalchemy import text
 
 from dmd.core import clock
@@ -219,6 +219,7 @@ def signed_visit(c, p=None, given=None, dgiven=None, dx="I10", orders=(), purpos
     c["doctor"].post(f"/api/visits/{vid}/dx", 201, code=dx)
     if orders:
         c["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": k, "code": code} for k, code in orders])
+    confirm_review(c["doctor"], vid)
     return p, vid, c["doctor"].post(f"/api/visits/{vid}/sign")
 
 

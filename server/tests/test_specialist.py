@@ -2,6 +2,7 @@
 import sys
 sys.path.insert(0, "tests/acceptance")
 import pytest
+from conftest import confirm_review
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
 
@@ -23,6 +24,7 @@ def test_the_referral_reaches_the_specialist_with_its_context_and_the_booking(cl
     clinic["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": "referral", "code": "card"}])
     slot = clinic["doctor"].get(f"/api/visits/{vid}/referrals/card/slots")[0]
     clinic["doctor"].post(f"/api/visits/{vid}/referrals/card/book", 201, slot=slot["id"])
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     o = next(x for x in clinic["spec"].get("/api/specialist/worklist") if x["visit_id"] == vid)
     assert o["context"]["diagnosis"][0]["code"] == "I10" and o["patient"]["id"] == p["id"] and "Кардиолог" in ru(o["titles"][0]) and o["context"]["booking"]["date"] == slot["date"] and o["context"]["booking"]["time"] == slot["time"]

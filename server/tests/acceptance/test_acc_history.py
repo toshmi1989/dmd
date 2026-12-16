@@ -6,6 +6,7 @@
 from datetime import datetime, timezone
 
 import pytest
+from conftest import confirm_review
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
 
@@ -50,6 +51,7 @@ def long_history(clinic):
         doctor_fill(clinic, vid, {"form.doctor.complaints": {"abd": "yes"}})
         clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="I10")
         clinic["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": "lab", "code": "glu"}])
+        confirm_review(clinic["doctor"], vid)
         clinic["doctor"].post(f"/api/visits/{vid}/sign")
     travel(T0)
     vid = booked(clinic, p, "yangi tashrif")

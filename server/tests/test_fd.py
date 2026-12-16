@@ -3,6 +3,7 @@
 import sys
 sys.path.insert(0, "tests/acceptance")
 import pytest
+from conftest import confirm_review
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
 
@@ -134,6 +135,7 @@ def test_fluorography_is_suggested_to_the_tb_risk_group_every_two_years(clinic):
     doctor_fill(clinic, vid)
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="E11.9")
     clinic["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": "fd", "code": "fluoro"}])
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     o = next(x for x in clinic["xray"].get("/api/fd/worklist") if x["visit_id"] == vid and x["code"] == "fluoro")
     clinic["xray"].post(f"/api/fd/orders/{o['id']}/tool/sign", state={"proto": "fluoro"}, conclusion="Patologik oʻzgarishsiz.")

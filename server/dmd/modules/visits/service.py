@@ -3,9 +3,10 @@
 Состав карточки роли, порядок шагов, какие формы и кому из пациентов — описания (card.*, form.*, scr.*, route.*).
 Здесь только исполнение: собрать карточку под пациента, сохранить ответы, проверить переход, подписать.
 """
+import hashlib
 import json
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -1065,7 +1066,7 @@ def dx_search(db: Session, v: Visit, q: str) -> list[dict]:
         sex = _sex_rule(db, it["code"])
         par = ix.by_code.get(it.get("parent") or "")
         out.append({"code": it["code"], "title": icd.display(it), "allowed": sex in (None, pat["sex"]), "only_sex": sex if sex not in (None, pat["sex"]) else None,
-                    "group": bool(it.get("group")), "dmed": it.get("dmed", True), "dual": it.get("dual"),
+                    "group": bool(it.get("group")), "dmed": it.get("dmed", True), "dual": it.get("dual"), "age_note": dx_age_note(db, it["code"], pat),
                     "parent": {"code": par["code"], "title": icd.display(par)} if par and not it.get("full") else None})
     return out
 
@@ -1611,8 +1612,8 @@ def record_text(content: dict, lang: str) -> list[dict]:
     Собирается из снимка, поэтому текст старой карты не меняется при правке форм.
     """
     pick = lambda t: (t or {}).get(lang) or (t or {}).get("ru") or (t or {}).get("uz") or ""
-    L = {"ru": {"dx": "Диагноз", "orders": "Назначения", "rx": "Рецепты", "edu": "Обучение пациента", "refused": "пациент отказался отвечать", "purpose": "Цель визита", "why": "обоснование"},
-         "uz": {"dx": "Tashxis", "orders": "Tayinlovlar", "rx": "Retseptlar", "edu": "Bemorni oʻqitish", "refused": "bemor javob berishdan bosh tortdi", "purpose": "Tashrif maqsadi", "why": "asos"}}[lang]
+    L = {"ru": {"dx": "Диагноз", "orders": "Назначения", "rx": "Рецепты", "edu": "Обучение пациента", "refused": "пациент отказался отвечать", "purpose": "Цель визита", "why": "обоснование", "review": "Проверка карты", "reviewed": "Проверено врачом, подтверждено."},
+         "uz": {"dx": "Tashxis", "orders": "Tayinlovlar", "rx": "Retseptlar", "edu": "Bemorni oʻqitish", "refused": "bemor javob berishdan bosh tortdi", "purpose": "Tashrif maqsadi", "why": "asos", "review": "Kartani tekshirish", "reviewed": "Shifokor tekshirdi va tasdiqladi."}}[lang]
     out = []
     if content["visit"].get("track"):
         out.append({"title": record.TRACK_TITLE[lang], "lines": [record.TRACK_NAME[content["visit"]["track"]][lang]]})
@@ -1647,7 +1648,112 @@ def record_text(content: dict, lang: str) -> list[dict]:
     edu = [o for o in content.get("orders", []) if o["kind"] == "education"]
     if edu:
         out.append({"title": L["edu"], "lines": [pick(o.get("title")) or o["code"] for o in edu]})
+    if content.get("review"):
+        out.append({"title": L["review"], "lines": [f"{_fact(pick(i['text']))} {L['reviewed']}" for i in content["review"]]})
     return out
+
+
+# ── Проверка карты перед подписью (docs/24-card-review.md) ──
+# Не запрет, а вопрос врачу: возраст и диагноз, жалобы и диагноз, измерения и впервые поставленный диагноз,
+# «как в прошлый раз» без единой правки, дата повторного приёма против записи. Подтверждение хранится с отпечатком данных:
+# изменились данные — вопрос задаётся снова. Подтверждённое попадает в запись визита.
+REVIEW = "dict.card.review"
+DATE_GAP = 3          # дней: расхождение даты повторного приёма и записи меньше этого — не вопрос
+
+
+def _sig(*parts) -> str:
+    return hashlib.sha1(json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def _cond_fields(cond: dict) -> list[str]:
+    out = []
+    for k in ("all", "any", "count"):
+        for c in cond.get(k, []):
+            out += _cond_fields(c)
+    if "not" in cond:
+        out += _cond_fields(cond["not"])
+    if "field" in cond:
+        out.append(cond["field"])
+    return out
+
+
+def _fact(text: str) -> str:
+    """Первая фраза пункта — сам факт расхождения; она и идёт в запись («врач проверил и подтвердил»)."""
+    return re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0]
+
+
+def dx_age_note(db: Session, code: str, pat: dict) -> dict | None:
+    if not registry.exists(db, REVIEW):
+        return None
+    age = pat.get("age")
+    if age is None:
+        return None
+    for it in registry.published(db, REVIEW).get("dx_age", []):
+        if code.startswith(tuple(it["prefix"])) and (age < it.get("age_min", 0) or age > it.get("age_max", 999)):
+            return it["text"]
+    return None
+
+
+def review(db: Session, v: Visit) -> list[dict]:
+    if not registry.exists(db, REVIEW):
+        return []
+    d = registry.published(db, REVIEW)
+    pat = patients.info(db, v.patient_id)
+    rows = _rows(db, v.id)
+    data = {**facts(db, v), "visit.kind": v.kind, **{f"{c}._done": "yes" for c, r in rows.items() if r.state == "done"}}
+    ok = v.review_ok or {}
+    items = []
+
+    def add(code: str, kind: str, text: dict, step: str | None, sig: str, form: str | None = None) -> None:
+        items.append({"code": code, "kind": kind, "text": text, "step": step, "form": form, "sig": sig, "confirmed": ok.get(code) == sig})
+
+    for dx in dx_list(db, v.id):
+        t = dx_age_note(db, dx.code, pat)
+        if t:
+            add(f"dx_age:{dx.code}", "dx_age", {k: f"{dx.code}: {x}" for k, x in t.items()}, "dx", _sig(dx.code, pat.get("age")))
+    for r in d.get("rules", []):
+        if forms.evaluate(r["when"], data, pat):
+            add(r["code"], "rule", r["text"], r.get("step"), _sig(r["code"], [data.get(f) for f in _cond_fields(r["when"])]))
+    for code, row in rows.items():
+        if row.source != LAST_VISIT or row.state == "refused":
+            continue
+        prev = _last_row(db, v, code)
+        own = {k: x for k, x in row.answers.items() if not k.startswith("_")}
+        if prev and own and all(prev.answers.get(k) == x for k, x in own.items()):
+            form = registry.version(db, code, row.form_version)
+            add(f"repeat:{code}", "repeat", {lang: t.replace("{form}", form["title"].get(lang) or form["title"]["ru"]) for lang, t in d["texts"]["repeat"].items()},
+                None, _sig(code, own), form=code)
+    nxt = data.get("form.doctor.outcome.next")
+    b = _future_booking(db, v.patient_id)
+    if nxt and b:
+        try:
+            gap = abs((date.fromisoformat(nxt) - b.day).days)
+        except ValueError:
+            gap = 0
+        if gap > DATE_GAP:
+            dm = lambda x: f"{x[8:10]}.{x[5:7]}.{x[:4]}"     # noqa: E731 — как в интерфейсе: 15.01.2027
+            add("dates", "dates", {lang: t.replace("{next}", dm(nxt)).replace("{booked}", dm(b.day.isoformat())) for lang, t in d["texts"]["dates"].items()},
+                None, _sig(nxt, b.day.isoformat()), form="form.doctor.outcome")
+    return items
+
+
+def review_confirm(db: Session, actor: events.Actor, v: Visit, role: str, code: str, ok: bool) -> list[dict]:
+    _editable(v)
+    card = card_of(db, v)
+    if not card or card["role"] != role:
+        raise Forbidden("visits.not_your_stage", "Визит сейчас на другом этапе — заполнять его может другая роль.")
+    it = next((i for i in review(db, v) if i["code"] == code), None)
+    if not it:
+        raise NotFound("visits.review_item", "Такого пункта проверки в карте нет — данные уже изменились.")
+    cur = dict(v.review_ok or {})
+    if ok:
+        cur[code] = it["sig"]
+    else:
+        cur.pop(code, None)
+    v.review_ok = cur
+    db.flush()
+    events.publish(db, events.Event("visits.review_confirmed", {"code": code, "ok": ok}, v.node_id, f"visit:{v.id}"), actor)
+    return review(db, v)
 
 
 # ── Подпись ──
@@ -1669,6 +1775,10 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
     blocked = rx_blocked(db, v.id)
     if blocked:
         raise DomainError("visits.rx_danger", "В рецептах есть опасное назначение: замените или уберите препарат.", rx=blocked)
+    checked = review(db, v)
+    pending = [i for i in checked if not i["confirmed"]]
+    if pending:
+        raise DomainError("visits.review_pending", "Перед подписью проверьте карту: подтвердите или исправьте отмеченное.", items=pending)
     pat = patients.info(db, v.patient_id)
     rows = _rows(db, v.id)
     # Порядок разделов записи — порядок карточек визита: сначала медсестра, затем врач.
@@ -1686,6 +1796,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         "rx": rx_out(db, v.id),
         "risk_group": v.risk_group,
         "attention": attention(db, v),
+        "review": [{"code": i["code"], "kind": i["kind"], "text": i["text"]} for i in checked],
     }
     content["text"] = {lang: record_text(content, lang) for lang in ("uz", "ru")}
     doc = documents.sign(db, actor, kind="visit_record", patient_id=v.patient_id, visit_id=v.id, node_id=v.node_id, content=content, signer_name=signer_name)

@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 import pytest
-from conftest import PERSON, T0, first_login
+from conftest import PERSON, T0, first_login, confirm_review
 from sqlalchemy import text
 
 from dmd.core import clock
@@ -112,6 +112,7 @@ def test_booking_nurse_doctor_signature(clinic):
 
     # Подпись: пробная ЭЦП, отпечаток, визит закрыт и неизменяем.
     doctor.put(f"/api/visits/{v['id']}/kind", value="first")
+    confirm_review(doctor, v['id'])
     done = doctor.post(f"/api/visits/{v['id']}/sign")
     assert done["stage"] == "done" and done["signature"]["provider"] == "simulated" and done["signature"]["trial"] is True and len(done["sha256"]) == 64
     assert doctor.post(f"/api/visits/{v['id']}/dx", 409, code="J06.9")["code"] == "visits.signed"
@@ -149,6 +150,7 @@ def test_screening_by_age_is_not_offered_again_within_its_period(clinic):
     doctor.put(f"/api/visits/{v['id']}/orders", items=[{"kind": "fd", "code": "mammo"}])
     doctor_pass(clinic, v["id"])
     doctor.put(f"/api/visits/{v['id']}/kind", value="first")
+    confirm_review(doctor, v['id'])
     doctor.post(f"/api/visits/{v['id']}/sign")
     # Следующий визит в тот же день: маммография только что назначена — срок программы (24 мес.) не прошёл.
     clock.set_now(T0 + timedelta(minutes=20))
@@ -168,6 +170,7 @@ def test_periodic_forms_are_carried_with_date(clinic):
     nurse.post(f"/api/visits/{v['id']}/move", to="doctor")
     doctor_pass(clinic, v["id"])
     doctor.put(f"/api/visits/{v['id']}/kind", value="first")
+    confirm_review(doctor, v['id'])
     doctor.post(f"/api/visits/{v['id']}/sign")
     v2 = reg.post("/api/visits", 201, patient_id=p["id"])
     st = steps(nurse.get(f"/api/visits/{v2['id']}/card"))
@@ -204,6 +207,7 @@ def test_red_flag_opens_the_emergency_path(clinic):
     err = nurse.post(f"/api/visits/{v['id']}/sign", 400)
     assert err["code"] == "visits.not_ready" and err["details"]["steps"][0]["step"] == "call"
     nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.emergency", answers={"called": "called", "called_at": "10:42"}, finish=True)
+    confirm_review(nurse, v['id'])
     done = nurse.post(f"/api/visits/{v['id']}/sign")
     assert done["stage"] == "done" and done["signature"]["trial"]
     assert nurse.get("/api/visits/queue") == []
@@ -248,6 +252,7 @@ def test_history_must_be_seen_before_a_new_card(clinic):
     assert h["items"] == [] and h["required"] is False and h["can_open"]          # истории нет — карта открывается сразу
     doctor_pass(clinic, first)
     doctor.put(f"/api/visits/{first}/kind", value="first")
+    confirm_review(doctor, first)
     doctor.post(f"/api/visits/{first}/sign")
     for n in range(1, 5):
         vid = visit(n)
@@ -257,6 +262,7 @@ def test_history_must_be_seen_before_a_new_card(clinic):
         assert h["can_open"] and len(h["items"]) == n
         doctor_pass(clinic, vid)
         doctor.put(f"/api/visits/{vid}/kind", value="first")
+        confirm_review(doctor, vid)
         doctor.post(f"/api/visits/{vid}/sign")
     last = visit(5)
     h = doctor.get(f"/api/visits/{last}/history")
@@ -294,6 +300,7 @@ def test_old_card_keeps_the_form_version_it_was_filled_with(clinic):
     nurse.post(f"/api/visits/{v['id']}/move", to="doctor")
     doctor_pass(clinic, v["id"])
     doctor.put(f"/api/visits/{v['id']}/kind", value="first")
+    confirm_review(doctor, v['id'])
     doctor.post(f"/api/visits/{v['id']}/sign")
     v2 = reg.post("/api/visits", 201, patient_id=patient(clinic, "Boshqa Bemor", birth="1975-01-01")["id"])
     assert nurse.put(f"/api/visits/{v2['id']}/forms/form.nurse.vitals", 400, answers={"sys": 120, "dia": 80, "hr": 70}, finish=True)["details"]["fields"] == ["spo2"]

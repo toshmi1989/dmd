@@ -681,6 +681,9 @@ async function main() {
         await step.locator('#dx-found [data-dx="K35.2"]').getByText('DMED roʻyxatida yoʻq').waitFor();
         assert(/^Oʻtkir appenditsit/.test(await step.locator('#dx-found [data-dx="K35.2"]').innerText()) === false && /K35 · Oʻtkir appenditsit/.test(await step.locator('#dx-found [data-dx="K35.2"]').innerText()), 'aniqlashtirilgan kod ostida rubrika koʻrinadi');
         if (process.env.E2E_SHOTS) await step.screenshot({ path: join(process.env.E2E_SHOTS, '23a-dx-registry.png') });
+        // Yosh: perinatal kod (P) kattaga taqiqlanmaydi — sababi bilan belgilanadi (imzodan oldin soʻraladi).
+        await step.locator('#dx-search').fill('P07.3');
+        await step.locator('#dx-found [data-dx="P07.3"] [data-dx-age]').getByText('Perinatal davr holati (P)').waitFor();
         await step.locator('#dx-search').fill('I10');
         await step.locator('#dx-found [data-dx=I10]').getByRole('button', { name: 'Qoʻshish' }).click();
         await step.locator('#dx-chosen [data-dx=I10]').waitFor();
@@ -797,6 +800,11 @@ async function main() {
         await step.locator('section[data-rx=enal] [data-rx-skipped=step]').getByText('Amlodipinum tayinlanmadi: Bosqichma-bosqich').waitFor();
         await step.locator('#primary').click();
       },
+      outcome: async step => {
+        // Takroriy qabul — 10 kundan keyin deb yozildi; nazoratga yozuv esa (imzo qadamida) bir oydan keyin: imzodan oldin soʻraladi.
+        const d = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
+        await step.locator('[data-field=next] input').fill(d);
+      },
       sign: async step => {
         assert(await mismatches() === 0, 'mijoz va server shakl hisobi bir xil (shifokor kartasi)');
         await step.locator('.confirm').getByText('I10').waitFor();
@@ -810,6 +818,19 @@ async function main() {
         assert(await next.locator('input[name=next-days]:checked + label').innerText() === '1 oy', 'taklif: 1 oydan keyin');
         await next.locator('[data-next-time]').first().click();
         await next.getByText(/^Yozildi: /).waitFor();
+        // Kartani tekshirish: band tasdiqlanmaguncha imzo tugmasi faol emas va sababini aytadi; tasdiq yozuvga tushadi.
+        const review = step.locator('#review');
+        await review.waitFor();
+        const items = await review.locator('[data-review-item]').evaluateAll(els => els.map(e => e.dataset.reviewItem));
+        console.log(`     kartani tekshirish: ${items.join(', ')}`);
+        assert(items.length > 0 && (await step.locator('#primary').getAttribute('aria-disabled')) === 'true', 'tasdiqlanmagan band bor — imzo tugmasi faol emas');
+        assert((await text('[data-block=sign] .btn-why')).includes('tasdiqlang yoki tuzating'), 'tugma nimani kutayotganini aytadi');
+        await shot('21c-card-review');
+        for (const code of items) {
+          await review.locator(`[data-review-item="${code}"]`).getByRole('button', { name: 'Tasdiqlayman' }).click();
+          await review.locator(`[data-review-item="${code}"][data-review-ok=true]`).waitFor();
+        }
+        await review.getByText('Hammasi tekshirildi').waitFor();
         await onePrimary();
         await shot('21-doctor-sign');
         await step.locator('#primary').click();

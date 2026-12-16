@@ -4,6 +4,7 @@
 Строки реестра: 5–11, 13, 14, 17, 19–33, 35, 36.
 """
 import pytest
+from conftest import confirm_review
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
 
@@ -466,6 +467,7 @@ def test_care_42_record_has_the_prescription_line(clinic):
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="I10")
     saved = clinic["doctor"].put(f"/api/visits/{vid}/rx", items=[{"code": "enal", "dose": "20 mg", "freq": 1, "days": 30}])
     assert saved[0]["line"] == "Rp.: Tab. Enalaprili 0,02 N. 30 D.S."
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     rec = record(clinic, p)
     assert [r["line"] for r in rec["rx"]] == ["Rp.: Tab. Enalaprili 0,02 N. 30 D.S."]
@@ -496,6 +498,7 @@ def test_care_45_prescription_is_by_the_inn(clinic):
     doctor_fill(clinic, vid)
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="I10")
     clinic["doctor"].put(f"/api/visits/{vid}/rx", items=[{"code": "enal", "dose": "20 mg", "freq": 1, "days": 30}])
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     rx = record(clinic, p)["rx"]
     assert [(r["code"], r["dose"]) for r in rx] == [("enal", "20 mg")] and "Enalaprili" in rx[0]["line"]
@@ -779,6 +782,7 @@ def test_care_78_record_every_diagnosis_on_its_own_line(clinic):
     doctor_fill(clinic, vid)
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="I10", kind="main")
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="E11.9", kind="concomitant")
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     lines = text_of(record(clinic, p))["Диагноз"]
     assert len(lines) == 2 and "I10" in lines[0] and "E11.9" in lines[1]                 # каждый диагноз — своей строкой

@@ -1,0 +1,225 @@
+{
+  "code": "dict.card.review",
+  "version": 1,
+  "title": {
+    "uz": "Kartani imzodan oldin tekshirish",
+    "ru": "Проверка карты перед подписью"
+  },
+  "basis": {
+    "state": "undetermined",
+    "note": "Рабочие правила разработки (docs/24-card-review.md). Возрастные рамки МКБ — по образцу CMS Medicare Code Editor (ICD-10-CM: newborn 0, maternity 9–64, pediatric 0–17); для МКБ-10 ВОЗ не нормативны. Ничего не запрещают: врач подтверждает или исправляет, подтверждение — в записи."
+  },
+  "dx_age": [
+    {
+      "prefix": [
+        "P"
+      ],
+      "age_max": 0,
+      "text": {
+        "uz": "Perinatal davr holati (P) odatda 1 yoshgacha qoʻyiladi. Holat perinatal davrdan boshlangan boʻlsa — tasdiqlang.",
+        "ru": "Состояние перинатального периода (P) обычно ставится до 1 года. Если состояние берёт начало в перинатальном периоде — подтвердите."
+      }
+    },
+    {
+      "prefix": [
+        "Z38"
+      ],
+      "age_max": 0,
+      "text": {
+        "uz": "Z38 — yangi tugʻilgan chaqaloq uchun.",
+        "ru": "Z38 — код для новорождённого."
+      }
+    },
+    {
+      "prefix": [
+        "O"
+      ],
+      "age_min": 9,
+      "age_max": 64,
+      "text": {
+        "uz": "Homiladorlik tashxisi (O) bemor yoshiga gʻayrioddiy.",
+        "ru": "Диагноз беременности (O) необычен для возраста пациентки."
+      }
+    },
+    {
+      "prefix": [
+        "Z00.1",
+        "E30.0",
+        "E30.1"
+      ],
+      "age_max": 17,
+      "text": {
+        "uz": "Bu kod bolalar uchun (0–17 yosh).",
+        "ru": "Этот код — для детей (0–17 лет)."
+      }
+    }
+  ],
+  "rules": [
+    {
+      "code": "resp_no_complaints",
+      "step": "complaints",
+      "when": {
+        "all": [
+          {
+            "field": "ctx.dx_visit",
+            "prefix": [
+              "J0",
+              "J10",
+              "J11",
+              "J12",
+              "J13",
+              "J14",
+              "J15",
+              "J16",
+              "J17",
+              "J18",
+              "J20",
+              "J21",
+              "J22"
+            ]
+          },
+          {
+            "field": "form.doctor.complaints._done",
+            "eq": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.cough",
+            "ne": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.throat",
+            "ne": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.nasal",
+            "ne": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.rhin",
+            "ne": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.fever",
+            "ne": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.dysp",
+            "ne": "yes"
+          },
+          {
+            "field": "form.doctor.complaints.hoarse",
+            "ne": "yes"
+          }
+        ]
+      },
+      "text": {
+        "uz": "Nafas yoʻli infeksiyasi tashxisi, lekin shikoyatlarda yoʻtal, tomoq ogʻrigʻi, burun bitishi, isitma, hansirash yoʻq.",
+        "ru": "Диагноз инфекции дыхательных путей, но в жалобах нет кашля, боли в горле, заложенности носа, лихорадки, одышки."
+      }
+    },
+    {
+      "code": "htn_first_normal_bp",
+      "step": "dx",
+      "when": {
+        "all": [
+          {
+            "field": "ctx.dx_visit",
+            "prefix": [
+              "I10",
+              "I11",
+              "I12",
+              "I13",
+              "I15"
+            ]
+          },
+          {
+            "field": "visit.kind",
+            "eq": "first"
+          },
+          {
+            "field": "form.nurse.vitals.sys",
+            "lt": 140
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "lt": 90
+          }
+        ]
+      },
+      "text": {
+        "uz": "Gipertoniya birinchi marta qoʻyilmoqda, ammo bu tashrifda AB 140/90 dan past. Tashxis takroriy (uy, SMAD) oʻlchovlarga asoslangan boʻlsa — tasdiqlang.",
+        "ru": "Гипертензия ставится впервые, но АД на этом визите ниже 140/90. Если диагноз основан на повторных (домашних, СМАД) измерениях — подтвердите."
+      }
+    },
+    {
+      "code": "dm_first_normal_glucose",
+      "step": "dx",
+      "when": {
+        "all": [
+          {
+            "field": "ctx.dx_visit",
+            "prefix": [
+              "E10",
+              "E11",
+              "E12",
+              "E13",
+              "E14"
+            ]
+          },
+          {
+            "field": "visit.kind",
+            "eq": "first"
+          },
+          {
+            "field": "form.nurse.glucose.gc",
+            "eq": "fast"
+          },
+          {
+            "field": "form.nurse.glucose.glu",
+            "lt": 6.1
+          }
+        ]
+      },
+      "text": {
+        "uz": "Qandli diabet birinchi marta qoʻyilmoqda, ammo och qoringa glyukoza 6,1 mmol/l dan past. Tashxis HbA1c yoki boshqa tahlilga asoslangan boʻlsa — tasdiqlang.",
+        "ru": "Сахарный диабет ставится впервые, но глюкоза натощак ниже 6,1 ммоль/л. Если диагноз основан на HbA1c или другом анализе — подтвердите."
+      }
+    },
+    {
+      "code": "fever_dx_no_fever",
+      "step": "dx",
+      "when": {
+        "all": [
+          {
+            "field": "ctx.dx_visit",
+            "prefix": [
+              "R50"
+            ]
+          },
+          {
+            "field": "form.nurse.vitals.temp",
+            "lt": 37
+          },
+          {
+            "field": "form.doctor.complaints.fever",
+            "ne": "yes"
+          }
+        ]
+      },
+      "text": {
+        "uz": "Isitma tashxisi (R50), lekin harorat 37 °C dan past va shikoyatlarda isitma yoʻq.",
+        "ru": "Диагноз лихорадки (R50), но температура ниже 37 °C и в жалобах лихорадки нет."
+      }
+    }
+  ],
+  "texts": {
+    "repeat": {
+      "uz": "«{form}» oʻtgan tashrifdan oʻzgarishsiz koʻchirilgan. Bugungi holatga mosligini tasdiqlang.",
+      "ru": "«{form}» перенесено с прошлого визита без изменений. Подтвердите, что это верно на сегодня."
+    },
+    "dates": {
+      "uz": "Takroriy qabul sanasi ({next}) va yozilgan nazorat sanasi ({booked}) farq qiladi. Qaysi biri toʻgʻri — tekshiring.",
+      "ru": "Дата повторного приёма ({next}) и дата записи на контроль ({booked}) расходятся. Проверьте, какая верна."
+    }
+  }
+}

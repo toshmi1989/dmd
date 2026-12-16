@@ -3,6 +3,7 @@
 Строки реестра: 9, 10, 12, 28, 35.
 """
 import pytest
+from conftest import confirm_review
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
 
@@ -54,6 +55,7 @@ def test_audit_05_nothing_goes_to_the_record_until_the_doctor_has_asked(clinic):
     assert item["run"]["results"] == [] and item["run"]["missing"] == ["e1", "e2", "e3", "e4", "e5"]
     doctor_fill(clinic, vid)
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="J06.9")
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     rec = record(clinic, kid)
     assert [a for a in rec["attention"] if a["form"] == "scr.onc"] == []          # результата опросника в записи нет
@@ -110,6 +112,7 @@ def test_audit_11_confirmation_of_the_calculated_group_is_recorded(clinic):
     assert g["confirmed"] == proposed
     ev = clinic["admin"].get(f"/api/audit?type=visits.risk_group_confirmed&obj=visit:{vid}")
     assert [e["payload"] for e in ev] == [{"group": proposed, "proposed": proposed, "changed": False}]
+    confirm_review(clinic["doctor"], vid)
     assert clinic["doctor"].post(f"/api/visits/{vid}/sign")["stage"] == "done"
     assert record(clinic, p)["risk_group"] == proposed
 
@@ -132,6 +135,7 @@ def test_audit_13_signing_twice_makes_one_record(clinic):
     """audit.13 · строка 35 · PASS «signing twice in a row makes one record and one order, not two: orders +1, history +1»."""
     p, vid = _ready_to_sign(clinic)
     clinic["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": "lab", "code": "oak"}])
+    confirm_review(clinic["doctor"], vid)
     first = clinic["doctor"].post(f"/api/visits/{vid}/sign")
     assert clinic["doctor"].post(f"/api/visits/{vid}/sign", 409)["code"] == "visits.signed"
     nxt = to_doctor(clinic, p)[1]

@@ -4,6 +4,7 @@
 Строки реестра: 5, 9, 10, 12, 18, 23, 28, 36, 37; ТЗ 7.1 Б (состав карты по полу и возрасту).
 """
 import pytest
+from conftest import confirm_review
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
 
@@ -473,6 +474,7 @@ def test_screening_52_confirmation_confirms_the_group_and_opens_the_plan(clinic)
     g = clinic["doctor"].put(f"/api/visits/{vid}/risk-group", group=proposed)
     assert g["confirmed"] == proposed == 1
     saved = clinic["doctor"].put(f"/api/visits/{vid}/orders", items=[{"kind": "lab", "code": "oak"}])           # план открыт
+    confirm_review(clinic["doctor"], vid)
     assert [o["code"] for o in saved] == ["oak"] and clinic["doctor"].post(f"/api/visits/{vid}/sign")["stage"] == "done"
     assert clinic["reg"].get(f"/api/patients/{p['id']}")["risk_group"] == 1                                    # подтверждённая группа — группа пациента
 
@@ -482,6 +484,7 @@ def test_screening_53_record_of_the_visit_has_the_group(clinic):
     """screening.53 · строка 12 · PASS «the record of the visit has the group: Группа риска: N — Группа …»."""
     p, vid = _doctor_at_dx(clinic)
     clinic["doctor"].put(f"/api/visits/{vid}/risk-group", group=2)
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     rec = record(clinic, p)
     assert rec["risk_group"] == 2
@@ -577,6 +580,7 @@ def test_screening_62_record_has_the_gynaecological_anamnesis_with_the_doctors_a
     clinic["doctor"].put(f"/api/visits/{vid}/forms/scr.gyn", answers={**GYN_NURSE, **{k: "no" for k in GYN_DOCTOR}}, finish=True)
     doctor_fill(clinic, vid)
     clinic["doctor"].post(f"/api/visits/{vid}/dx", 201, code="I10")
+    confirm_review(clinic["doctor"], vid)
     clinic["doctor"].post(f"/api/visits/{vid}/sign")
     a = record_forms(record(clinic, p))["scr.gyn"]["answers"]
     assert a["g7"] == "no" and a["g6"] == "no"           # контрацепция: нет; аборты: нет

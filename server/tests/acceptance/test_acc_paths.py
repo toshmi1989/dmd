@@ -3,6 +3,7 @@
 Строки реестра: 2, 15.
 """
 import pytest
+from conftest import confirm_review
 from _acc import *  # noqa: F401,F403
 from _acc import _clock_at_t0, clinic, fresh_db  # noqa: F401
 
@@ -121,6 +122,7 @@ def test_paths_14_emergency_103_the_visit_ends_at_the_nurse(clinic):
     out = clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
     assert out["stage"] == "emergency" and out["urgent"] is True
     clinic["nurse"].put(f"/api/visits/{vid}/forms/form.nurse.emergency", answers={"called": "called", "called_at": "10:42"}, finish=True)
+    confirm_review(clinic["nurse"], vid)
     assert clinic["nurse"].post(f"/api/visits/{vid}/sign")["stage"] == "done"
     assert clinic["reg"].post("/api/visits", 201, patient_id=p["id"])["stage"] == "nurse"      # визит закрыт: открытого у пациента нет
 
