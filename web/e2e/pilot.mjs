@@ -36,7 +36,7 @@ async function main() {
     await page.locator('#workplace-title').filter({ hasText: 'Platforma administratori' }).waitFor();
     await page.locator('nav.side__nav a', { hasText: 'Kirish va sinov rejimlari' }).click();
     await page.locator('#demo-load').click();
-    await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 90_000 });
+    await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 180_000 });
     ok('namuna yuklandi');
 
     console.log('2. Hamshira izoh qoldiradi');

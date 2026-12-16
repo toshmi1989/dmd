@@ -8,12 +8,13 @@ from datetime import timedelta
 import pyotp
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from dmd.core import clock, events
 from dmd.core.config import settings
-from dmd.core.db import new_id
+from dmd.core.db import engine, new_id
 from dmd.core.errors import Conflict, DomainError, Forbidden, NotFound, Unauthorized
 from dmd.modules.org import contract as org
 
@@ -233,8 +234,26 @@ def resolve(db: Session, token: str | None) -> Principal:
         s.ended_at = now
         db.commit()
         raise Unauthorized("auth.session_expired", "Сессия завершена. Войдите снова — незавершённый ввод сохранён.")
-    s.last_seen = now
+    if now - s.last_seen >= TOUCH_EVERY:
+        _touch(s.id, now)
     return Principal(acc, s, grants)
+
+
+TOUCH_EVERY = timedelta(seconds=30)
+
+
+def _touch(session_id: str, now) -> None:
+    """Отметка активности — своей короткой транзакцией, а не транзакцией запроса.
+
+    Иначе долгий запрос (загрузка демо, отчёт) держит строку сессии заблокированной до конца, и все остальные запросы того же
+    пользователя ждут его минутами. Строка занята — отметку пропускаем: она нужна только для срока бездействия, а он — минуты.
+    """
+    try:
+        with engine.begin() as cx:
+            cx.execute(text("SET LOCAL lock_timeout = '300ms'"))
+            cx.execute(update(SessionRow).where(SessionRow.id == session_id, SessionRow.last_seen < now).values(last_seen=now))
+    except OperationalError:
+        pass
 
 
 def logout(db: Session, p: Principal) -> None:

@@ -174,8 +174,9 @@ def _walk(db: Session, actors: dict, patient_id: str, when: datetime | None, *, 
             visits.set_rx(db, actors["doctor"], v, rx)
         if orders:
             visits.set_orders(db, actors["doctor"], v, [{"kind": k, "code": c} for k, c in orders])
-        for it in visits.review(db, v):        # проверка карты перед подписью: демо-врач подтверждает отмеченное (docs/24)
-            visits.review_confirm(db, actors["doctor"], v, "role.family_doctor", it["code"], True)
+        checked = visits.review(db, v)      # проверка карты перед подписью: демо-врач подтверждает отмеченное (docs/24)
+        if checked:
+            v.review_ok = {i["code"]: i["sig"] for i in checked}
         visits.sign(db, actors["doctor"], v, "role.family_doctor", "Shifokor")
         return v
     finally:

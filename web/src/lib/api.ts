@@ -19,6 +19,11 @@ export const setUnauthorizedHandler = (fn: Listener) => { onUnauthorized = fn; }
 let active = 0;
 const waiters: (() => void)[] = [];
 export const settled = (): Promise<void> => (active ? new Promise(done => waiters.push(done)) : Promise.resolve());
+/* Kirishlar hisoblagichi: chiqish yoʻldagi soʻrovlarni kutib turganda yangi kirish boʻlsa (masalan, rol tanlash orqali),
+   kechikkan «chiqish» yangi sessiyani yopmasligi kerak. */
+let logins = 0;
+export const loginCount = () => logins;
+const LOGIN_URL = /^\/api\/auth\/(login|test-login|totp|2fa|password)/;
 
 export const GET_TIMEOUT_MS = 30_000;
 
@@ -42,6 +47,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
     active--;
     if (!active) for (const done of waiters.splice(0)) done();
   }
+  if (r.ok && method === 'POST' && LOGIN_URL.test(url)) logins++;
   if (r.ok) return (r.status === 204 ? null : await r.json()) as T;
   let code = `http.${r.status}`, details: Record<string, unknown> = {};
   try {

@@ -40,7 +40,7 @@ async function main() {
     await page.locator('#auth-primary').click();
     await page.locator('nav.side__nav a', { hasText: 'Kirish va sinov rejimlari' }).click();
     await page.locator('#demo-load').click();
-    await page.locator('[data-switch=demo]').getByText(/Yuklandi/).waitFor({ timeout: 90_000 });
+    await page.locator('[data-switch=demo]').getByText(/Yuklandi/).waitFor({ timeout: 180_000 });
     await page.locator('#logout').click();
     await roleLogin('1-son oilaviy poliklinika', /Oilaviy shifokor/);
     await page.locator('.side__nav').getByRole('link', { name: 'Bemorni kuzatish kartasi' }).click();

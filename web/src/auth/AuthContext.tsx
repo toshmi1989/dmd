@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError, get, post, setUnauthorizedHandler, settled } from '../lib/api';
+import { ApiError, get, loginCount, post, setUnauthorizedHandler, settled } from '../lib/api';
 import type { LoginOut, Me } from '../lib/types';
 
 /* Kim kirgan va sessiya qaysi holatda. Ruxsatlarni server hal qiladi; bu yerda faqat ekranni tanlash uchun holat.
@@ -70,8 +70,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     // Avval yoʻldagi soʻrovlar tugaydi (yangilari boshlangan boʻlsa — ular ham), keyin sessiya yopiladi.
+    // Kutish chegaralangan: osilib qolgan soʻrov chiqishni toʻxtatib turmaydi. Kutish paytida yangi kirish boʻlsa — eski sessiya
+    // serverda allaqachon almashgan: kechikkan «chiqish» yangi sessiyani yopmasin.
+    const before = loginCount();
     await qc.cancelQueries();
-    for (let i = 0; i < 5; i++) await settled();
+    const limit = new Promise<void>(done => setTimeout(done, 2000));
+    await Promise.race([(async () => { for (let i = 0; i < 5; i++) await settled(); })(), limit]);
+    if (loginCount() !== before) return;
     try { await post('/api/auth/logout'); } catch { /* sessiya allaqachon tugagan boʻlishi mumkin */ }
     typed.current = '';
     setEnroll(null);

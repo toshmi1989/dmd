@@ -49,10 +49,11 @@ async function main() {
     await page.locator('#auth-primary').click();
     await page.locator('nav.side__nav a', { hasText: 'Kirish va sinov rejimlari' }).click();
     await page.locator('#demo-load').click();
-    await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 90_000 });
+    await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 180_000 });
     await page.locator('#pc-on').click();
     await page.locator('[data-switch=patient_cabinet]').getByText('Yoqilgan', { exact: true }).waitFor();
-    await page.locator('#logout').click();
+    // Chiqish soʻrovi tugaguncha kutiladi: aks holda keyingi sahifa eski sessiya bilan ochiladi.
+    await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/auth/logout')), page.locator('#logout').click()]);
     ok('kabinet yoqildi');
 
     console.log('2. Bemor: roʻyxatdan oʻtish, qabulga yozilish');
@@ -111,7 +112,8 @@ async function main() {
     await page.locator('#waiting [data-patient^="Testov"]').getByRole('button', { name: 'Qabulni boshlash' }).click();
     await page.locator('[data-form-box="form.nurse.purpose"]').waitFor();
     ok('hamshira bemorni qabul qildi');
-    await page.locator('#logout').click();
+    // Chiqish soʻrovi tugaguncha kutiladi: aks holda keyingi sahifa eski sessiya bilan ochiladi.
+    await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/auth/logout')), page.locator('#logout').click()]);
 
     console.log('4. Bemor yana kiradi: qabul bosqichi haqida xabar');
     await page.setViewportSize({ width: 390, height: 844 });

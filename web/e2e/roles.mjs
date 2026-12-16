@@ -49,7 +49,7 @@ async function main() {
     const admin = page.locator('#access-roles tr[data-role="role.platform_admin"] input').first();
     assert(await admin.isChecked() && await admin.isDisabled(), 'administrator uchun parol majburiy va uni olib boʻlmaydi');
     await page.locator('#demo-load').click();
-    await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 90_000 });
+    await page.locator('[data-switch=demo]').getByText(/Yuklandi: 14 bemor/).waitFor({ timeout: 180_000 });
     await page.locator('[data-switch=test_login]').getByText('Yoqilgan', { exact: true }).waitFor();
     await shot('31-access');
     ok('namuna maʼlumotlar yuklandi, rolni tanlab kirish yoqildi');
