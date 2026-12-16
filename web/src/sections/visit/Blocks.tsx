@@ -687,7 +687,7 @@ type RxItem = { code: string; dose: string; freq: number; days: number; amount?:
 const LIQUID_FORM: Record<string, Key> = { 'Susp.': 'rx.form.susp', 'Sir.': 'rx.form.sir', 'Gtt.': 'rx.form.gtt' };
 const UNIT: Record<string, Key> = { ml: 'rx.unit.ml', gtt: 'rx.unit.gtt' };
 
-/** Bir qabuldagi hajm: oʻnli son, maydondan chiqqanda yoki Enter bosilganda saqlanadi. */
+/** Bir qabuldagi hajm: oʻnli son, maydondan chiqqanda saqlanadi (Enter — maydondan chiqish, ikki marta yuborilmaydi). */
 function AmountField({ code, amount, unit, busy, onCommit }: { code: string; amount: number; unit: string; busy: boolean; onCommit: (v: number) => void }) {
   const [draft, setDraft] = useState(String(amount).replace('.', ','));
   const id = `rx-${code}-amount`;
@@ -699,7 +699,7 @@ function AmountField({ code, amount, unit, busy, onCommit }: { code: string; amo
   return (
     <span className="row">
       <input className="input input--rate" id={id} inputMode="decimal" autoComplete="off" disabled={busy} value={draft} aria-label={t('rx.amount')}
-        onChange={e => setDraft(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} />
+        onChange={e => setDraft(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
       <span>{t(UNIT[unit] ?? 'rx.unit.ml')}</span>
     </span>
   );

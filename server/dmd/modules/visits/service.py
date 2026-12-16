@@ -1565,13 +1565,28 @@ def rx_line(item: dict, dose: str, freq: int, days: int, amount: float | None = 
     return line, signa
 
 
-def _child_measures(db: Session, visit_id: str, pat: dict) -> tuple[float | None, int]:
-    """Вес из этого визита (антропометрия медсестры) и возраст в месяцах — для доз жидких форм."""
-    v = db.get(Visit, visit_id)
-    w = values(db, v).get("weight") if v else None
+def _child_measures(db: Session, visit_id: str, pat: dict) -> tuple[float | None, int, str | None]:
+    """Вес и возраст в месяцах — для доз жидких форм. Вес — из этого визита, иначе последний из подписанных карт, если он не старше
+    периода антропометрии для этого возраста (dict.anthropometry.schedule: до 1 года — месяц, до 3 лет — 3, до 7 — 6, далее — год):
+    ребёнка не взвешивают на каждом приёме. Третье значение — дата прошлого взвешивания (None — вес из этого визита или веса нет)."""
     born, today = date.fromisoformat(pat["birth_date"]), clock.now().date()
     months = (today.year - born.year) * 12 + today.month - born.month - (today.day < born.day)
-    return (float(w) if isinstance(w, (int, float)) and not isinstance(w, bool) and w > 0 else None), months
+    ok = lambda w: isinstance(w, (int, float)) and not isinstance(w, bool) and w > 0
+    v = db.get(Visit, visit_id)
+    w = values(db, v).get("weight") if v else None
+    if ok(w):
+        return float(w), months, None
+    sched = registry.published(db, "dict.anthropometry.schedule")["items"]
+    period = next((x["period_months"] for x in sched if x["age_months_from"] <= months < x.get("age_months_to", 10 ** 6)), 12)
+    signed = select(Visit.id).where(Visit.patient_id == v.patient_id, Visit.id != visit_id, Visit.document_id.is_not(None))
+    for row in db.scalars(select(VisitForm).where(VisitForm.visit_id.in_(signed), VisitForm.form_code == "form.nurse.anthropometry", VisitForm.state == "done")
+                          .order_by(VisitForm.updated_at.desc())):
+        if ok(row.answers.get("weight")):
+            when = row.updated_at.date()
+            if (today - when).days <= period * 31:
+                return float(row.answers["weight"]), months, when.isoformat()
+            break
+    return None, months, None
 
 
 def rx_list(db: Session, visit_id: str) -> list[VisitRx]:
@@ -1587,7 +1602,7 @@ def rx_out(db: Session, visit_id: str) -> list[dict]:
     pat = patients.info(db, rows[0].patient_id)
     vals = lab_orders.lab_facts(db, rows[0].patient_id)
     ix = _ix_checks(db, inn, [r.code for r in rows], rows[0].patient_id, visit_id)
-    weight, months = _child_measures(db, visit_id, pat) if any(liquid.is_liquid(inn.get(r.code, {})) for r in rows) else (None, None)
+    weight, months, weighed = _child_measures(db, visit_id, pat) if any(liquid.is_liquid(inn.get(r.code, {})) for r in rows) else (None, None, None)
 
     def fluid(r: VisitRx) -> dict:
         """Жидкая форма: объём на приём, единица, предложение по весу и проверки по весу и возрасту."""
@@ -1596,7 +1611,7 @@ def rx_out(db: Session, visit_id: str) -> list[dict]:
             return {"amount": None, "unit": None, "suggest_amount": None, "packs": None, "liquid_checks": []}
         amount = r.amount or float(d.get("amount", 5))
         return {"amount": amount, "unit": liquid.unit(d), "suggest_amount": liquid.suggest(d, r.dose, r.freq, weight, months),
-                "packs": liquid.bottles(d, amount, r.freq, r.days), "liquid_checks": liquid.checks(d, r.dose, amount, r.freq, weight, months)}
+                "packs": liquid.bottles(d, amount, r.freq, r.days), "liquid_checks": liquid.checks(d, r.dose, amount, r.freq, weight, months, weighed)}
     have = {r.code for r in rows}
 
     def mates(r: VisitRx) -> list[dict]:
@@ -1631,7 +1646,9 @@ def rx_catalog(db: Session) -> dict:
 
 
 def set_rx(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> list[dict]:
-    """Рецепты визита целиком. Препарат — только по МНН из справочника; доза — из допустимых для него."""
+    """Рецепты визита целиком. Препарат — только по МНН из справочника; доза — из допустимых для него.
+    Два сохранения подряд (двойное нажатие, Enter и уход с поля) идут по очереди: строка визита блокируется до конца транзакции."""
+    db.refresh(v, with_for_update=True)
     _editable(v)
     inn = {it["code"]: it for it in registry.published(db, "dict.inn")["items"]}
     for r in rx_list(db, v.id):

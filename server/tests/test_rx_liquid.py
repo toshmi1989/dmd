@@ -38,13 +38,15 @@ def test_checks_per_kilogram_age_and_missing_weight():
     assert lvl(AMOX, "250 mg/5 ml", 7.5, 2, 15, 42) == [("kg", "info")]
     assert lvl(AMOX, "250 mg/5 ml", 20, 2, 15, 42) == [("kg", "danger")]           # 133 мг/кг/сут
     assert lvl(AMOX, "250 mg/5 ml", 2, 2, 15, 42) == [("kg", "warn")]              # 13 мг/кг/сут
-    assert lvl(AMOX, "250 mg/5 ml", 5, 2, None, 42) == [("kg", "warn")]            # нет веса у ребёнка
+    assert lvl(AMOX, "250 mg/5 ml", 5, 2, None, 42) == [("kg", "warn")]            # нет свежего веса у ребёнка
     assert lvl(AMOX, "250 mg/5 ml", 5, 2, None, 400) == []                         # взрослому без веса — молча
     assert ("age", "danger") in lvl(IBU, "100 mg/5 ml", 2, 3, 5, 2)
     assert lvl(DESLO, "2,5 mg/5 ml", 5, 1, None, 40) == [("age", "danger")]        # 2,5 мг в 3 года — вдвое выше предела
     assert lvl(VITD, "500 IU/gtt", 4, 1, None, 6) == [("age", "warn")]
     c = liquid.checks(AMOX, "250 mg/5 ml", 7.5, 2, 15, 42)[0]["text"]["ru"]
     assert c == "15 кг: 25 мг/кг на приём, 50 мг/кг/сут (рекомендуется 40–90)"
+    old = liquid.checks(AMOX, "250 mg/5 ml", 7.5, 2, 15, 42, "2026-10-01")[0]["text"]["ru"]
+    assert old.startswith("15 кг (01.10.2026): ")                                 # вес с прошлого взвешивания — с датой
 
 
 def test_prescription_line_with_bottles():
@@ -89,3 +91,35 @@ def test_infant_below_the_minimum_age(clinic):  # noqa: F811
     vid = to_doctor(clinic, p, {"form.nurse.anthropometry": {"height": 56, "weight": 5}})
     r = d.put(f"/api/visits/{vid}/rx", items=[{"code": "ibu_s"}])[0]
     assert any(c["kind"] == "age" and c["level"] == "danger" for c in r["checks"]), r["checks"]
+
+
+def test_two_saves_at_once_do_not_collide(clinic):  # noqa: F811
+    """Двойное сохранение рецепта (Enter и уход с поля) раньше падало на уникальном ключе: теперь сохранения идут по очереди."""
+    from concurrent.futures import ThreadPoolExecutor
+    d = clinic["doctor"]
+    p = patient(clinic, name="Bola Ikki Saqlash", sex="m", birth="2023-06-01")
+    vid = to_doctor(clinic, p, {"form.nurse.anthropometry": {"height": 100, "weight": 15}})
+    body = [{"code": "amox_s", "dose": "250 mg/5 ml", "freq": 2, "days": 7, "amount": 20}]
+    for _ in range(3):
+        with ThreadPoolExecutor(4) as ex:
+            res = list(ex.map(lambda _: d.put(f"/api/visits/{vid}/rx", items=body), range(4)))
+        assert all(r[0]["amount"] == 20 for r in res)
+    assert [r["code"] for r in d.get(f"/api/visits/{vid}/card")["rx"]] == ["amox_s"]
+
+
+def test_weight_from_the_last_weighing_within_the_schedule(clinic):  # noqa: F811
+    """Ребёнка 3–7 лет взвешивают раз в 6 месяцев (dict.anthropometry.schedule): во втором визите без антропометрии
+    доза считается по весу из прошлой подписанной карты, а в тексте проверки — дата взвешивания."""
+    d = clinic["doctor"]
+    p = patient(clinic, name="Bola Grafik", sex="m", birth="2023-06-01")
+    vid = to_doctor(clinic, p, {"form.nurse.anthropometry": {"height": 100, "weight": 15}})
+    d.post(f"/api/visits/{vid}/dx", 201, code="J02.9")
+    doctor_fill(clinic, vid, {})
+    d.put(f"/api/visits/{vid}/kind", value="first")
+    confirm_review(d, vid)
+    d.post(f"/api/visits/{vid}/sign")
+    vid2 = to_doctor(clinic, p, {"form.nurse.anthropometry": {"height": None, "weight": None}})
+    r = d.put(f"/api/visits/{vid2}/rx", items=[{"code": "amox_s", "dose": "250 mg/5 ml", "freq": 2, "days": 7}])[0]
+    assert r["amount"] == 7.5 and r["suggest_amount"] == 7.5
+    kg = [c for c in r["checks"] if c["kind"] == "kg"]
+    assert kg[0]["level"] == "info" and kg[0]["text"]["ru"].startswith("15 кг (")

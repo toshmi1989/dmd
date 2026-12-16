@@ -99,7 +99,7 @@ def default_amount(item: dict, dose: str, freq: int, weight: float | None, age_m
     return suggest(item, dose, freq, weight, age_months) or float(item.get("amount", 5))
 
 
-def checks(item: dict, dose: str, amount: float, freq: int, weight: float | None, age_months: int | None) -> list[dict]:
+def checks(item: dict, dose: str, amount: float, freq: int, weight: float | None, age_months: int | None, weighed: str | None = None) -> list[dict]:
     """Что сказать врачу о дозе жидкой формы для этого ребёнка: возраст, вес, мг/кг на приём и в сутки, абсолютный максимум."""
     out: list[dict] = []
     kg, age = item.get("kg") or {}, item.get("age") or {}
@@ -126,15 +126,16 @@ def checks(item: dict, dose: str, amount: float, freq: int, weight: float | None
         return out
     if not weight or weight <= 0:
         if age_months is not None and age_months < 18 * 12:
-            out.append({"kind": "kg", "level": "warn", "text": {"ru": "В этом визите нет веса: дозу на килограмм проверить нельзя",
-                                                               "uz": "Bu tashrifda vazn yoʻq: dozani kilogrammga tekshirib boʻlmaydi"}})
+            out.append({"kind": "kg", "level": "warn", "text": {"ru": "Нет свежего веса (в этом визите и по графику антропометрии): дозу на килограмм проверить нельзя",
+                                                               "uz": "Yangi vazn yoʻq (bu tashrifda ham, antropometriya jadvali boʻyicha ham): dozani kilogrammga tekshirib boʻlmaydi"}})
         return out
     per_dose, per_day = q / weight, day / weight
     rng = kg.get("mg_day") or [kg["mg_dose"][0] * f, kg["mg_dose"][1] * f]
     w = _g(weight)
+    wr, wu = (f"{w} кг", f"{w} kg") if not weighed else (f"{w} кг ({weighed[8:10]}.{weighed[5:7]}.{weighed[:4]})", f"{w} kg ({weighed[8:10]}.{weighed[5:7]}.{weighed[:4]})")
     info = {"kind": "kg", "level": "info",
-            "text": {"ru": f"{w} кг: {_g(per_dose)} мг/кг на приём, {_g(per_day)} мг/кг/сут (рекомендуется {_g(rng[0])}–{_g(rng[1])})",
-                     "uz": f"{w} kg: bir qabulda {_g(per_dose)} mg/kg, sutkada {_g(per_day)} mg/kg (tavsiya {_g(rng[0])}–{_g(rng[1])})"}}
+            "text": {"ru": f"{wr}: {_g(per_dose)} мг/кг на приём, {_g(per_day)} мг/кг/сут (рекомендуется {_g(rng[0])}–{_g(rng[1])})",
+                     "uz": f"{wu}: bir qabulda {_g(per_dose)} mg/kg, sutkada {_g(per_day)} mg/kg (tavsiya {_g(rng[0])}–{_g(rng[1])})"}}
     over = (kg.get("mg_dose") and per_dose > kg["mg_dose"][1] * OVER) or (kg.get("mg_day") and per_day > kg["mg_day"][1] * OVER)
     under = (kg.get("mg_dose") and per_dose < kg["mg_dose"][0] * UNDER) or (kg.get("mg_day") and per_day < kg["mg_day"][0] * UNDER)
     if over:
