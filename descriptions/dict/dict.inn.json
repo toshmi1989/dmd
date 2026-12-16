@@ -1,13 +1,13 @@
 {
   "code": "dict.inn",
-  "version": 8,
+  "version": 9,
   "title": {
     "ru": "МНН для рецепта",
     "uz": "Retsept uchun XPN"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Содержание — из Прототипа (99-zcare.js: INNT, FORM, FREQ, DAYS). Основание в dmed/norms не выписано. Названия — латинское (именительный падеж) и русское; узбекских в Прототипе нет. freq_per_day = 0 — «по потребности», days = 0 — «длительно» (как в Прототипе). Форма по умолчанию — Tab. ATC — из реестра препаратов Прототипа (index.html, REG: самый частый код для МНН). groups — группы по ATC для правил («сколько антигипертензивных уже принимает»). pregnancy (contra — противопоказан, caution — с осторожностью) — общая фармакология, ждёт проверки клинициста. renal — полосы СКФ (мл/мин/1,73 м², CKD-EPI): avoid — не назначать; adjust — максимум в сутки (max_daily_mg), допустимые дозировки (doses), кратность (max_freq); caution — назначать с контролем. Значения — по инструкциям (SmPC) и BNF, клиренс креатинина приравнен к СКФ; ждут проверки клинициста. Для осельтамивира добавлена дозировка 30 мг, для периндоприла — 2 мг: без них коррекция невозможна. Версия 8: добавлены 69 МНН первичного звена, зарегистрированных в РУз (таблетки, капсулы, ингаляторы): дозировки — из госреестра, обычная кратность и длительность, беременность, почечные полосы и аллергены — по инструкциям (SmPC) и BNF; не добавлены препараты с недельным режимом (алендронат, метотрексат), детские жидкие формы и капли (форм Sol./Susp./Gtt. в справочнике нет), инъекции, а также МНН без доказанной эффективности (мельдоний, цитиколин, пирацетам и т. п.). Ждут проверки клинициста. interactions — пары препаратов (по префиксу ATC: a × b, или same — любые два разных препарата из списка групп; same_atc — один и тот же код ATC у двух позиций); level danger — не назначать вместе, warn — можно с мерами. Проверяются выписываемые в визите и уже принимаемые (длительные и незавершённые курсы за последний год). Источники — в basis каждого правила (инструкции SmPC 4.5, EMA/FDA, ONC High-priority DDI, CredibleMeds); ждут проверки клинициста. Полнота не гарантирована: отсутствие предупреждения не означает отсутствия взаимодействия. reg — сверка с Государственным реестром ЛС РУз (Dori vositalari reyestri (Davlat reyestri), https://uzpharm-control.uz/registry/drug-certificates, на 2026-12-07): число действующих свидетельств с тем же ATC и МНН, срок последнего (until; null — бессрочное), торговые названия — только для поиска (выписывают по МНН). unlisted — МНН реестра, которых нет в справочнике: латыни и дозировок в реестре нет, вносит клиницист. Обновление — команда import-drug-registry."
+    "note": "Содержание — из Прототипа (99-zcare.js: INNT, FORM, FREQ, DAYS). Основание в dmed/norms не выписано. Названия — латинское (именительный падеж) и русское; узбекских в Прототипе нет. freq_per_day = 0 — «по потребности», days = 0 — «длительно» (как в Прототипе). Форма по умолчанию — Tab. ATC — из реестра препаратов Прототипа (index.html, REG: самый частый код для МНН). groups — группы по ATC для правил («сколько антигипертензивных уже принимает»). pregnancy (contra — противопоказан, caution — с осторожностью) — общая фармакология, ждёт проверки клинициста. renal — полосы СКФ (мл/мин/1,73 м², CKD-EPI): avoid — не назначать; adjust — максимум в сутки (max_daily_mg), допустимые дозировки (doses), кратность (max_freq); caution — назначать с контролем. Значения — по инструкциям (SmPC) и BNF, клиренс креатинина приравнен к СКФ; ждут проверки клинициста. Для осельтамивира добавлена дозировка 30 мг, для периндоприла — 2 мг: без них коррекция невозможна. Версия 8: добавлены 69 МНН первичного звена, зарегистрированных в РУз (таблетки, капсулы, ингаляторы): дозировки — из госреестра, обычная кратность и длительность, беременность, почечные полосы и аллергены — по инструкциям (SmPC) и BNF; не добавлены препараты с недельным режимом (алендронат, метотрексат), детские жидкие формы и капли (форм Sol./Susp./Gtt. в справочнике нет), инъекции, а также МНН без доказанной эффективности (мельдоний, цитиколин, пирацетам и т. п.). Версия 9: ещё 45 МНН (хлорталидон, нитрат, дабигатран, антипсихотики, противопаркинсонические, макролиды, контрацептивы и др.). Не добавлены схемы с однократным приёмом (экстренная контрацепция, ивермектин, пирантел) — кратность «1 раз» без курса справочник не выражает — и дозы в МЕ (спирамицин). Ждут проверки клинициста. interactions — пары препаратов (по префиксу ATC: a × b, или same — любые два разных препарата из списка групп; same_atc — один и тот же код ATC у двух позиций); level danger — не назначать вместе, warn — можно с мерами. Проверяются выписываемые в визите и уже принимаемые (длительные и незавершённые курсы за последний год). Источники — в basis каждого правила (инструкции SmPC 4.5, EMA/FDA, ONC High-priority DDI, CredibleMeds); ждут проверки клинициста. Полнота не гарантирована: отсутствие предупреждения не означает отсутствия взаимодействия. reg — сверка с Государственным реестром ЛС РУз (Dori vositalari reyestri (Davlat reyestri), https://uzpharm-control.uz/registry/drug-certificates, на 2026-12-07): число действующих свидетельств с тем же ATC и МНН, срок последнего (until; null — бессрочное), торговые названия — только для поиска (выписывают по МНН). unlisted — МНН реестра, которых нет в справочнике: латыни и дозировок в реестре нет, вносит клиницист. Обновление — команда import-drug-registry."
   },
   "forms": [
     {
@@ -6091,6 +6091,1492 @@
           "ДЕКОМИТ"
         ]
       }
+    },
+    {
+      "code": "inn_chlt",
+      "title": {
+        "ru": "хлорталидон"
+      },
+      "latin": "Chlortalidonum",
+      "form": "Tab.",
+      "doses": [
+        "25 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "allergens": [
+        "sulfanilamid",
+        "сульфаниламид",
+        "sulfonamid",
+        "сульфонамид"
+      ],
+      "atc": "C03BA04",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Действие слабее; натрий, калий и креатинин",
+            "uz": "Taʼsiri kuchsizroq; natriy, kaliy va kreatinin"
+          }
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2031-09-18",
+        "trade": [
+          "ДИХЛОР"
+        ]
+      }
+    },
+    {
+      "code": "inn_isdn",
+      "title": {
+        "ru": "изосорбида динитрат"
+      },
+      "latin": "Isosorbidi dinitras",
+      "form": "Tab.",
+      "doses": [
+        "10 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0,
+      "atc": "C01DA08",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 2,
+        "until": "2031-08-14",
+        "trade": [
+          "НИТРОСОРБИД"
+        ]
+      }
+    },
+    {
+      "code": "inn_felo",
+      "title": {
+        "ru": "фелодипин"
+      },
+      "latin": "Felodipinum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg",
+        "10 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "atc": "C08CA02",
+      "pregnancy": "contra",
+      "reg": {
+        "n": 1,
+        "until": "2027-04-13",
+        "trade": [
+          "ФЕЛОДИПЕН-SR"
+        ]
+      }
+    },
+    {
+      "code": "inn_olme",
+      "title": {
+        "ru": "олмесартан"
+      },
+      "latin": "Olmesartanum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg",
+        "20 mg",
+        "40 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "atc": "C09CA08",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 60,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 20 мг/сут; калий и креатинин",
+            "uz": "Kuniga 20 mg dan oshmasin; kaliy va kreatinin"
+          },
+          "max_daily_mg": 20,
+          "doses": [
+            "10 mg",
+            "20 mg"
+          ]
+        }
+      ],
+      "reg": {
+        "n": 2,
+        "until": "2031-07-23",
+        "trade": [
+          "КАРДОСАЛ",
+          "ОЛМЕХАРТ"
+        ]
+      }
+    },
+    {
+      "code": "inn_zofe",
+      "title": {
+        "ru": "зофеноприл"
+      },
+      "latin": "Zofenoprilum",
+      "form": "Tab.",
+      "doses": [
+        "7,5 mg",
+        "30 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "atc": "C09AA15",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 45,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 30 мг/сут, начинать с 7,5 мг",
+            "uz": "Kuniga 30 mg dan oshmasin, 7,5 mg dan boshlash"
+          },
+          "max_daily_mg": 30
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2027-05-25",
+        "trade": [
+          "ЗОКАРДИС"
+        ]
+      }
+    },
+    {
+      "code": "inn_prpf",
+      "title": {
+        "ru": "пропафенон"
+      },
+      "latin": "Propafenonum",
+      "form": "Tab.",
+      "doses": [
+        "150 mg",
+        "300 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 0,
+      "atc": "C01BC03",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Начинать с минимальной дозы, повышать медленно",
+            "uz": "Eng kichik dozadan boshlash, sekin oshirish"
+          }
+        }
+      ],
+      "reg": {
+        "n": 2,
+        "until": "2031-05-14",
+        "trade": [
+          "Пропанорм"
+        ]
+      }
+    },
+    {
+      "code": "inn_rano",
+      "title": {
+        "ru": "ранолазин"
+      },
+      "latin": "Ranolazinum",
+      "form": "Tab.",
+      "doses": [
+        "500 mg",
+        "1000 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0,
+      "atc": "C01EB18",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Противопоказан при СКФ < 30",
+            "uz": "KFT < 30 da mumkin emas"
+          }
+        },
+        {
+          "lt": 80,
+          "gte": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Осторожное титрование; креатинин",
+            "uz": "Ehtiyotkorlik bilan titrlash; kreatinin"
+          }
+        }
+      ],
+      "reg": {
+        "n": 3,
+        "until": "2031-11-06",
+        "trade": [
+          "РАН CV",
+          "Ранекса 500, 1000",
+          "Ранозек"
+        ]
+      }
+    },
+    {
+      "code": "inn_pras",
+      "title": {
+        "ru": "празугрел"
+      },
+      "latin": "Prasugrelum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg",
+        "10 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "atc": "B01AC22",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 3,
+        "until": "2031-07-23",
+        "trade": [
+          "Бевим",
+          "ЗУГРЕЛ",
+          "ПРАСУСЕЙФ"
+        ]
+      }
+    },
+    {
+      "code": "inn_cilo",
+      "title": {
+        "ru": "цилостазол"
+      },
+      "latin": "Cilostazolum",
+      "form": "Tab.",
+      "doses": [
+        "50 mg",
+        "100 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0,
+      "atc": "B01AC23",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 25,
+          "action": "avoid",
+          "text": {
+            "ru": "Противопоказан при СКФ ≤ 25",
+            "uz": "KFT ≤ 25 da mumkin emas"
+          }
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2027-08-30",
+        "trade": [
+          "АДУЦИЛ"
+        ]
+      }
+    },
+    {
+      "code": "inn_dabi",
+      "title": {
+        "ru": "дабигатрана этексилат"
+      },
+      "latin": "Dabigatrani etexilas",
+      "form": "Caps.",
+      "doses": [
+        "110 mg",
+        "150 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0,
+      "atc": "B01AE07",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Противопоказан при СКФ < 30",
+            "uz": "KFT < 30 da mumkin emas"
+          }
+        },
+        {
+          "lt": 50,
+          "gte": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "110 мг 2 раза в сутки",
+            "uz": "Kuniga 2 marta 110 mg"
+          },
+          "max_daily_mg": 220,
+          "doses": [
+            "110 mg"
+          ]
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2030-05-30",
+        "trade": [
+          "Телексер"
+        ]
+      }
+    },
+    {
+      "code": "inn_lina",
+      "title": {
+        "ru": "линаглиптин"
+      },
+      "latin": "Linagliptinum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "atc": "A10BH05",
+      "pregnancy": "contra",
+      "reg": {
+        "n": 1,
+        "until": "2031-03-18",
+        "trade": [
+          "Tranta Tab. 5mg"
+        ]
+      }
+    },
+    {
+      "code": "inn_ptu",
+      "title": {
+        "ru": "пропилтиоурацил"
+      },
+      "latin": "Propylthiouracilum",
+      "form": "Tab.",
+      "doses": [
+        "50 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 0,
+      "atc": "H03BA02",
+      "reg": {
+        "n": 1,
+        "until": "2030-07-25",
+        "trade": [
+          "Пропицил"
+        ]
+      }
+    },
+    {
+      "code": "inn_carbi",
+      "title": {
+        "ru": "карбимазол"
+      },
+      "latin": "Carbimazolum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 0,
+      "atc": "H03BB01",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 1,
+        "until": "2029-07-19",
+        "trade": [
+          "КАРБИМАЗОЛ"
+        ]
+      }
+    },
+    {
+      "code": "inn_dexa",
+      "title": {
+        "ru": "дексаметазон"
+      },
+      "latin": "Dexamethasonum",
+      "form": "Tab.",
+      "doses": [
+        "0,5 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 5,
+      "atc": "H02AB02",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 26,
+        "until": "2031-10-02",
+        "trade": [
+          "NANO ДЕКСАМЕТАЗОН",
+          "Дексалион",
+          "ДЕКСАМЕТАЗОН",
+          "ДЕКСАМЕТАЗОН НАТРИЯ ФОСФАТ",
+          "ДЕКСАМЕТАЗОН-4-ДАРНИЦА",
+          "Дексаметазон-ASP",
+          "Дексаметазон-LIK",
+          "ДЕКСАМЕТАЗОН-MF",
+          "Дексаметазон-Дарница",
+          "Дексаметазон-ЕТ",
+          "Дексаметазона натрия фосфат",
+          "ДЕКСАМЕТАЗОНА ФОСФАТ",
+          "Инфамезон",
+          "Риметазон"
+        ]
+      }
+    },
+    {
+      "code": "inn_lans",
+      "title": {
+        "ru": "лансопразол"
+      },
+      "latin": "Lansoprazolum",
+      "form": "Caps.",
+      "doses": [
+        "15 mg",
+        "30 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 14,
+      "atc": "A02BC03",
+      "reg": {
+        "n": 4,
+        "until": "2031-07-02",
+        "trade": [
+          "ЛАНТОРОЛ",
+          "ЛОЭНЗАР-САНОВЕЛЬ",
+          "ПРОГАСТ",
+          "Юнилансо"
+        ]
+      }
+    },
+    {
+      "code": "inn_mesa",
+      "title": {
+        "ru": "месалазин"
+      },
+      "latin": "Mesalazinum",
+      "form": "Tab.",
+      "doses": [
+        "400 mg",
+        "800 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 0,
+      "allergens": [
+        "salitsilat",
+        "салицилат",
+        "aspirin",
+        "аспирин"
+      ],
+      "atc": "A07EC02",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Противопоказан при тяжёлой почечной недостаточности",
+            "uz": "Ogʻir buyrak yetishmovchiligida mumkin emas"
+          }
+        },
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Креатинин и анализ мочи каждые 3 месяца",
+            "uz": "Kreatinin va siydik tahlili har 3 oyda"
+          }
+        }
+      ],
+      "reg": {
+        "n": 5,
+        "until": "2028-07-28",
+        "trade": [
+          "Кондуктаза",
+          "КРОНИЗОН",
+          "Лекстраза",
+          "Меселак"
+        ]
+      }
+    },
+    {
+      "code": "inn_sulfs",
+      "title": {
+        "ru": "сульфасалазин"
+      },
+      "latin": "Sulfasalazinum",
+      "form": "Tab.",
+      "doses": [
+        "500 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0,
+      "allergens": [
+        "sulfanilamid",
+        "сульфаниламид",
+        "sulfonamid",
+        "сульфонамид",
+        "salitsilat",
+        "салицилат"
+      ],
+      "atc": "A07EC01",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Начинать с минимальной дозы",
+            "uz": "Eng kichik dozadan boshlash"
+          }
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2030-11-28",
+        "trade": [
+          "СУЛЬФАСАЛАЗИН"
+        ]
+      }
+    },
+    {
+      "code": "inn_rifx",
+      "title": {
+        "ru": "рифаксимин"
+      },
+      "latin": "Rifaximinum",
+      "form": "Tab.",
+      "doses": [
+        "200 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 3,
+      "atc": "A07AA11",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 2,
+        "until": "2029-08-07",
+        "trade": [
+          "Альфа Нормикс",
+          "ФАКСИМИН"
+        ]
+      }
+    },
+    {
+      "code": "inn_itop",
+      "title": {
+        "ru": "итоприд"
+      },
+      "latin": "Itopridum",
+      "form": "Tab.",
+      "doses": [
+        "50 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 14,
+      "atc": "A03FA07",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 1,
+        "until": "2031-08-14",
+        "trade": [
+          "ИТОМЕД"
+        ]
+      }
+    },
+    {
+      "code": "inn_pina",
+      "title": {
+        "ru": "пинаверия бромид"
+      },
+      "latin": "Pinaverii bromidum",
+      "form": "Tab.",
+      "doses": [
+        "50 mg",
+        "100 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 14,
+      "atc": "A03AX04",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 1,
+        "until": "2027-05-13",
+        "trade": [
+          "ДИЦЕТЕЛ"
+        ]
+      }
+    },
+    {
+      "code": "inn_olan",
+      "title": {
+        "ru": "оланзапин"
+      },
+      "latin": "Olanzapinum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg",
+        "10 mg",
+        "15 mg",
+        "20 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30,
+      "atc": "N05AH03",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 10,
+        "until": "2031-11-06",
+        "trade": [
+          "Зиланза",
+          "Оланзапин",
+          "Оланзапин Bel",
+          "Оланзапол",
+          "Олзап",
+          "ОЛФРЕКС",
+          "Рексапин",
+          "Толанз",
+          "ФЕРЗАПИН",
+          "ЭГОЛАНЗА"
+        ]
+      }
+    },
+    {
+      "code": "inn_risp",
+      "title": {
+        "ru": "рисперидон"
+      },
+      "latin": "Risperidonum",
+      "form": "Tab.",
+      "doses": [
+        "1 mg",
+        "2 mg",
+        "4 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30,
+      "atc": "N05AX08",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Дозу уменьшить вдвое, повышать медленно",
+            "uz": "Dozani ikki baravar kamaytirish, sekin oshirish"
+          },
+          "max_daily_mg": 4
+        }
+      ],
+      "reg": {
+        "n": 8,
+        "until": "2031-09-10",
+        "trade": [
+          "Uniperidon Tab.",
+          "Респонгил",
+          "РИСПАКСОЛ",
+          "РИСПЕКОДИН",
+          "Рисперидон",
+          "РОСЕМИД",
+          "СЕДАРЕКС"
+        ]
+      }
+    },
+    {
+      "code": "inn_arip",
+      "title": {
+        "ru": "арипипразол"
+      },
+      "latin": "Aripiprazolum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg",
+        "15 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30,
+      "atc": "N05AX12",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 3,
+        "until": "2031-10-02",
+        "trade": [
+          "Арип МТ",
+          "Арипипролет",
+          "Арипразол"
+        ]
+      }
+    },
+    {
+      "code": "inn_done",
+      "title": {
+        "ru": "донепезил"
+      },
+      "latin": "Donepezilum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg",
+        "10 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30,
+      "atc": "N06DA02",
+      "reg": {
+        "n": 4,
+        "until": "2030-12-19",
+        "trade": [
+          "АЛЗЕПИЛ",
+          "Алзмер",
+          "ДОНЕЗИЛ",
+          "СЕРВОНЕКС"
+        ]
+      }
+    },
+    {
+      "code": "inn_pram",
+      "title": {
+        "ru": "прамипексол"
+      },
+      "latin": "Pramipexolum",
+      "form": "Tab.",
+      "doses": [
+        "0,25 mg",
+        "1 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 30,
+      "atc": "N04BC05",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 20,
+          "action": "adjust",
+          "text": {
+            "ru": "1 раз в сутки",
+            "uz": "Kuniga 1 marta"
+          },
+          "max_freq": 1
+        },
+        {
+          "lt": 50,
+          "gte": 20,
+          "action": "adjust",
+          "text": {
+            "ru": "2 раза в сутки",
+            "uz": "Kuniga 2 marta"
+          },
+          "max_freq": 2
+        }
+      ],
+      "reg": {
+        "n": 2,
+        "until": "2028-07-14",
+        "trade": [
+          "ПРАМИПЕКС",
+          "ПРАМИСУМ"
+        ]
+      }
+    },
+    {
+      "code": "inn_ropi",
+      "title": {
+        "ru": "ропинирол"
+      },
+      "latin": "Ropinirolum",
+      "form": "Tab.",
+      "doses": [
+        "2 mg",
+        "4 mg",
+        "8 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30,
+      "atc": "N04BC04",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Начинать с минимальной дозы",
+            "uz": "Eng kichik dozadan boshlash"
+          }
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2027-11-30",
+        "trade": [
+          "СИНДРАНОЛ"
+        ]
+      }
+    },
+    {
+      "code": "inn_aman",
+      "title": {
+        "ru": "амантадин"
+      },
+      "latin": "Amantadinum",
+      "form": "Tab.",
+      "doses": [
+        "100 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 30,
+      "atc": "N04BB01",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 15,
+          "action": "avoid",
+          "text": {
+            "ru": "Противопоказан при СКФ < 15",
+            "uz": "KFT < 15 da mumkin emas"
+          }
+        },
+        {
+          "lt": 60,
+          "gte": 15,
+          "action": "adjust",
+          "text": {
+            "ru": "100 мг 1 раз в сутки или через день",
+            "uz": "Kuniga 1 marta yoki kun ora 100 mg"
+          },
+          "max_freq": 1,
+          "max_daily_mg": 100
+        }
+      ],
+      "reg": {
+        "n": 7,
+        "until": "2031-10-22",
+        "trade": [
+          "Адамант",
+          "АМАНТАДИН ГИДРОХЛОРИД",
+          "АМАНТИН",
+          "Вилома",
+          "МИНТАДАН",
+          "ПК-МЕРЦ"
+        ]
+      }
+    },
+    {
+      "code": "inn_trih",
+      "title": {
+        "ru": "тригексифенидил"
+      },
+      "latin": "Trihexyphenidylum",
+      "form": "Tab.",
+      "doses": [
+        "2 mg"
+      ],
+      "freq_per_day": 3,
+      "days": 30,
+      "atc": "N04AA01",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 4,
+        "until": "2031-07-14",
+        "trade": [
+          "Тригексифенидил",
+          "Тригексифенидил-NGP",
+          "Циклодол"
+        ]
+      }
+    },
+    {
+      "code": "inn_oxca",
+      "title": {
+        "ru": "окскарбазепин"
+      },
+      "latin": "Oxcarbazepinum",
+      "form": "Tab.",
+      "doses": [
+        "300 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0,
+      "atc": "N03AF02",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "Начинать с 300 мг/сут, повышать медленно",
+            "uz": "Kuniga 300 mg dan boshlash, sekin oshirish"
+          },
+          "max_freq": 1
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2027-03-29",
+        "trade": [
+          "ОКСАПИН"
+        ]
+      }
+    },
+    {
+      "code": "inn_topi",
+      "title": {
+        "ru": "топирамат"
+      },
+      "latin": "Topiramatum",
+      "form": "Tab.",
+      "doses": [
+        "25 mg",
+        "100 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0,
+      "atc": "N03AX11",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 70,
+          "action": "caution",
+          "text": {
+            "ru": "Дозу уменьшить вдвое",
+            "uz": "Dozani ikki baravar kamaytirish"
+          }
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2029-03-12",
+        "trade": [
+          "ТОПИРОМАКС"
+        ]
+      }
+    },
+    {
+      "code": "inn_clon",
+      "title": {
+        "ru": "клоназепам"
+      },
+      "latin": "Clonazepamum",
+      "form": "Tab.",
+      "doses": [
+        "0,5 mg",
+        "2 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 0,
+      "atc": "N03AE01",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Начинать с минимальной дозы, повышать медленно",
+            "uz": "Eng kichik dozadan boshlash, sekin oshirish"
+          }
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2030-12-19",
+        "trade": [
+          "Клоназепам"
+        ]
+      }
+    },
+    {
+      "code": "inn_bupr",
+      "title": {
+        "ru": "бупропион"
+      },
+      "latin": "Bupropionum",
+      "form": "Tab.",
+      "doses": [
+        "150 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30,
+      "atc": "N06AX12",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 60,
+          "action": "adjust",
+          "text": {
+            "ru": "Не более 150 мг/сут",
+            "uz": "Kuniga 150 mg dan oshmasin"
+          },
+          "max_daily_mg": 150
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2030-10-31",
+        "trade": [
+          "Вэлл"
+        ]
+      }
+    },
+    {
+      "code": "inn_traz",
+      "title": {
+        "ru": "тразодон"
+      },
+      "latin": "Trazodonum",
+      "form": "Tab.",
+      "doses": [
+        "150 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30,
+      "atc": "N06AX05",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 1,
+        "until": "2029-12-20",
+        "trade": [
+          "ТРИТТИКО"
+        ]
+      }
+    },
+    {
+      "code": "inn_fluv",
+      "title": {
+        "ru": "флувоксамин"
+      },
+      "latin": "Fluvoxaminum",
+      "form": "Tab.",
+      "doses": [
+        "50 mg",
+        "100 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 30,
+      "atc": "N06AB08",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Начинать с минимальной дозы, повышать медленно",
+            "uz": "Eng kichik dozadan boshlash, sekin oshirish"
+          }
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2029-11-18",
+        "trade": [
+          "Рокона"
+        ]
+      }
+    },
+    {
+      "code": "inn_busp",
+      "title": {
+        "ru": "буспирон"
+      },
+      "latin": "Buspironum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg",
+        "10 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 30,
+      "atc": "N05BE01",
+      "pregnancy": "caution",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Не применять при тяжёлой почечной недостаточности",
+            "uz": "Ogʻir buyrak yetishmovchiligida qoʻllanmaydi"
+          }
+        }
+      ],
+      "reg": {
+        "n": 1,
+        "until": "2030-09-19",
+        "trade": [
+          "Веспирейт"
+        ]
+      }
+    },
+    {
+      "code": "inn_eryt",
+      "title": {
+        "ru": "эритромицин"
+      },
+      "latin": "Erythromycinum",
+      "form": "Tab.",
+      "doses": [
+        "250 mg",
+        "500 mg"
+      ],
+      "freq_per_day": 4,
+      "days": 7,
+      "allergens": [
+        "makrolid",
+        "макролид"
+      ],
+      "atc": "J01FA01",
+      "reg": {
+        "n": 8,
+        "until": "2031-10-02",
+        "trade": [
+          "ЭРИТРОМИЦИН",
+          "ЭРИТРОМИЦИН-RG",
+          "ЭРИТРОМИЦИН-НИКА"
+        ]
+      }
+    },
+    {
+      "code": "inn_roxi",
+      "title": {
+        "ru": "рокситромицин"
+      },
+      "latin": "Roxithromycinum",
+      "form": "Tab.",
+      "doses": [
+        "150 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 7,
+      "allergens": [
+        "makrolid",
+        "макролид"
+      ],
+      "atc": "J01FA06",
+      "pregnancy": "caution",
+      "reg": {
+        "n": 3,
+        "until": "2030-08-23",
+        "trade": [
+          "РОКСИБЕЛ 150",
+          "РОКСИБЕЛ 300",
+          "РОКСИТРОМИЦИН САНДОЗ"
+        ]
+      }
+    },
+    {
+      "code": "inn_cefd",
+      "title": {
+        "ru": "цефдинир"
+      },
+      "latin": "Cefdinirum",
+      "form": "Caps.",
+      "doses": [
+        "300 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 7,
+      "allergens": [
+        "sefalosporin",
+        "цефалоспорин",
+        "penitsillin",
+        "пенициллин"
+      ],
+      "atc": "J01DD15",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "300 мг 1 раз в сутки",
+            "uz": "Kuniga 1 marta 300 mg"
+          },
+          "max_freq": 1
+        }
+      ],
+      "reg": {
+        "n": 4,
+        "until": "2031-05-14",
+        "trade": [
+          "РОДИНИР",
+          "Цедом",
+          "ЦЕДОМ-300 КАП"
+        ]
+      }
+    },
+    {
+      "code": "inn_deso",
+      "title": {
+        "ru": "дезогестрел"
+      },
+      "latin": "Desogestrelum",
+      "form": "Tab.",
+      "doses": [
+        "0,075 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "atc": "G03AC09",
+      "pregnancy": "contra",
+      "reg": {
+        "n": 1,
+        "until": "2030-07-16",
+        "trade": [
+          "ЛАКТИНЕТ-РИХТЕР"
+        ]
+      }
+    },
+    {
+      "code": "inn_nore",
+      "title": {
+        "ru": "норэтистерон"
+      },
+      "latin": "Norethisteronum",
+      "form": "Tab.",
+      "doses": [
+        "5 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 10,
+      "atc": "G03DC02",
+      "pregnancy": "contra",
+      "reg": {
+        "n": 1,
+        "until": "2031-02-04",
+        "trade": [
+          "НОРКОЛУТ"
+        ]
+      }
+    },
+    {
+      "code": "inn_dien",
+      "title": {
+        "ru": "диеногест"
+      },
+      "latin": "Dienogestum",
+      "form": "Tab.",
+      "doses": [
+        "2 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "atc": "G03DB08",
+      "pregnancy": "contra",
+      "reg": {
+        "n": 4,
+        "until": "2031-07-02",
+        "trade": [
+          "Алвовизан",
+          "ВИЗАННА",
+          "САВИС",
+          "Эвафакт"
+        ]
+      }
+    },
+    {
+      "code": "inn_duta",
+      "title": {
+        "ru": "дутастерид"
+      },
+      "latin": "Dutasteridum",
+      "form": "Caps.",
+      "doses": [
+        "0,5 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "atc": "G04CB02",
+      "pregnancy": "contra",
+      "reg": {
+        "n": 1,
+        "until": "2029-06-28",
+        "trade": [
+          "Дутастерид"
+        ]
+      }
+    },
+    {
+      "code": "inn_silo",
+      "title": {
+        "ru": "силодозин"
+      },
+      "latin": "Silodosinum",
+      "form": "Caps.",
+      "doses": [
+        "4 mg",
+        "8 mg"
+      ],
+      "freq_per_day": 1,
+      "days": 0,
+      "atc": "G04CA04",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "Противопоказан при СКФ < 30",
+            "uz": "KFT < 30 da mumkin emas"
+          }
+        },
+        {
+          "lt": 50,
+          "gte": 30,
+          "action": "adjust",
+          "text": {
+            "ru": "4 мг 1 раз в сутки",
+            "uz": "Kuniga 1 marta 4 mg"
+          },
+          "max_daily_mg": 4,
+          "doses": [
+            "4 mg"
+          ]
+        }
+      ],
+      "reg": {
+        "n": 3,
+        "until": "2031-03-18",
+        "trade": [
+          "Силодикс",
+          "СИЛУРОЗИН",
+          "УРОРЕК"
+        ]
+      }
+    },
+    {
+      "code": "inn_ketr",
+      "title": {
+        "ru": "кеторолак"
+      },
+      "latin": "Ketorolacum",
+      "form": "Tab.",
+      "doses": [
+        "10 mg"
+      ],
+      "freq_per_day": 4,
+      "days": 5,
+      "allergens": [
+        "nsvp",
+        "нпвс",
+        "nosteroid",
+        "aspirin",
+        "аспирин"
+      ],
+      "atc": "M01AB15",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "НПВС противопоказаны: риск острого повреждения почек",
+            "uz": "NYaQV mumkin emas: buyrakning oʻtkir shikastlanishi xavfi"
+          }
+        },
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Кратчайшим курсом; контроль креатинина; не сочетать с иАПФ/БРА и диуретиком («тройной удар»)",
+            "uz": "Eng qisqa kurs; kreatinin nazorati; AAF ingibitori/ARB va diuretik bilan birga bermang («uchlik zarba»)"
+          }
+        }
+      ],
+      "reg": {
+        "n": 37,
+        "until": "2031-09-10",
+        "trade": [
+          "Аксевион",
+          "АЛИЛАК",
+          "АПРОДОКС",
+          "АУРОКЕТ-ASP",
+          "ДОКЕТ",
+          "ЗЕРОКЕТОЛ",
+          "Зерокетол-ASP",
+          "ЗИНКАР-ASP",
+          "ЗИНКАР НЕО",
+          "Инферолак",
+          "Келактон",
+          "Керотал-NS",
+          "Кетальгин Лонг",
+          "КЕТЕРОКЕМ",
+          "КЕТОЛОНГ-ДАРНИЦА",
+          "КЕТОРОЛ",
+          "КЕТОРОЛ ЭКСПРЕСС",
+          "КЕТОРОЛАК",
+          "Кетосер",
+          "Кетосиа"
+        ]
+      }
+    },
+    {
+      "code": "inn_ketp",
+      "title": {
+        "ru": "кетопрофен"
+      },
+      "latin": "Ketoprofenum",
+      "form": "Caps.",
+      "doses": [
+        "50 mg",
+        "100 mg"
+      ],
+      "freq_per_day": 2,
+      "days": 5,
+      "allergens": [
+        "nsvp",
+        "нпвс",
+        "nosteroid",
+        "aspirin",
+        "аспирин"
+      ],
+      "atc": "M01AE03",
+      "pregnancy": "contra",
+      "renal": [
+        {
+          "lt": 30,
+          "action": "avoid",
+          "text": {
+            "ru": "НПВС противопоказаны: риск острого повреждения почек",
+            "uz": "NYaQV mumkin emas: buyrakning oʻtkir shikastlanishi xavfi"
+          }
+        },
+        {
+          "lt": 60,
+          "gte": 30,
+          "action": "caution",
+          "text": {
+            "ru": "Кратчайшим курсом; контроль креатинина; не сочетать с иАПФ/БРА и диуретиком («тройной удар»)",
+            "uz": "Eng qisqa kurs; kreatinin nazorati; AAF ingibitori/ARB va diuretik bilan birga bermang («uchlik zarba»)"
+          }
+        }
+      ],
+      "reg": {
+        "n": 35,
+        "until": "2031-11-06",
+        "trade": [
+          "АНОФЕН",
+          "АНОФЕН-ASP",
+          "АРДБЕГ",
+          "АРТРОКОЛ",
+          "Инфедекс",
+          "Кепрофен",
+          "Керофен-ХЕД",
+          "КЕТАВЕРИН",
+          "КЕТАМ",
+          "КЕТОКАПС-NGP",
+          "Кетолин",
+          "Кетолион",
+          "КЕТОМАКС",
+          "КЕТОМЕД 50",
+          "Кетонал",
+          "КЕТОНАЛ ДУО",
+          "КЕТОНАЛ ФОРТЕ",
+          "КЕТОПРОФЕН",
+          "Кетопрофен SD",
+          "Кетопрофен-LIK"
+        ]
+      }
     }
   ],
   "groups": [
@@ -6309,7 +7795,8 @@
       ],
       "b": [
         "B01AC04",
-        "B01AC24"
+        "B01AC24",
+        "B01AC22"
       ],
       "level": "warn",
       "text": {
@@ -6337,13 +7824,15 @@
       "code": "ssri_bleed",
       "a": [
         "N06AB",
-        "N06AX16"
+        "N06AX16",
+        "N06AX05"
       ],
       "b": [
         "M01A",
         "B01AC",
         "B01AF",
-        "B01AA"
+        "B01AA",
+        "B01AE"
       ],
       "level": "warn",
       "text": {
@@ -6445,7 +7934,11 @@
         "N05AD01",
         "N05BB01",
         "N06AB10",
-        "P01BA02"
+        "P01BA02",
+        "J01FA01",
+        "J01FA06",
+        "N05AH03",
+        "C01BC03"
       ],
       "level": "warn",
       "text": {
@@ -6549,7 +8042,8 @@
       "code": "same_doac",
       "same": [
         "B01AF",
-        "B01AA"
+        "B01AA",
+        "B01AE"
       ],
       "level": "danger",
       "text": {
@@ -6562,7 +8056,8 @@
       "code": "same_p2y12",
       "same": [
         "B01AC04",
-        "B01AC24"
+        "B01AC24",
+        "B01AC22"
       ],
       "level": "danger",
       "text": {
@@ -6600,7 +8095,8 @@
       "code": "doac_nsaid",
       "a": [
         "B01AF",
-        "B01AA"
+        "B01AA",
+        "B01AE"
       ],
       "b": [
         "M01A"
@@ -6616,7 +8112,8 @@
       "code": "doac_antiplatelet",
       "a": [
         "B01AF",
-        "B01AA"
+        "B01AA",
+        "B01AE"
       ],
       "b": [
         "B01AC"
@@ -6707,7 +8204,11 @@
         "N05AD01",
         "N05BB01",
         "N06AB10",
-        "P01BA02"
+        "P01BA02",
+        "J01FA01",
+        "J01FA06",
+        "N05AH03",
+        "C01BC03"
       ],
       "level": "danger",
       "text": {
@@ -6730,7 +8231,10 @@
         "P01AB",
         "J01XD",
         "C01BD01",
-        "J01AA02"
+        "J01AA02",
+        "J01FA01",
+        "J01FA06",
+        "C01BC03"
       ],
       "level": "warn",
       "text": {
@@ -6743,7 +8247,8 @@
       "code": "statin_cyp3a4",
       "a": [
         "J01FA09",
-        "J02AC02"
+        "J02AC02",
+        "J01FA01"
       ],
       "b": [
         "C10AA01"
@@ -6777,7 +8282,8 @@
       ],
       "b": [
         "J01FA09",
-        "J02AC02"
+        "J02AC02",
+        "J01FA01"
       ],
       "level": "danger",
       "text": {
@@ -6864,7 +8370,9 @@
         "N06AX16",
         "N06AX11",
         "N06AA09",
-        "N02CC"
+        "N02CC",
+        "N06AX05",
+        "N06AX12"
       ],
       "level": "warn",
       "text": {
@@ -6899,7 +8407,9 @@
         "N05BB01",
         "N03AX12",
         "N03AX16",
-        "N05AH04"
+        "N05AH04",
+        "N03AE01",
+        "N05AH03"
       ],
       "level": "warn",
       "text": {
@@ -6953,6 +8463,106 @@
         "uz": "Sildenafil/tadalafil nitrat bilan mumkin emas: ogʻir gipotenziya"
       },
       "basis": "Инструкции силденафила и тадалафила (SmPC 4.3)"
+    },
+    {
+      "code": "ranol_cyp3a4",
+      "a": [
+        "C01EB18"
+      ],
+      "b": [
+        "J01FA09",
+        "J02AC02",
+        "J01FA01"
+      ],
+      "level": "danger",
+      "text": {
+        "ru": "Ранолазин с кларитромицином, итраконазолом или эритромицином: концентрация ранолазина растёт — сочетание противопоказано (сильные/умеренные ингибиторы CYP3A4)",
+        "uz": "Ranolazin klaritromitsin, itrakonazol yoki eritromitsin bilan: ranolazin konsentratsiyasi oshadi — birga mumkin emas (CYP3A4 ingibitorlari)"
+      },
+      "basis": "Инструкция ранолазина (SmPC 4.3/4.5)"
+    },
+    {
+      "code": "dabi_pgp",
+      "a": [
+        "B01AE07"
+      ],
+      "b": [
+        "J02AC02",
+        "C01BD01",
+        "J01FA09"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Дабигатран с итраконазолом, амиодароном или кларитромицином: концентрация дабигатрана растёт — итраконазол противопоказан, с остальными — контроль кровотечения",
+        "uz": "Dabigatran itrakonazol, amiodaron yoki klaritromitsin bilan: dabigatran konsentratsiyasi oshadi — itrakonazol mumkin emas, qolganlari bilan — qon ketish nazorati"
+      },
+      "basis": "Инструкция дабигатрана (SmPC 4.3/4.5)"
+    },
+    {
+      "code": "fluvox_tiza",
+      "a": [
+        "N06AB08"
+      ],
+      "b": [
+        "M03BX02"
+      ],
+      "level": "danger",
+      "text": {
+        "ru": "Флувоксамин с тизанидином противопоказан: концентрация тизанидина растёт в десятки раз — тяжёлая гипотензия и седация",
+        "uz": "Fluvoksamin tizanidin bilan mumkin emas: tizanidin konsentratsiyasi oʻnlab marta oshadi — ogʻir gipotenziya va sedatsiya"
+      },
+      "basis": "Инструкция тизанидина (SmPC 4.3)"
+    },
+    {
+      "code": "bupr_seizure",
+      "a": [
+        "N06AX12"
+      ],
+      "b": [
+        "N02AX02"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Бупропион с трамадолом: снижают судорожный порог — риск судорог",
+        "uz": "Bupropion tramadol bilan: tutqanoq chegarasini pasaytiradi — tutqanoq xavfi"
+      },
+      "basis": "Инструкции бупропиона и трамадола (SmPC 4.4/4.5)"
+    },
+    {
+      "code": "same_dopa_block",
+      "a": [
+        "N04BC",
+        "N04BB01"
+      ],
+      "b": [
+        "N05AH03",
+        "N05AX08",
+        "N05AD01",
+        "A03FA03",
+        "A03FA01"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Противопаркинсонический препарат с антипсихотиком или метоклопрамидом/домперидоном: действуют противоположно — ухудшение паркинсонизма",
+        "uz": "Parkinsonga qarshi dori antipsixotik yoki metoklopramid/domperidon bilan: qarama-qarshi taʼsir — parkinsonizm kuchayadi"
+      },
+      "basis": "BNF Appendix 1 (дофаминергические средства); инструкции прамипексола, ропинирола (SmPC 4.5)"
+    },
+    {
+      "code": "nitrate_ccb",
+      "a": [
+        "C01DA"
+      ],
+      "b": [
+        "G04CA04",
+        "C02CA04"
+      ],
+      "level": "warn",
+      "text": {
+        "ru": "Нитрат с альфа-адреноблокатором: ортостатическая гипотензия — вставать медленно",
+        "uz": "Nitrat alfa-adrenoblokator bilan: ortostatik gipotenziya — sekin turish"
+      },
+      "basis": "Инструкции силодозина (SmPC 4.5)"
     }
   ],
   "registry": {
@@ -7013,26 +8623,6 @@
       ]
     },
     {
-      "ru": "кеторолак",
-      "atc": "M01AB15",
-      "n": 37,
-      "trade": [
-        "Аксевион",
-        "АЛИЛАК",
-        "АПРОДОКС"
-      ]
-    },
-    {
-      "ru": "кетопрофен",
-      "atc": "M01AE03",
-      "n": 35,
-      "trade": [
-        "АНОФЕН",
-        "АНОФЕН-ASP",
-        "АРДБЕГ"
-      ]
-    },
-    {
       "ru": "сульбактам + цефоперазон",
       "atc": "J01DD62",
       "n": 34,
@@ -7090,16 +8680,6 @@
         "АСТЕЛЛА",
         "Д-ФОСФАТ",
         "Данура"
-      ]
-    },
-    {
-      "ru": "дексаметазон",
-      "atc": "H02AB02",
-      "n": 26,
-      "trade": [
-        "NANO ДЕКСАМЕТАЗОН",
-        "Дексалион",
-        "ДЕКСАМЕТАЗОН"
       ]
     },
     {
@@ -7603,16 +9183,6 @@
       ]
     },
     {
-      "ru": "оланзапин",
-      "atc": "N05AH03",
-      "n": 10,
-      "trade": [
-        "Зиланза",
-        "Оланзапин",
-        "Оланзапин Bel"
-      ]
-    },
-    {
       "ru": "олопатадин",
       "atc": "S01GX09",
       "n": 10,
@@ -7833,16 +9403,6 @@
       ]
     },
     {
-      "ru": "рисперидон",
-      "atc": "N05AX08",
-      "n": 8,
-      "trade": [
-        "Uniperidon Tab.",
-        "Респонгил",
-        "РИСПАКСОЛ"
-      ]
-    },
-    {
       "ru": "троксерутин",
       "atc": "C05CA04",
       "n": 8,
@@ -7860,26 +9420,6 @@
         "MR СИНТОМИЦИН",
         "ЛЕВОМЕКСИД",
         "ЛИВАМИКОЛ-ZNF"
-      ]
-    },
-    {
-      "ru": "эритромицин",
-      "atc": "J01FA01",
-      "n": 8,
-      "trade": [
-        "ЭРИТРОМИЦИН",
-        "ЭРИТРОМИЦИН-RG",
-        "ЭРИТРОМИЦИН-НИКА"
-      ]
-    },
-    {
-      "ru": "амантадин",
-      "atc": "N04BB01",
-      "n": 7,
-      "trade": [
-        "Адамант",
-        "АМАНТАДИН ГИДРОХЛОРИД",
-        "АМАНТИН"
       ]
     },
     {
@@ -8477,16 +10017,6 @@
       ]
     },
     {
-      "ru": "месалазин",
-      "atc": "A07EC02",
-      "n": 5,
-      "trade": [
-        "Кондуктаза",
-        "КРОНИЗОН",
-        "Лекстраза"
-      ]
-    },
-    {
       "ru": "мупироцин",
       "atc": "D06AX09",
       "n": 5,
@@ -8733,16 +10263,6 @@
       ]
     },
     {
-      "ru": "диеногест",
-      "atc": "G03DB08",
-      "n": 4,
-      "trade": [
-        "Алвовизан",
-        "ВИЗАННА",
-        "САВИС"
-      ]
-    },
-    {
       "ru": "диклофенак + парацетамол",
       "atc": "N02BE51",
       "n": 4,
@@ -8760,16 +10280,6 @@
         "ВИБРОЦИЛ",
         "МИЛТ",
         "РИНОЦИЛ"
-      ]
-    },
-    {
-      "ru": "донепезил",
-      "atc": "N06DA02",
-      "n": 4,
-      "trade": [
-        "АЛЗЕПИЛ",
-        "Алзмер",
-        "ДОНЕЗИЛ"
       ]
     },
     {
@@ -8829,16 +10339,6 @@
         "Кловистим",
         "КЛОСТИЛБЕГИТ",
         "Корфен"
-      ]
-    },
-    {
-      "ru": "лансопразол",
-      "atc": "A02BC03",
-      "n": 4,
-      "trade": [
-        "ЛАНТОРОЛ",
-        "ЛОЭНЗАР-САНОВЕЛЬ",
-        "ПРОГАСТ"
       ]
     },
     {
@@ -8995,16 +10495,6 @@
       ]
     },
     {
-      "ru": "тригексифенидил",
-      "atc": "N04AA01",
-      "n": 4,
-      "trade": [
-        "Тригексифенидил",
-        "Тригексифенидил-NGP",
-        "Циклодол"
-      ]
-    },
-    {
       "ru": "фторурацил",
       "atc": "L01BC02",
       "n": 4,
@@ -9012,16 +10502,6 @@
         "5-ФТОРУРАЦИЛ-ЭБЕВЕ",
         "FLUOROUROCIL injection",
         "ФТОРУРАЦИЛ"
-      ]
-    },
-    {
-      "ru": "цефдинир",
-      "atc": "J01DD15",
-      "n": 4,
-      "trade": [
-        "РОДИНИР",
-        "Цедом",
-        "ЦЕДОМ-300 КАП"
       ]
     },
     {
@@ -9099,16 +10579,6 @@
       "trade": [
         "Анасома",
         "АНАСТРОЗОЛ"
-      ]
-    },
-    {
-      "ru": "арипипразол",
-      "atc": "N05AX12",
-      "n": 3,
-      "trade": [
-        "Арип МТ",
-        "Арипипролет",
-        "Арипразол"
       ]
     },
     {
@@ -9588,42 +11058,12 @@
       ]
     },
     {
-      "ru": "ранолазин",
-      "atc": "C01EB18",
-      "n": 3,
-      "trade": [
-        "РАН CV",
-        "Ранекса 500, 1000",
-        "Ранозек"
-      ]
-    },
-    {
       "ru": "рифампицин",
       "atc": "J04AB02",
       "n": 3,
       "trade": [
         "РИФАМПИЦИН",
         "РИФАМПИЦИН-БЕЛМЕД"
-      ]
-    },
-    {
-      "ru": "рокситромицин",
-      "atc": "J01FA06",
-      "n": 3,
-      "trade": [
-        "РОКСИБЕЛ 150",
-        "РОКСИБЕЛ 300",
-        "РОКСИТРОМИЦИН САНДОЗ"
-      ]
-    },
-    {
-      "ru": "силодозин",
-      "atc": "G04CA04",
-      "n": 3,
-      "trade": [
-        "Силодикс",
-        "СИЛУРОЗИН",
-        "УРОРЕК"
       ]
     },
     {
@@ -10528,14 +11968,6 @@
       ]
     },
     {
-      "ru": "изосорбида динитрат",
-      "atc": "C01DA08",
-      "n": 2,
-      "trade": [
-        "НИТРОСОРБИД"
-      ]
-    },
-    {
       "ru": "иматиниб",
       "atc": "L01XE01",
       "n": 2,
@@ -10994,15 +12426,6 @@
       ]
     },
     {
-      "ru": "олмесартан",
-      "atc": "C09CA08",
-      "n": 2,
-      "trade": [
-        "КАРДОСАЛ",
-        "ОЛМЕХАРТ"
-      ]
-    },
-    {
       "ru": "олмесартан медоксомил",
       "atc": "C09CA08",
       "n": 2,
@@ -11125,38 +12548,12 @@
       ]
     },
     {
-      "ru": "празугрел",
-      "atc": "B01AC22",
-      "n": 2,
-      "trade": [
-        "ЗУГРЕЛ",
-        "ПРАСУСЕЙФ"
-      ]
-    },
-    {
-      "ru": "прамипексол",
-      "atc": "N04BC05",
-      "n": 2,
-      "trade": [
-        "ПРАМИПЕКС",
-        "ПРАМИСУМ"
-      ]
-    },
-    {
       "ru": "преднизолон",
       "atc": "S01BA04",
       "n": 2,
       "trade": [
         "ОММАПРЕД",
         "ПРЕДНОФЛАМ"
-      ]
-    },
-    {
-      "ru": "пропафенон",
-      "atc": "C01BC03",
-      "n": 2,
-      "trade": [
-        "Пропанорм"
       ]
     },
     {
@@ -11228,15 +12625,6 @@
       "trade": [
         "РЕМАНТАДИН",
         "РИМАНТАДИН"
-      ]
-    },
-    {
-      "ru": "рифаксимин",
-      "atc": "A07AA11",
-      "n": 2,
-      "trade": [
-        "Альфа Нормикс",
-        "ФАКСИМИН"
       ]
     },
     {
@@ -12367,27 +13755,11 @@
       ]
     },
     {
-      "ru": "бупропион",
-      "atc": "N06AX12",
-      "n": 1,
-      "trade": [
-        "Вэлл"
-      ]
-    },
-    {
       "ru": "бусерелин",
       "atc": "L02AE01",
       "n": 1,
       "trade": [
         "Бузерин-депо"
-      ]
-    },
-    {
-      "ru": "буспирон",
-      "atc": "N05BE01",
-      "n": 1,
-      "trade": [
-        "Веспирейт"
       ]
     },
     {
@@ -12663,14 +14035,6 @@
       ]
     },
     {
-      "ru": "дабигатрана этексилат",
-      "atc": "B01AE07",
-      "n": 1,
-      "trade": [
-        "Телексер"
-      ]
-    },
-    {
       "ru": "дабрафениб",
       "atc": "L01XE23",
       "n": 1,
@@ -12724,14 +14088,6 @@
       "n": 1,
       "trade": [
         "ЛЮКАМОНТ ПЛЮС"
-      ]
-    },
-    {
-      "ru": "дезогестрел",
-      "atc": "G03AC09",
-      "n": 1,
-      "trade": [
-        "ЛАКТИНЕТ-РИХТЕР"
       ]
     },
     {
@@ -13103,27 +14459,11 @@
       ]
     },
     {
-      "ru": "дутастерид",
-      "atc": "G04CB02",
-      "n": 1,
-      "trade": [
-        "Дутастерид"
-      ]
-    },
-    {
       "ru": "зонисамид",
       "atc": "N03AX15",
       "n": 1,
       "trade": [
         "ЗОРЕСАН"
-      ]
-    },
-    {
-      "ru": "зофеноприл",
-      "atc": "C09AA15",
-      "n": 1,
-      "trade": [
-        "ЗОКАРДИС"
       ]
     },
     {
@@ -13375,14 +14715,6 @@
       ]
     },
     {
-      "ru": "итоприд",
-      "atc": "A03FA07",
-      "n": 1,
-      "trade": [
-        "ИТОМЕД"
-      ]
-    },
-    {
       "ru": "йогексол",
       "atc": "V08AB01",
       "n": 1,
@@ -13463,14 +14795,6 @@
       ]
     },
     {
-      "ru": "карбимазол",
-      "atc": "H03BB01",
-      "n": 1,
-      "trade": [
-        "КАРБИМАЗОЛ"
-      ]
-    },
-    {
       "ru": "карбомер",
       "atc": "S01XA20",
       "n": 1,
@@ -13548,14 +14872,6 @@
       "n": 1,
       "trade": [
         "Клобазам"
-      ]
-    },
-    {
-      "ru": "клоназепам",
-      "atc": "N03AE01",
-      "n": 1,
-      "trade": [
-        "Клоназепам"
       ]
     },
     {
@@ -13724,14 +15040,6 @@
       "n": 1,
       "trade": [
         "КАЛГЕЛЬ"
-      ]
-    },
-    {
-      "ru": "линаглиптин",
-      "atc": "A10BH05",
-      "n": 1,
-      "trade": [
-        "Tranta Tab. 5mg"
       ]
     },
     {
@@ -14183,14 +15491,6 @@
       ]
     },
     {
-      "ru": "норэтистерон",
-      "atc": "G03DC02",
-      "n": 1,
-      "trade": [
-        "НОРКОЛУТ"
-      ]
-    },
-    {
       "ru": "норэтистерон + релуголикс + эстрадиол",
       "atc": "H01CC54",
       "n": 1,
@@ -14228,14 +15528,6 @@
       "n": 1,
       "trade": [
         "ИНХАЛАН ПЛЮС"
-      ]
-    },
-    {
-      "ru": "окскарбазепин",
-      "atc": "N03AF02",
-      "n": 1,
-      "trade": [
-        "ОКСАПИН"
       ]
     },
     {
@@ -14383,14 +15675,6 @@
       ]
     },
     {
-      "ru": "пинаверия бромид",
-      "atc": "A03AX04",
-      "n": 1,
-      "trade": [
-        "ДИЦЕТЕЛ"
-      ]
-    },
-    {
       "ru": "пипемидовая кислота",
       "atc": "J01MB04",
       "n": 1,
@@ -14460,14 +15744,6 @@
       "n": 1,
       "trade": [
         "ДОЛКАИН"
-      ]
-    },
-    {
-      "ru": "пропилтиоурацил",
-      "atc": "H03BA02",
-      "n": 1,
-      "trade": [
-        "Пропицил"
       ]
     },
     {
@@ -14564,14 +15840,6 @@
       "n": 1,
       "trade": [
         "БЛОКАСТ"
-      ]
-    },
-    {
-      "ru": "ропинирол",
-      "atc": "N04BC04",
-      "n": 1,
-      "trade": [
-        "СИНДРАНОЛ"
       ]
     },
     {
@@ -14700,14 +15968,6 @@
       "n": 1,
       "trade": [
         "СТРЕПТОЦИД РАСТВОРИМЫЙ"
-      ]
-    },
-    {
-      "ru": "сульфасалазин",
-      "atc": "A07EC01",
-      "n": 1,
-      "trade": [
-        "СУЛЬФАСАЛАЗИН"
       ]
     },
     {
@@ -14871,14 +16131,6 @@
       ]
     },
     {
-      "ru": "топирамат",
-      "atc": "N03AX11",
-      "n": 1,
-      "trade": [
-        "ТОПИРОМАКС"
-      ]
-    },
-    {
       "ru": "тофизопам",
       "atc": "N05BA23",
       "n": 1,
@@ -14900,14 +16152,6 @@
       "n": 1,
       "trade": [
         "БРЕВИПРОСТ"
-      ]
-    },
-    {
-      "ru": "тразодон",
-      "atc": "N06AX05",
-      "n": 1,
-      "trade": [
-        "ТРИТТИКО"
       ]
     },
     {
@@ -15023,14 +16267,6 @@
       ]
     },
     {
-      "ru": "фелодипин",
-      "atc": "C08CA02",
-      "n": 1,
-      "trade": [
-        "ФЕЛОДИПЕН-SR"
-      ]
-    },
-    {
       "ru": "фенилэфрин",
       "atc": "C01CA06",
       "n": 1,
@@ -15092,14 +16328,6 @@
       "n": 1,
       "trade": [
         "КОДЕСТЕР"
-      ]
-    },
-    {
-      "ru": "флувоксамин",
-      "atc": "N06AB08",
-      "n": 1,
-      "trade": [
-        "Рокона"
       ]
     },
     {
@@ -15239,14 +16467,6 @@
       ]
     },
     {
-      "ru": "хлорталидон",
-      "atc": "C03BA04",
-      "n": 1,
-      "trade": [
-        "ДИХЛОР"
-      ]
-    },
-    {
       "ru": "цетилпиридиния хлорид",
       "atc": "R02AA20",
       "n": 1,
@@ -15332,14 +16552,6 @@
       "n": 1,
       "trade": [
         "ИКЕРВИС"
-      ]
-    },
-    {
-      "ru": "цилостазол",
-      "atc": "B01AC23",
-      "n": 1,
-      "trade": [
-        "АДУЦИЛ"
       ]
     },
     {

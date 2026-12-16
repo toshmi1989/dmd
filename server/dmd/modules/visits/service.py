@@ -1531,8 +1531,8 @@ def lat_gen(nom: str) -> str:
             return w
         if w == "Acidum":
             return "Acidi"
-        if w.endswith("sulfas"):
-            return w[:-6] + "sulfatis"
+        if w.endswith("as"):                 # соли: sulfas → sulfatis, dinitras → dinitratis, etexilas → etexilatis
+            return w[:-2] + "atis"
         return w[:-2] + "i" if w.endswith("um") else w
     return " ".join(word(w) for w in nom.split(" "))
 

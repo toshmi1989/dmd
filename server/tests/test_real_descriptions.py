@@ -261,6 +261,7 @@ def test_prescription_in_pharmaceutical_latin_and_visit_record_text(clinic):  # 
     """Рецепт по МНН: МНН → доза в граммах → раз в день → дни (ТЗ, Б.2, строка 32); запись визита связным текстом, диагноз отдельной строкой (строка 36)."""
     from dmd.modules.visits.service import gram, lat_gen
     assert [lat_gen(x) for x in ("Enalaprilum", "Acidum acetylsalicylicum", "Levothyroxinum natricum")] == ["Enalaprili", "Acidi acetylsalicylici", "Levothyroxini natrici"]
+    assert [lat_gen(x) for x in ("Ferrosi sulfas", "Isosorbidi dinitras", "Dabigatrani etexilas")] == ["Ferrosi sulfatis", "Isosorbidi dinitratis", "Dabigatrani etexilatis"]
     assert [gram(x) for x in ("10 mg", "20 mg", "50 mcg", "200 mcg/dosi", "250/125 mg")] == ["0,01", "0,02", "0,00005", "0,0002/dosi", "0,25/0,125"]
     reg, nurse, doctor = clinic["reg"], clinic["nurse"], clinic["doctor"]
     v = reg.post("/api/visits", 201, patient_id=patient(clinic)["id"], purpose="Bosh ogʻrigʻi")
