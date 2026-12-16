@@ -38,7 +38,7 @@ export type Dx = { code: string; title: Text; kind?: 'main' | 'concomitant'; sus
 /* Tavsiya manbasi: protokol hujjati va sahifasi (PDF #page=N bilan ochiladi). */
 export type Ref = { src: string; title: Text; page?: number | null; url?: string | null; order?: Text | null };
 export type Reason = { kind: 'form' | 'rule' | 'screening' | 'chronic' | 'therapy'; source: string; text: Text | string | null; basis?: { act?: string; ref?: string; state?: string } | null; sex?: Sex; age?: number; refs?: Ref[]; grounds?: Text[] };
-export type RxCheck = { kind: 'allergy' | 'pregnancy' | 'egfr' | 'interaction' | 'registry'; level: 'danger' | 'warn' | 'info'; text: Text; adjusted?: boolean;
+export type RxCheck = { kind: 'allergy' | 'pregnancy' | 'egfr' | 'interaction' | 'registry' | 'age' | 'kg'; level: 'danger' | 'warn' | 'info'; text: Text; adjusted?: boolean;
   with?: string; current?: boolean; rule?: string; basis?: string };   // interaction: bilan oʻzaro taʼsir — qaysi dori, allaqachon qabul qilyaptimi, manba
 export type Protocol = { code: string; title: Text; specialty?: Text | null; protocol_url?: string | null; standard_url?: string | null; note?: Text | null; order?: Text | null };
 export type SpecBooking = { doctor: { id: string; name: Text }; room: string; date: string; time: string };
@@ -102,7 +102,10 @@ export type CatalogItem = { kind: string; code: string; title: Text };
 /** Shifokor rejasiga kiradigan tayinlov turlari; oʻqitish mavzulari (education) alohida saqlanadi. */
 export const PLAN_KINDS: readonly string[] = ['lab', 'fd', 'referral'];
 /* Retseptlar: faqat XPN (xalqaro patentlanmagan nom) boʻyicha; lotincha qatorni server tuzadi. */
-export type Rx = { mates_missing?: { code: string; latin: string }[]; allergy?: string | null; checks?: RxCheck[]; code: string; dose: string; freq: number; days: number; line: string; signa: Text; reason?: { text?: Text | string | null; source?: string; refs?: Ref[]; skip?: RxSkip } | null };
+export type Rx = { mates_missing?: { code: string; latin: string }[]; allergy?: string | null; checks?: RxCheck[]; code: string; dose: string; freq: number; days: number;
+  /** Suyuq shakl (suspenziya, sirop, tomchi): bir qabuldagi hajm, birligi, vazn yoki yoshga koʻra taklif, flakonlar soni. */
+  amount?: number | null; unit?: 'ml' | 'gtt' | null; suggest_amount?: number | null; packs?: number | null;
+  line: string; signa: Text; reason?: { text?: Text | string | null; source?: string; refs?: Ref[]; skip?: RxSkip } | null };
 /** Tavsiya etilgan kombinatsiyaning ikkinchi dorisi tayinlanmadi — sababi bir bosishda (server: record.SKIP_WHY). */
 export type RxSkip = { codes: string[]; why: string; names?: string[] };
 

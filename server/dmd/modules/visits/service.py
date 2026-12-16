@@ -23,7 +23,7 @@ from dmd.modules.patients import contract as patients
 from dmd.modules.registry import contract as registry
 from dmd.modules.routes import contract as routes
 
-from . import bookings, drug_registry, icd, icd_variants, interactions, record, renal, specialists
+from . import bookings, drug_registry, icd, icd_variants, interactions, liquid, record, renal, specialists
 from .models import Booking, Visit, VisitDx, VisitForm, VisitOrder, VisitRx
 
 ROUTE = "route.clinic.visit"
@@ -1553,7 +1553,9 @@ def gram(dose: str) -> str:
 UNIT = {"Tab.": {"ru": "табл.", "uz": "tabl."}, "Caps.": {"ru": "капс.", "uz": "kaps."}, "Aer.": {"ru": "вдох", "uz": "nafas"}}
 
 
-def rx_line(item: dict, dose: str, freq: int, days: int) -> tuple[str, dict]:
+def rx_line(item: dict, dose: str, freq: int, days: int, amount: float | None = None) -> tuple[str, dict]:
+    if liquid.is_liquid(item):                # суспензия, сироп, капли: объём на приём и флаконы (liquid.py)
+        return liquid.line(item, lat_gen(item["latin"]), dose, amount or float(item.get("amount", 5)), freq, days)
     form = item.get("form", "Tab.")
     n = freq * days if freq and days else freq * 30 if freq else 0
     unit = UNIT.get(form, UNIT["Tab."])
@@ -1561,6 +1563,15 @@ def rx_line(item: dict, dose: str, freq: int, days: int) -> tuple[str, dict]:
              "uz": f"1 {unit['uz']}dan " + (f"kuniga {freq} marta" if freq else "talab boʻyicha") + ", " + (f"{days} kun" if days else "uzoq muddat")}
     line = f"Rp.: {form} {lat_gen(item['latin'])} {gram(dose)}" + (f" N. {n}" if form != "Aer." and n else "") + " D.S."
     return line, signa
+
+
+def _child_measures(db: Session, visit_id: str, pat: dict) -> tuple[float | None, int]:
+    """Вес из этого визита (антропометрия медсестры) и возраст в месяцах — для доз жидких форм."""
+    v = db.get(Visit, visit_id)
+    w = values(db, v).get("weight") if v else None
+    born, today = date.fromisoformat(pat["birth_date"]), clock.now().date()
+    months = (today.year - born.year) * 12 + today.month - born.month - (today.day < born.day)
+    return (float(w) if isinstance(w, (int, float)) and not isinstance(w, bool) and w > 0 else None), months
 
 
 def rx_list(db: Session, visit_id: str) -> list[VisitRx]:
@@ -1576,6 +1587,16 @@ def rx_out(db: Session, visit_id: str) -> list[dict]:
     pat = patients.info(db, rows[0].patient_id)
     vals = lab_orders.lab_facts(db, rows[0].patient_id)
     ix = _ix_checks(db, inn, [r.code for r in rows], rows[0].patient_id, visit_id)
+    weight, months = _child_measures(db, visit_id, pat) if any(liquid.is_liquid(inn.get(r.code, {})) for r in rows) else (None, None)
+
+    def fluid(r: VisitRx) -> dict:
+        """Жидкая форма: объём на приём, единица, предложение по весу и проверки по весу и возрасту."""
+        d = inn.get(r.code, {})
+        if not liquid.is_liquid(d):
+            return {"amount": None, "unit": None, "suggest_amount": None, "packs": None, "liquid_checks": []}
+        amount = r.amount or float(d.get("amount", 5))
+        return {"amount": amount, "unit": liquid.unit(d), "suggest_amount": liquid.suggest(d, r.dose, r.freq, weight, months),
+                "packs": liquid.bottles(d, amount, r.freq, r.days), "liquid_checks": liquid.checks(d, r.dose, amount, r.freq, weight, months)}
     have = {r.code for r in rows}
 
     def mates(r: VisitRx) -> list[dict]:
@@ -1588,9 +1609,13 @@ def rx_out(db: Session, visit_id: str) -> list[dict]:
         if r.code not in codes or len(codes) < 2:
             return []
         return [{"code": c, "latin": inn[c]["latin"]} for c in codes if c not in have and c in inn]
-    return [{"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, "line": r.line, "signa": r.signa, "reason": r.reason, "mates_missing": mates(r),
-             "allergy": patients.allergy_hit(pat["allergies"], inn.get(r.code, {})),
-             "checks": ([c for c in _rx_check(inn[r.code], pat, vals, r.dose, r.freq) if c["kind"] != "allergy"] if r.code in inn else []) + ix.get(r.code, [])} for r in rows]
+    out = []
+    for r in rows:
+        fl = fluid(r)
+        checks = fl.pop("liquid_checks") + ([c for c in _rx_check(inn[r.code], pat, vals, r.dose, r.freq) if c["kind"] != "allergy"] if r.code in inn else []) + ix.get(r.code, [])
+        out.append({"code": r.code, "dose": r.dose, "freq": r.freq, "days": r.days, **fl, "line": r.line, "signa": r.signa, "reason": r.reason, "mates_missing": mates(r),
+                    "allergy": patients.allergy_hit(pat["allergies"], inn.get(r.code, {})), "checks": checks})
+    return out
 
 
 def rx_blocked(db: Session, visit_id: str) -> list[str]:
@@ -1613,6 +1638,7 @@ def set_rx(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> lis
         db.delete(r)
     db.flush()
     seen = set()
+    measures = None
     for i, it in enumerate(items):
         d = inn.get(it["code"])
         if not d:
@@ -1627,7 +1653,17 @@ def set_rx(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> lis
         days = d.get("days", 0) if it.get("days") is None else it["days"]
         if not (0 <= freq <= 6 and 0 <= days <= 365):
             raise DomainError("visits.rx_bad_scheme", "Проверьте кратность и число дней.", rx=it["code"])
-        line, signa = rx_line(d, dose, freq, days)
+        amount = None
+        if liquid.is_liquid(d):                  # объём на приём: от врача или по весу ребёнка (если веса нет — объём из справочника)
+            amount = it.get("amount")
+            if amount is None:
+                if measures is None:
+                    measures = _child_measures(db, v.id, patients.info(db, v.patient_id))
+                amount = liquid.default_amount(d, dose, freq, measures[0], measures[1])
+            if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not (0 < amount <= (60 if liquid.unit(d) == "gtt" else 50)):
+                raise DomainError("visits.rx_bad_amount", "Проверьте объём на приём.", rx=it["code"])
+            amount = float(amount)
+        line, signa = rx_line(d, dose, freq, days, amount)
         reason = it.get("reason")
         if reason is not None:
             reason = {k: reason[k] for k in ("text", "source", "refs", "skip") if k in reason}
@@ -1639,7 +1675,7 @@ def set_rx(db: Session, actor: events.Actor, v: Visit, items: list[dict]) -> lis
                 reason["skip"] = {"codes": skip["codes"], "why": skip["why"], "names": [inn[c]["latin"] for c in skip["codes"]]}
             if len(json.dumps(reason, ensure_ascii=False)) > 4000:
                 raise DomainError("visits.rx_reason_long", "Обоснование слишком длинное.", rx=it["code"])
-        db.add(VisitRx(id=new_id(), visit_id=v.id, patient_id=v.patient_id, code=it["code"], dose=dose, freq=freq, days=days, line=line, signa=signa, reason=reason, position=i))
+        db.add(VisitRx(id=new_id(), visit_id=v.id, patient_id=v.patient_id, code=it["code"], dose=dose, amount=amount, freq=freq, days=days, line=line, signa=signa, reason=reason, position=i))
     db.flush()
     return rx_out(db, v.id)
 
@@ -1861,7 +1897,7 @@ def sign(db: Session, actor: events.Actor, v: Visit, role: str, signer_name: str
         events.publish(db, events.Event("visits.orders_issued", {"visit_id": v.id, "patient_id": v.patient_id, "orders": issued, "urgent": v.urgent, "context": referral_context(db, v)}, v.node_id, f"visit:{v.id}"), actor)
     prescriptions = rx_out(db, v.id)
     if prescriptions:      # рецепты уходят в аптеку: электронный рецепт к отпуску (модуль «Аптека»)
-        events.publish(db, events.Event("visits.rx_issued", {"visit_id": v.id, "patient_id": v.patient_id, "rx": [{"code": x["code"], "dose": x["dose"], "line": x["line"], "freq": x["freq"], "days": x["days"]} for x in prescriptions]},
+        events.publish(db, events.Event("visits.rx_issued", {"visit_id": v.id, "patient_id": v.patient_id, "rx": [{"code": x["code"], "dose": x["dose"], "amount": x["amount"], "packs": x.get("packs"), "line": x["line"], "freq": x["freq"], "days": x["days"]} for x in prescriptions]},
                                         v.node_id, f"visit:{v.id}"), actor)
     if v.risk_group:
         patients.set_risk_group(db, v.patient_id, v.risk_group)      # подтверждённая группа становится группой пациента

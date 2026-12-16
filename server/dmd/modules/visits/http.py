@@ -370,6 +370,7 @@ class RxIn(BaseModel):
     dose: str | None = None
     freq: int | None = None
     days: int | None = None
+    amount: float | None = None     # жидкая форма: объём на приём (мл или капли); не задан — по весу ребёнка
     reason: dict | None = None      # обоснование из рекомендации: {text, source, refs}
 
 

@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, false as sa_false
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint, false as sa_false
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -110,7 +110,8 @@ class VisitRx(Base):
     visit_id: Mapped[str] = mapped_column(ForeignKey("visits.visit.id"), index=True)
     patient_id: Mapped[str] = mapped_column(String(36), index=True)
     code: Mapped[str] = mapped_column(String(60))
-    dose: Mapped[str] = mapped_column(String(40))
+    dose: Mapped[str] = mapped_column(String(40))              # жидкая форма — концентрация: 250 mg/5 ml
+    amount: Mapped[float | None] = mapped_column(Float)        # жидкая форма — объём на приём (мл или капли); таблетки — None
     freq: Mapped[int] = mapped_column(Integer)                 # раз в день; 0 — по требованию
     days: Mapped[int] = mapped_column(Integer)                 # 0 — длительно
     line: Mapped[str] = mapped_column(String(300))             # Rp.: Tab. Enalaprili 0,01 N. 60 D.S. …

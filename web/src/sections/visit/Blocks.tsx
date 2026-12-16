@@ -682,7 +682,28 @@ const TRANSLIT: Record<string, string> = Object.fromEntries(
 );
 /* Kombinatsiyaning ikkinchi dorisi tayinlanmagan sabablari (server: record.SKIP_WHY). */
 const SKIP_WHY: [string, Key][] = [['step', 'rx.skip.step'], ['frail', 'rx.skip.frail'], ['intol', 'rx.skip.intol'], ['stock', 'rx.skip.stock'], ['refuse', 'rx.skip.refuse']];
-type RxItem = { code: string; dose: string; freq: number; days: number; reason?: Rx['reason'] };
+type RxItem = { code: string; dose: string; freq: number; days: number; amount?: number | null; reason?: Rx['reason'] };
+/* Suyuq shakllar (bolalar uchun): suspenziya, sirop, tomchi — doza bir qabuldagi hajm bilan beriladi. */
+const LIQUID_FORM: Record<string, Key> = { 'Susp.': 'rx.form.susp', 'Sir.': 'rx.form.sir', 'Gtt.': 'rx.form.gtt' };
+const UNIT: Record<string, Key> = { ml: 'rx.unit.ml', gtt: 'rx.unit.gtt' };
+
+/** Bir qabuldagi hajm: oʻnli son, maydondan chiqqanda yoki Enter bosilganda saqlanadi. */
+function AmountField({ code, amount, unit, busy, onCommit }: { code: string; amount: number; unit: string; busy: boolean; onCommit: (v: number) => void }) {
+  const [draft, setDraft] = useState(String(amount).replace('.', ','));
+  const id = `rx-${code}-amount`;
+  const commit = () => {
+    const v = Number(draft.replace(',', '.'));
+    if (!draft.trim() || !Number.isFinite(v) || v <= 0) { setDraft(String(amount).replace('.', ',')); return; }
+    if (v !== amount) onCommit(v);
+  };
+  return (
+    <span className="row">
+      <input className="input input--rate" id={id} inputMode="decimal" autoComplete="off" disabled={busy} value={draft} aria-label={t('rx.amount')}
+        onChange={e => setDraft(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} />
+      <span>{t(UNIT[unit] ?? 'rx.unit.ml')}</span>
+    </span>
+  );
+}
 
 /** Retsept: dori XPN boʻyicha tanlanadi, keyin ketma-ket — doza → kuniga necha marta → necha kun (katalogdagi odatiy qiymatlar belgilangan).
     Lotincha retsept qatorini server tuzadi; har oʻzgarishdan keyin saqlanadi va qator yangilanadi. */
@@ -698,7 +719,7 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
   if (catalog.isPending) return <Skeleton rows={2} />;
   if (catalog.isError) return <ErrorNote error={catalog.error} retry={() => void catalog.refetch()} />;
   const items = catalog.data.items;
-  const plain = (list: Rx[]): RxItem[] => list.map(r => ({ code: r.code, dose: r.dose, freq: r.freq, days: r.days, reason: r.reason ?? null }));
+  const plain = (list: Rx[]): RxItem[] => list.map(r => ({ code: r.code, dose: r.dose, freq: r.freq, days: r.days, amount: r.amount ?? null, reason: r.reason ?? null }));
   const offers = (sugg.data ?? []).filter(x => x.kind === 'rx' && !rx.some(r => r.code === x.code));
   const asItem = (x: Suggestion): RxItem => {
     const why = x.reasons[0];
@@ -798,7 +819,7 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
             return (
             <li key={i.code} className="list-row" data-rx={i.code}>
               <span className="grow stack stack--tight">
-                <span><span className="strong" lang="la">{i.latin}</span> <span className="muted">· {locAny(i.title)}</span></span>
+                <span><span className="strong" lang="la">{i.latin}</span> <span className="muted">· {locAny(i.title)}</span>{i.form && LIQUID_FORM[i.form] && <> <Tag icon="info">{t(LIQUID_FORM[i.form]!)}</Tag></>}</span>
                 {trade && <span className="small muted" data-rx-trade>{t('rx.trade', { name: trade })}</span>}
               </span>
               <Btn level="secondary" icon="plus" busy={save.isPending} onClick={() => { setQ(''); save.mutate([...plain(rx), { code: i.code, dose: i.doses[0] ?? '', freq: i.freq_per_day ?? 1, days: i.days ?? 0 }]); }}>{t('rx.add')}</Btn>
@@ -824,11 +845,24 @@ export function RxBlock({ card, rx, setRx, onDone }: { card: Card; rx: Rx[]; set
         return (
           <section key={r.code} className={`card stack${nudge && blocked.includes(r) ? ' card--blocked' : ''}`} data-rx={r.code} data-rx-blocked={blocked.includes(r) || undefined} aria-label={item?.latin ?? r.code}>
             <div className="row row--between">
-              <h3><span lang="la">{item?.latin ?? r.code}</span> <span className="muted small">· {locAny(item?.title)}</span></h3>
+              <h3><span lang="la">{item?.latin ?? r.code}</span> <span className="muted small">· {locAny(item?.title)}</span>{item?.form && LIQUID_FORM[item.form] && <> <Tag icon="info">{t(LIQUID_FORM[item.form]!)}</Tag></>}</h3>
               <Btn level="text" icon="close" busy={save.isPending} onClick={() => save.mutate(plain(rx).filter(x => x.code !== r.code))}>{t('common.remove')}</Btn>
             </div>
-            {seg(r.code, 'dose', t('rx.dose'), r.dose, [...new Set([...(item?.doses ?? []), r.dose])].map(d => ({ v: d, l: d })), v => change(r.code, { dose: v }))}
-            {seg(r.code, 'freq', t('rx.freqLabel'), String(r.freq), opts(catalog.data.freq_options, r.freq, freqText), v => change(r.code, { freq: Number(v) }))}
+            {/* Suyuq shaklda konsentratsiya yoki qabul soni oʻzgarsa, hajm vazn boʻyicha qayta hisoblanadi (server). */}
+            {seg(r.code, 'dose', r.unit ? t('rx.conc') : t('rx.dose'), r.dose, [...new Set([...(item?.doses ?? []), r.dose])].map(d => ({ v: d, l: d })), v => change(r.code, r.unit ? { dose: v, amount: null } : { dose: v }))}
+            {r.unit && r.amount != null && (
+              <div className="qa" role="group" aria-label={t('rx.amount')} data-rx-part="amount">
+                <span>{t('rx.amount')}</span>
+                <span className="row">
+                  <AmountField key={`${r.amount}-${r.dose}`} code={r.code} amount={r.amount} unit={r.unit} busy={save.isPending} onCommit={v => change(r.code, { amount: v })} />
+                  {r.suggest_amount != null && r.suggest_amount !== r.amount && (
+                    <span data-rx-suggest={r.suggest_amount}><Btn level="text" icon="bulb" busy={save.isPending} onClick={() => change(r.code, { amount: r.suggest_amount })}>
+                      {t('rx.amount.suggest', { n: String(r.suggest_amount).replace('.', ','), unit: t(UNIT[r.unit] ?? 'rx.unit.ml') })}</Btn></span>
+                  )}
+                </span>
+              </div>
+            )}
+            {seg(r.code, 'freq', t('rx.freqLabel'), String(r.freq), opts(catalog.data.freq_options, r.freq, freqText), v => change(r.code, r.unit ? { freq: Number(v), amount: null } : { freq: Number(v) }))}
             {seg(r.code, 'days', t('rx.daysLabel'), String(r.days), opts(catalog.data.days_options, r.days, daysText), v => change(r.code, { days: Number(v) }))}
             <p data-rx-line><span lang="la" className="mono rx__line">{r.line}</span> <span>{loc(r.signa)}</span>{r.allergy && <> <Tag kind="danger" icon="alert">{t('ph.allergy', { a: r.allergy })}</Tag></>}</p>
             {(r.checks ?? []).map((c, i) => <CheckLine key={i} c={c} />)}
