@@ -1,6 +1,6 @@
 {
   "code": "form.nurse.anthropometry",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Антропометрия",
     "uz": "Antropometriya"
@@ -100,6 +100,128 @@
         "uz": "Bel/boʻksa nisbati"
       },
       "formula": "waist / hips"
+    }
+  ],
+  "checks": [
+    {
+      "code": "height_m",
+      "expr": "height",
+      "level": "block",
+      "fields": [
+        "height"
+      ],
+      "fix": {
+        "field": "height",
+        "expr": "height * 100"
+      },
+      "text": {
+        "uz": "Boʻy metrda kiritilganga oʻxshaydi — santimetrda kiriting.",
+        "ru": "Рост, похоже, введён в метрах — введите в сантиметрах."
+      },
+      "min": 3
+    },
+    {
+      "code": "height_odd",
+      "expr": "height",
+      "min": 130,
+      "max": 215,
+      "level": "confirm",
+      "fields": [
+        "height"
+      ],
+      "when": {
+        "patient": "age",
+        "gte": 18
+      },
+      "text": {
+        "uz": "Kattalar uchun gʻayrioddiy boʻy — qayta oʻlchang yoki tuzating.",
+        "ru": "Необычный рост для взрослого — перемерьте или исправьте."
+      }
+    },
+    {
+      "code": "bmi_odd",
+      "expr": "bmi",
+      "min": 13,
+      "max": 60,
+      "level": "confirm",
+      "fields": [
+        "height",
+        "weight"
+      ],
+      "when": {
+        "all": [
+          {
+            "patient": "age",
+            "gte": 18
+          },
+          {
+            "field": "height",
+            "gte": 100
+          }
+        ]
+      },
+      "text": {
+        "uz": "TVI gʻayrioddiy chiqdi — boʻy va vaznni tekshiring.",
+        "ru": "Необычный ИМТ — проверьте рост и вес."
+      }
+    },
+    {
+      "code": "waist_height",
+      "expr": "height - waist",
+      "level": "confirm",
+      "fields": [
+        "waist",
+        "height"
+      ],
+      "text": {
+        "uz": "Bel aylanasi boʻydan katta — tekshiring.",
+        "ru": "Окружность талии больше роста — проверьте."
+      },
+      "min": 1
+    },
+    {
+      "code": "weight_jump",
+      "expr": "weight / prev_weight",
+      "level": "confirm",
+      "fields": [
+        "weight"
+      ],
+      "text": {
+        "uz": "Vazn oxirgi tashrifdan beri 10 % dan koʻp oʻzgargan — qayta tortib koʻring.",
+        "ru": "Вес изменился более чем на 10 % с прошлого визита — перевзвесьте."
+      },
+      "min": 0.9,
+      "max": 1.1,
+      "when": {
+        "all": [
+          {
+            "patient": "age",
+            "gte": 18
+          },
+          {
+            "field": "prev_days",
+            "lte": 90
+          }
+        ]
+      }
+    },
+    {
+      "code": "height_shift",
+      "expr": "height - prev_height",
+      "level": "confirm",
+      "fields": [
+        "height"
+      ],
+      "text": {
+        "uz": "Boʻy oxirgi tashrifdagidan 3 sm dan koʻp farq qiladi — qayta oʻlchang.",
+        "ru": "Рост отличается от прошлого визита более чем на 3 см — перемерьте."
+      },
+      "min": -3,
+      "max": 3,
+      "when": {
+        "patient": "age",
+        "gte": 25
+      }
     }
   ]
 }

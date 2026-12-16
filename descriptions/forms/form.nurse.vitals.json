@@ -1,6 +1,6 @@
 {
   "code": "form.nurse.vitals",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Жизненно важные показатели (ЖВП)",
     "uz": "Hayotiy muhim koʻrsatkichlar (JVP)"
@@ -162,6 +162,105 @@
       "sees": [
         "role.family_doctor"
       ]
+    }
+  ],
+  "checks": [
+    {
+      "code": "bp_order",
+      "expr": "sys - dia",
+      "min": 1,
+      "level": "block",
+      "fields": [
+        "sys",
+        "dia"
+      ],
+      "text": {
+        "uz": "Yuqori (sistolik) bosim pastkisidan katta boʻlishi kerak — qiymatlar joyi almashgan boʻlishi mumkin.",
+        "ru": "Верхнее (систолическое) давление должно быть больше нижнего — возможно, значения перепутаны местами."
+      }
+    },
+    {
+      "code": "bp_narrow",
+      "expr": "sys - dia",
+      "level": "confirm",
+      "fields": [
+        "sys",
+        "dia"
+      ],
+      "text": {
+        "uz": "Yuqori va pastki bosim farqi juda kichik — qayta oʻlchang.",
+        "ru": "Слишком малая разница верхнего и нижнего давления — перемерьте."
+      },
+      "min": 15
+    },
+    {
+      "code": "sys_odd",
+      "expr": "sys",
+      "level": "confirm",
+      "fields": [
+        "sys"
+      ],
+      "text": {
+        "uz": "Gʻayrioddiy sistolik bosim — qayta oʻlchang.",
+        "ru": "Необычное систолическое давление — перемерьте."
+      },
+      "min": 70,
+      "max": 250
+    },
+    {
+      "code": "hr_odd",
+      "expr": "hr",
+      "level": "confirm",
+      "fields": [
+        "hr"
+      ],
+      "text": {
+        "uz": "Gʻayrioddiy puls — qayta sanang.",
+        "ru": "Необычный пульс — пересчитайте."
+      },
+      "min": 40,
+      "max": 180
+    },
+    {
+      "code": "rr_odd",
+      "expr": "rr",
+      "level": "confirm",
+      "fields": [
+        "rr"
+      ],
+      "text": {
+        "uz": "Gʻayrioddiy nafas soni — qayta sanang.",
+        "ru": "Необычная частота дыхания — пересчитайте."
+      },
+      "min": 8,
+      "max": 40
+    },
+    {
+      "code": "temp_odd",
+      "expr": "temp",
+      "level": "confirm",
+      "fields": [
+        "temp"
+      ],
+      "text": {
+        "uz": "Harorat 35 °C dan past yoki 41 °C dan yuqori — qayta oʻlchang.",
+        "ru": "Температура ниже 35 °C или выше 41 °C — перемерьте."
+      },
+      "min": 35,
+      "max": 41
+    },
+    {
+      "code": "spo2_odd",
+      "expr": "spo2",
+      "level": "confirm",
+      "fields": [
+        "spo2"
+      ],
+      "text": {
+        "uz": "SpO₂ 85 % dan past — datchikni tekshirib, qayta oʻlchang.",
+        "ru": "SpO₂ ниже 85 % — проверьте датчик и перемерьте."
+      },
+      "min": 85
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "code": "form.nurse.glucose",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Глюкоза (экспресс)",
     "uz": "Glyukoza (ekspress)"
@@ -204,6 +204,22 @@
       "sees": [
         "role.family_doctor"
       ]
+    }
+  ],
+  "checks": [
+    {
+      "code": "glu_odd",
+      "expr": "glu",
+      "level": "confirm",
+      "fields": [
+        "glu"
+      ],
+      "text": {
+        "uz": "Gʻayrioddiy glyukoza qiymati — qayta oʻlchang (birlik: mmol/l).",
+        "ru": "Необычное значение глюкозы — перемерьте (единица: ммоль/л)."
+      },
+      "min": 2,
+      "max": 30
     }
   ]
 }

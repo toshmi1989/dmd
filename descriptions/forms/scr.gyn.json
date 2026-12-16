@@ -1,6 +1,6 @@
 {
   "code": "scr.gyn",
-  "version": 3,
+  "version": 4,
   "title": {
     "ru": "Гинекологический опрос (скрининг шейки матки)",
     "uz": "Ginekologik soʻrovnoma (bachadon boʻyni skriningi)"
@@ -108,7 +108,8 @@
       ],
       "sees": [
         "role.family_doctor"
-      ]
+      ],
+      "future_days": 0
     },
     {
       "code": "g3",
@@ -320,7 +321,8 @@
       },
       "asks": [
         "role.family_doctor"
-      ]
+      ],
+      "future_days": 0
     }
   ],
   "result": [

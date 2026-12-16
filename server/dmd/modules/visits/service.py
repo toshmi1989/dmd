@@ -148,12 +148,13 @@ def compose(db: Session, v: Visit, card: dict, *, create_carried: bool = True) -
                     answers["urgency"], derived["urgency"] = hint["suggest"], "form.nurse.vitals"     # система предлагает, медсестра может изменить
             own = _own(form, role)
             ro = bool(step.get("readonly")) or (own is not None and not own)
-            run = forms.run(form, answers, pat, None if ro else role, ctx)
+            fctx = form_context(db, v, form)
+            run = forms.run(form, answers, pat, None if ro else role, {**ctx, **fctx})
             items.append({"code": form["code"], "version": form["version"], "form": form, "answers": answers, "state": row.state if row else "empty", "readonly": ro, "own": None if ro else own,
                           "carried_from": row.carried_from.isoformat() if row and row.carried_from else None, "role": row.role_code if row else None, "run": run,
                           "source": row.source if row else None, "as_role": step.get("as_role"), "derived": derived, "period_months": months,
                           "valid_until": (row.carried_from + timedelta(days=months * 30.44)).isoformat() if row and row.state == "carried" and row.carried_from and months else None, "info": bookings.info_of(v.application) if form["code"] == bookings.PROBLEM_FORM and v.application else None,
-                          "hint": hint, "context": {"ctx.vitals": ctx["ctx.vitals"]} if hint else None,
+                          "hint": hint, "context": {**fctx, **({"ctx.vitals": ctx["ctx.vitals"]} if hint else {})},
                           "focus": [f["code"] for f in form["fields"] if f["type"] == "section" and said & set(f.get("focus") or [])] or None,
                           "last": _last_out(db, v, form["code"]) if repeat and not ro and (row is None or row.state != "done") else None})
         done = bool(step.get("readonly") or step.get("block")) or all(_item_done(i) for i in items)
@@ -182,9 +183,23 @@ def routing_hint(db: Session, v: Visit) -> dict:
 
 
 def _context(db: Session, v: Visit) -> dict:
-    """Ответы форм визита + ctx.vitals — уровень измерений для условий формы маршрутизации."""
+    """Ответы форм визита + ctx.vitals — уровень измерений для условий формы маршрутизации; ctx.today — для проверки дат."""
     out = values(db, v)
     out["ctx.vitals"] = routing_hint(db, v)["level"] or "ok"
+    out["ctx.today"] = clock.now().date().isoformat()
+    return out
+
+
+def form_context(db: Session, v: Visit, form: dict) -> dict:
+    """Для проверок формы: сегодняшняя дата и, если проверки сравнивают с прошлым (prev_<поле>), — ответы этой формы из
+    последней подписанной карты пациента и сколько дней назад (prev_days)."""
+    out = {"ctx.today": clock.now().date().isoformat()}
+    if "prev_" not in json.dumps(form.get("checks", [])):
+        return out
+    prev = _last_row(db, v, form["code"])
+    if prev:
+        out.update({f"prev_{k}": x for k, x in prev.answers.items() if isinstance(x, (int, float)) and not isinstance(x, bool)})
+        out["prev_days"] = (clock.now().date() - prev.updated_at.date()).days
     return out
 
 
@@ -207,20 +222,33 @@ def save_form(db: Session, actor: events.Actor, v: Visit, role: str, form_code: 
         raise Forbidden("visits.readonly", "Эти данные внесла другая роль. Здесь они только для просмотра.")
     form = item["form"]
     known = {f["code"] for f in form["fields"]}
+    raw_ok = answers.get("_ok")
     answers = {k: val for k, val in answers.items() if k in known and val not in (None, "")}
     row = _rows(db, v.id).get(form_code)
+    # «Перемерил, верно» к проверкам правдоподобия: {код проверки: значение, которое подтверждено}.
+    confirm_codes = {c["code"] for c in form.get("checks", []) if c["level"] == "confirm"}
+    ok = {**((row.answers.get("_ok") or {}) if row else {}), **(raw_ok if isinstance(raw_ok, dict) else {})}
+    ok = {k: x for k, x in ok.items() if k in confirm_codes and isinstance(x, (int, float)) and not isinstance(x, bool)}
     if item["own"] is not None:
         # Ответы на вопросы другой роли не перезаписываются: «один задал — остальные видят ответ» (ТЗ 6.2.1).
         own = set(item["own"])
         answers = {**{k: val for k, val in answers.items() if k in own}, **{k: val for k, val in (row.answers if row else {}).items() if k not in own}}
     role = item.get("as_role") or role
-    run = forms.run(form, answers, patients.info(db, v.patient_id), role, _context(db, v))
+    run = forms.run(form, {**answers, "_ok": ok}, patients.info(db, v.patient_id), role, {**_context(db, v), **form_context(db, v, form)})
     if run["invalid"]:
-        raise DomainError("visits.invalid_answers", "Недопустимое значение. Исправьте отмеченные поля.", fields=run["invalid"])
-    if finish and not refused and not run["complete"]:
+        blocks = [c for c in run["checks"] if c["level"] == "block"]
+        raise DomainError("visits.invalid_answers", "Недопустимое значение. Исправьте отмеченные поля.", fields=run["invalid"],
+                          checks=[{"code": c["code"], "fields": c["fields"], "text": c["text"]} for c in blocks])
+    if finish and not refused and run["missing"]:
         raise DomainError("visits.form_incomplete", "Заполните обязательные поля — они перечислены.", fields=run["missing"])
+    if finish and not refused and run["unconfirmed"]:
+        raise DomainError("visits.needs_confirm", "Необычное значение: перемерьте и подтвердите или исправьте.",
+                          checks=[{"code": c["code"], "fields": c["fields"], "text": c["text"]} for c in run["checks"] if c["code"] in run["unconfirmed"]])
     row = row or VisitForm(id=new_id(), visit_id=v.id, patient_id=v.patient_id, form_code=form_code, form_version=form["version"])
     row.answers = {k: answers[k] for k in run["visible"] if k in answers}        # ответ скрытого вопроса не хранится
+    kept_ok = {c["code"]: c["value"] for c in run["checks"] if c.get("confirmed")}
+    if kept_ok:
+        row.answers["_ok"] = kept_ok          # подтверждение хранится только для сработавшей проверки и того же значения
     row.state = "refused" if refused else "done" if finish else "draft"
     # «Как в прошлый раз»: отметка источника сохраняется — врач поправил и подтвердил ответы прошлой карты, запись это скажет.
     kept = row.source == LAST_VISIT

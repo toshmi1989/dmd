@@ -294,8 +294,31 @@ def doctor_rank(code: str) -> int:
     return len(DOCTOR_ORDER) - 2
 
 
+RECHECKED = {"ru": "Перемерено и подтверждено", "uz": "Qayta oʻlchandi va tasdiqlandi"}
+
+
+def rechecked(form: dict, answers: dict, calc: dict, lang: str) -> list[str]:
+    """Необычные значения, которые медсестра/врач перемерили и подтвердили (проверки правдоподобия формы)."""
+    ok = answers.get("_ok") if isinstance(answers.get("_ok"), dict) else {}
+    by, seen, parts = {fd["code"]: fd for fd in form["fields"]}, set(), []
+    for c in form.get("checks", []):
+        if c["code"] not in ok:
+            continue
+        for f in c["fields"]:
+            v = calc.get(f) if f in calc else answers.get(f)
+            if f in seen or f not in by or v in (None, ""):
+                continue
+            seen.add(f)
+            parts.append(f"{lc(_label(by[f], lang))} {value(by[f], v, lang)}")
+    return [f"{RECHECKED[lang]}: {', '.join(parts)}."] if parts else []
+
+
 def form_lines(code: str, form: dict, answers: dict, calc: dict, lang: str) -> list[str]:
     calc = calc or {}
+    return _form_lines(code, form, answers, calc, lang) + rechecked(form, answers, calc, lang)
+
+
+def _form_lines(code: str, form: dict, answers: dict, calc: dict, lang: str) -> list[str]:
     if code == "form.doctor.complaints":
         return complaints(form, answers, lang)
     if code in ("form.nurse.vitals", "form.nurse.anthropometry"):

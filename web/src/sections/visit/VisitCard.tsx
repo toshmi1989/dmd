@@ -285,7 +285,8 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
       if (!hasSign) reload();
     } catch (e) {
       setError(e);
-      const fields = e instanceof ApiError ? (e.details['fields'] as string[] | undefined) : undefined;
+      const checked = e instanceof ApiError ? (e.details['checks'] as { fields: string[] }[] | undefined) : undefined;
+      const fields = e instanceof ApiError ? ((e.details['fields'] as string[] | undefined) ?? checked?.[0]?.fields.slice(-1)) : undefined;
       const form = s.forms.find(f => f.form.fields.some(x => x.code === fields?.[0]));
       if (form && fields?.[0]) focusField(form.code, fields[0]);
     } finally { setBusy(false); }
@@ -408,8 +409,14 @@ export function VisitCard({ card, onLeave, onStep, reload, inWin }: { card: Card
       return <SignBlock card={card} dx={dx} orders={orders} rx={rx} orderTitle={orderTitle} findings={findings} blockers={blockers} onSigned={sg => { void qc.invalidateQueries({ queryKey: ['visits', 'queue'] }); setSigned(sg); }} onNotReady={goStep} />;
     }
     const todo = s.forms.filter(f => !FILLED.includes(eff(f).state));
-    const links = todo.flatMap(f => { const r = runOf(f, false); return [...r.missing, ...r.invalid.filter(c => !r.missing.includes(c))].map(c => ({ form: f, code: c })); });
-    const whyLinks = [...links.slice(0, 4).map(l => ({ text: loc(l.form.form.fields.find(x => x.code === l.code)?.label), go: () => focusField(l.form.code, l.code) })),
+    const links = todo.flatMap(f => {
+      const r = runOf(f, false);
+      const unconf = (r.checks ?? []).filter(h => r.unconfirmed?.includes(h.code)).map(h => h.fields[h.fields.length - 1]!);
+      const ask = new Set(unconf.filter(c => !r.missing.includes(c) && !r.invalid.includes(c)));
+      return [...new Set([...r.missing, ...r.invalid, ...unconf])].map(c => ({ form: f, code: c, ask: ask.has(c) }));
+    });
+    // Toʻldirilgan, lekin gʻayrioddiy qiymat: «tasdiqlang» deb aytiladi (boʻsh emas).
+    const whyLinks = [...links.slice(0, 4).map(l => ({ text: `${loc(l.form.form.fields.find(x => x.code === l.code)?.label)}${l.ask ? ` — ${t('check.needOk')}` : ''}`, go: () => focusField(l.form.code, l.code) })),
       ...(links.length > 4 ? [{ text: t('visit.more', { n: links.length - 4 }), go: () => focusField(links[4]!.form.code, links[4]!.code) }] : [])];
     return (
       <>

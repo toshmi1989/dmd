@@ -58,6 +58,8 @@ def fill(api, vid, item):
             return api.put(f"/api/visits/{vid}/forms/{item['code']}", answers=answers, finish=True)["state"]
         for code in run["missing"]:
             answers[code] = answer(fields[code])
+        # Необычное, но возможное значение: медсестра перемерила и подтвердила (как кнопка «Qayta oʻlchandi, toʻgʻri»).
+        answers["_ok"] = {**answers.get("_ok", {}), **{c["code"]: c["value"] for c in run["checks"] if c["level"] == "confirm" and not c["confirmed"]}}
     raise AssertionError(f"{item['code']}: форма не заполняется: {run['missing'][:5]}")
 
 
@@ -186,12 +188,12 @@ def test_dangerous_vitals_suggest_emergency_and_normal_needs_a_reason(clinic):  
     Пустой прогноз объясняет себя: шкалы для взрослых ребёнку не считаются."""
     reg, nurse = clinic["reg"], clinic["nurse"]
     v = reg.post("/api/visits", 201, patient_id=patient(clinic, "Bola Bemor", "m", "2019-04-04")["id"])
-    nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.vitals", answers={"sys": 100, "dia": 60, "hr": 110, "spo2": 80}, finish=True)
+    nurse.put(f"/api/visits/{v['id']}/forms/form.nurse.vitals", answers={"sys": 100, "dia": 60, "hr": 110, "spo2": 80, "_ok": {"spo2_odd": 80}}, finish=True)
     item = next(i for s in nurse.get(f"/api/visits/{v['id']}/card")["steps"] for i in s["forms"] if i["code"] == "form.nurse.routing")
     assert item["hint"]["level"] == "danger" and item["hint"]["suggest"] == "emergency"
     assert any(f["field"] == "spo2" for f in item["hint"]["flags"])
     assert item["answers"]["urgency"] == "emergency" and item["derived"]["urgency"] == "form.nurse.vitals"
-    assert item["context"] == {"ctx.vitals": "danger"}
+    assert item["context"] == {"ctx.vitals": "danger", "ctx.today": "2026-11-28"}
     url = f"/api/visits/{v['id']}/forms/form.nurse.routing"
     run = nurse.put(url, answers={"urgency": "normal"})["run"]
     assert "why_normal" in run["missing"]
@@ -521,3 +523,62 @@ def test_combination_half_needs_a_reason_and_the_record_says_it(clinic):
     assert often[0]["code"] == "I10" and often[0]["scope"] == "clinic" and often[0]["n"] >= 1
     d.post(f"/api/visits/{vid2}/dx", 201, code="I10")
     assert all(x["code"] != "I10" for x in d.get(f"/api/visits/{vid2}/dx/frequent"))
+
+
+def test_input_checks_block_the_impossible_and_ask_to_confirm_the_unusual(clinic):  # noqa: F811
+    """Этап 1 проверок ввода: невозможное (АД 80/120, рост в метрах, дата вне окна) не сохраняется — с объяснением и
+    исправлением в одно касание; необычное (t 34,2 °C, вес +19 % за месяц) закрывается только после «перемерил, верно»,
+    подтверждение привязано к значению и попадает в запись."""
+    from sqlalchemy import text
+
+    from dmd.core.db import engine
+    reg, nurse, doctor = clinic["reg"], clinic["nurse"], clinic["doctor"]
+    p = patient(clinic, "Tekshiruv Bemor", "m", "1980-03-03")
+    v = reg.post("/api/visits", 201, patient_id=p["id"])
+    url = f"/api/visits/{v['id']}/forms/form.nurse.vitals"
+    bad = nurse.put(url, 400, answers={"sys": 80, "dia": 120, "hr": 70})
+    assert bad["code"] == "visits.invalid_answers" and bad["details"]["fields"] == ["sys", "dia"] and bad["details"]["checks"][0]["code"] == "bp_order"
+    ask = nurse.put(url, 400, answers={"sys": 120, "dia": 80, "hr": 70, "temp": 34.2}, finish=True)
+    assert ask["code"] == "visits.needs_confirm" and [c["code"] for c in ask["details"]["checks"]] == ["temp_odd"]
+    # Подтверждение другого значения не засчитывается.
+    assert nurse.put(url, 400, answers={"sys": 120, "dia": 80, "hr": 70, "temp": 34.2, "_ok": {"temp_odd": 34.5}}, finish=True)["code"] == "visits.needs_confirm"
+    assert nurse.put(url, answers={"sys": 120, "dia": 80, "hr": 70, "temp": 34.2, "_ok": {"temp_odd": 34.2}}, finish=True)["state"] == "done"
+    a_url = f"/api/visits/{v['id']}/forms/form.nurse.anthropometry"
+    m = nurse.put(a_url, 400, answers={"height": 1.75, "weight": 80})
+    assert m["details"]["fields"] == ["height"] and m["details"]["checks"][0]["code"] == "height_m"
+    run = nurse.put(a_url, answers={"height": 175, "weight": 80})["run"]
+    assert run["checks"] == [] and run["complete"]
+    nurse.put(a_url, answers={"height": 175, "weight": 80}, finish=True)
+    card = nurse.get(f"/api/visits/{v['id']}/card")
+    vit = next(i for s in card["steps"] for i in s["forms"] if i["code"] == "form.nurse.vitals")
+    assert vit["answers"]["_ok"] == {"temp_odd": 34.2} and vit["run"]["checks"][0]["confirmed"] is True
+    for s in card["steps"]:
+        for item in s["forms"]:
+            if item["code"] == "form.nurse.routing":
+                item["answers"] = {**item["answers"], "urgency": "normal"}       # t 34,2 °C перемерена — обычный приём с причиной
+            if item["state"] not in ("done", "carried"):
+                fill(nurse, v["id"], item)
+    assert nurse.post(f"/api/visits/{v['id']}/move", to="doctor")["stage"] == "doctor"
+    dcard = doctor.get(f"/api/visits/{v['id']}/card")
+    for s in dcard["steps"]:
+        for item in s["forms"]:
+            if item["code"] == "form.doctor.outcome":
+                o_url = f"/api/visits/{v['id']}/forms/form.doctor.outcome"
+                assert "next" in doctor.put(o_url, 400, answers={**item["answers"], "next": "2026-11-01"})["details"]["fields"]
+                assert "next" in doctor.put(o_url, 400, answers={**item["answers"], "next": "2026-02-30"})["details"]["fields"]
+            if item["state"] not in ("done", "carried") and not item["readonly"]:
+                fill(doctor, v["id"], item)
+    doctor.post(f"/api/visits/{v['id']}/dx", 201, code="I10")
+    doctor.put(f"/api/visits/{v['id']}/kind", value="first")
+    doc = doctor.post(f"/api/visits/{v['id']}/sign")
+    signed = json.dumps(doc, ensure_ascii=False)
+    assert "Qayta oʻlchandi va tasdiqlandi: harorat 34,2 °C." in signed and "Перемерено и подтверждено: температура 34,2 °C." in signed
+
+    # Следующий визит через месяц: вес +19 % к подписанной карте — «перевзвесьте».
+    with engine.begin() as cx:             # подписанная карта — месяц назад (сессия медсестры при этом не истекает)
+        cx.execute(text("update visits.visit_form set updated_at = updated_at - interval '30 days' where visit_id = :v"), {"v": v["id"]})
+    v2 = reg.post("/api/visits", 201, patient_id=p["id"])
+    item = next(i for s in nurse.get(f"/api/visits/{v2['id']}/card")["steps"] for i in s["forms"] if i["code"] == "form.nurse.anthropometry")
+    assert item["context"]["prev_weight"] == 80 and item["context"]["prev_days"] == 30
+    run = nurse.put(f"/api/visits/{v2['id']}/forms/form.nurse.anthropometry", answers={"height": 175, "weight": 95})["run"]
+    assert run["unconfirmed"] == ["weight_jump"]

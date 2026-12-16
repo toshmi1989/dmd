@@ -1,6 +1,7 @@
 """Реестр описаний с версиями и исполнители форм и маршрутов (этап 1: «описания исполняются из файлов»)."""
 import copy
 import json
+from pathlib import Path
 
 import pytest
 from sqlalchemy import text
@@ -144,3 +145,12 @@ def test_findrisc_points_match_on_both_sides():
     assert r["calc"]["score"] == 16 and r["missing"] == ["waist_m"] and r["results"] == []
     r = engine.run(f, {"height": 170, "weight": 60, "waist_m": 90, "act": "yes", "veg": "yes", "bpmed": "no", "glu": "no", "family": "no"}, {"sex": "m", "age": 41})
     assert r["calc"]["score"] == 0 and r["results"][0]["level"] == "ok"
+
+
+@pytest.mark.parametrize("v", load("vectors/checks.json")["vectors"])
+def test_check_vectors(v):
+    """Проверки ввода на настоящих формах: тот же набор проходит исполнитель форм на клиенте (web/src/lib/forms.test.ts)."""
+    src = Path(__file__).resolve().parents[2] / "descriptions" / "forms" / f"{v['form']}.json"       # файлы репозитория, не временная копия
+    r = forms.run(json.loads(src.read_text(encoding="utf-8")), v["answers"], v["patient"], None, v["context"])
+    assert {"invalid": r["invalid"], "checks": [c["code"] for c in r["checks"]], "unconfirmed": r["unconfirmed"],
+            "fix": [c["fix"] for c in r["checks"] if "fix" in c]} == v["expect"]

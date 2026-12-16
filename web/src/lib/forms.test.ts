@@ -134,3 +134,16 @@ describe('ballar — scr.findrisc (server bilan bir xil)', () => {
     expect(r.results[0]?.level).toBe('ok');
   });
 });
+
+// Kiritish tekshiruvlari: descriptions/vectors/checks.json — server ham aynan shu natijani beradi (test_check_vectors).
+type CheckVector = { form: string; answers: Record<string, never>; patient: Record<string, never>; context: Record<string, never>; expect: { invalid: string[]; checks: string[]; unconfirmed: string[]; fix: { field: string; value: number }[] } };
+const checkVectors = (JSON.parse(readFileSync(fileURLToPath(new URL('../../../descriptions/vectors/checks.json', import.meta.url)), 'utf8')) as { vectors: CheckVector[] }).vectors;
+describe('forms.run — kiritish tekshiruvlari (descriptions/vectors/checks.json)', () => {
+  it('vektorlar bor', () => expect(checkVectors.length).toBeGreaterThan(0));
+  checkVectors.forEach((v, i) => {
+    it(`#${i + 1} ${v.form} ← ${JSON.stringify(v.answers)}`, () => {
+      const r = run(load(v.form), v.answers, v.patient, null, v.context);
+      expect({ invalid: r.invalid, checks: (r.checks ?? []).map(c => c.code), unconfirmed: r.unconfirmed, fix: (r.checks ?? []).flatMap(c => (c.fix ? [c.fix] : [])) }).toEqual(v.expect);
+    });
+  });
+});

@@ -190,6 +190,54 @@ def applies(form: dict, patient: dict) -> bool:
     return a.get("age_min", age) <= age <= a.get("age_max", age)
 
 
+TEXT_MAX = 4000
+
+
+def _r2(x: float) -> float:
+    import math
+    return math.floor(x * 100 + 0.5) / 100
+
+
+def _date_ok(f: dict, v: Any, today: str, patient: dict) -> bool:
+    """Дата: настоящая календарная дата ГГГГ-ММ-ДД, не раньше рождения пациента и в окне past_days/future_days от сегодня."""
+    import datetime as dt
+    import re
+    if not isinstance(v, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+        return False
+    try:
+        d, t = dt.date.fromisoformat(v), dt.date.fromisoformat(today)
+    except ValueError:
+        return False
+    born = patient.get("birth_date")
+    if isinstance(born, str) and len(born) >= 10 and v < born[:10]:
+        return False
+    if "past_days" in f and d < t - dt.timedelta(days=f["past_days"]):
+        return False
+    return not ("future_days" in f and d > t + dt.timedelta(days=f["future_days"]))
+
+
+def checks(form: dict, values: dict[str, Any], patient: dict, ok: dict) -> list[dict]:
+    """Проверки ввода формы: что сработало. confirm подтверждён, если «перемерил, верно» дан для того же значения формулы."""
+    out = []
+    for c in form.get("checks", []):
+        if "when" in c and not evaluate(c["when"], values, patient):
+            continue
+        x = formula(c["expr"], values)
+        if x is None or not (("min" in c and x < c["min"]) or ("max" in c and x > c["max"])):
+            continue
+        x = _r2(x)
+        item = {"code": c["code"], "level": c["level"], "fields": c["fields"], "text": c["text"], "value": x}
+        if c["level"] == "confirm":
+            got = ok.get(c["code"])
+            item["confirmed"] = isinstance(got, (int, float)) and not isinstance(got, bool) and got == x
+        if "fix" in c:
+            fv = formula(c["fix"]["expr"], values)
+            if fv is not None:
+                item["fix"] = {"field": c["fix"]["field"], "value": _r2(fv)}
+        out.append(item)
+    return out
+
+
 def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = None, role: str | None = None, context: dict[str, Any] | None = None) -> dict:
     """Состояние формы для ответов: какие поля видны, чего не хватает, какой результат и что предложить в план.
 
@@ -197,8 +245,11 @@ def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = No
     role — если задана, незаполненными считаются только поля, которые эта роль задаёт («asks»).
     context — ответы других форм этого визита по ключам «<код формы>.<поле>»: на них могут ссылаться условия показа и обязательности.
     """
+    import datetime as dt
     patient = patient or {}
     visible, values = [], dict(context or {})
+    today = values.get("ctx.today") or dt.date.today().isoformat()
+    ok = answers.get("_ok") if isinstance(answers.get("_ok"), dict) else {}
     for f in form["fields"]:
         if f.get("retired"):
             continue
@@ -229,13 +280,24 @@ def run(form: dict, answers: dict[str, Any], patient: dict[str, Any] | None = No
             invalid.append(code)
         elif f["type"] == "number" and (not isinstance(v, (int, float)) or isinstance(v, bool) or v < f.get("min", v) or v > f.get("max", v)):
             invalid.append(code)
+        elif f["type"] == "date" and not _date_ok(f, v, today, patient):
+            invalid.append(code)
+        elif f["type"] == "text" and (not isinstance(v, str) or len(v) > f.get("maxlen", TEXT_MAX)):
+            invalid.append(code)
     abnormal = [f["code"] for f in form["fields"] if f["code"] in values and "normal" in f and values[f["code"]] != f["normal"]]
     calc = calc_fields(form, values, patient)
     values.update(calc)          # итог балльной анкеты и ИМТ доступны правилам результата как {"calc": код}
+    found = checks(form, values, patient, ok)
+    for c in found:
+        if c["level"] == "block":
+            invalid += [x for x in c["fields"] if x not in invalid]
+    # Невозможное значение не переспрашивают «перемерили?»: сначала его исправляют.
+    found = [c for c in found if c["level"] == "block" or not set(c["fields"]) & set(invalid)]
+    unconfirmed = [c["code"] for c in found if c["level"] == "confirm" and not c["confirmed"]]
     # Правила результата идут по порядку, срабатывает первое подходящее (так считает Прототип: «положительный», иначе «частично», иначе «отрицательный»).
     results = [r for r in form.get("result", []) if evaluate(r["when"], values, patient)][:1] if not missing and not invalid and not pending else []
     return {"form": form["code"], "version": form["version"], "visible": visible, "missing": missing, "invalid": invalid, "abnormal": abnormal,
-            "calc": calc, "waiting": bool(pending),
-            "complete": not missing and not invalid,
+            "calc": calc, "waiting": bool(pending), "checks": found, "unconfirmed": unconfirmed,
+            "complete": not missing and not invalid and not unconfirmed,
             "results": [{"level": r["level"], "text": r["text"]} for r in results] or ([{"level": "wait", "text": form["waiting_text"]}] if pending and not missing and not invalid and form.get("waiting_text") else []),
             "suggest": [s for r in results for s in r.get("suggest", [])]}

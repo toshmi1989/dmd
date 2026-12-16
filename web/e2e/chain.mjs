@@ -459,6 +459,23 @@ async function main() {
           await step.locator('[data-field=sys] input').fill('999');     // eng katta qiymatdan ortigʻi kiritilmaydi
           assert(await step.locator('[data-field=sys] input').inputValue() !== '999', 'oraliqdan tashqari son kiritilmaydi');
           await step.locator('[data-field=sys] input').fill('162');
+          if (first) {
+            // Imkonsiz: yuqori bosim pastkisidan kichik — xato tushuntiriladi, saqlanmaydi; tuzatilgach yoʻqoladi.
+            await step.locator('[data-field=dia] input').fill('180');
+            await step.locator('[data-input-check=bp_order][data-check-level=block]').waitFor();
+            await step.locator('[data-field=dia] input').fill('98');
+            await step.locator('[data-input-check=bp_order]').waitFor({ state: 'detached' });
+            // Gʻayrioddiy: t 34,2 °C — «Qayta oʻlchandi, toʻgʻri» bosilmaguncha qadam yopilmaydi; qiymat oʻzgarsa — yana soʻraladi.
+            await step.locator('[data-field=temp] input').fill('34,2');
+            await step.locator('[data-check-ok=temp_odd]').waitFor();
+            if (process.env.E2E_SHOTS) await step.screenshot({ path: join(process.env.E2E_SHOTS, '17b-input-check.png') });
+            await step.locator('[data-check-ok=temp_odd]').click();
+            await step.locator('[data-input-check=temp_odd][data-check-level=confirmed]').waitFor();
+            await step.locator('[data-field=temp] input').fill('34,1');
+            await step.locator('[data-check-ok=temp_odd]').waitFor();
+            await step.locator('[data-field=temp] input').fill('36,6');
+            await step.locator('[data-input-check=temp_odd]').waitFor({ state: 'detached' });
+          }
           // Qoralama oʻzi saqlanadi; server oʻlchovni yosh boʻyicha meʼyor bilan baholaydi — belgi maydon yonida.
           await page.locator('#autosave').getByText('Qoralama saqlandi').waitFor();
           await step.locator('[data-field=sys] [data-flag-level]').waitFor();
@@ -466,6 +483,10 @@ async function main() {
         },
         anthropometry: async step => {
           if (!first) return;
+          // Boʻy metrda: bir bosishda santimetrga tuzatiladi.
+          await step.locator('[data-field=height] input').fill('1,65');
+          await step.locator('[data-check-fix=height_m]').getByText('165 cm deb tuzatish').click();
+          assert(await step.locator('[data-field=height] input').inputValue() === '165', 'boʻy 165 sm ga tuzatildi');
           await step.locator('[data-field=height] input').fill('165');
           await step.locator('[data-field=weight] input').fill('92');
           assert(await step.locator('[data-field=bmi] input').inputValue() === '33,8', 'TVI darhol hisoblanadi: 92 / 1,65² = 33,8');

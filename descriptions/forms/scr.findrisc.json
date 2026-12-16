@@ -1,6 +1,6 @@
 {
   "code": "scr.findrisc",
-  "version": 2,
+  "version": 3,
   "title": {
     "ru": "Риск сахарного диабета 2 типа (FINDRISC)",
     "uz": "2-tur qandli diabet xavfi (FINDRISC)"
@@ -371,6 +371,70 @@
       "text": {
         "ru": "Низкий риск (меньше 7 баллов)",
         "uz": "Past xavf (7 balldan kam)"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "code": "height_m",
+      "expr": "height",
+      "level": "block",
+      "fields": [
+        "height"
+      ],
+      "fix": {
+        "field": "height",
+        "expr": "height * 100"
+      },
+      "text": {
+        "uz": "Boʻy metrda kiritilganga oʻxshaydi — santimetrda kiriting.",
+        "ru": "Рост, похоже, введён в метрах — введите в сантиметрах."
+      },
+      "min": 3
+    },
+    {
+      "code": "height_odd",
+      "expr": "height",
+      "min": 130,
+      "max": 215,
+      "level": "confirm",
+      "fields": [
+        "height"
+      ],
+      "when": {
+        "patient": "age",
+        "gte": 18
+      },
+      "text": {
+        "uz": "Kattalar uchun gʻayrioddiy boʻy — qayta oʻlchang yoki tuzating.",
+        "ru": "Необычный рост для взрослого — перемерьте или исправьте."
+      }
+    },
+    {
+      "code": "bmi_odd",
+      "expr": "bmi",
+      "min": 13,
+      "max": 60,
+      "level": "confirm",
+      "fields": [
+        "height",
+        "weight"
+      ],
+      "when": {
+        "all": [
+          {
+            "patient": "age",
+            "gte": 18
+          },
+          {
+            "field": "height",
+            "gte": 100
+          }
+        ]
+      },
+      "text": {
+        "uz": "TVI gʻayrioddiy chiqdi — boʻy va vaznni tekshiring.",
+        "ru": "Необычный ИМТ — проверьте рост и вес."
       }
     }
   ]

@@ -1,0 +1,462 @@
+{
+  "note": "Проверки ввода (checks, даты, длина текста): оба исполнителя форм — сервер и клиент — обязаны дать expect на настоящих описаниях форм.",
+  "vectors": [
+    {
+      "form": "form.nurse.vitals",
+      "answers": {
+        "sys": 80,
+        "dia": 120,
+        "hr": 60,
+        "rr": 16,
+        "temp": 36.6,
+        "spo2": 98
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [
+          "sys",
+          "dia"
+        ],
+        "checks": [
+          "bp_order"
+        ],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.nurse.vitals",
+      "answers": {
+        "sys": 120,
+        "dia": 80,
+        "hr": 60,
+        "rr": 16,
+        "temp": 36.6,
+        "spo2": 98
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.nurse.vitals",
+      "answers": {
+        "sys": 120,
+        "dia": 110,
+        "hr": 60,
+        "rr": 16,
+        "temp": 34.2,
+        "spo2": 98
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [
+          "bp_narrow",
+          "temp_odd"
+        ],
+        "unconfirmed": [
+          "bp_narrow",
+          "temp_odd"
+        ],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.nurse.vitals",
+      "answers": {
+        "sys": 120,
+        "dia": 80,
+        "hr": 60,
+        "rr": 16,
+        "temp": 34.2,
+        "spo2": 98,
+        "_ok": {
+          "temp_odd": 34.2
+        }
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [
+          "temp_odd"
+        ],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.nurse.vitals",
+      "answers": {
+        "sys": 120,
+        "dia": 80,
+        "hr": 60,
+        "rr": 16,
+        "temp": 34.1,
+        "spo2": 98,
+        "_ok": {
+          "temp_odd": 34.2
+        }
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [
+          "temp_odd"
+        ],
+        "unconfirmed": [
+          "temp_odd"
+        ],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.nurse.anthropometry",
+      "answers": {
+        "height": 1.75,
+        "weight": 80
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [
+          "height"
+        ],
+        "checks": [
+          "height_m"
+        ],
+        "unconfirmed": [],
+        "fix": [
+          {
+            "field": "height",
+            "value": 175.0
+          }
+        ]
+      }
+    },
+    {
+      "form": "form.nurse.anthropometry",
+      "answers": {
+        "height": 125,
+        "weight": 30
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [
+          "height_odd"
+        ],
+        "unconfirmed": [
+          "height_odd"
+        ],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.nurse.anthropometry",
+      "answers": {
+        "height": 125,
+        "weight": 30
+      },
+      "patient": {
+        "sex": "f",
+        "age": 10,
+        "birth_date": "2016-05-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.nurse.anthropometry",
+      "answers": {
+        "height": 175,
+        "weight": 250
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [
+          "bmi_odd"
+        ],
+        "unconfirmed": [
+          "bmi_odd"
+        ],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.nurse.anthropometry",
+      "answers": {
+        "height": 175,
+        "weight": 95,
+        "waist": 180
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16",
+        "prev_weight": 80,
+        "prev_days": 30,
+        "prev_height": 180
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [
+          "waist_height",
+          "weight_jump",
+          "height_shift"
+        ],
+        "unconfirmed": [
+          "waist_height",
+          "weight_jump",
+          "height_shift"
+        ],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.nurse.anthropometry",
+      "answers": {
+        "height": 175,
+        "weight": 95
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16",
+        "prev_weight": 80,
+        "prev_days": 120
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.doctor.outcome",
+      "answers": {
+        "next": "2026-12-20"
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.doctor.outcome",
+      "answers": {
+        "next": "2026-12-15"
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [
+          "next"
+        ],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.doctor.outcome",
+      "answers": {
+        "next": "2028-06-01"
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [
+          "next"
+        ],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.doctor.outcome",
+      "answers": {
+        "next": "2026-02-30"
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [
+          "next"
+        ],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "form.doctor.outcome",
+      "answers": {
+        "next": "2026-W50-1"
+      },
+      "patient": {
+        "sex": "m",
+        "age": 45,
+        "birth_date": "1981-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [
+          "next"
+        ],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "scr.gyn",
+      "answers": {
+        "g_lmp": "2027-01-05"
+      },
+      "patient": {
+        "sex": "f",
+        "age": 30,
+        "birth_date": "1996-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [
+          "g_lmp"
+        ],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    },
+    {
+      "form": "scr.gyn",
+      "answers": {
+        "g_dt": "1990-01-01"
+      },
+      "patient": {
+        "sex": "f",
+        "age": 30,
+        "birth_date": "1996-01-01"
+      },
+      "context": {
+        "ctx.today": "2026-12-16"
+      },
+      "expect": {
+        "invalid": [
+          "g_dt"
+        ],
+        "checks": [],
+        "unconfirmed": [],
+        "fix": []
+      }
+    }
+  ]
+}

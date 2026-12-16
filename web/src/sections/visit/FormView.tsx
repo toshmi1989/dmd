@@ -1,7 +1,7 @@
-import { memo, useMemo, useState } from 'react';
+import { Fragment, memo, useMemo, useState } from 'react';
 import { loc, locAny, t } from '../../i18n';
 import type { Json, Values } from '../../lib/conditions';
-import type { Field, FormDesc, Run } from '../../lib/forms';
+import { TEXT_MAX, type CheckHit, type Field, type FormDesc, type Run } from '../../lib/forms';
 import { Icon } from '../../ui/Icon';
 import { Status, Tag } from '../../ui/kit';
 
@@ -40,13 +40,52 @@ function NumberInput({ id, field, value, low, onChange }: { id: string; field: F
           onChange(n);
         }} />
       {field.unit && <span className="num__unit">{unitText(field.unit)}</span>}
-      <span className="field__flag" id={`${id}-flag`} aria-live="polite">{low && field.min !== undefined ? t('form.range', { min: numText(field.min), max: numText(field.max ?? null) || '…' }) : ''}</span>
+      <span className="field__flag" id={`${id}-flag`} aria-live="polite">{low && field.min !== undefined && typeof value === 'number' && (value < field.min || value > (field.max ?? value)) ? t('form.range', { min: numText(field.min), max: numText(field.max ?? null) || '…' }) : ''}</span>
     </span>
   );
 }
 
 /** Oʻlchov bahosi (server yosh boʻyicha meʼyorlar jadvalidan chiqaradi): belgi + yozuv + meʼyor oraligʻi. */
 export type FieldFlag = { level: 'warn' | 'danger'; text: string };
+/** Bugundan n kun keyingi (manfiy — oldingi) sana, YYYY-MM-DD; n yoʻq — chegara yoʻq. */
+const dayShift = (n: number | undefined): string | undefined => {
+  if (n === undefined) return undefined;
+  const d = new Date(); d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const dmy = (s: string) => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}`;
+function dateRule(f: Field): string {
+  const lo = dayShift(f.past_days === undefined ? undefined : -f.past_days), hi = dayShift(f.future_days);
+  if (lo && hi) return t('check.dateBetween', { from: dmy(lo), to: dmy(hi) });
+  if (hi) return t('check.dateNotAfter', { to: dmy(hi) });
+  if (lo) return t('check.dateNotBefore', { from: dmy(lo) });
+  return t('check.dateBad');
+}
+
+/** Kiritish tekshiruvi natijasi maydon ostida: block — tuzatish kerak (bir bosishda tuzatish boʻlsa — tugma);
+ *  confirm — «Qayta oʻlchandi, toʻgʻri» (shu qiymat uchun eslab qolinadi, qiymat oʻzgarsa — yana soʻraladi). */
+function CheckLine({ form, hit, ok, set, unitOf }: { form: string; hit: CheckHit; ok: Record<string, Json>; set: SetAnswer; unitOf: (code: string) => string }) {
+  const text = loc(hit.text);
+  if (hit.level === 'block') return (
+    <p className="field__flag field__flag--danger enter" data-input-check={hit.code} data-check-level="block" role="alert">
+      <Icon name="danger" sm />{text}
+      {hit.fix && <button type="button" className="btn btn--text" data-check-fix={hit.code} onClick={() => set(form, hit.fix!.field, hit.fix!.value)}>{t('check.fix', { v: `${numText(hit.fix.value)}${unitOf(hit.fix.field)}` })}</button>}
+    </p>
+  );
+  if (hit.confirmed) return (
+    <p className="small muted" data-input-check={hit.code} data-check-level="confirmed">
+      <Icon name="check" sm />{t('check.confirmed')}
+      <button type="button" className="btn btn--text" onClick={() => { const next = { ...ok }; delete next[hit.code]; set(form, '_ok', Object.keys(next).length ? next : undefined); }}>{t('common.undo')}</button>
+    </p>
+  );
+  return (
+    <p className="field__flag enter" data-input-check={hit.code} data-check-level="confirm" role="status">
+      <Icon name="alert" sm />{text}
+      <button type="button" className="btn btn--secondary btn--sm" data-check-ok={hit.code} onClick={() => set(form, '_ok', { ...ok, [hit.code]: hit.value })}>{t('check.ok')}</button>
+    </p>
+  );
+}
+
 type RowProps = { form: string; field: Field; value: Json | undefined; missing: boolean; invalid: boolean; set: SetAnswer; flag?: FieldFlag };
 
 function FlagLine({ flag }: { flag?: FieldFlag }) {
@@ -120,8 +159,9 @@ const Row = memo(function Row({ form, field, value, missing, invalid, set, flag 
     <label className="field" htmlFor={id} data-field={field.code} data-missing={mark}>
       <span className="field__label">{label}</span>
       {field.type === 'number' ? <NumberInput id={id} field={field} value={value} low={invalid} onChange={change} />
-        : field.type === 'date' ? <input className="input input--date" id={id} type="date" value={typeof value === 'string' ? value : ''} onChange={e => change(e.target.value || undefined)} />
-        : <input className="input" id={id} autoComplete="off" value={typeof value === 'string' ? value : ''} onChange={e => change(e.target.value || undefined)} />}
+        : field.type === 'date' ? <input className="input input--date" id={id} type="date" value={typeof value === 'string' ? value : ''} min={dayShift(field.past_days === undefined ? undefined : -field.past_days)} max={dayShift(field.future_days)} data-flag={invalid ? 'danger' : undefined} onChange={e => change(e.target.value || undefined)} />
+        : <input className="input" id={id} autoComplete="off" maxLength={field.maxlen ?? TEXT_MAX} value={typeof value === 'string' ? value : ''} onChange={e => change(e.target.value || undefined)} />}
+      {field.type === 'date' && invalid && typeof value === 'string' && <span className="field__flag field__flag--danger" data-date-bad={field.code}><Icon name="danger" sm />{dateRule(field)}</span>}
       <FlagLine flag={flag} />
       {hint}
     </label>
@@ -155,7 +195,20 @@ export function FormView({ item, answers, run, set, flags, calc, own, focus }: P
   const missing = useMemo(() => new Set(run.missing), [run.missing]);
   const invalid = useMemo(() => new Set(run.invalid), [run.invalid]);
   const fields = useMemo(() => form.fields.filter(f => visible.has(f.code)), [form, visible]);
-  const row = (f: Field) => mine && !mine.has(f.code) && f.type !== 'calc' ? (
+  // Tekshiruv xabari uning oxirgi koʻrinadigan maydoni ostida (AB: sistolik/diastolik — diastolik ostida).
+  const hitsAt = useMemo(() => {
+    const m = new Map<string, CheckHit[]>();
+    for (const h of run.checks ?? []) {
+      const at = [...h.fields].reverse().find(c => visible.has(c)) ?? h.fields[h.fields.length - 1]!;
+      m.set(at, [...(m.get(at) ?? []), h]);
+    }
+    return m;
+  }, [run.checks, visible]);
+  const okRaw = answers['_ok'];
+  const ok = okRaw && typeof okRaw === 'object' && !Array.isArray(okRaw) ? (okRaw as Record<string, Json>) : {};
+  const unitOf = (code: string) => { const u = form.fields.find(x => x.code === code)?.unit; return u ? ` ${unitText(u)}` : ''; };
+  const row = (f: Field) => <Fragment key={f.code}>{row0(f)}{(hitsAt.get(f.code) ?? []).map(h => <CheckLine key={h.code} form={item.code} hit={h} ok={ok} set={set} unitOf={unitOf} />)}</Fragment>;
+  const row0 = (f: Field) => mine && !mine.has(f.code) && f.type !== 'calc' ? (
     answers[f.code] == null ? null
       : <p key={f.code} className="row" data-field-readonly={f.code}><span className="muted">{loc(f.label)}</span><b>{answerText(f, answers[f.code])}</b><Tag kind="info">{t('common.fromOther')}</Tag></p>
   ) : (

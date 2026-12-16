@@ -29,6 +29,8 @@ FIELD = {
         # Вывод из использования: поле не показывается и не требуется, но остаётся в схеме — старые карты его хранят (ТЗ 6.4.4).
         "retired": {"type": "boolean"}, "normal": {"type": "string"},
         "unit": {"type": "string"}, "min": {"type": "number"}, "max": {"type": "number"},
+        # Текст — не длиннее maxlen (по умолчанию 4000); дата — не раньше past_days дней назад и не позже future_days вперёд.
+        "maxlen": {"type": "integer", "minimum": 1}, "past_days": {"type": "integer", "minimum": 0}, "future_days": {"type": "integer", "minimum": 0},
         # У варианта — постоянный код; правила сравнивают код, не текст (ТЗ 3.3).
         "options": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "label"], "additionalProperties": False,
                                                               "properties": {"code": {"type": "string"}, "label": TEXT, "say": TEXT, "level": {"enum": ["warn", "danger"]}}}},
@@ -62,6 +64,14 @@ SCHEMAS = {
         "remote_only": {"type": "boolean"},
         # Примеры формы: ответы → что должно получиться; прогоняются при проверке пакета (эталонные сценарии).
         "tests": {"type": "array", "items": {"type": "object", "required": ["given", "expect"]}},
+        # Проверки ввода между полями и по правдоподобию: формула expr вне [min, max] → block (нельзя сохранить) или confirm
+        # (сохранить можно после «перемерил, верно»); fix — исправление в одно касание (рост 1,75 → 175). prev_<поле>, prev_days —
+        # значение из последней подписанной карты и сколько дней назад.
+        "checks": {"type": "array", "items": {"type": "object", "required": ["code", "expr", "level", "fields", "text"], "additionalProperties": False, "properties": {
+            "code": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"}, "expr": {"type": "string"}, "min": {"type": "number"}, "max": {"type": "number"},
+            "level": {"enum": ["block", "confirm"]}, "fields": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "text": TEXT,
+            "when": {"$ref": "condition"},
+            "fix": {"type": "object", "required": ["field", "expr"], "additionalProperties": False, "properties": {"field": {"type": "string"}, "expr": {"type": "string"}}}}}},
         "result": {"type": "array", "items": {"type": "object", "required": ["level", "when", "text"], "additionalProperties": False, "properties": {
             "level": {"enum": ["ok", "warn", "bad"]}, "when": {"$ref": "condition"}, "text": TEXT,
             "suggest": {"type": "array", "items": {"type": "object", "minProperties": 1, "maxProperties": 1}}}}}}},

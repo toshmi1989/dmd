@@ -1,6 +1,6 @@
 {
   "code": "form.specialist.visit",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Заключение специалиста",
     "uz": "Mutaxassis xulosasi"
@@ -53,7 +53,9 @@
       "label": {
         "ru": "Повторный приём",
         "uz": "Takroriy qabul"
-      }
+      },
+      "past_days": 0,
+      "future_days": 400
     },
     {
       "code": "urgent",

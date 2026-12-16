@@ -1,6 +1,6 @@
 {
   "code": "form.patient.application",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Заявка пациента",
     "uz": "Bemor arizasi"
@@ -671,6 +671,39 @@
         "ru": "Вызовите скорую помощь — 103. Не ждите записи на приём.",
         "uz": "Tez yordamga qoʻngʻiroq qiling — 103. Qabulga yozilishni kutmang."
       }
+    }
+  ],
+  "checks": [
+    {
+      "code": "bp_order",
+      "expr": "sys - dia",
+      "min": 1,
+      "level": "block",
+      "fields": [
+        "sys",
+        "dia"
+      ],
+      "text": {
+        "uz": "Yuqori (sistolik) bosim pastkisidan katta boʻlishi kerak — qiymatlar joyi almashgan boʻlishi mumkin.",
+        "ru": "Верхнее (систолическое) давление должно быть больше нижнего — возможно, значения перепутаны местами."
+      }
+    },
+    {
+      "code": "height_m",
+      "expr": "height",
+      "level": "block",
+      "fields": [
+        "height"
+      ],
+      "fix": {
+        "field": "height",
+        "expr": "height * 100"
+      },
+      "text": {
+        "uz": "Boʻy metrda kiritilganga oʻxshaydi — santimetrda kiriting.",
+        "ru": "Рост, похоже, введён в метрах — введите в сантиметрах."
+      },
+      "min": 3
     }
   ]
 }
