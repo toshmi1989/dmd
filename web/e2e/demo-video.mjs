@@ -333,8 +333,8 @@ async function main() {
         await hl(step.locator('.suggest').first(), 3000);
         await click(step.locator('#plan-accept'), 1000);
         await caption('Чего нет в предложениях — из справочника; причина записывается как «решение врача».', 500);
-        await type(step.locator('#plan-search'), 'kreatinin');
-        await click(step.locator('#plan-found [data-order=creat]').getByRole('button', { name: 'Qoʻshish' }), 1500);
+        await type(step.locator('#plan-search'), 'TTG');
+        await click(step.locator('#plan-found [data-order=tsh]').getByRole('button', { name: 'Qoʻshish' }), 1500);
         await click(step.locator('#primary'));
       },
       rx: async step => {

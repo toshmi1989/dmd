@@ -592,3 +592,18 @@ def test_input_checks_block_the_impossible_and_ask_to_confirm_the_unusual(clinic
     assert item["context"]["prev_weight"] == 80 and item["context"]["prev_days"] == 30
     run = nurse.put(f"/api/visits/{v2['id']}/forms/form.nurse.anthropometry", answers={"height": 175, "weight": 95})["run"]
     assert run["unconfirmed"] == ["weight_jump"]
+
+
+def test_hypertension_plan_yearly_workup_and_ecg_for_grade_3(clinic):
+    """АГ на учёте, АД 185/110: план предлагает обязательное обследование (протокол АГ, табл. 9) и ЭКГ сегодня (3-я степень).
+    Раньше при опасном давлении и I10 план был пуст, если скрининги пациента ещё не просрочены."""
+    d = clinic["doctor"]
+    p = patient(clinic, name="Bosim Reja", sex="m", birth="1965-03-01", chronic=["I10"])
+    vid = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 185, "dia": 110}})
+    d.post(f"/api/visits/{vid}/dx", 201, code="I10")
+    s = sugg(clinic, vid)
+    assert {r["source"] for r in s[("fd", "ecg")]["reasons"]} >= {"rule.tv.ag.workup", "rule.tv.ag.severe"}
+    for code in ("creat", "elec", "oam", "lip", "glu"):
+        assert "rule.tv.ag.workup" in {r["source"] for r in s[("lab", code)]["reasons"]}, code
+    severe = next(r for r in s[("fd", "ecg")]["reasons"] if r["source"] == "rule.tv.ag.severe")
+    assert severe["text"]["ru"].startswith("АД 185/110 — 3-я степень") and severe["refs"]

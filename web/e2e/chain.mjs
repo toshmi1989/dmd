@@ -730,18 +730,23 @@ async function main() {
       },
       plan: async step => {
         await step.locator('[data-reason=screening]').filter({ hasText: 'Skrining: ayol, 58 yosh' }).first().waitFor();
+        await step.locator('.suggest[data-order=elec]').waitFor();     // AG: yillik majburiy tekshiruv (rule.tv.ag.workup) — tavsiyalar toʻliq kelgan
         const n = await step.locator('.suggest').count();
         assert(n > 0 && await step.locator('.suggest input:checked').count() === 0, 'tavsiyalar oʻzi belgilanmaydi — har biri alohida qabul qilinadi');
         assert(await step.locator('.suggest [data-reason]').count() >= n, 'har bir tavsiya sababi bilan');
         await step.locator('#plan-accept').click();
-        assert(await step.locator('.suggest input:checked').count() === n, '«Tavsiya etilganlarni belgilash» hammasini belgiladi');
+        // Yaqinda topshirilgan yoki allaqachon tayinlangan tahlil («fresh») hammasini belgilashga kirmaydi.
+        const fresh = await step.locator('.suggest:has([data-fresh])').count();
+        const checked = await step.locator('.suggest input:checked').count();
+        assert(checked === n - fresh, `«Tavsiya etilganlarni belgilash» yangilarini belgiladi (jami ${n}, fresh ${fresh}, belgilangan ${checked})`);
         // Taklifda yoʻq tekshiruv — katalogdan; sababi «shifokor qarori». Oʻqitish mavzulari bu yerda taklif qilinmaydi.
         await step.locator('#plan-search').fill('Ovqatlanish');
         await step.getByText('Maʼlumotnomada bunday tekshiruv yoki mutaxassis topilmadi').waitFor();
-        await step.locator('#plan-search').fill('kreatinin');
-        await step.locator('#plan-found [data-order=creat]').getByRole('button', { name: 'Qoʻshish' }).click();
-        await step.locator('.suggest[data-order=creat] [data-reason=doctor]').getByText('shifokor qarori').waitFor();
-        assert(await step.locator('.suggest[data-order=creat] input:checked').count() === 1, 'qoʻshilgan tekshiruv belgilangan');
+        // Kreatinin endi AG qoidasi bilan taklif qilinadi (rule.tv.ag.workup) — taklifda yoʻq tekshiruv sifatida TTG olinadi.
+        await step.locator('#plan-search').fill('TTG');
+        await step.locator('#plan-found [data-order=tsh]').getByRole('button', { name: 'Qoʻshish' }).click();
+        await step.locator('.suggest[data-order=tsh] [data-reason=doctor]').getByText('shifokor qarori').waitFor();
+        assert(await step.locator('.suggest[data-order=tsh] input:checked').count() === 1, 'qoʻshilgan tekshiruv belgilangan');
         await shot('20-doctor-plan');
         await onePrimary();
         await step.locator('#primary').click();
@@ -885,7 +890,7 @@ async function main() {
     assert((await text('#history .phead')).includes('2-guruh'), 'imzodan keyin bemor sarlavhasida xavf guruhi: 2-guruh');
     assert((await text('#hist-full')).includes('I10') && (await text('#hist-full')).includes('Sinov imzosi'), 'tarix kartasi: tashxis va sinov imzosi belgisi');
     assert((await text('#hist-full [data-hist=education]')).includes('Ovqatlanish'), 'tarix kartasi: oʻqitish mavzulari alohida');
-    assert((await text('#hist-full [data-hist=orders]')).includes('Kreatinin va KFS') && !(await text('#hist-full [data-hist=orders]')).includes('Ovqatlanish'), 'tarix kartasi: qoʻshimcha tekshiruv nomi bilan');
+    assert((await text('#hist-full [data-hist=orders]')).includes('TTG') && !(await text('#hist-full [data-hist=orders]')).includes('Ovqatlanish'), 'tarix kartasi: qoʻshimcha tekshiruv nomi bilan');
     assert(await page.locator('#win').count() === 0, 'tarix koʻrilmaguncha yangi karta ochilmaydi');
     await page.locator('#dock .btn-why').filter({ hasText: 'yana 1 ta karta' }).waitFor();
     assert((await page.locator('#dock #primary').getAttribute('aria-disabled')) === 'true', 'karta ochish tugmasi faol emas');

@@ -1,0 +1,169 @@
+{
+  "code": "rule.tv.ag.workup",
+  "version": 1,
+  "title": {
+    "ru": "АГ: обязательное обследование раз в год",
+    "uz": "AG: yiliga bir marta majburiy tekshiruv"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ РУз № 180 от 23.06.2025",
+    "ref": "Протокол «Артериальная гипертензия»: таблица 9 «Стандартные тесты для обследования пациентов с АГ» (стр. 30 PDF); наблюдение в семейной поликлинике — ЭКГ, белок в моче, глюкоза, холестерин 1 раз в год (стр. 24 PDF)",
+    "note": "Из таблицы 9 взяты исследования первичного звена, которые есть в каталоге назначений: ЭКГ, креатинин с СКФ, электролиты (калий, натрий, кальций), общий анализ мочи, липидный профиль, глюкоза натощак. Общий анализ крови, мочевая кислота и печёночные пробы в правило не включены — их назначает врач по показаниям. Правило срабатывает, если за год не было ни СКФ, ни ЭКГ (обследование не проводилось или устарело); недавно сданные анализы план помечает «свежий» и повторно по умолчанию не назначает. Ждёт проверки клинициста."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "I10",
+          "I11",
+          "I12",
+          "I13",
+          "I15"
+        ]
+      },
+      {
+        "patient": "age",
+        "gte": 18
+      },
+      {
+        "any": [
+          {
+            "not": {
+              "field": "lab.egfr.gfr.days",
+              "lte": 365
+            }
+          },
+          {
+            "not": {
+              "field": "fd.ecg.days",
+              "lte": 365
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "ecg"
+        },
+        {
+          "lab": "creat"
+        },
+        {
+          "lab": "elec"
+        },
+        {
+          "lab": "oam"
+        },
+        {
+          "lab": "lip"
+        },
+        {
+          "lab": "glu"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Артериальная гипертензия: обязательное обследование (протокол, табл. 9) — ЭКГ, креатинин и СКФ, электролиты, анализ мочи, липиды, глюкоза; за последний год не проводилось",
+    "uz": "Arterial gipertenziya: majburiy tekshiruv (protokol, 9-jadval) — EKG, kreatinin va KFT, elektrolitlar, siydik tahlili, lipidlar, glyukoza; oxirgi bir yilda oʻtkazilmagan"
+  },
+  "grounds": [
+    {
+      "when": {
+        "field": "fd.ecg.days",
+        "filled": true
+      },
+      "text": {
+        "ru": "последняя ЭКГ {fd.ecg.days} дн. назад",
+        "uz": "oxirgi EKG {fd.ecg.days} kun oldin"
+      }
+    },
+    {
+      "when": {
+        "field": "lab.egfr.gfr.days",
+        "filled": true
+      },
+      "text": {
+        "ru": "последняя СКФ {lab.egfr.gfr.days} дн. назад",
+        "uz": "oxirgi KFT {lab.egfr.gfr.days} kun oldin"
+      }
+    }
+  ],
+  "refs": [
+    {
+      "src": "ag_pr",
+      "page": 30
+    },
+    {
+      "src": "ag_pr",
+      "page": 24
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ]
+      },
+      "patient": {
+        "age": 60
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ],
+        "lab.egfr.gfr.days": 100,
+        "fd.ecg.days": 200
+      },
+      "patient": {
+        "age": 60
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I11.9"
+        ],
+        "lab.egfr.gfr.days": 100,
+        "fd.ecg.days": 400
+      },
+      "patient": {
+        "age": 60
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "J06.9"
+        ]
+      },
+      "patient": {
+        "age": 60
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "ctx.dx": [
+          "I10"
+        ]
+      },
+      "patient": {
+        "age": 15
+      },
+      "expect": false
+    }
+  ]
+}

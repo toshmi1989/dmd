@@ -1,0 +1,116 @@
+{
+  "code": "rule.tv.ag.severe",
+  "version": 1,
+  "title": {
+    "ru": "АД ≥180/110: ЭКГ в день визита",
+    "uz": "AB ≥180/110: tashrif kuni EKG"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ РУз № 180 от 23.06.2025",
+    "ref": "Протокол «Артериальная гипертензия»: АГ 3-й степени — САД ≥180 и/или ДАД ≥110 (стр. 12 PDF); гипертонический криз — экстренное и неотложное состояние, оценка поражения органов-мишеней (стр. 76 PDF)",
+    "note": "При АГ 3-й степени нужно исключить острое поражение органов-мишеней (ишемия миокарда, нарушения ритма). ЭКГ — доступное в первичном звене исследование для этого; срочность — в тексте причины. При симптомах (боль в груди, одышка, неврологические симптомы) или АД >180/120 с поражением органов-мишеней — экстренная госпитализация по протоколу (стр. 76): это отдельный путь (вызов 103), правило его не заменяет. Не срабатывает, если ЭКГ уже сделана сегодня. Ждёт проверки клинициста."
+  },
+  "when": {
+    "all": [
+      {
+        "patient": "age",
+        "gte": 18
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.sys",
+            "gte": 180
+          },
+          {
+            "field": "form.nurse.vitals.dia",
+            "gte": 110
+          }
+        ]
+      },
+      {
+        "not": {
+          "field": "fd.ecg.days",
+          "lte": 0
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "ecg"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "АД {form.nurse.vitals.sys}/{form.nurse.vitals.dia} — 3-я степень: ЭКГ сегодня, исключить острое поражение органов-мишеней; при боли в груди, одышке, неврологических симптомах — экстренная госпитализация",
+    "uz": "AB {form.nurse.vitals.sys}/{form.nurse.vitals.dia} — 3-daraja: bugun EKG, nishon aʼzolarning oʻtkir shikastlanishini istisno qilish; koʻkrakda ogʻriq, hansirash, nevrologik belgilar boʻlsa — shoshilinch gospitalizatsiya"
+  },
+  "refs": [
+    {
+      "src": "ag_pr",
+      "page": 12
+    },
+    {
+      "src": "ag_pr",
+      "page": 76
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "form.nurse.vitals.sys": 185,
+        "form.nurse.vitals.dia": 100
+      },
+      "patient": {
+        "age": 60
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.vitals.sys": 160,
+        "form.nurse.vitals.dia": 112
+      },
+      "patient": {
+        "age": 60
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.vitals.sys": 170,
+        "form.nurse.vitals.dia": 100
+      },
+      "patient": {
+        "age": 60
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.vitals.sys": 190,
+        "form.nurse.vitals.dia": 100,
+        "fd.ecg.days": 0
+      },
+      "patient": {
+        "age": 60
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.vitals.sys": 190,
+        "form.nurse.vitals.dia": 100
+      },
+      "patient": {
+        "age": 12
+      },
+      "expect": false
+    }
+  ]
+}
