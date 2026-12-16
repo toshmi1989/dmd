@@ -1,13 +1,13 @@
 {
   "code": "dict.card.review",
-  "version": 1,
+  "version": 2,
   "title": {
     "uz": "Kartani imzodan oldin tekshirish",
     "ru": "Проверка карты перед подписью"
   },
   "basis": {
     "state": "undetermined",
-    "note": "Рабочие правила разработки (docs/24-card-review.md). Возрастные рамки МКБ — по образцу CMS Medicare Code Editor (ICD-10-CM: newborn 0, maternity 9–64, pediatric 0–17); для МКБ-10 ВОЗ не нормативны. Ничего не запрещают: врач подтверждает или исправляет, подтверждение — в записи."
+    "note": "Рабочие правила разработки (docs/24-card-review.md). Возрастные рамки МКБ — по образцу CMS Medicare Code Editor (ICD-10-CM: newborn 0, maternity 9–64, pediatric 0–17); для МКБ-10 ВОЗ не нормативны. Ничего не запрещают: врач подтверждает или исправляет, подтверждение — в записи. Правило abx_no_complication — по тексту протокола «Грипп и другие ОРВИ» (приказ МЗ № 180 от 23.06.2025, p367), с. 32, УД A1: антибиотик показан при осложнениях вирусно-бактериальной этиологии (синусит, тонзиллит, отит, пневмония, инфекция мочевыводящих путей и т.д.); с. 13 — назначение антибиотиков «для профилактики осложнений» названо ошибкой практики. Перечень осложнений открыт («и т.д.») — поэтому вопрос, а не запрет."
   },
   "dx_age": [
     {
@@ -209,6 +209,66 @@
       "text": {
         "uz": "Isitma tashxisi (R50), lekin harorat 37 °C dan past va shikoyatlarda isitma yoʻq.",
         "ru": "Диагноз лихорадки (R50), но температура ниже 37 °C и в жалобах лихорадки нет."
+      }
+    },
+    {
+      "code": "abx_no_complication",
+      "step": "rx",
+      "when": {
+        "all": [
+          {
+            "field": "visit.rx_atc",
+            "prefix": [
+              "J01"
+            ]
+          },
+          {
+            "field": "ctx.dx_visit",
+            "prefix": [
+              "J00",
+              "J02",
+              "J04",
+              "J05",
+              "J06",
+              "J10",
+              "J11",
+              "J20",
+              "J21",
+              "J22"
+            ]
+          },
+          {
+            "not": {
+              "field": "ctx.dx_visit",
+              "prefix": [
+                "J01",
+                "J02.0",
+                "J03",
+                "H65",
+                "H66",
+                "J12",
+                "J13",
+                "J14",
+                "J15",
+                "J16",
+                "J17",
+                "J18",
+                "N30",
+                "N39.0"
+              ]
+            }
+          }
+        ]
+      },
+      "refs": [
+        {
+          "src": "orvi_pr",
+          "page": 32
+        }
+      ],
+      "text": {
+        "uz": "Antibiotik tayinlangan, lekin tashxislar orasida bakterial asorat (sinusit, tonzillit, otit, pnevmoniya, siydik yoʻli infeksiyasi) yoʻq. Protokol boʻyicha OʻRVIda antibiotik faqat asoratda koʻrsatilgan. Asorat boʻlsa — tashxisni qoʻshing, boʻlmasa — antibiotikni olib tashlang.",
+        "ru": "Назначен антибиотик, но среди диагнозов нет бактериального осложнения (синусит, тонзиллит, отит, пневмония, инфекция мочевых путей). По протоколу при ОРВИ антибиотик показан только при осложнении. Есть осложнение — добавьте диагноз, нет — уберите антибиотик."
       }
     }
   ],

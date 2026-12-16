@@ -352,3 +352,19 @@ def test_card_review_report_shows_where_doctors_fix_instead_of_confirming(clinic
     rep = clinic["admin"].post("/api/reports/run", code="rep.card_review", since=(today - timedelta(days=400)).isoformat(), until=(today + timedelta(days=400)).isoformat())
     row = next(r for r in rep["rows"] if r["key"] == ["resp_no_complaints"])
     assert row["n"] == 2 and row["hit"] == 1 and row["value"] == 0.5
+
+
+def test_antibiotic_for_a_viral_infection_without_a_complication_is_asked_with_the_protocol_page(clinic):  # noqa: F811
+    """Протокол «Грипп и другие ОРВИ», с. 32 (A1): антибиотик — только при бактериальном осложнении. Врач выписал
+    амоксициллин при J06.9 — проверка карты спрашивает со ссылкой на страницу; диагноз осложнения (синусит) снимает вопрос."""
+    p = patient(clinic, name="Toshmatov Sanjar", sex="m", birth="1990-07-07")
+    vid, _ = nurse_to_doctor(clinic, p, {})
+    clinic["nurse"].post(f"/api/visits/{vid}/move", to="doctor")
+    d = clinic["doctor"]
+    d.post(f"/api/visits/{vid}/dx", 201, code="J06.9")
+    d.put(f"/api/visits/{vid}/rx", items=[{"code": "amox", "dose": "500 mg", "freq": 3, "days": 7, "reason": {"kind": "rule", "source": "doctor", "text": "профилактика"}}])
+    items = {i["code"]: i for i in d.get(f"/api/visits/{vid}/review")["items"]}
+    abx = items["abx_no_complication"]
+    assert abx["step"] == "rx" and abx["refs"][0]["page"] == 32 and abx["refs"][0]["url"].endswith("#page=32")
+    d.post(f"/api/visits/{vid}/dx", 201, code="J01.9", kind="concomitant")
+    assert "abx_no_complication" not in [i["code"] for i in d.get(f"/api/visits/{vid}/review")["items"]]

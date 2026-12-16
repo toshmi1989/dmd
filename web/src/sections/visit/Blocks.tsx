@@ -409,6 +409,7 @@ function ReviewBox({ visitId, card, items, onFix }: { visitId: string; card: Car
           return (
             <li key={i.code} className="review-item stack stack--tight" data-review-item={i.code} data-review-ok={i.confirmed}>
               <p>{i.confirmed ? <Tick>{loc(i.text)}</Tick> : loc(i.text)}</p>
+              {i.refs && i.refs.length > 0 && <RefLinks refs={i.refs} />}
               <span className="row">
                 {i.confirmed
                   ? <Btn level="text" icon="close" busy={set.isPending} onClick={() => set.mutate({ code: i.code, ok: false })}>{t('review.undo')}</Btn>

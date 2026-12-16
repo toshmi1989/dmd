@@ -1741,11 +1741,13 @@ def review(db: Session, v: Visit) -> list[dict]:
     pat = patients.info(db, v.patient_id)
     rows = _rows(db, v.id)
     data = {**facts(db, v), "visit.kind": v.kind, **{f"{c}._done": "yes" for c, r in rows.items() if r.state == "done"}}
+    inn = {i["code"]: i for i in registry.published(db, "dict.inn")["items"]} if registry.exists(db, "dict.inn") else {}
+    data["visit.rx_atc"] = [inn[r.code]["atc"] for r in rx_list(db, v.id) if inn.get(r.code, {}).get("atc")]     # АТХ назначенного в этом визите
     ok = v.review_ok or {}
     items = []
 
-    def add(code: str, kind: str, text: dict, step: str | None, sig: str, form: str | None = None) -> None:
-        items.append({"code": code, "kind": kind, "text": text, "step": step, "form": form, "sig": sig, "confirmed": ok.get(code) == sig})
+    def add(code: str, kind: str, text: dict, step: str | None, sig: str, form: str | None = None, refs: list | None = None) -> None:
+        items.append({"code": code, "kind": kind, "text": text, "step": step, "form": form, "sig": sig, "confirmed": ok.get(code) == sig, "refs": refs or []})
 
     for dx in dx_list(db, v.id):
         t = dx_age_note(db, dx.code, pat)
@@ -1753,7 +1755,7 @@ def review(db: Session, v: Visit) -> list[dict]:
             add(f"dx_age:{dx.code}", "dx_age", {k: f"{dx.code}: {x}" for k, x in t.items()}, "dx", _sig(dx.code, pat.get("age")))
     for r in d.get("rules", []):
         if forms.evaluate(r["when"], data, pat):
-            add(r["code"], "rule", r["text"], r.get("step"), _sig(r["code"], [data.get(f) for f in _cond_fields(r["when"])]))
+            add(r["code"], "rule", r["text"], r.get("step"), _sig(r["code"], [data.get(f) for f in _cond_fields(r["when"])]), refs=_refs(db, r))
     for code, row in rows.items():
         if row.source != LAST_VISIT or row.state == "refused":
             continue
