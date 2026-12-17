@@ -1,6 +1,6 @@
 {
   "code": "rule.tv.hyperglycemia",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Гипергликемия без диагноза СД",
     "uz": "QD tashxisisiz giperglikemiya"
@@ -35,7 +35,10 @@
         "not": {
           "field": "ctx.dx",
           "prefix": [
+            "E10",
             "E11",
+            "E12",
+            "E13",
             "E14"
           ]
         }
@@ -87,6 +90,16 @@
         "form.nurse.glucose.glu": 8,
         "ctx.dx": [
           "E11.9"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.glucose.gc": "fast",
+        "form.nurse.glucose.glu": 9,
+        "ctx.dx": [
+          "E10.9"
         ]
       },
       "expect": false

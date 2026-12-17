@@ -1,0 +1,81 @@
+{
+  "code": "rule.tv.glu.high",
+  "version": 1,
+  "title": {
+    "ru": "Глюкоза ≥ 16,7: декомпенсация, исключить кетоацидоз",
+    "uz": "Glyukoza ≥ 16,7: dekompensatsiya, ketoatsidozni istisno qilish"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ РУз № 180 от 23.06.2025",
+    "ref": "Протокол «Диабетический кетоацидоз»: ДКА — гипергликемия выше 11 ммоль/л с кетонемией и кетонурией, экстренная госпитализация (стр. 13 PDF); протокол «Сахарный диабет 2 типа»: определение кетоновых тел в моче по показаниям, биохимия с креатинином, СКФ, калием и натрием (стр. 36 PDF), показания к госпитализации — декомпенсация, некорректируемая амбулаторно; комы — экстренно (стр. 37 PDF)",
+    "note": "Порог 16,7 ммоль/л — граница «опасно» в dict.vitals.norms. Общий анализ мочи — для кетонурии и глюкозурии (отдельного теста на кетоны в каталоге нет), креатинин и электролиты — обезвоживание и калий. При впервые выявленной гипергликемии без диагноза СД HbA1c, глюкоза и эндокринолог предлагаются правилом rule.tv.hyperglycemia; здесь эндокринолог — и при известном СД. Для всех возрастов (у детей ДКА — частый дебют СД 1 типа). Ждёт проверки клинициста."
+  },
+  "when": {
+    "field": "form.nurse.glucose.glu",
+    "gte": 16.7
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "oam"
+        },
+        {
+          "lab": "creat"
+        },
+        {
+          "lab": "elec"
+        },
+        {
+          "referral": "endo"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Глюкоза {form.nurse.glucose.glu} ммоль/л — декомпенсация: анализ мочи (кетоны, глюкоза), креатинин и СКФ, электролиты, эндокринолог; при кетонурии, рвоте, болях в животе, одышке или нарушении сознания — экстренная госпитализация (кетоацидоз)",
+    "uz": "Glyukoza {form.nurse.glucose.glu} mmol/l — dekompensatsiya: siydik tahlili (keton, glyukoza), kreatinin va KFT, elektrolitlar, endokrinolog; ketonuriya, qusish, qorin ogʻrigʻi, hansirash yoki hush buzilishida — shoshilinch gospitalizatsiya (ketoatsidoz)"
+  },
+  "refs": [
+    {
+      "src": "dka_pr",
+      "page": 13
+    },
+    {
+      "src": "dm_pr",
+      "page": 36
+    },
+    {
+      "src": "dm_pr",
+      "page": 37
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "form.nurse.glucose.glu": 18.2,
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.glucose.glu": 18.2,
+        "ctx.dx": []
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.glucose.glu": 12.0,
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

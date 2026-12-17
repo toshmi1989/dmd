@@ -1,0 +1,91 @@
+{
+  "code": "rule.tv.glu.hypo_dm",
+  "version": 1,
+  "title": {
+    "ru": "СД и глюкоза < 3,9: гипогликемия на лечении",
+    "uz": "QD va glyukoza < 3,9: davolash fonida gipoglikemiya"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ РУз № 180 от 23.06.2025",
+    "ref": "Протокол «Диабетический кетоацидоз»: гипогликемия — глюкоза ниже 3,9 ммоль/л (стр. 18 PDF); протокол «Сахарный диабет 2 типа»: избегать гипогликемии, особенно при ССЗ (стр. 20 PDF); повторяющиеся гипогликемии — показание к плановой госпитализации (стр. 37 PDF)",
+    "note": "Гипогликемия у больного СД — почти всегда от сахароснижающей терапии (инсулин, сульфонилмочевина). Креатинин и СКФ — потому что сниженная функция почек усиливает и удлиняет действие этих препаратов; обучение «Контроль глюкозы» — распознавание и купирование гипогликемии. Пересмотр доз — решение врача, в правиле только текст. Ждёт проверки клинициста."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.nurse.glucose.glu",
+        "lt": 3.9
+      },
+      {
+        "field": "ctx.dx",
+        "prefix": [
+          "E10",
+          "E11",
+          "E12",
+          "E13",
+          "E14"
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "lab": "creat"
+        }
+      ]
+    },
+    {
+      "education": [
+        "glu"
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Глюкоза {form.nurse.glucose.glu} ммоль/л при СД — гипогликемия: пересмотреть дозы инсулина и сульфонилмочевины, креатинин и СКФ (почки усиливают действие препаратов), обучить купированию гипогликемии; повторные гипогликемии — плановая госпитализация",
+    "uz": "QD bilan glyukoza {form.nurse.glucose.glu} mmol/l — gipoglikemiya: insulin va sulfonilmochevina dozalarini qayta koʻrish, kreatinin va KFT (buyrak dorilar taʼsirini kuchaytiradi), gipoglikemiyani bartaraf etishga oʻrgatish; takroriy gipoglikemiyalar — rejali gospitalizatsiya"
+  },
+  "refs": [
+    {
+      "src": "dka_pr",
+      "page": 18
+    },
+    {
+      "src": "dm_pr",
+      "page": 20
+    },
+    {
+      "src": "dm_pr",
+      "page": 37
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "form.nurse.glucose.glu": 3.2,
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.glucose.glu": 3.2,
+        "ctx.dx": []
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.glucose.glu": 4.5,
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

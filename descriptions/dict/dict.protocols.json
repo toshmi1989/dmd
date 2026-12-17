@@ -1,6 +1,6 @@
 {
   "code": "dict.protocols",
-  "version": 1,
+  "version": 2,
   "title": {
     "ru": "Национальные клинические протоколы и стандарты",
     "uz": "Milliy klinik protokollar va standartlar"
@@ -67,6 +67,51 @@
       "title": {
         "ru": "Стандарт «Грипп и другие ОРВИ»",
         "uz": "«Gripp va boshqa O‘RVI» standarti"
+      }
+    },
+    {
+      "code": "vp_pr",
+      "protocol": "p266",
+      "part": "protocol",
+      "title": {
+        "ru": "Протокол «Внебольничная пневмония»",
+        "uz": "«Shifoxonadan tashqari pnevmoniya» protokoli"
+      }
+    },
+    {
+      "code": "fp_pr",
+      "protocol": "p135",
+      "part": "protocol",
+      "title": {
+        "ru": "Протокол «Фибрилляция предсердий»",
+        "uz": "«Boʻlmachalar fibrillyatsiyasi» protokoli"
+      }
+    },
+    {
+      "code": "njt_pr",
+      "protocol": "p138",
+      "part": "protocol",
+      "title": {
+        "ru": "Протокол «Наджелудочковые тахикардии»",
+        "uz": "«Qorinchadan yuqori taxikardiyalar» protokoli"
+      }
+    },
+    {
+      "code": "bradi_pr",
+      "protocol": "p141",
+      "part": "protocol",
+      "title": {
+        "ru": "Протокол «Брадиаритмии»",
+        "uz": "«Bradiaritmiyalar» protokoli"
+      }
+    },
+    {
+      "code": "dka_pr",
+      "protocol": "p105",
+      "part": "protocol",
+      "title": {
+        "ru": "Протокол «Диабетический кетоацидоз»",
+        "uz": "«Diabetik ketoatsidoz» protokoli"
       }
     }
   ],

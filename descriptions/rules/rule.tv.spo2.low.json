@@ -1,0 +1,92 @@
+{
+  "code": "rule.tv.spo2.low",
+  "version": 1,
+  "title": {
+    "ru": "SpO₂ < 92 %: гипоксемия",
+    "uz": "SpO₂ < 92 %: gipoksemiya"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ РУз № 180 от 23.06.2025",
+    "ref": "Протокол «Внебольничная пневмония»: пульсоксиметрия для выявления дыхательной недостаточности и гипоксемии (стр. 18 PDF); SpO₂ < 90 % — острая дыхательная недостаточность (стр. 20 PDF); обзорная рентгенография ОГК при подозрении на пневмонию (стр. 23 PDF); общий анализ крови (стр. 18 PDF)",
+    "note": "Порог 92 % — граница «опасно» в dict.vitals.norms. Самая частая причина гипоксемии в первичном звене — пневмония и обострение ХОБЛ/астмы, поэтому предлагаются рентгенография грудной клетки и общий анализ крови. Не срабатывает, если рентгенография или флюорография сделана за последние 7 дней. При SpO₂ < 90 % тактика — экстренная госпитализация (вызов 103): правило её не заменяет, а напоминает в тексте причины. Для всех возрастов. Ждёт проверки клинициста."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.nurse.vitals.spo2",
+        "lt": 92
+      },
+      {
+        "not": {
+          "field": "fd.xray.days",
+          "lte": 7
+        }
+      },
+      {
+        "not": {
+          "field": "fd.fluoro.days",
+          "lte": 7
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "xray"
+        },
+        {
+          "lab": "oak"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "SpO₂ {form.nurse.vitals.spo2} % — гипоксемия: рентгенография органов грудной клетки и общий анализ крови (пневмония, обострение ХОБЛ или астмы); при SpO₂ ниже 90 % — острая дыхательная недостаточность, экстренная госпитализация",
+    "uz": "SpO₂ {form.nurse.vitals.spo2} % — gipoksemiya: koʻkrak qafasi rentgenografiyasi va umumiy qon tahlili (pnevmoniya, OSOK yoki astma xuruji); SpO₂ 90 % dan past — oʻtkir nafas yetishmovchiligi, shoshilinch gospitalizatsiya"
+  },
+  "refs": [
+    {
+      "src": "vp_pr",
+      "page": 18
+    },
+    {
+      "src": "vp_pr",
+      "page": 20
+    },
+    {
+      "src": "vp_pr",
+      "page": 23
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "form.nurse.vitals.spo2": 89
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.vitals.spo2": 93
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.vitals.spo2": 90,
+        "fd.xray.days": 3
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.vitals.spo2": 90,
+        "fd.xray.days": 30
+      },
+      "expect": true
+    }
+  ]
+}

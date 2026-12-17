@@ -1,0 +1,139 @@
+{
+  "code": "rule.tv.hr.abnormal",
+  "version": 1,
+  "title": {
+    "ru": "Пульс < 50 или ≥ 100: ЭКГ, ТТГ, электролиты",
+    "uz": "Puls < 50 yoki ≥ 100: EKG, TTG, elektrolitlar"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ РУз № 180 от 23.06.2025",
+    "ref": "Протокол «Фибрилляция предсердий»: ЭКГ при жалобах на сердцебиение, ТТГ (тиреотоксикоз), функция почек и электролиты (стр. 17 PDF); протокол «Наджелудочковые тахикардии»: ЭКГ в 12 отведениях, гормоны щитовидной железы (стр. 102 PDF); протокол «Брадиаритмии»: ЭКГ покоя обязательна (стр. 17 PDF)",
+    "note": "Только взрослые: у детей нормы пульса зависят от возраста (dict.vitals.norms, child). Границы — dict.vitals.norms: «внимание» < 50 и ≥ 100, «опасно» < 40 и ≥ 130. Тахикардия 100–129 при температуре ≥ 38 °C обычно синусовая (лихорадка) — правило не срабатывает; ≥ 130 — срабатывает всегда. Брадикардия на фоне бета-блокаторов — тоже повод для ЭКГ (блокада, передозировка). Ждёт проверки клинициста."
+  },
+  "when": {
+    "all": [
+      {
+        "patient": "age",
+        "gte": 18
+      },
+      {
+        "any": [
+          {
+            "field": "form.nurse.vitals.hr",
+            "lt": 50
+          },
+          {
+            "field": "form.nurse.vitals.hr",
+            "gte": 130
+          },
+          {
+            "all": [
+              {
+                "field": "form.nurse.vitals.hr",
+                "gte": 100
+              },
+              {
+                "not": {
+                  "field": "form.nurse.vitals.temp",
+                  "gte": 38
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "fd": "ecg"
+        },
+        {
+          "lab": "tsh"
+        },
+        {
+          "lab": "elec"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Пульс {form.nurse.vitals.hr} в минуту: ЭКГ в 12 отведениях (нарушение ритма или проводимости), ТТГ и электролиты (щитовидная железа, калий); пульс ниже 40 или 130 и выше с жалобами (обморок, боль в груди, одышка) — неотложная помощь",
+    "uz": "Puls daqiqasiga {form.nurse.vitals.hr}: 12 tarmoqli EKG (ritm yoki oʻtkazuvchanlik buzilishi), TTG va elektrolitlar (qalqonsimon bez, kaliy); puls 40 dan past yoki 130 va undan yuqori, shikoyat bilan (hushdan ketish, koʻkrakda ogʻriq, hansirash) — shoshilinch yordam"
+  },
+  "refs": [
+    {
+      "src": "fp_pr",
+      "page": 17
+    },
+    {
+      "src": "njt_pr",
+      "page": 102
+    },
+    {
+      "src": "bradi_pr",
+      "page": 17
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "form.nurse.vitals.hr": 112
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.vitals.hr": 112,
+        "form.nurse.vitals.temp": 38.6
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.vitals.hr": 135,
+        "form.nurse.vitals.temp": 38.6
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.vitals.hr": 46
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.vitals.hr": 72
+      },
+      "patient": {
+        "age": 50
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.vitals.hr": 120
+      },
+      "patient": {
+        "age": 4
+      },
+      "expect": false
+    }
+  ]
+}

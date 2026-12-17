@@ -1,0 +1,81 @@
+{
+  "code": "rule.tv.glu.hypo_nodm",
+  "version": 1,
+  "title": {
+    "ru": "Глюкоза < 3,0 без диабета: эндокринолог",
+    "uz": "Diabetsiz glyukoza < 3,0: endokrinolog"
+  },
+  "basis": {
+    "state": "by_act",
+    "act": "Приказ МЗ РУз № 180 от 23.06.2025",
+    "ref": "Протокол «Диабетический кетоацидоз»: гипогликемия — глюкоза ниже 3,9 ммоль/л (стр. 18 PDF)",
+    "note": "Гипогликемия у человека без СД — редкость и требует поиска причины (инсулинома, надпочечниковая недостаточность, алкоголь, лекарства), это работа эндокринолога. Порог 3,0 — граница «опасно» в dict.vitals.norms: значения 3,0–3,9 без СД часто артефакт глюкометра или голодания, их правило не трогает. Ждёт проверки клинициста."
+  },
+  "when": {
+    "all": [
+      {
+        "field": "form.nurse.glucose.glu",
+        "lt": 3.0
+      },
+      {
+        "not": {
+          "field": "ctx.dx",
+          "prefix": [
+            "E10",
+            "E11",
+            "E12",
+            "E13",
+            "E14"
+          ]
+        }
+      }
+    ]
+  },
+  "then": [
+    {
+      "suggest": [
+        {
+          "referral": "endo"
+        },
+        {
+          "lab": "glu"
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "ru": "Глюкоза {form.nurse.glucose.glu} ммоль/л без диабета — гипогликемия: повторить глюкозу натощак в лаборатории и направить к эндокринологу для поиска причины; при нарушении сознания — неотложная помощь",
+    "uz": "Diabetsiz glyukoza {form.nurse.glucose.glu} mmol/l — gipoglikemiya: laboratoriyada nahorgi glyukozani takrorlash va sababini aniqlash uchun endokrinologga yoʻllash; hush buzilsa — shoshilinch yordam"
+  },
+  "refs": [
+    {
+      "src": "dka_pr",
+      "page": 18
+    }
+  ],
+  "tests": [
+    {
+      "given": {
+        "form.nurse.glucose.glu": 2.7,
+        "ctx.dx": []
+      },
+      "expect": true
+    },
+    {
+      "given": {
+        "form.nurse.glucose.glu": 2.7,
+        "ctx.dx": [
+          "E11.9"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "given": {
+        "form.nurse.glucose.glu": 3.4,
+        "ctx.dx": []
+      },
+      "expect": false
+    }
+  ]
+}

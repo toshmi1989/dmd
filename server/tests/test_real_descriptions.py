@@ -607,3 +607,30 @@ def test_hypertension_plan_yearly_workup_and_ecg_for_grade_3(clinic):
         assert "rule.tv.ag.workup" in {r["source"] for r in s[("lab", code)]["reasons"]}, code
     severe = next(r for r in s[("fd", "ecg")]["reasons"] if r["source"] == "rule.tv.ag.severe")
     assert severe["text"]["ru"].startswith("АД 185/110 — 3-я степень") and severe["refs"]
+
+
+def test_dangerous_nurse_values_reach_the_plan(clinic):
+    """Опасные значения доврачебного осмотра попадают в план с причиной и протоколом: SpO₂ < 92 — рентген и ОАК,
+    пульс ≥ 100 без лихорадки — ЭКГ, ТТГ, электролиты, глюкоза ≥ 16,7 — моча (кетоны), креатинин, электролиты, эндокринолог."""
+    d = clinic["doctor"]
+    p = patient(clinic, name="Xavfli Qiymat", sex="m", birth="1970-04-04", chronic=["E11.9"])
+    vid = to_doctor(clinic, p, {"form.nurse.vitals": {"sys": 130, "dia": 80, "hr": 118, "spo2": 89, "temp": 36.8}, "form.nurse.glucose": {"glu": 18.2}})
+    s = sugg(clinic, vid)
+    src = lambda kind, code: {r["source"] for r in s[(kind, code)]["reasons"]}
+    assert "rule.tv.spo2.low" in src("fd", "xray") and "rule.tv.spo2.low" in src("lab", "oak")
+    for kind, code in (("fd", "ecg"), ("lab", "tsh"), ("lab", "elec")):
+        assert "rule.tv.hr.abnormal" in src(kind, code), code
+    for kind, code in (("lab", "oam"), ("lab", "creat"), ("lab", "elec"), ("referral", "endo")):
+        assert "rule.tv.glu.high" in src(kind, code), code
+    spo2 = next(r for r in s[("fd", "xray")]["reasons"] if r["source"] == "rule.tv.spo2.low")
+    assert spo2["text"]["ru"].startswith("SpO₂ 89 %") and spo2["refs"]
+    assert ("dx", "R73.0") not in s                                            # диабет уже на учёте — не «гипергликемия»
+
+
+def test_hypoglycemia_in_diabetes_asks_for_kidneys_and_education(clinic):
+    d = clinic["doctor"]
+    p = patient(clinic, name="Past Qand", sex="f", birth="1958-04-04", chronic=["E11.9"])
+    vid = to_doctor(clinic, p, {"form.nurse.glucose": {"glu": 3.2}})
+    s = sugg(clinic, vid)
+    assert "rule.tv.glu.hypo_dm" in {r["source"] for r in s[("lab", "creat")]["reasons"]}
+    assert ("education", "glu") in s and ("referral", "endo") not in s
